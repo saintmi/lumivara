@@ -57,6 +57,13 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
 
+    def test_rejection_requires_manager_role(self):
+        doc = self.make_tax_doc(status="Rejected", rejection_reason="Invalid source")
+        doc.get_doc_before_save = lambda: frappe._dict(status="Ready for Review")
+        with patch("frappe.has_role", return_value=False):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
+
     def test_approval_requires_manager_role(self):
         doc = self.make_tax_doc(status="Approved for Export")
         doc.get_doc_before_save = lambda: frappe._dict(status="Ready for Review")
