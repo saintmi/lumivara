@@ -9,5 +9,14 @@ A batch must have an explicit Lumivara Batch Quality Control record with status 
 ## Critical stock boundary
 The selector does not calculate inventory, reserve stock, allocate batches or write Stock Ledger Entries. It consumes the available quantity returned by ERPNext's batch-availability API, which applies native reservation logic. Do not derive availability by summing ad-hoc records or treating Batch as a stock balance.
 
+### Pinned ERPNext API verification
+The adapter is pinned to ERPNext **v16.63.0** and calls `erpnext.stock.doctype.batch.batch.get_batch_qty` with `item_code`, `warehouse`, `posting_date`, `for_stock_levels=True` and `ignore_reserved_stock=False`. The exact v16.63.0 source confirms:
+- `get_batch_qty` enforces Batch `select` permission and calls `erpnext.require_user_permission("Warehouse", warehouse)`.
+- It returns rows with `batch_no`, `warehouse` and `qty`.
+- `get_auto_batch_nos` includes Stock Reservation Entry deductions when `ignore_reserved_stock=False`; it also filters non-positive quantities.
+- `for_stock_levels=True` intentionally includes disabled/expired batch rows in the source query; Lumivara then excludes disabled and expired batches explicitly before returning candidates.
+
+The adapter now invokes the same ERPNext Warehouse user-permission guard before querying, in addition to the Item document read check. CI adapter tests assert the arguments and verify warehouse-scope denial. These tests mock the ERPNext API boundary; a live-site reservation/permission regression remains required before operational activation.
+
 ## Acceptance still required
 Exact-head clean-site CI and real-site regression tests remain required for serial/batch behavior, warehouse permissions, reservation races, quality-control authority, immutable override audit and concurrent allocation. The current function is read-only and does not reserve stock; it is not a substitute for a transactional allocation/posting workflow.
