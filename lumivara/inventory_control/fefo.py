@@ -35,6 +35,8 @@ def select_fefo_batches(candidates, warehouse, as_of_date):
             continue
         if _value(candidate, "disabled", False):
             continue
+        if _value(candidate, "quality_status", "Pending Review") != "Released":
+            continue
         if _value(candidate, "is_quarantined", False):
             continue
         if _value(candidate, "is_recalled", False):
@@ -49,3 +51,67 @@ def select_fefo_batches(candidates, warehouse, as_of_date):
 
     eligible.sort(key=lambda row: (row[0], row[1]))
     return [row[2] for row in eligible]
+
+
+def get_fefo_batches(item_code, warehouse, as_of_date):
+    """Read eligible batches using ERPNext v16 batch availability and quality controls.
+
+    ERPNext get_batch_qty applies its native serial/batch reservation logic,
+    including Stock Reservation Entries. No stock quantity is changed here.
+    Batches without an explicit Released quality-control record are excluded.
+    """
+    import frappe
+    from erpnext.stock.doctype.batch.batch import get_batch_qty
+
+    if not item_code:
+        raise ValueError("item_code is required")
+    if not warehouse:
+        raise ValueError("warehouse is required")
+    today = _as_date(as_of_date)
+    if today is None:
+        raise ValueError("as_of_date is required")
+
+    frappe.has_permission("Item", "read", throw=True)
+    available = get_batch_qty(
+        item_code=item_code,
+        warehouse=warehouse,
+        posting_date=today,
+        for_stock_levels=True,
+        ignore_reserved_stock=False,
+    )
+    batch_numbers = list({row.batch_no for row in available if row.batch_no})
+    if not batch_numbers:
+        return []
+
+    batch_rows = frappe.get_all(
+        "Batch",
+        filters={"name": ["in", batch_numbers]},
+        fields=["name", "expiry_date", "disabled"],
+        limit=0,
+    )
+    quality_rows = frappe.get_all(
+        "Lumivara Batch Quality Control",
+        filters={"batch": ["in", batch_numbers]},
+        fields=["batch", "status"],
+        limit=0,
+    )
+    batch_map = {row.name: row for row in batch_rows}
+    quality_map = {row.batch: row.status for row in quality_rows}
+
+    candidates = []
+    for row in available:
+        batch = batch_map.get(row.batch_no)
+        if not batch:
+            continue
+        candidates.append(
+            {
+                "batch_no": row.batch_no,
+                "warehouse": row.warehouse,
+                "expiry_date": batch.expiry_date,
+                "disabled": batch.disabled,
+                "quality_status": quality_map.get(row.batch_no, "Pending Review"),
+                "available_qty": row.qty,
+            }
+        )
+
+    return select_fefo_batches(candidates, warehouse, today)
