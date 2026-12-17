@@ -5,42 +5,48 @@ The authoritative business roadmap is in [saintmi/lumivara-erp](https://github.c
 ## P3-00a — Bootstrap
 - [x] Empty private repository confirmed and write access verified.
 - [x] Create Frappe app package, metadata, modules and authenticated health endpoint.
-- [ ] CI clean install/migrate/app tests PASS on pinned Frappe/ERPNext tags.
-- [x] Lint and packaging checks PASS on commit 8129f641936ce1cd2d8362cfee4b73e7dcb57c67; clean-site CI is still running.
+- [x] CI clean install/migrate/app tests PASS on pinned Frappe v16.66.0 / ERPNext v16.63.0 in CI #29 and main CI #50028114317.
+- [x] Lint, packaging, clean-site install, migration, app tests and installed-app boundary PASS in CI #29 / #50028114317.
 
 ## P3-01 — Shared master data
 - [x] First slice implemented on feature branch: external identifier mapping to existing Company, Customer, Item, Supplier, UOM, or Warehouse records; source-scoped duplicate validation and composite DB uniqueness.
-- [ ] CI clean install/migrate/app tests PASS for the external identifier slice.
+- [x] Exact PR-head CI #50025988920 PASS; P3-01 merged to main as dfbf3a0d88714ad2fd153e79a4dd10971582212f.
 - [ ] Extend mapping coverage to any approved principal/branch records after the owner confirms the relevant master-data model.
 - [ ] Server-side permission matrix by role/company/branch/warehouse.
 - [ ] Change audit and merge-safe duplicate-resolution workflow.
 
 ## P3-02 — Procurement / GRN
-- [ ] PO-linked receipt extension and inspection checklist.
-- [ ] Batch/lot, expiry, serial, supplier document and discrepancy capture.
-- [ ] Quarantine/hold/release state machine with separate authority for release.
-- [ ] Receipt/stock ledger and non-posting GL boundary tests.
+- [x] Initial PO-linked non-posting GRN staging header/child DocTypes and server validation implemented in [PR #3](https://github.com/saintmi/lumivara/pull/3).
+- [x] Batch/lot, expiry, serial, inspection-status and discrepancy capture; tests include PO ownership, serial count/uniqueness across rows and non-posting submit hook.
+- [ ] Exact-head clean-site CI pass after correcting Frappe child-table package and test fixture issues.
+- [ ] Quarantine/hold/release workflow and independent release authority.
+- [ ] Explicit inventory reconciliation and P4 posting-boundary tests; no stock or GL posting in this slice.
 
 ## P3-03 — Sales Order / SP
-- [ ] Customer qualification evidence and expiry warning/block policy (owner-provided rules only).
+- [x] Initial customer qualification evidence register with attachment, issue/expiry dates, review status, reviewer and rejection notes in [PR #4](https://github.com/saintmi/lumivara/pull/4).
+- [ ] Exact-head clean-site CI, permission and attachment privacy tests.
+- [ ] Expiry warnings and qualification rules only after owner policy; no automatic order blocking yet.
 - [ ] Source document ingestion and reviewed extraction; never auto-submit unreviewed OCR.
 - [ ] Price/discount approval and credit checks only after owner policy is defined.
 
 ## P3-04 — FEFO and inventory controls
-- [ ] Eligible batch query with expiry/hold/recall/reservation/warehouse filtering.
-- [ ] Deterministic expiry sorting and explanation for excluded stock.
+- [x] Initial deterministic read-only FEFO selector in [PR #5](https://github.com/saintmi/lumivara/pull/5); it accepts authoritative caller-supplied available_qty and filters warehouse, disabled, quarantine, recall, zero/negative and expired candidates.
+- [ ] Exact-head clean-site CI pass.
+- [ ] Integrate with ERPNext v16 authoritative stock/reservation query; no hand-built stock balance.
 - [ ] Role-controlled override with reason and immutable audit.
-- [ ] Negative stock and expiry/recall regression tests.
+- [ ] Negative stock, reservation-race, expiry/recall and warehouse permission regression tests.
 
 ## P3-05 — Collections and tax operations
-- [ ] Read-only mirror/reference of Odoo receivable/payment IDs; no ERPNext AR/AP ledger.
-- [ ] Collector follow-up and TTF evidence as operational records.
-- [ ] Tax artifact queue with schema version/hash and evidence; manual Coretax handoff.
+- [x] Odoo ledger reference DocType for account.move/account.payment source IDs, status and snapshot hash only in [PR #6](https://github.com/saintmi/lumivara/pull/6); no balances or duplicate AR/AP/GL.
+- [x] Collection follow-up queue with external invoice reference, next action and TTF evidence attachment.
+- [x] Tax artifact queue with valid JSON, schema version, computed SHA-256, controlled review/approval/export states and manual Coretax reference.
+- [ ] Exact-head clean-site CI, role/transition tests, approved Coretax template mapping and manual handoff UAT.
 
 ## P3-06 — Equipment lifecycle
-- [ ] Equipment registry linked to ERPNext Serial No.
-- [ ] Customer/site installation, commissioning, warranty, PM and calibration timeline.
-- [ ] Service visits, parts, certificates and role tests.
+- [x] Equipment registry linked to existing ERPNext Serial No and service visit DocType in [PR #7](https://github.com/saintmi/lumivara/pull/7).
+- [x] Customer/site, commissioning, warranty, PM/calibration dates, service outcomes and certificate fields implemented.
+- [ ] Exact-head clean-site CI, serial uniqueness, role/site permissions, certificate privacy and lifecycle tests.
+- [ ] Parts consumption and service billing remain out of scope pending separate stock/finance controls.
 
 ## P4 — Financial integration
 - [ ] Implement durable outbox and idempotent event consumer only after P4 posting-boundary proof passes.
