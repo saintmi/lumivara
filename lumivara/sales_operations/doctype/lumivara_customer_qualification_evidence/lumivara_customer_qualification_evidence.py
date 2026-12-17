@@ -4,10 +4,15 @@ import frappe
 from frappe.model.document import Document
 
 
+REVIEW_ROLES = {"Sales Manager", "System Manager"}
+
+
 class LumivaraCustomerQualificationEvidence(Document):
     def validate(self):
         previous = self.get_doc_before_save()
-        if previous and previous.review_status == "Verified":
+        previous_status = previous.review_status if previous else None
+
+        if previous and previous_status == "Verified":
             source_fields = (
                 "customer",
                 "evidence_type",
@@ -20,15 +25,26 @@ class LumivaraCustomerQualificationEvidence(Document):
                 self.review_status = "Pending Review"
                 self.reviewed_by = None
                 self.reviewed_on = None
+                previous_status = "Pending Review"
+
+        if self.review_status in ("Verified", "Rejected") and self.review_status != previous_status:
+            if not REVIEW_ROLES.intersection(frappe.get_roles()):
+                frappe.throw(frappe._("Only Sales Manager or System Manager may verify or reject evidence."))
 
         if self.issued_on and self.expires_on and self.expires_on < self.issued_on:
             frappe.throw(frappe._("Evidence expiry date cannot precede its issue date."))
 
         if self.review_status == "Verified":
-            if not self.reviewed_by:
+            if previous_status == "Verified" and previous:
+                # Preserve server-recorded provenance; never accept client edits.
+                self.reviewed_by = previous.reviewed_by
+                self.reviewed_on = previous.reviewed_on
+            else:
                 self.reviewed_by = frappe.session.user
-            if not self.reviewed_on:
                 self.reviewed_on = frappe.utils.now_datetime()
+        else:
+            self.reviewed_by = None
+            self.reviewed_on = None
 
         if self.review_status == "Rejected" and not (self.review_notes or "").strip():
             frappe.throw(frappe._("A review note is required when evidence is rejected."))
