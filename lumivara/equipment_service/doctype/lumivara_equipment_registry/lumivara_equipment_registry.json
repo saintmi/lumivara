@@ -1,0 +1,28 @@
+{
+  "doctype":"DocType",
+  "name":"Lumivara Equipment Registry",
+  "module":"Equipment Service",
+  "autoname":"format:LEQ-{#####}",
+  "track_changes":1,
+  "engine":"InnoDB",
+  "field_order":["serial_no","item_code","customer","installation_site","commissioned_on","warranty_until","equipment_status","next_pm_date","calibration_due_date","notes"],
+  "fields":[
+    {"fieldname":"serial_no","fieldtype":"Link","label":"ERPNext Serial No","options":"Serial No","reqd":1,"unique":1,"in_list_view":1},
+    {"fieldname":"item_code","fieldtype":"Link","label":"Item","options":"Item","read_only":1,"fetch_from":"serial_no.item_code","in_list_view":1},
+    {"fieldname":"customer","fieldtype":"Link","label":"Customer","options":"Customer","reqd":1,"in_list_view":1},
+    {"fieldname":"installation_site","fieldtype":"Data","label":"Installation Site","reqd":1},
+    {"fieldname":"commissioned_on","fieldtype":"Date","label":"Commissioned On"},
+    {"fieldname":"warranty_until","fieldtype":"Date","label":"Warranty Until"},
+    {"fieldname":"equipment_status","fieldtype":"Select","label":"Status","options":"Planned\nInstalled\nIn Service\nUnder Repair\nRetired","default":"Planned","reqd":1,"in_list_view":1},
+    {"fieldname":"next_pm_date","fieldtype":"Date","label":"Next Preventive Maintenance"},
+    {"fieldname":"calibration_due_date","fieldtype":"Date","label":"Calibration Due"},
+    {"fieldname":"notes","fieldtype":"Small Text","label":"Notes"}
+  ],
+  "permissions":[
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Maintenance User","read":1,"write":1,"create":1},
+    {"role":"Maintenance Manager","read":1,"write":1,"create":1,"delete":1}
+  ],
+  "sort_field":"modified",
+  "sort_order":"DESC"
+}
