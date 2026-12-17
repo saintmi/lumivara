@@ -80,7 +80,9 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
 
     def test_exported_requires_manual_reference_and_date(self):
         doc = self.make_tax_doc(status="Exported")
-        doc.previous = self.previous_tax_doc("Approved for Export", approved_by="manager@example.test")
+        doc.previous = self.previous_tax_doc(
+            "Approved for Export", approved_by="manager@example.test"
+        )
         with patch("frappe.get_roles", return_value=["Accounts Manager"]):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraTaxArtifactQueue.validate(doc)
