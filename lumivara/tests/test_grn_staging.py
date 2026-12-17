@@ -1,3 +1,5 @@
+# ruff: noqa: I001
+
 import unittest
 from unittest.mock import patch
 
