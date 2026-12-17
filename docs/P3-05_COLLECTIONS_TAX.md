@@ -16,3 +16,8 @@ Store a versioned valid-JSON source payload, compute SHA-256 from the exact trim
 
 ## Acceptance
 Clean-site install/migrate, payload-hash and period tests, role tests, immutable audit history and manual handoff UAT are required before rollout.
+
+
+### Company assignment and migration safety
+
+The Company field is required on Odoo Ledger Reference, Collection Followup and Tax Artifact Queue. Existing records must be explicitly mapped to their correct ERPNext Company before the upgrade can proceed. The post-migrate guard checks for unassigned records and fails closed with the affected DocType and sample record names; it never guesses a default company. Company assignment must be reviewed by the data owner before retrying migration. ERPNext Branch remains outside this scope until a canonical company-to-branch mapping is approved.
