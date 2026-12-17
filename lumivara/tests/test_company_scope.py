@@ -1,8 +1,10 @@
 # ruff: noqa: I001
 
 import unittest
+from unittest.mock import patch
 
 import frappe
+from lumivara.patches import ensure_company_scope_is_complete
 
 
 class TestCompanyScope(unittest.TestCase):
@@ -102,6 +104,24 @@ class TestCompanyScope(unittest.TestCase):
             self.assertNotIn(other_name, visible, f"{doctype} exposed another company's record")
             self.assertTrue(frappe.has_permission(doctype, "read", doc=own_name))
             self.assertFalse(frappe.has_permission(doctype, "read", doc=other_name))
+
+    def test_migration_fails_closed_when_legacy_records_have_no_company(self):
+        with (
+            patch("frappe.db.table_exists", return_value=True),
+            patch(
+                "frappe.get_all",
+                side_effect=[["LEGACY-001"], [], []],
+            ),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                ensure_company_scope_is_complete()
+
+    def test_migration_allows_scoped_records(self):
+        with (
+            patch("frappe.db.table_exists", return_value=True),
+            patch("frappe.get_all", return_value=[]),
+        ):
+            ensure_company_scope_is_complete()
 
     def test_company_scope_cannot_be_changed_to_an_unpermitted_company(self):
         frappe.set_user(self.user)
