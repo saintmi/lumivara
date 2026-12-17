@@ -14,7 +14,9 @@ class LumivaraBatchQualityControl(Document):
         if self.status != "Pending Review" and not frappe.has_role(
             ["Stock Manager", "System Manager"]
         ):
-            frappe.throw(frappe._("Only Stock Manager or System Manager may release or hold a batch."))
+            frappe.throw(
+                frappe._("Only Stock Manager or System Manager may release or hold a batch.")
+            )
 
         if self.status in ("Quarantined", "Recalled") and not (self.reason or "").strip():
             frappe.throw(frappe._("A reason is required for quarantine or recall."))
@@ -25,4 +27,6 @@ class LumivaraBatchQualityControl(Document):
 
         if previous_status in ("Quarantined", "Recalled") and self.status == "Released":
             if not (self.review_notes or "").strip():
-                frappe.throw(frappe._("A review note is required to release a held or recalled batch."))
+                frappe.throw(
+                    frappe._("A review note is required to release a held or recalled batch.")
+                )
