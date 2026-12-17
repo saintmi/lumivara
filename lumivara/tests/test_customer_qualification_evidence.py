@@ -33,6 +33,13 @@ class TestCustomerQualificationEvidence(unittest.TestCase):
         self.assertEqual(doc.reviewed_by, "sales.manager@example.test")
         self.assertEqual(str(doc.reviewed_on), "2026-12-17 10:00:00")
 
+    def test_evidence_permissions_are_limited_to_sales_managers(self):
+        roles = {
+            row.role
+            for row in frappe.get_meta("Lumivara Customer Qualification Evidence").permissions
+        }
+        self.assertEqual(roles, {"System Manager", "Sales Manager"})
+
     def test_rejection_requires_review_note(self):
         doc = self.make_doc(review_status="Rejected")
         with self.assertRaises(frappe.ValidationError):
