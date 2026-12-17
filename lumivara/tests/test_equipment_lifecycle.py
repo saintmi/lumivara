@@ -49,6 +49,37 @@ class TestEquipmentLifecycle(unittest.TestCase):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraEquipmentServiceVisit.validate(doc)
 
+    def test_service_certificate_field_is_manager_only(self):
+        meta = frappe.get_meta("Lumivara Equipment Service Visit")
+        certificate = meta.get_field("certificate_file")
+        self.assertEqual(certificate.permlevel, 1)
+        permissions = {row.role: row.permlevel for row in meta.permissions}
+        self.assertEqual(permissions["Maintenance User"], 0)
+        self.assertEqual(permissions["Maintenance Manager"], 1)
+        self.assertEqual(permissions["System Manager"], 1)
+
+    def test_uploaded_service_certificate_is_made_private(self):
+        file_doc = frappe._dict(is_private=0)
+        file_doc.save = unittest.mock.Mock()
+        doc = frappe._dict(
+            equipment="EQ-1",
+            service_date="2026-12-17",
+            service_type="Inspection",
+            result="Completed",
+            next_due_date=None,
+            certificate_file="/files/service-certificate.pdf",
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch(
+                "frappe.get_doc",
+                side_effect=[frappe._dict(equipment_status="In Service"), file_doc],
+            ),
+        ):
+            LumivaraEquipmentServiceVisit.validate(doc)
+        self.assertEqual(file_doc.is_private, 1)
+        file_doc.save.assert_called_once_with(ignore_permissions=True)
+
     def test_completed_calibration_requires_certificate(self):
         doc = frappe._dict(
             equipment="EQ-1",
