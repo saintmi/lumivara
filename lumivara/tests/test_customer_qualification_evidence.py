@@ -1,12 +1,8 @@
 # ruff: noqa: I001
 
 import unittest
-from unittest.mock import patch
 
 import frappe
-from lumivara.sales_operations.doctype.lumivara_customer_qualification_evidence.lumivara_customer_qualification_evidence import (
-    LumivaraCustomerQualificationEvidence,
-)
 
 
 class TestCustomerQualificationEvidence(unittest.TestCase):
