@@ -14,9 +14,7 @@ from lumivara.equipment_service.doctype.lumivara_equipment_service_visit.lumivar
 
 class TestEquipmentLifecycle(unittest.TestCase):
     def test_equipment_registry_is_limited_to_maintenance_roles(self):
-        roles = {
-            row.role for row in frappe.get_meta("Lumivara Equipment Registry").permissions
-        }
+        roles = {row.role for row in frappe.get_meta("Lumivara Equipment Registry").permissions}
         self.assertEqual(roles, {"System Manager", "Maintenance User", "Maintenance Manager"})
 
     def test_warranty_cannot_precede_commissioning(self):
