@@ -13,5 +13,11 @@ class LumivaraEquipmentServiceVisit(Document):
             frappe.throw(frappe._("Service visits cannot be added to retired equipment."))
         if self.next_due_date and self.service_date and self.next_due_date < self.service_date:
             frappe.throw(frappe._("Next due date cannot precede the service date."))
-        if self.result == "Completed" and self.service_type == "Calibration" and not self.certificate_file:
-            frappe.throw(frappe._("A calibration certificate is required for completed calibration."))
+        if (
+            self.result == "Completed"
+            and self.service_type == "Calibration"
+            and not self.certificate_file
+        ):
+            frappe.throw(
+                frappe._("A calibration certificate is required for completed calibration.")
+            )
