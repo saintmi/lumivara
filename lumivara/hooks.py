@@ -7,4 +7,4 @@ app_description = (
 app_email = "support@example.invalid"
 app_license = "gpl-3.0-or-later"
 
-after_migrate = "lumivara.patches.ensure_external_identifier_unique_constraint"
+after_migrate = "lumivara.patches.ensure_all_constraints"
