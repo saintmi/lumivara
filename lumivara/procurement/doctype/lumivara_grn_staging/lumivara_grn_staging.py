@@ -38,10 +38,9 @@ class LumivaraGRNStaging(Document):
                     )
                 )
 
-            current_po_item_quantities[row.purchase_order_item] = (
-                current_po_item_quantities.get(row.purchase_order_item, 0.0)
-                + float(row.received_qty)
-            )
+            current_po_item_quantities[row.purchase_order_item] = current_po_item_quantities.get(
+                row.purchase_order_item, 0.0
+            ) + float(row.received_qty)
             self._validate_po_quantity(
                 row, po_item, current_po_item_quantities[row.purchase_order_item]
             )
