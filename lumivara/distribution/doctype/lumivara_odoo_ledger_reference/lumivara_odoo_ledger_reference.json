@@ -1,0 +1,26 @@
+{
+  "doctype":"DocType",
+  "name":"Lumivara Odoo Ledger Reference",
+  "module":"Distribution",
+  "autoname":"format:OLR-{#####}",
+  "track_changes":1,
+  "engine":"InnoDB",
+  "field_order":["source_doctype","odoo_document_id","customer","invoice_reference","source_status","source_updated_at","payload_sha256","reference_key"],
+  "fields":[
+    {"fieldname":"source_doctype","fieldtype":"Select","label":"Odoo Source Type","options":"Account Move\nAccount Payment","reqd":1,"in_list_view":1},
+    {"fieldname":"odoo_document_id","fieldtype":"Data","label":"Odoo Document ID","reqd":1,"in_list_view":1},
+    {"fieldname":"customer","fieldtype":"Link","label":"ERPNext Customer Reference","options":"Customer"},
+    {"fieldname":"invoice_reference","fieldtype":"Data","label":"Invoice / Payment Reference"},
+    {"fieldname":"source_status","fieldtype":"Data","label":"Odoo Source Status"},
+    {"fieldname":"source_updated_at","fieldtype":"Datetime","label":"Source Updated At"},
+    {"fieldname":"payload_sha256","fieldtype":"Data","label":"Source Snapshot SHA-256"},
+    {"fieldname":"reference_key","fieldtype":"Data","label":"Unique Source Reference Key","read_only":1}
+  ],
+  "permissions":[
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Accounts User","read":1,"write":1,"create":1},
+    {"role":"Accounts Manager","read":1,"write":1,"create":1}
+  ],
+  "sort_field":"modified",
+  "sort_order":"DESC"
+}
