@@ -6,6 +6,21 @@ from frappe.model.document import Document
 
 class LumivaraCustomerQualificationEvidence(Document):
     def validate(self):
+        previous = self.get_doc_before_save()
+        if previous and previous.review_status == "Verified":
+            source_fields = (
+                "customer",
+                "evidence_type",
+                "reference_no",
+                "attachment",
+                "issued_on",
+                "expires_on",
+            )
+            if any(getattr(self, field) != getattr(previous, field) for field in source_fields):
+                self.review_status = "Pending Review"
+                self.reviewed_by = None
+                self.reviewed_on = None
+
         if self.issued_on and self.expires_on and self.expires_on < self.issued_on:
             frappe.throw(frappe._("Evidence expiry date cannot precede its issue date."))
 
