@@ -40,6 +40,16 @@ class TestBatchQualityControl(unittest.TestCase):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraBatchQualityControl.validate(doc)
 
+    def test_new_batch_release_requires_review_note(self):
+        doc = frappe._dict(batch="BATCH-1", status="Released", reason="", review_notes="")
+        doc.get_doc_before_save = lambda: frappe._dict(status="Pending Review")
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.has_role", return_value=True),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraBatchQualityControl.validate(doc)
+
     def test_quality_control_permissions_are_limited(self):
         roles = {row.role for row in frappe.get_meta("Lumivara Batch Quality Control").permissions}
         self.assertEqual(roles, {"System Manager", "Stock Manager"})
