@@ -28,15 +28,38 @@ class TestSalesDocumentIntake(unittest.TestCase):
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
 
-    def test_verified_intake_records_reviewer(self):
+    def test_verified_intake_records_authenticated_reviewer(self):
         doc = self.make_doc(review_status="Verified")
+        frappe.set_user("sales.manager@example.test")
+        self.addCleanup(frappe.set_user, "Administrator")
         with (
-            patch("frappe.session.user", "sales.manager@example.test"),
-            patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
             patch("frappe.get_roles", return_value=["Sales Manager"]),
+            patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
         ):
             doc.validate()
         self.assertEqual(doc.reviewed_by, "sales.manager@example.test")
+
+    def test_forged_reviewer_metadata_is_not_accepted(self):
+        doc = self.make_doc(
+            review_status="Verified",
+            reviewed_by="attacker@example.test",
+            reviewed_on="2000-01-01 00:00:00",
+        )
+        frappe.set_user("sales.manager@example.test")
+        self.addCleanup(frappe.set_user, "Administrator")
+        with (
+            patch("frappe.get_roles", return_value=["Sales Manager"]),
+            patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
+        ):
+            doc.validate()
+        self.assertEqual(doc.reviewed_by, "sales.manager@example.test")
+        self.assertEqual(str(doc.reviewed_on), "2026-12-17 10:00:00")
+
+    def test_sales_user_cannot_verify_source_document(self):
+        doc = self.make_doc(review_status="Verified")
+        with patch("frappe.get_roles", return_value=["Sales User"]):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
 
     def test_rejected_intake_requires_note(self):
         doc = self.make_doc(review_status="Rejected")
@@ -57,17 +80,13 @@ class TestSalesDocumentIntake(unittest.TestCase):
             source_reference=None,
             source_file="/private/files/old.pdf",
             extracted_payload=None,
+            reviewed_by="sales.manager@example.test",
+            reviewed_on="2026-12-17 10:00:00",
         )
         doc.source_file = "/private/files/new.pdf"
         doc.validate()
         self.assertEqual(doc.review_status, "Pending Review")
         self.assertIsNone(doc.reviewed_by)
-
-    def test_sales_user_cannot_verify_source_document(self):
-        doc = self.make_doc(review_status="Verified")
-        with patch("frappe.get_roles", return_value=[]):
-            with self.assertRaises(frappe.ValidationError):
-                doc.validate()
 
     def test_unverified_source_document_cannot_be_submitted(self):
         doc = self.make_doc(review_status="Pending Review")
