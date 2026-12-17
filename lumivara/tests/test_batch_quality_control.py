@@ -12,16 +12,18 @@ from lumivara.inventory_control.doctype.lumivara_batch_quality_control.lumivara_
 class TestBatchQualityControl(unittest.TestCase):
     def test_quarantine_requires_reason(self):
         doc = frappe._dict(batch="BATCH-1", status="Quarantined", reason="")
-        with patch("frappe.db.exists", return_value=True), patch(
-            "frappe.has_role", return_value=True
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.has_role", return_value=True),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraBatchQualityControl.validate(doc)
 
     def test_release_requires_authorized_role(self):
         doc = frappe._dict(batch="BATCH-1", status="Released", reason="")
-        with patch("frappe.db.exists", return_value=True), patch(
-            "frappe.has_role", return_value=False
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.has_role", return_value=False),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraBatchQualityControl.validate(doc)
@@ -36,10 +38,7 @@ class TestBatchQualityControl(unittest.TestCase):
                 LumivaraBatchQualityControl.validate(doc)
 
     def test_quality_control_permissions_are_limited(self):
-        roles = {
-            row.role
-            for row in frappe.get_meta("Lumivara Batch Quality Control").permissions
-        }
+        roles = {row.role for row in frappe.get_meta("Lumivara Batch Quality Control").permissions}
         self.assertEqual(roles, {"System Manager", "Stock Manager"})
 
 
