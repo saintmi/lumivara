@@ -21,6 +21,32 @@ def ensure_odoo_ledger_reference_unique_constraint():
         )
 
 
+def ensure_company_scope_is_complete():
+    """Fail closed when legacy accounting records need explicit company assignment."""
+    scoped_doctypes = (
+        "Lumivara Odoo Ledger Reference",
+        "Lumivara Collection Followup",
+        "Lumivara Tax Artifact Queue",
+    )
+    for doctype in scoped_doctypes:
+        if not frappe.db.table_exists(doctype):
+            continue
+        unassigned = frappe.get_all(
+            doctype,
+            filters={"company": ["is", "not set"]},
+            pluck="name",
+            limit=20,
+        )
+        if unassigned:
+            frappe.throw(
+                frappe._(
+                    "Migration blocked: assign a Company to existing {0} records before "
+                    "continuing. First unassigned records: {1}"
+                ).format(doctype, ", ".join(unassigned))
+            )
+
+
 def ensure_all_constraints():
     ensure_external_identifier_unique_constraint()
     ensure_odoo_ledger_reference_unique_constraint()
+    ensure_company_scope_is_complete()

@@ -11,7 +11,13 @@ Store a versioned valid-JSON source payload, compute SHA-256 from the exact trim
 - No tax return is submitted automatically.
 - No tax calculation or accounting journal is created here.
 - The approved Indonesian tax template/schema must be supplied and versioned before generating real export files.
-- Accounts role access remains subject to company/branch permission review.
+- Company is a required Link to the ERPNext Company master on the Odoo ledger reference, collection follow-up and tax artifact records. Standard Frappe Company User Permissions must filter list/read access and reject cross-company writes; see `test_company_scope.py`.
+- ERPNext v16 Branch is a separate master with a branch name only and no Company link. Do not treat it as company isolation or add an unverified branch mapping. Branch-level access remains deferred until Lumivara defines an authoritative company-to-branch relationship and its permission policy.
 
 ## Acceptance
 Clean-site install/migrate, payload-hash and period tests, role tests, immutable audit history and manual handoff UAT are required before rollout.
+
+
+### Company assignment and migration safety
+
+The Company field is required on Odoo Ledger Reference, Collection Followup and Tax Artifact Queue. Existing records must be explicitly mapped to their correct ERPNext Company before the upgrade can proceed. The post-migrate guard checks for unassigned records and fails closed with the affected DocType and sample record names; it never guesses a default company. Company assignment must be reviewed by the data owner before retrying migration. ERPNext Branch remains outside this scope until a canonical company-to-branch mapping is approved.
