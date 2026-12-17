@@ -48,13 +48,22 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
         doc.previous = None
         return doc
 
+    def previous_tax_doc(self, status, **overrides):
+        values = {
+            "status": status,
+            "artifact_type": "VAT Output",
+            "tax_period": "2026-12",
+            "schema_version": "coretax-template-2026-12",
+            "payload_json": '{"sample":true}',
+            "approved_by": "trusted.manager@example.test",
+            "approved_on": "2026-12-17 09:00:00",
+        }
+        values.update(overrides)
+        return frappe._dict(values)
+
     def validate_transition(self, status, previous_status, roles, **overrides):
         doc = self.make_tax_doc(status=status, **overrides)
-        doc.previous = frappe._dict(
-            status=previous_status,
-            approved_by="trusted.manager@example.test",
-            approved_on="2026-12-17 09:00:00",
-        )
+        doc.previous = self.previous_tax_doc(previous_status)
         with patch("frappe.get_roles", return_value=roles):
             LumivaraTaxArtifactQueue.validate(doc)
         return doc
@@ -71,31 +80,21 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
 
     def test_exported_requires_manual_reference_and_date(self):
         doc = self.make_tax_doc(status="Exported")
-        doc.previous = frappe._dict(
-            status="Approved for Export",
-            approved_by="manager@example.test",
-            approved_on="2026-12-17 09:00:00",
-        )
+        doc.previous = self.previous_tax_doc("Approved for Export", approved_by="manager@example.test")
         with patch("frappe.get_roles", return_value=["Accounts Manager"]):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraTaxArtifactQueue.validate(doc)
 
     def test_rejected_tax_artifact_requires_reason(self):
         doc = self.make_tax_doc(status="Rejected")
-        doc.previous = frappe._dict(status="Ready for Review")
+        doc.previous = self.previous_tax_doc("Ready for Review")
         with patch("frappe.get_roles", return_value=["Accounts Manager"]):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraTaxArtifactQueue.validate(doc)
 
     def test_payload_change_resets_ready_for_review_to_draft(self):
         doc = self.make_tax_doc(status="Ready for Review")
-        doc.previous = frappe._dict(
-            status="Ready for Review",
-            artifact_type="VAT Output",
-            tax_period="2026-12",
-            schema_version="coretax-template-2026-12",
-            payload_json='{"sample":true}',
-        )
+        doc.previous = self.previous_tax_doc("Ready for Review")
         doc.payload_json = '{"sample":false}'
         with patch("frappe.get_roles", return_value=["Accounts User"]):
             LumivaraTaxArtifactQueue.validate(doc)
@@ -103,15 +102,7 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
 
     def test_approved_payload_is_immutable(self):
         doc = self.make_tax_doc(status="Approved for Export")
-        doc.previous = frappe._dict(
-            status="Approved for Export",
-            artifact_type="VAT Output",
-            tax_period="2026-12",
-            schema_version="coretax-template-2026-12",
-            payload_json='{"sample":true}',
-            approved_by="manager@example.test",
-            approved_on="2026-12-17 09:00:00",
-        )
+        doc.previous = self.previous_tax_doc("Approved for Export", approved_by="manager@example.test")
         doc.payload_json = '{"sample":false}'
         with self.assertRaises(frappe.ValidationError):
             LumivaraTaxArtifactQueue.validate(doc)
@@ -149,7 +140,7 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
 
     def test_only_accounts_roles_can_move_draft_to_review(self):
         doc = self.make_tax_doc(status="Ready for Review")
-        doc.previous = frappe._dict(status="Draft")
+        doc.previous = self.previous_tax_doc("Draft")
         with patch("frappe.get_roles", return_value=["Sales User"]):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraTaxArtifactQueue.validate(doc)
