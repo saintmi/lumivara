@@ -1,0 +1,26 @@
+{
+  "doctype":"DocType",
+  "name":"Lumivara Equipment Service Visit",
+  "module":"Equipment Service",
+  "autoname":"format:LESV-{#####}",
+  "track_changes":1,
+  "engine":"InnoDB",
+  "field_order":["equipment","service_date","service_type","technician","result","next_due_date","certificate_file","notes"],
+  "fields":[
+    {"fieldname":"equipment","fieldtype":"Link","label":"Equipment","options":"Lumivara Equipment Registry","reqd":1,"in_list_view":1},
+    {"fieldname":"service_date","fieldtype":"Date","label":"Service Date","reqd":1,"in_list_view":1},
+    {"fieldname":"service_type","fieldtype":"Select","label":"Service Type","options":"Installation\nPreventive Maintenance\nCorrective Repair\nCalibration\nInspection","reqd":1},
+    {"fieldname":"technician","fieldtype":"Link","label":"Technician","options":"User"},
+    {"fieldname":"result","fieldtype":"Select","label":"Result","options":"Completed\nFollow-up Required\nUnable to Complete","reqd":1},
+    {"fieldname":"next_due_date","fieldtype":"Date","label":"Next Due Date"},
+    {"fieldname":"certificate_file","fieldtype":"Attach","label":"Service / Calibration Certificate"},
+    {"fieldname":"notes","fieldtype":"Small Text","label":"Work Notes"}
+  ],
+  "permissions":[
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Maintenance User","read":1,"write":1,"create":1},
+    {"role":"Maintenance Manager","read":1,"write":1,"create":1,"delete":1}
+  ],
+  "sort_field":"service_date",
+  "sort_order":"DESC"
+}
