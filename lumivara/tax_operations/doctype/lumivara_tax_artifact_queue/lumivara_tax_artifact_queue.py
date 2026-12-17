@@ -23,8 +23,13 @@ class LumivaraTaxArtifactQueue(Document):
             frappe.throw(frappe._("Source Payload must be valid JSON."))
         previous = self.get_doc_before_save()
         previous_status = previous.status if previous else None
-        if self.status == "Approved for Export" and previous_status not in ("Ready for Review", "Approved for Export"):
-            frappe.throw(frappe._("Only an artifact marked Ready for Review can be approved for export."))
+        if self.status == "Approved for Export" and previous_status not in (
+            "Ready for Review",
+            "Approved for Export",
+        ):
+            frappe.throw(
+                frappe._("Only an artifact marked Ready for Review can be approved for export.")
+            )
         if self.status == "Exported" and previous_status != "Approved for Export":
             frappe.throw(frappe._("Only an approved artifact can be marked Exported."))
         self.payload_sha256 = hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -37,7 +42,9 @@ class LumivaraTaxArtifactQueue(Document):
         if self.status == "Exported":
             if not self.export_reference or not self.exported_on:
                 frappe.throw(
-                    frappe._("Record the manual Coretax upload reference and date before marking Exported.")
+                    frappe._(
+                        "Record the manual Coretax upload reference and date before marking Exported."
+                    )
                 )
         if self.status == "Rejected" and not (self.rejection_reason or "").strip():
             frappe.throw(frappe._("A rejection reason is required."))
