@@ -40,6 +40,26 @@ class TestCustomerQualificationEvidence(unittest.TestCase):
         }
         self.assertEqual(roles, {"System Manager", "Sales Manager"})
 
+    def test_source_change_resets_verified_evidence(self):
+        doc = self.make_doc(
+            review_status="Verified",
+            reviewed_by="sales.manager@example.test",
+            reviewed_on="2026-12-17 10:00:00",
+        )
+        doc.get_doc_before_save = lambda: frappe._dict(
+            review_status="Verified",
+            customer="CUST-TEST",
+            evidence_type="Business License",
+            reference_no=None,
+            attachment="/private/files/old.pdf",
+            issued_on=None,
+            expires_on=None,
+        )
+        doc.attachment = "/private/files/new.pdf"
+        doc.validate()
+        self.assertEqual(doc.review_status, "Pending Review")
+        self.assertIsNone(doc.reviewed_by)
+
     def test_rejection_requires_review_note(self):
         doc = self.make_doc(review_status="Rejected")
         with self.assertRaises(frappe.ValidationError):
