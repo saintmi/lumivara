@@ -3,7 +3,6 @@
   "name": "Lumivara GRN Staging",
   "module": "Procurement",
   "autoname": "naming_series:",
-  "naming_rule": "By \\"Naming Series\\" field",
   "is_submittable": 1,
   "track_changes": 1,
   "engine": "InnoDB",
