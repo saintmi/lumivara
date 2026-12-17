@@ -15,7 +15,7 @@ class TestBatchQualityControl(unittest.TestCase):
         doc.get_doc_before_save = lambda: None
         with (
             patch("frappe.db.exists", return_value=True),
-            patch("frappe.has_role", return_value=True),
+            patch("frappe.get_roles", return_value=["Stock Manager", "Sales Manager", "Accounts Manager"]),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraBatchQualityControl.validate(doc)
@@ -25,7 +25,7 @@ class TestBatchQualityControl(unittest.TestCase):
         doc.get_doc_before_save = lambda: None
         with (
             patch("frappe.db.exists", return_value=True),
-            patch("frappe.has_role", return_value=False),
+            patch("frappe.get_roles", return_value=[]),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraBatchQualityControl.validate(doc)
@@ -35,7 +35,7 @@ class TestBatchQualityControl(unittest.TestCase):
         doc.get_doc_before_save = lambda: frappe._dict(status="Quarantined")
         with (
             patch("frappe.db.exists", return_value=True),
-            patch("frappe.has_role", return_value=True),
+            patch("frappe.get_roles", return_value=["Stock Manager", "Sales Manager", "Accounts Manager"]),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraBatchQualityControl.validate(doc)
@@ -45,7 +45,7 @@ class TestBatchQualityControl(unittest.TestCase):
         doc.get_doc_before_save = lambda: frappe._dict(status="Pending Review")
         with (
             patch("frappe.db.exists", return_value=True),
-            patch("frappe.has_role", return_value=True),
+            patch("frappe.get_roles", return_value=["Stock Manager", "Sales Manager", "Accounts Manager"]),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraBatchQualityControl.validate(doc)
