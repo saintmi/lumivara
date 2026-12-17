@@ -48,34 +48,46 @@ class TestCompanyScope(unittest.TestCase):
         frappe.clear_cache(user=self.user)
 
     def _create_company_records(self, company, target, suffix):
-        target["Lumivara Odoo Ledger Reference"] = frappe.get_doc(
-            {
-                "doctype": "Lumivara Odoo Ledger Reference",
-                "company": company,
-                "source_doctype": "account.move",
-                "odoo_document_id": f"company-scope-{suffix}",
-            }
-        ).insert(ignore_permissions=True).name
-        target["Lumivara Collection Followup"] = frappe.get_doc(
-            {
-                "doctype": "Lumivara Collection Followup",
-                "company": company,
-                "customer": "_Test Customer",
-                "external_invoice_reference": f"INV-{suffix}",
-                "status": "Open",
-            }
-        ).insert(ignore_permissions=True).name
-        target["Lumivara Tax Artifact Queue"] = frappe.get_doc(
-            {
-                "doctype": "Lumivara Tax Artifact Queue",
-                "company": company,
-                "artifact_type": "VAT Output",
-                "tax_period": "2026-12",
-                "schema_version": "company-scope-test-v1",
-                "payload_json": '{"scope":"test"}',
-                "status": "Draft",
-            }
-        ).insert(ignore_permissions=True).name
+        target["Lumivara Odoo Ledger Reference"] = (
+            frappe.get_doc(
+                {
+                    "doctype": "Lumivara Odoo Ledger Reference",
+                    "company": company,
+                    "source_doctype": "account.move",
+                    "odoo_document_id": f"company-scope-{suffix}",
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
+        target["Lumivara Collection Followup"] = (
+            frappe.get_doc(
+                {
+                    "doctype": "Lumivara Collection Followup",
+                    "company": company,
+                    "customer": "_Test Customer",
+                    "external_invoice_reference": f"INV-{suffix}",
+                    "status": "Open",
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
+        target["Lumivara Tax Artifact Queue"] = (
+            frappe.get_doc(
+                {
+                    "doctype": "Lumivara Tax Artifact Queue",
+                    "company": company,
+                    "artifact_type": "VAT Output",
+                    "tax_period": "2026-12",
+                    "schema_version": "company-scope-test-v1",
+                    "payload_json": '{"scope":"test"}',
+                    "status": "Draft",
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
 
     def test_company_user_permission_filters_all_accounting_queues(self):
         frappe.set_user(self.user)
@@ -89,7 +101,9 @@ class TestCompanyScope(unittest.TestCase):
 
     def test_company_scope_cannot_be_changed_to_an_unpermitted_company(self):
         frappe.set_user(self.user)
-        doc = frappe.get_doc("Lumivara Tax Artifact Queue", self.own_records["Lumivara Tax Artifact Queue"])
+        doc = frappe.get_doc(
+            "Lumivara Tax Artifact Queue", self.own_records["Lumivara Tax Artifact Queue"]
+        )
         doc.company = self.other_company
         with self.assertRaises(frappe.PermissionError):
             doc.save()
