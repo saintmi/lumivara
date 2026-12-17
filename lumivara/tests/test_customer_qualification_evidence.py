@@ -25,8 +25,9 @@ class TestCustomerQualificationEvidence(unittest.TestCase):
 
     def test_verified_evidence_records_reviewer(self):
         doc = self.make_doc(review_status="Verified")
-        with patch("frappe.session.user", "sales.manager@example.test"), patch(
-            "frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"
+        with (
+            patch("frappe.session.user", "sales.manager@example.test"),
+            patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
         ):
             doc.validate()
         self.assertEqual(doc.reviewed_by, "sales.manager@example.test")
