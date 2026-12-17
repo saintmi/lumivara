@@ -59,6 +59,21 @@ class TestLumivaraGRNStaging(unittest.TestCase):
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(doc)
 
+    def test_duplicate_po_lines_are_aggregated_before_quantity_check(self):
+        doc = frappe.get_doc(
+            {
+                "doctype": "Lumivara GRN Staging",
+                "purchase_order": "PO-TEST-001",
+                "received_on": "2026-12-17",
+                "items": [
+                    {"purchase_order_item": "po-item-1", "received_qty": 6, "discrepancy_type": "None"},
+                    {"purchase_order_item": "po-item-1", "received_qty": 6, "discrepancy_type": "None"},
+                ],
+            }
+        )
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(doc)
+
     def test_documented_excess_can_be_staged_for_review(self):
         doc = self.make_doc(
             received_qty=11,
