@@ -86,7 +86,14 @@ class TestFefoSelection(unittest.TestCase):
         self.assertNotIn("PENDING", [row["batch_no"] for row in result])
 
     def test_non_expiring_batches_sort_after_expiring_batches(self):
-        rows = self.candidates + [{"batch_no": "NO-EXP", "warehouse": "WH-A", "available_qty": 2, "quality_status": "Released"}]
+        rows = self.candidates + [
+            {
+                "batch_no": "NO-EXP",
+                "warehouse": "WH-A",
+                "available_qty": 2,
+                "quality_status": "Released",
+            }
+        ]
         result = select_fefo_batches(rows, "WH-A", date(2026, 12, 17))
         self.assertEqual(result[-1]["batch_no"], "NO-EXP")
 
