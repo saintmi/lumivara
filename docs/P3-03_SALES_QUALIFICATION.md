@@ -8,7 +8,7 @@
 ## Source document intake
 - Store uploaded PO, SO, Surat Pesanan and quotation-request source documents with extracted JSON payload and review state.
 - Validate extracted payload as JSON and require review notes for rejection.
-- Verification records reviewer and timestamp. Submission does not create Sales Orders, Delivery Notes, Sales Invoices or accounting entries.
+- Verification records reviewer and timestamp. Any source/customer/type/payload change resets verification to Pending Review. Only a verified document with reviewer evidence may be submitted, and only Sales Manager/System Manager may submit. Submission does not create Sales Orders, Delivery Notes, Sales Invoices or accounting entries.
 - OCR/extraction engine integration is not activated by this record; extracted content must be reviewed before downstream use.
 
 ## Policy boundary
