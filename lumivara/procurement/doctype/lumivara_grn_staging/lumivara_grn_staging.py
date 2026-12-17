@@ -1,0 +1,56 @@
+import frappe
+from frappe.model.document import Document
+
+
+class LumivaraGRNStaging(Document):
+    def validate(self):
+        if not self.purchase_order:
+            frappe.throw(frappe._("A submitted Purchase Order is required."))
+
+        purchase_order = frappe.get_doc("Purchase Order", self.purchase_order)
+        if purchase_order.docstatus != 1:
+            frappe.throw(frappe._("Goods receipt staging requires a submitted Purchase Order."))
+
+        self.supplier = purchase_order.supplier
+        purchase_order_items = {row.name: row for row in purchase_order.items}
+
+        if not self.items:
+            frappe.throw(frappe._("At least one received item is required."))
+
+        for row in self.items:
+            po_item = purchase_order_items.get(row.purchase_order_item)
+            if not po_item:
+                frappe.throw(
+                    frappe._("Row {0}: Purchase Order Item does not belong to the selected Purchase Order.").format(row.idx)
+                )
+
+            row.item_code = po_item.item_code
+            row.uom = po_item.uom
+
+            if not row.received_qty or row.received_qty <= 0:
+                frappe.throw(frappe._("Row {0}: received quantity must be greater than zero.").format(row.idx))
+
+            item = frappe.get_cached_doc("Item", row.item_code)
+            if item.has_batch_no and not row.batch_no:
+                frappe.throw(frappe._("Row {0}: batch/lot number is required for this item.").format(row.idx))
+            if item.has_expiry_date and not row.expiry_date:
+                frappe.throw(frappe._("Row {0}: expiry date is required for this item.").format(row.idx))
+            if row.expiry_date and self.received_on and str(row.expiry_date) < str(self.received_on):
+                frappe.throw(frappe._("Row {0}: expired stock cannot be recorded as a normal receipt.").format(row.idx))
+
+            if item.has_serial_no:
+                serials = [value.strip() for value in (row.serial_numbers or "").splitlines() if value.strip()]
+                if not row.received_qty.is_integer() or len(serials) != int(row.received_qty):
+                    frappe.throw(
+                        frappe._("Row {0}: provide one unique serial number per received unit.").format(row.idx)
+                    )
+                if len(serials) != len(set(serials)):
+                    frappe.throw(frappe._("Row {0}: duplicate serial numbers are not allowed.").format(row.idx))
+
+            if row.discrepancy_type != "None" and not (row.discrepancy_notes or "").strip():
+                frappe.throw(frappe._("Row {0}: explain the receiving discrepancy.").format(row.idx))
+
+    def on_submit(self):
+        # Deliberately no Purchase Receipt, Stock Ledger Entry, Batch, Serial No,
+        # Purchase Invoice, GL Entry, or Odoo document is created here.
+        pass
