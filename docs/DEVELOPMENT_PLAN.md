@@ -6,10 +6,14 @@ The authoritative business roadmap is in [saintmi/lumivara-erp](https://github.c
 - [x] Empty private repository confirmed and write access verified.
 - [x] Create Frappe app package, metadata, modules and authenticated health endpoint.
 - [ ] CI clean install/migrate/app tests PASS on pinned Frappe/ERPNext tags.
-- [ ] Lint and packaging checks PASS.
+- [x] Lint and packaging checks PASS on commit 8129f641936ce1cd2d8362cfee4b73e7dcb57c67; clean-site CI is still running.
 
 ## P3-01 — Shared master data
-- [ ] External identifiers and deduplication model for customer/supplier/principal/item/UOM/warehouse.
+- [x] First slice implemented on feature branch: external identifier mapping to existing Company, Customer, Item, Supplier, UOM, or Warehouse records; source-scoped duplicate validation and composite DB uniqueness.
+- [ ] CI clean install/migrate/app tests PASS for the external identifier slice.
+- [ ] Extend mapping coverage to any approved principal/branch records after the owner confirms the relevant master-data model.
+- [ ] Server-side permission matrix by role/company/branch/warehouse.
+- [ ] Change audit and merge-safe duplicate-resolution workflow.
 - [ ] Server-side permission matrix by role/company/branch/warehouse.
 - [ ] Change audit and merge-safe duplicate-resolution workflow.
 
