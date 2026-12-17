@@ -75,7 +75,11 @@ class LumivaraTaxArtifactQueue(Document):
                     )
             elif self.status in ("Approved for Export", "Rejected", "Exported"):
                 if not APPROVER_ROLES.intersection(frappe.get_roles()):
-                    frappe.throw(frappe._("Only Accounts Manager or System Manager may approve, reject or record export."))
+                    frappe.throw(
+                        frappe._(
+                            "Only Accounts Manager or System Manager may approve, reject or record export."
+                        )
+                    )
 
         self.payload_sha256 = hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -89,7 +93,9 @@ class LumivaraTaxArtifactQueue(Document):
         elif self.status == "Exported":
             if not self.export_reference or not self.exported_on:
                 frappe.throw(
-                    frappe._("Record the manual Coretax upload reference and date before marking Exported.")
+                    frappe._(
+                        "Record the manual Coretax upload reference and date before marking Exported."
+                    )
                 )
             if previous and previous_status == "Approved for Export":
                 self.approved_by = previous.approved_by
