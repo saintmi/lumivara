@@ -59,7 +59,7 @@ class TestLumivaraExternalIdentifier(unittest.TestCase):
     def test_database_unique_index_exists_after_migrate(self):
         indexes = frappe.db.sql(
             """
-            SELECT NON_UNIQUE
+            SELECT NON_UNIQUE AS non_unique
             FROM information_schema.STATISTICS
             WHERE TABLE_SCHEMA = DATABASE()
               AND TABLE_NAME = %s
