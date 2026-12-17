@@ -66,8 +66,16 @@ class TestLumivaraGRNStaging(unittest.TestCase):
                 "purchase_order": "PO-TEST-001",
                 "received_on": "2026-12-17",
                 "items": [
-                    {"purchase_order_item": "po-item-1", "received_qty": 6, "discrepancy_type": "None"},
-                    {"purchase_order_item": "po-item-1", "received_qty": 6, "discrepancy_type": "None"},
+                    {
+                        "purchase_order_item": "po-item-1",
+                        "received_qty": 6,
+                        "discrepancy_type": "None",
+                    },
+                    {
+                        "purchase_order_item": "po-item-1",
+                        "received_qty": 6,
+                        "discrepancy_type": "None",
+                    },
                 ],
             }
         )
