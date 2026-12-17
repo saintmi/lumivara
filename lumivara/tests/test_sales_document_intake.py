@@ -50,6 +50,19 @@ class TestSalesDocumentIntake(unittest.TestCase):
             with self.assertRaises(frappe.ValidationError):
                 doc.validate()
 
+    def test_unverified_source_document_cannot_be_submitted(self):
+        doc = self.make_doc(review_status="Pending Review")
+        with self.assertRaises(frappe.ValidationError):
+            doc.before_submit()
+
+    def test_verified_source_document_passes_submission_gate(self):
+        doc = self.make_doc(
+            review_status="Verified",
+            reviewed_by="sales.manager@example.test",
+            reviewed_on="2026-12-17 10:00:00",
+        )
+        doc.before_submit()
+
     def test_submit_hook_does_not_create_sales_documents(self):
         doc = self.make_doc()
         self.assertIsNone(doc.on_submit())
