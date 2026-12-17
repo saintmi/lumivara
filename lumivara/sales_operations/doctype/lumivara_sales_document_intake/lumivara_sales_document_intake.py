@@ -1,0 +1,30 @@
+# ruff: noqa: I001
+
+import json
+
+import frappe
+from frappe.model.document import Document
+
+
+class LumivaraSalesDocumentIntake(Document):
+    def validate(self):
+        payload = (self.extracted_payload or "").strip()
+        if payload:
+            try:
+                json.loads(payload)
+            except ValueError:
+                frappe.throw(frappe._("Extracted Data must be valid JSON."))
+
+        if self.review_status == "Verified":
+            if not self.reviewed_by:
+                self.reviewed_by = frappe.session.user
+            if not self.reviewed_on:
+                self.reviewed_on = frappe.utils.now_datetime()
+
+        if self.review_status == "Rejected" and not (self.review_notes or "").strip():
+            frappe.throw(frappe._("A review note is required when the source document is rejected."))
+
+    def on_submit(self):
+        # Intake and extraction review never create a Sales Order, Delivery Note,
+        # Sales Invoice, or accounting entry automatically.
+        pass
