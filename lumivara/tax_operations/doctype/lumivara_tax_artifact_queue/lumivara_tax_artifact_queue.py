@@ -23,6 +23,18 @@ class LumivaraTaxArtifactQueue(Document):
             frappe.throw(frappe._("Source Payload must be valid JSON."))
         previous = self.get_doc_before_save()
         previous_status = previous.status if previous else None
+        if previous:
+            source_fields = ("artifact_type", "tax_period", "schema_version", "payload_json")
+            source_changed = any(
+                getattr(self, field) != getattr(previous, field) for field in source_fields
+            )
+            if source_changed and previous_status in ("Approved for Export", "Exported"):
+                frappe.throw(
+                    frappe._("Approved or exported tax artifacts are immutable; create a new artifact.")
+                )
+            if source_changed and previous_status in ("Ready for Review", "Rejected"):
+                self.status = "Draft"
+                previous_status = "Draft"
         allowed_transitions = {
             "Draft": {"Ready for Review"},
             "Ready for Review": {"Approved for Export", "Rejected"},
