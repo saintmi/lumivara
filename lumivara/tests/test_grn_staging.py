@@ -30,13 +30,27 @@ class TestLumivaraGRNStaging(unittest.TestCase):
         )
         return doc
 
-    def run_validation(self, doc, item=None, po_docstatus=1, po_item_name="po-item-1"):
+    def run_validation(
+        self,
+        doc,
+        item=None,
+        po_docstatus=1,
+        po_item_name="po-item-1",
+        ordered_qty=10,
+        already_received_qty=0,
+        staged_docs=None,
+        staged_rows=None,
+    ):
         po = SimpleNamespace(
             docstatus=po_docstatus,
             supplier="SUP-TEST",
             items=[
                 SimpleNamespace(
-                    name=po_item_name, item_code="ITEM-TEST", uom="Nos", qty=10, received_qty=0
+                    name=po_item_name,
+                    item_code="ITEM-TEST",
+                    uom="Nos",
+                    qty=ordered_qty,
+                    received_qty=already_received_qty
                 )
             ],
         )
@@ -44,7 +58,10 @@ class TestLumivaraGRNStaging(unittest.TestCase):
         with (
             patch("frappe.get_doc", return_value=po),
             patch("frappe.get_cached_doc", return_value=item),
-            patch("frappe.get_all", return_value=[]),
+            patch(
+                "frappe.get_all",
+                side_effect=[staged_docs or [], staged_rows or []],
+            ),
         ):
             doc.validate()
 
@@ -58,6 +75,22 @@ class TestLumivaraGRNStaging(unittest.TestCase):
         doc = self.make_doc(received_qty=11)
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(doc)
+
+    def test_previous_submitted_staging_qty_is_reserved_against_po_balance(self):
+        doc = self.make_doc(received_qty=3)
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(
+                doc,
+                ordered_qty=10,
+                already_received_qty=2,
+                staged_docs=["GRN-001"],
+                staged_rows=[frappe._dict(received_qty=6)],
+            )
+
+    def test_already_posted_po_receipt_qty_is_deducted(self):
+        doc = self.make_doc(received_qty=3)
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(doc, ordered_qty=10, already_received_qty=8)
 
     def test_duplicate_po_lines_are_aggregated_before_quantity_check(self):
         doc = frappe.get_doc(
