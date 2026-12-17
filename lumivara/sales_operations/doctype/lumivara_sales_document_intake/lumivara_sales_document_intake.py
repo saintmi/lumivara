@@ -34,7 +34,7 @@ class LumivaraSalesDocumentIntake(Document):
         if (
             self.review_status in ("Verified", "Rejected")
             and self.review_status != previous_status
-            and not frappe.has_role(["Sales Manager", "System Manager"])
+            and not {"Sales Manager", "System Manager"}.intersection(frappe.get_roles())
         ):
             frappe.throw(
                 frappe._(
