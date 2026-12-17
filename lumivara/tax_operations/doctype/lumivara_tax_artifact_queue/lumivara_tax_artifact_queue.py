@@ -46,7 +46,9 @@ class LumivaraTaxArtifactQueue(Document):
                     if not fieldname or fieldname in mutable_system_fields:
                         continue
                     if self.get(fieldname) != previous.get(fieldname):
-                        frappe.throw(frappe._("Exported tax artifacts are immutable; create a new artifact."))
+                        frappe.throw(
+                            frappe._("Exported tax artifacts are immutable; create a new artifact.")
+                        )
             if source_changed and previous_status in ("Ready for Review", "Rejected"):
                 self.status = "Draft"
                 previous_status = "Draft"
