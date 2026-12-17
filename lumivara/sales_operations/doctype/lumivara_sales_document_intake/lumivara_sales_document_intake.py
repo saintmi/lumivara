@@ -37,7 +37,11 @@ class LumivaraSalesDocumentIntake(Document):
 
         if self.review_status in ("Verified", "Rejected") and self.review_status != previous_status:
             if not REVIEW_ROLES.intersection(frappe.get_roles()):
-                frappe.throw(frappe._("Only Sales Manager or System Manager may verify or reject source documents."))
+                frappe.throw(
+                    frappe._(
+                        "Only Sales Manager or System Manager may verify or reject source documents."
+                    )
+                )
 
         if self.review_status == "Verified":
             if previous_status == "Verified" and previous:
