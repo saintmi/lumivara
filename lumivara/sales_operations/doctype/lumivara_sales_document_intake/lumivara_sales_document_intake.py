@@ -22,7 +22,9 @@ class LumivaraSalesDocumentIntake(Document):
             and self.review_status != previous_status
             and not frappe.has_role(["Sales Manager", "System Manager"])
         ):
-            frappe.throw(frappe._("Only Sales Manager or System Manager may verify or reject source documents."))
+            frappe.throw(
+                frappe._("Only Sales Manager or System Manager may verify or reject source documents.")
+            )
 
         if self.review_status == "Verified":
             if not self.reviewed_by:
