@@ -16,7 +16,9 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
             LumivaraCollectionFollowup.validate(doc)
 
     def test_collection_is_operational_only(self):
-        doc = frappe._dict(status="Open", outcome_notes="", next_followup_on=None, invoice_due_date=None)
+        doc = frappe._dict(
+            status="Open", outcome_notes="", next_followup_on=None, invoice_due_date=None
+        )
         LumivaraCollectionFollowup.validate(doc)
 
     def make_tax_doc(self, **overrides):
@@ -25,7 +27,7 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
             "artifact_type": "VAT Output",
             "tax_period": "2026-12",
             "schema_version": "coretax-template-2026-12",
-            "payload_json": "{\"sample\":true}",
+            "payload_json": '{"sample":true}',
             "status": "Draft",
         }
         values.update(overrides)
