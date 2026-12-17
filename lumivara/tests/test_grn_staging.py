@@ -34,12 +34,17 @@ class TestLumivaraGRNStaging(unittest.TestCase):
         po = SimpleNamespace(
             docstatus=po_docstatus,
             supplier="SUP-TEST",
-            items=[SimpleNamespace(name=po_item_name, item_code="ITEM-TEST", uom="Nos")],
+            items=[
+                SimpleNamespace(
+                    name=po_item_name, item_code="ITEM-TEST", uom="Nos", qty=10, received_qty=0
+                )
+            ],
         )
         item = item or frappe._dict(has_batch_no=0, has_expiry_date=0, has_serial_no=0)
         with (
             patch("frappe.get_doc", return_value=po),
             patch("frappe.get_cached_doc", return_value=item),
+            patch("frappe.get_all", return_value=[]),
         ):
             doc.validate()
 
@@ -48,6 +53,19 @@ class TestLumivaraGRNStaging(unittest.TestCase):
         self.run_validation(doc)
         self.assertEqual(doc.supplier, "SUP-TEST")
         self.assertEqual(doc.items[0].item_code, "ITEM-TEST")
+
+    def test_receipt_cannot_exceed_remaining_po_quantity_without_excess_discrepancy(self):
+        doc = self.make_doc(received_qty=11)
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(doc)
+
+    def test_documented_excess_can_be_staged_for_review(self):
+        doc = self.make_doc(
+            received_qty=11,
+            discrepancy_type="Excess",
+            discrepancy_notes="Supplier delivered one extra unit; pending buyer decision.",
+        )
+        self.run_validation(doc)
 
     def test_draft_purchase_order_is_rejected(self):
         with self.assertRaises(frappe.ValidationError):
