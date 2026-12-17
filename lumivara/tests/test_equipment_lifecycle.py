@@ -1,0 +1,70 @@
+# ruff: noqa: I001
+
+import unittest
+from unittest.mock import patch
+
+import frappe
+from lumivara.equipment_service.doctype.lumivara_equipment_registry.lumivara_equipment_registry import (
+    LumivaraEquipmentRegistry,
+)
+from lumivara.equipment_service.doctype.lumivara_equipment_service_visit.lumivara_equipment_service_visit import (
+    LumivaraEquipmentServiceVisit,
+)
+
+
+class TestEquipmentLifecycle(unittest.TestCase):
+    def test_equipment_registry_is_limited_to_maintenance_roles(self):
+        roles = {row.role for row in frappe.get_meta("Lumivara Equipment Registry").permissions}
+        self.assertEqual(roles, {"System Manager", "Maintenance User", "Maintenance Manager"})
+
+    def test_warranty_cannot_precede_commissioning(self):
+        doc = frappe._dict(
+            serial_no="SN-1",
+            warranty_until="2026-12-16",
+            commissioned_on="2026-12-17",
+            equipment_status="Planned",
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(item_code="ITEM-1")),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraEquipmentRegistry.validate(doc)
+
+    def test_installed_equipment_requires_commissioning(self):
+        doc = frappe._dict(serial_no="SN-1", equipment_status="Installed")
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(item_code="ITEM-1")),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraEquipmentRegistry.validate(doc)
+
+    def test_retired_equipment_cannot_receive_service_visit(self):
+        doc = frappe._dict(equipment="EQ-1", service_date="2026-12-17", service_type="Inspection")
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(equipment_status="Retired")),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraEquipmentServiceVisit.validate(doc)
+
+    def test_completed_calibration_requires_certificate(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            service_date="2026-12-17",
+            service_type="Calibration",
+            result="Completed",
+            next_due_date=None,
+            certificate_file=None,
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(equipment_status="In Service")),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraEquipmentServiceVisit.validate(doc)
+
+
+if __name__ == "__main__":
+    unittest.main()
