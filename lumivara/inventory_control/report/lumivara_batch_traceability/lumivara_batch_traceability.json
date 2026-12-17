@@ -1,0 +1,28 @@
+{
+ "add_total_row": 0,
+ "columns": [],
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [],
+ "is_standard": "Yes",
+ "modified": "2026-12-17 15:30:00.000000",
+ "module": "Inventory Control",
+ "name": "Lumivara Batch Traceability",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "ref_doctype": "Lumivara Batch Quality Control",
+ "report_name": "Lumivara Batch Traceability",
+ "report_type": "Script Report",
+ "roles": [
+  {
+   "role": "Stock Manager"
+  },
+  {
+   "role": "Stock User"
+  },
+  {
+   "role": "System Manager"
+  }
+ ]
+}
