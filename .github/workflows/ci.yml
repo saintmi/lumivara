@@ -88,11 +88,12 @@ jobs:
       - name: Fetch pinned ERPNext and Lumivara app
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LUMIVARA_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           git config --global url."https://x-access-token:$GH_TOKEN@github.com/".insteadOf "https://github.com/"
           cd "$BENCH_DIR"
           bench get-app --branch "$ERPNEXT_REF" erpnext
-          bench get-app --branch main https://github.com/${{ github.repository }}.git
+          bench get-app --branch "$LUMIVARA_REF" https://github.com/${{ github.repository }}.git
       - name: Create clean site and install ERPNext
         run: |
           cd "$BENCH_DIR"
