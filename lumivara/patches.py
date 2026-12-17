@@ -21,10 +21,21 @@ def ensure_odoo_ledger_reference_unique_constraint():
         )
 
 
+def ensure_odoo_handoff_unique_constraint():
+    """Enforce operational-event handoff idempotency at the database boundary."""
+    if frappe.db.table_exists("Lumivara Odoo Handoff"):
+        frappe.db.add_unique(
+            "Lumivara Odoo Handoff",
+            ["handoff_key"],
+            "uniq_lumivara_odoo_handoff_key",
+        )
+
+
 def ensure_company_scope_is_complete():
     """Fail closed when legacy accounting records need explicit company assignment."""
     scoped_doctypes = (
         "Lumivara Odoo Ledger Reference",
+        "Lumivara Odoo Handoff",
         "Lumivara Collection Followup",
         "Lumivara Tax Artifact Queue",
     )
@@ -49,4 +60,5 @@ def ensure_company_scope_is_complete():
 def ensure_all_constraints():
     ensure_external_identifier_unique_constraint()
     ensure_odoo_ledger_reference_unique_constraint()
+    ensure_odoo_handoff_unique_constraint()
     ensure_company_scope_is_complete()
