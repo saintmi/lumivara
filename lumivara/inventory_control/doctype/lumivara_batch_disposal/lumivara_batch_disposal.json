@@ -1,0 +1,31 @@
+{
+  "doctype": "DocType",
+  "name": "Lumivara Batch Disposal",
+  "module": "Inventory Control",
+  "autoname": "format:LBD-{#####}",
+  "is_submittable": 1,
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "field_order": ["batch", "item_code", "quantity", "stock_uom", "warehouse", "disposal_reason", "disposal_method", "disposal_date", "stock_entry", "disposal_certificate", "certificate_reference", "authorized_by", "notes"],
+  "fields": [
+    {"fieldname": "batch", "fieldtype": "Link", "label": "ERPNext Batch", "options": "Batch", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+    {"fieldname": "item_code", "fieldtype": "Link", "label": "Item", "options": "Item", "read_only": 1, "in_list_view": 1},
+    {"fieldname": "quantity", "fieldtype": "Float", "label": "Quantity Disposed", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "stock_uom", "fieldtype": "Link", "label": "UOM", "options": "UOM", "read_only": 1},
+    {"fieldname": "warehouse", "fieldtype": "Link", "label": "Warehouse", "options": "Warehouse", "in_standard_filter": 1},
+    {"fieldname": "disposal_reason", "fieldtype": "Select", "label": "Disposal Reason", "options": "Expired\nFailed Quality\nRecalled\nDamaged\nContaminated\nOther", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "disposal_method", "fieldtype": "Select", "label": "Disposal Method", "options": "Incineration\nCertified Destruction\nReturn to Supplier\nOther"},
+    {"fieldname": "disposal_date", "fieldtype": "Date", "label": "Disposal Date", "default": "Today", "reqd": 1},
+    {"fieldname": "stock_entry", "fieldtype": "Link", "label": "Stock Entry Evidence", "options": "Stock Entry", "reqd": 1},
+    {"fieldname": "disposal_certificate", "fieldtype": "Attach", "label": "Disposal Certificate"},
+    {"fieldname": "certificate_reference", "fieldtype": "Data", "label": "Certificate Reference"},
+    {"fieldname": "authorized_by", "fieldtype": "Link", "label": "Authorized By", "options": "User", "read_only": 1},
+    {"fieldname": "notes", "fieldtype": "Small Text", "label": "Notes"}
+  ],
+  "permissions": [
+    {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "submit": 1, "cancel": 1, "amend": 1},
+    {"role": "Stock Manager", "read": 1, "write": 1, "create": 1, "submit": 1}
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}
