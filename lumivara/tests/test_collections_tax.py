@@ -104,7 +104,9 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
 
     def test_approved_payload_is_immutable(self):
         doc = self.make_tax_doc(status="Approved for Export")
-        doc.previous = self.previous_tax_doc("Approved for Export", approved_by="manager@example.test")
+        doc.previous = self.previous_tax_doc(
+            "Approved for Export", approved_by="manager@example.test"
+        )
         doc.payload_json = '{"sample":false}'
         with self.assertRaises(frappe.ValidationError):
             LumivaraTaxArtifactQueue.validate(doc)
