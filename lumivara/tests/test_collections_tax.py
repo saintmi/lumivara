@@ -113,14 +113,14 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
 
     def test_rejection_requires_manager_role(self):
         doc = self.make_tax_doc(status="Rejected", rejection_reason="Invalid source")
-        doc.previous = frappe._dict(status="Ready for Review")
+        doc.previous = self.previous_tax_doc("Ready for Review")
         with patch("frappe.get_roles", return_value=["Accounts User"]):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraTaxArtifactQueue.validate(doc)
 
     def test_approval_requires_manager_role(self):
         doc = self.make_tax_doc(status="Approved for Export")
-        doc.previous = frappe._dict(status="Ready for Review")
+        doc.previous = self.previous_tax_doc("Ready for Review")
         with patch("frappe.get_roles", return_value=["Accounts User"]):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraTaxArtifactQueue.validate(doc)
@@ -131,7 +131,7 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
             approved_by="attacker@example.test",
             approved_on="2000-01-01 00:00:00",
         )
-        doc.previous = frappe._dict(status="Ready for Review")
+        doc.previous = self.previous_tax_doc("Ready for Review")
         frappe.set_user("manager@example.test")
         self.addCleanup(frappe.set_user, "Administrator")
         with (
