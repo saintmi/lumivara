@@ -1,0 +1,25 @@
+{
+  "doctype": "DocType",
+  "name": "Lumivara GRN Staging",
+  "module": "Procurement",
+  "autoname": "naming_series:",
+  "is_submittable": 1,
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "field_order": ["naming_series", "purchase_order", "supplier", "received_on", "supplier_delivery_note", "items", "notes"],
+  "fields": [
+    {"fieldname": "naming_series", "fieldtype": "Select", "label": "Series", "options": "LGRN-.YYYY.-.#####", "default": "LGRN-.YYYY.-.#####", "reqd": 1},
+    {"fieldname": "purchase_order", "fieldtype": "Link", "label": "Purchase Order", "options": "Purchase Order", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "supplier", "fieldtype": "Link", "label": "Supplier", "options": "Supplier", "read_only": 1, "fetch_from": "purchase_order.supplier", "in_list_view": 1},
+    {"fieldname": "received_on", "fieldtype": "Date", "label": "Physical Receipt Date", "reqd": 1, "default": "Today"},
+    {"fieldname": "supplier_delivery_note", "fieldtype": "Attach", "label": "Supplier Delivery Note"},
+    {"fieldname": "items", "fieldtype": "Table", "label": "Received Items", "options": "Lumivara GRN Staging Item", "reqd": 1},
+    {"fieldname": "notes", "fieldtype": "Small Text", "label": "Receiving Notes"}
+  ],
+  "permissions": [
+    {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "submit": 1, "cancel": 1, "amend": 1},
+    {"role": "Stock User", "read": 1, "write": 1, "create": 1, "submit": 1}
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}
