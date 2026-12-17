@@ -1,5 +1,5 @@
-from frappe import _, db, throw
 from frappe.model.document import Document
+from frappe import _, db, throw
 
 
 ALLOWED_REFERENCE_DOCTYPES = frozenset(
