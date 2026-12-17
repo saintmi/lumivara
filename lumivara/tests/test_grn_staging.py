@@ -69,29 +69,21 @@ class TestLumivaraGRNStaging(unittest.TestCase):
     def test_expired_batch_is_rejected(self):
         item = frappe._dict(has_batch_no=0, has_expiry_date=0, has_serial_no=0)
         with self.assertRaises(frappe.ValidationError):
-            self.run_validation(
-                self.make_doc(expiry_date="2026-12-16"), item=item
-            )
+            self.run_validation(self.make_doc(expiry_date="2026-12-16"), item=item)
 
     def test_serial_count_must_match_quantity(self):
         item = frappe._dict(has_batch_no=0, has_expiry_date=0, has_serial_no=1)
         with self.assertRaises(frappe.ValidationError):
-            self.run_validation(
-                self.make_doc(serial_numbers="SN-001"), item=item
-            )
+            self.run_validation(self.make_doc(serial_numbers="SN-001"), item=item)
 
     def test_duplicate_serials_are_rejected(self):
         item = frappe._dict(has_batch_no=0, has_expiry_date=0, has_serial_no=1)
         with self.assertRaises(frappe.ValidationError):
-            self.run_validation(
-                self.make_doc(serial_numbers="SN-001\nSN-001"), item=item
-            )
+            self.run_validation(self.make_doc(serial_numbers="SN-001\nSN-001"), item=item)
 
     def test_discrepancy_requires_explanation(self):
         with self.assertRaises(frappe.ValidationError):
-            self.run_validation(
-                self.make_doc(discrepancy_type="Damaged")
-            )
+            self.run_validation(self.make_doc(discrepancy_type="Damaged"))
 
 
 if __name__ == "__main__":
