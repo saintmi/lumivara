@@ -71,7 +71,8 @@ def get_fefo_batches(item_code, warehouse, as_of_date):
     if today is None:
         raise ValueError("as_of_date is required")
 
-    frappe.has_permission("Item", "read", throw=True)
+    frappe.has_permission("Item", "read", doc=item_code, throw=True)
+    frappe.has_permission("Warehouse", "read", doc=warehouse, throw=True)
     available = get_batch_qty(
         item_code=item_code,
         warehouse=warehouse,
