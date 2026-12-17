@@ -73,7 +73,11 @@ class TestLumivaraExternalIdentifier(unittest.TestCase):
 
     def test_permissions_are_restricted_to_system_manager(self):
         meta = frappe.get_meta("Lumivara External Identifier")
-        permissions = [permission for permission in meta.permissions if permission.read or permission.create or permission.write]
+        permissions = [
+            permission
+            for permission in meta.permissions
+            if permission.read or permission.create or permission.write
+        ]
         self.assertEqual({permission.role for permission in permissions}, {"System Manager"})
         self.assertTrue(permissions[0].read)
         self.assertTrue(permissions[0].create)
