@@ -1,0 +1,47 @@
+# ruff: noqa: I001
+
+import unittest
+from unittest.mock import patch
+
+import frappe
+
+
+class TestSalesDocumentIntake(unittest.TestCase):
+    def make_doc(self, **overrides):
+        values = {
+            "doctype": "Lumivara Sales Document Intake",
+            "customer": "CUST-TEST",
+            "document_type": "Purchase Order",
+            "source_file": "/private/files/source.pdf",
+            "received_on": "2026-12-17",
+            "review_status": "Pending Review",
+        }
+        values.update(overrides)
+        return frappe.get_doc(values)
+
+    def test_extracted_payload_must_be_valid_json(self):
+        doc = self.make_doc(extracted_payload="not-json")
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+
+    def test_verified_intake_records_reviewer(self):
+        doc = self.make_doc(review_status="Verified")
+        with (
+            patch("frappe.session.user", "sales.manager@example.test"),
+            patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
+        ):
+            doc.validate()
+        self.assertEqual(doc.reviewed_by, "sales.manager@example.test")
+
+    def test_rejected_intake_requires_note(self):
+        doc = self.make_doc(review_status="Rejected")
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+
+    def test_submit_hook_does_not_create_sales_documents(self):
+        doc = self.make_doc()
+        self.assertIsNone(doc.on_submit())
+
+
+if __name__ == "__main__":
+    unittest.main()
