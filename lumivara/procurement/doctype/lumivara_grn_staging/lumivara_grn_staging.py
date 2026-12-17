@@ -40,7 +40,7 @@ class LumivaraGRNStaging(Document):
 
             if item.has_serial_no:
                 serials = [value.strip() for value in (row.serial_numbers or "").splitlines() if value.strip()]
-                if not row.received_qty.is_integer() or len(serials) != int(row.received_qty):
+                if not float(row.received_qty).is_integer() or len(serials) != int(row.received_qty):
                     frappe.throw(
                         frappe._("Row {0}: provide one unique serial number per received unit.").format(row.idx)
                     )
