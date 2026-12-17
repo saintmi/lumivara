@@ -47,7 +47,7 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
     def test_exported_requires_manual_reference_and_date(self):
         doc = self.make_tax_doc(status="Exported")
         doc.get_doc_before_save = lambda: frappe._dict(status="Approved for Export")
-        with patch("frappe.get_roles", return_value=["Stock Manager", "Sales Manager", "Accounts Manager"]):
+        with patch("frappe.get_roles", return_value=["Accounts Manager"]):
             with self.assertRaises(frappe.ValidationError):
                 doc.validate()
 
