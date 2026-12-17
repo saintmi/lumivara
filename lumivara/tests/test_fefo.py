@@ -70,9 +70,7 @@ class TestFefoSelection(unittest.TestCase):
         self.assertEqual([row["batch_no"] for row in result], ["B-01", "B-02", "B-03"])
 
     def test_non_expiring_batches_sort_after_expiring_batches(self):
-        rows = self.candidates + [
-            {"batch_no": "NO-EXP", "warehouse": "WH-A", "available_qty": 2}
-        ]
+        rows = self.candidates + [{"batch_no": "NO-EXP", "warehouse": "WH-A", "available_qty": 2}]
         result = select_fefo_batches(rows, "WH-A", date(2026, 12, 17))
         self.assertEqual(result[-1]["batch_no"], "NO-EXP")
 
