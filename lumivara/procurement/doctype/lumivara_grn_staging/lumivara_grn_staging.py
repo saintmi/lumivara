@@ -37,6 +37,8 @@ class LumivaraGRNStaging(Document):
                     )
                 )
 
+            self._validate_po_quantity(row, po_item)
+
             item = frappe.get_cached_doc("Item", row.item_code)
             row.batch_no = (row.batch_no or "").strip()
             if item.has_batch_no and not row.batch_no:
@@ -84,6 +86,37 @@ class LumivaraGRNStaging(Document):
                 frappe.throw(
                     frappe._("Row {0}: explain the receiving discrepancy.").format(row.idx)
                 )
+
+    def _validate_po_quantity(self, row, po_item):
+        ordered_qty = float(po_item.qty or 0)
+        already_received_qty = float(po_item.received_qty or 0)
+        staged_qty = 0.0
+
+        submitted_staging_docs = frappe.get_all(
+            "Lumivara GRN Staging",
+            filters={"purchase_order": self.purchase_order, "docstatus": 1},
+            pluck="name",
+        )
+        if submitted_staging_docs:
+            staged_rows = frappe.get_all(
+                "Lumivara GRN Staging Item",
+                filters={
+                    "parent": ["in", submitted_staging_docs],
+                    "parenttype": "Lumivara GRN Staging",
+                    "purchase_order_item": row.purchase_order_item,
+                },
+                fields=["received_qty"],
+            )
+            staged_qty = sum(float(item.received_qty or 0) for item in staged_rows)
+
+        remaining_qty = ordered_qty - already_received_qty - staged_qty
+        if float(row.received_qty) > remaining_qty and row.discrepancy_type != "Excess":
+            frappe.throw(
+                frappe._(
+                    "Row {0}: received quantity exceeds the remaining Purchase Order quantity. "
+                    "Record the excess as a documented discrepancy to proceed."
+                ).format(row.idx)
+            )
 
     def on_submit(self):
         # Deliberately no Purchase Receipt, Stock Ledger Entry, Batch, Serial No,
