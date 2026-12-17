@@ -1,4 +1,4 @@
-from frappe import _, db, throw
+import frappe
 from frappe.model.document import Document
 
 
@@ -14,18 +14,18 @@ class LumivaraExternalIdentifier(Document):
         self.reference_name = (self.reference_name or "").strip()
 
         if not self.source_system:
-            throw(_("Source System is required."))
+            frappe.throw(frappe._("Source System is required."))
 
         if not self.external_id:
-            throw(_("External ID is required."))
+            frappe.throw(frappe._("External ID is required."))
 
         if self.reference_doctype not in ALLOWED_REFERENCE_DOCTYPES:
-            throw(_("Reference DocType is not an allowed master-data type."))
+            frappe.throw(frappe._("Reference DocType is not an allowed master-data type."))
 
-        if not db.exists(self.reference_doctype, self.reference_name):
-            throw(_("The referenced internal record does not exist."))
+        if not frappe.db.exists(self.reference_doctype, self.reference_name):
+            frappe.throw(frappe._("The referenced internal record does not exist."))
 
-        duplicate = db.exists(
+        duplicate = frappe.db.exists(
             "Lumivara External Identifier",
             {
                 "source_system": self.source_system,
@@ -34,8 +34,8 @@ class LumivaraExternalIdentifier(Document):
             },
         )
         if duplicate:
-            throw(
-                _("External ID {0} already exists for source system {1}.").format(
+            frappe.throw(
+                frappe._("External ID {0} already exists for source system {1}.").format(
                     self.external_id, self.source_system
                 )
             )
