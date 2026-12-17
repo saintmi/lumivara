@@ -50,7 +50,9 @@ class LumivaraTaxArtifactQueue(Document):
         if self.status in ("Approved for Export", "Exported") and not frappe.has_role(
             ["Accounts Manager", "System Manager"]
         ):
-            frappe.throw(frappe._("Only Accounts Manager or System Manager may approve or record export."))
+            frappe.throw(
+                frappe._("Only Accounts Manager or System Manager may approve or record export.")
+            )
 
         if self.status == "Approved for Export":
             if not self.approved_by:
