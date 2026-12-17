@@ -13,6 +13,12 @@ class LumivaraEquipmentServiceVisit(Document):
             frappe.throw(frappe._("Service visits cannot be added to retired equipment."))
         if self.next_due_date and self.service_date and self.next_due_date < self.service_date:
             frappe.throw(frappe._("Next due date cannot precede the service date."))
+        if self.certificate_file:
+            file_doc = frappe.get_doc("File", {"file_url": self.certificate_file})
+            if not file_doc.is_private:
+                file_doc.is_private = 1
+                file_doc.save(ignore_permissions=True)
+
         if (
             self.result == "Completed"
             and self.service_type == "Calibration"
