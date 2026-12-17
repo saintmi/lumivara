@@ -1,0 +1,77 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "hash",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "source_system",
+    "external_id",
+    "internal_record_section",
+    "reference_doctype",
+    "reference_name",
+    "notes"
+  ],
+  "fields": [
+    {
+      "fieldname": "source_system",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "label": "Source System",
+      "reqd": 1
+    },
+    {
+      "fieldname": "external_id",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "External ID",
+      "reqd": 1
+    },
+    {
+      "fieldname": "internal_record_section",
+      "fieldtype": "Section Break",
+      "label": "Internal Record"
+    },
+    {
+      "fieldname": "reference_doctype",
+      "fieldtype": "Link",
+      "label": "Reference DocType",
+      "options": "DocType",
+      "reqd": 1
+    },
+    {
+      "fieldname": "reference_name",
+      "fieldtype": "Dynamic Link",
+      "label": "Reference Name",
+      "options": "reference_doctype",
+      "reqd": 1
+    },
+    {
+      "fieldname": "notes",
+      "fieldtype": "Small Text",
+      "label": "Notes"
+    }
+  ],
+  "is_submittable": 0,
+  "istable": 0,
+  "module": "Distribution",
+  "name": "Lumivara External Identifier",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    }
+  ],
+  "search_fields": "source_system, external_id, reference_name",
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "track_changes": 1
+}
