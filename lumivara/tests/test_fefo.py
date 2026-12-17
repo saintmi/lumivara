@@ -7,9 +7,24 @@ from lumivara.inventory_control.fefo import select_fefo_batches
 class TestFefoSelection(unittest.TestCase):
     def setUp(self):
         self.candidates = [
-            {"batch_no": "B-03", "warehouse": "WH-A", "expiry_date": "2027-03-01", "available_qty": 4},
-            {"batch_no": "B-01", "warehouse": "WH-A", "expiry_date": "2027-01-01", "available_qty": 2},
-            {"batch_no": "B-02", "warehouse": "WH-A", "expiry_date": "2027-02-01", "available_qty": 1},
+            {
+                "batch_no": "B-03",
+                "warehouse": "WH-A",
+                "expiry_date": "2027-03-01",
+                "available_qty": 4,
+            },
+            {
+                "batch_no": "B-01",
+                "warehouse": "WH-A",
+                "expiry_date": "2027-01-01",
+                "available_qty": 2,
+            },
+            {
+                "batch_no": "B-02",
+                "warehouse": "WH-A",
+                "expiry_date": "2027-02-01",
+                "available_qty": 1,
+            },
         ]
 
     def test_orders_by_expiry_earliest_first(self):
@@ -18,17 +33,46 @@ class TestFefoSelection(unittest.TestCase):
 
     def test_excludes_wrong_warehouse_empty_quarantine_recall_and_expired(self):
         rows = self.candidates + [
-            {"batch_no": "WRONG", "warehouse": "WH-B", "expiry_date": "2027-01-01", "available_qty": 10},
-            {"batch_no": "EMPTY", "warehouse": "WH-A", "expiry_date": "2027-01-01", "available_qty": 0},
-            {"batch_no": "HOLD", "warehouse": "WH-A", "expiry_date": "2027-01-01", "available_qty": 5, "is_quarantined": True},
-            {"batch_no": "RECALL", "warehouse": "WH-A", "expiry_date": "2027-01-01", "available_qty": 5, "is_recalled": True},
-            {"batch_no": "OLD", "warehouse": "WH-A", "expiry_date": "2026-12-16", "available_qty": 5},
+            {
+                "batch_no": "WRONG",
+                "warehouse": "WH-B",
+                "expiry_date": "2027-01-01",
+                "available_qty": 10,
+            },
+            {
+                "batch_no": "EMPTY",
+                "warehouse": "WH-A",
+                "expiry_date": "2027-01-01",
+                "available_qty": 0,
+            },
+            {
+                "batch_no": "HOLD",
+                "warehouse": "WH-A",
+                "expiry_date": "2027-01-01",
+                "available_qty": 5,
+                "is_quarantined": True,
+            },
+            {
+                "batch_no": "RECALL",
+                "warehouse": "WH-A",
+                "expiry_date": "2027-01-01",
+                "available_qty": 5,
+                "is_recalled": True,
+            },
+            {
+                "batch_no": "OLD",
+                "warehouse": "WH-A",
+                "expiry_date": "2026-12-16",
+                "available_qty": 5,
+            },
         ]
         result = select_fefo_batches(rows, "WH-A", date(2026, 12, 17))
         self.assertEqual([row["batch_no"] for row in result], ["B-01", "B-02", "B-03"])
 
     def test_non_expiring_batches_sort_after_expiring_batches(self):
-        rows = self.candidates + [{"batch_no": "NO-EXP", "warehouse": "WH-A", "available_qty": 2}]
+        rows = self.candidates + [
+            {"batch_no": "NO-EXP", "warehouse": "WH-A", "available_qty": 2}
+        ]
         result = select_fefo_batches(rows, "WH-A", date(2026, 12, 17))
         self.assertEqual(result[-1]["batch_no"], "NO-EXP")
 
