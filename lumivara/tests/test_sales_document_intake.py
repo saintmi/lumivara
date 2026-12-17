@@ -44,6 +44,25 @@ class TestSalesDocumentIntake(unittest.TestCase):
             with self.assertRaises(frappe.ValidationError):
                 doc.validate()
 
+    def test_source_change_resets_verified_intake(self):
+        doc = self.make_doc(
+            review_status="Verified",
+            reviewed_by="sales.manager@example.test",
+            reviewed_on="2026-12-17 10:00:00",
+        )
+        doc.get_doc_before_save = lambda: frappe._dict(
+            review_status="Verified",
+            customer="CUST-TEST",
+            document_type="Purchase Order",
+            source_reference=None,
+            source_file="/private/files/old.pdf",
+            extracted_payload=None,
+        )
+        doc.source_file = "/private/files/new.pdf"
+        doc.validate()
+        self.assertEqual(doc.review_status, "Pending Review")
+        self.assertIsNone(doc.reviewed_by)
+
     def test_sales_user_cannot_verify_source_document(self):
         doc = self.make_doc(review_status="Verified")
         with patch("frappe.has_role", return_value=False):
