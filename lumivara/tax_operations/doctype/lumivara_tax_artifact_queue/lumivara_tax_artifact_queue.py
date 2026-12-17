@@ -47,6 +47,11 @@ class LumivaraTaxArtifactQueue(Document):
             frappe.throw(frappe._("Only an approved artifact can be marked Exported."))
         self.payload_sha256 = hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
+        if self.status in ("Approved for Export", "Exported") and not frappe.has_role(
+            ["Accounts Manager", "System Manager"]
+        ):
+            frappe.throw(frappe._("Only Accounts Manager or System Manager may approve or record export."))
+
         if self.status == "Approved for Export":
             if not self.approved_by:
                 self.approved_by = frappe.session.user
