@@ -35,7 +35,9 @@ class LumivaraTaxArtifactQueue(Document):
             )
             if source_changed and previous_status in ("Approved for Export", "Exported"):
                 frappe.throw(
-                    frappe._("Approved or exported tax artifacts are immutable; create a new artifact.")
+                    frappe._(
+                        "Approved or exported tax artifacts are immutable; create a new artifact."
+                    )
                 )
             if previous_status == "Exported":
                 mutable_system_fields = {"modified", "modified_by", "owner", "docstatus"}
