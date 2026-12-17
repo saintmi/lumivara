@@ -1,0 +1,28 @@
+# ruff: noqa: I001
+
+import frappe
+from frappe.model.document import Document
+
+
+class LumivaraBatchQualityControl(Document):
+    def validate(self):
+        if not frappe.db.exists("Batch", self.batch):
+            frappe.throw(frappe._("Select an existing ERPNext Batch."))
+
+        previous = self.get_doc_before_save()
+        previous_status = previous.status if previous else None
+        if self.status != "Pending Review" and not frappe.has_role(
+            ["Stock Manager", "System Manager"]
+        ):
+            frappe.throw(frappe._("Only Stock Manager or System Manager may release or hold a batch."))
+
+        if self.status in ("Quarantined", "Recalled") and not (self.reason or "").strip():
+            frappe.throw(frappe._("A reason is required for quarantine or recall."))
+
+        if self.status != "Pending Review":
+            self.reviewed_by = frappe.session.user
+            self.reviewed_on = frappe.utils.now_datetime()
+
+        if previous_status in ("Quarantined", "Recalled") and self.status == "Released":
+            if not (self.review_notes or "").strip():
+                frappe.throw(frappe._("A review note is required to release a held or recalled batch."))
