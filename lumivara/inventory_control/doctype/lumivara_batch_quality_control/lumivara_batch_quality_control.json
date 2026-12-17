@@ -1,0 +1,24 @@
+{
+  "doctype":"DocType",
+  "name":"Lumivara Batch Quality Control",
+  "module":"Inventory Control",
+  "autoname":"format:LBQC-{#####}",
+  "track_changes":1,
+  "engine":"InnoDB",
+  "field_order":["batch","item_code","status","reason","reviewed_by","reviewed_on","review_notes"],
+  "fields":[
+    {"fieldname":"batch","fieldtype":"Link","label":"ERPNext Batch","options":"Batch","reqd":1,"unique":1,"in_list_view":1},
+    {"fieldname":"item_code","fieldtype":"Link","label":"Item","options":"Item","read_only":1,"fetch_from":"batch.item","in_list_view":1},
+    {"fieldname":"status","fieldtype":"Select","label":"Quality Status","options":"Pending Review\nReleased\nQuarantined\nRecalled","default":"Pending Review","reqd":1,"in_list_view":1},
+    {"fieldname":"reason","fieldtype":"Small Text","label":"Hold / Recall Reason"},
+    {"fieldname":"reviewed_by","fieldtype":"Link","label":"Reviewed By","options":"User","read_only":1},
+    {"fieldname":"reviewed_on","fieldtype":"Datetime","label":"Reviewed On","read_only":1},
+    {"fieldname":"review_notes","fieldtype":"Small Text","label":"Review Notes"}
+  ],
+  "permissions":[
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Stock Manager","read":1,"write":1,"create":1}
+  ],
+  "sort_field":"modified",
+  "sort_order":"DESC"
+}
