@@ -16,7 +16,7 @@ class TestOutboundQualityGuard(unittest.TestCase):
         )
 
     def test_guard_is_opt_in_until_legacy_stock_is_reviewed(self):
-        with patch("frappe.conf.get", return_value=False):
+        with patch.dict(frappe.conf, {"lumivara_enforce_batch_quality_on_outbound": False}):
             self.assertIsNone(validate_outbound_batch_quality(self.make_doc()))
 
     def test_outward_bundle_requires_latest_qc_release(self):
@@ -25,7 +25,7 @@ class TestOutboundQualityGuard(unittest.TestCase):
             entries=[frappe._dict(batch_no="BATCH-HOLD")],
         )
         with (
-            patch("frappe.conf.get", return_value=True),
+            patch.dict(frappe.conf, {"lumivara_enforce_batch_quality_on_outbound": True}),
             patch("frappe.get_doc", return_value=bundle),
             patch("frappe.get_all", return_value=[frappe._dict(status="Quarantined")]),
         ):
@@ -38,7 +38,7 @@ class TestOutboundQualityGuard(unittest.TestCase):
             entries=[frappe._dict(batch_no="BATCH-UNREVIEWED")],
         )
         with (
-            patch("frappe.conf.get", return_value=True),
+            patch.dict(frappe.conf, {"lumivara_enforce_batch_quality_on_outbound": True}),
             patch("frappe.get_doc", return_value=bundle),
             patch("frappe.get_all", return_value=[]),
         ):
@@ -51,7 +51,7 @@ class TestOutboundQualityGuard(unittest.TestCase):
             entries=[frappe._dict(batch_no="BATCH-OK")],
         )
         with (
-            patch("frappe.conf.get", return_value=True),
+            patch.dict(frappe.conf, {"lumivara_enforce_batch_quality_on_outbound": True}),
             patch("frappe.get_doc", return_value=bundle),
             patch("frappe.get_all", return_value=[frappe._dict(status="Released")]),
         ):
@@ -63,7 +63,7 @@ class TestOutboundQualityGuard(unittest.TestCase):
             entries=[frappe._dict(batch_no="BATCH-NEW")],
         )
         with (
-            patch("frappe.conf.get", return_value=True),
+            patch.dict(frappe.conf, {"lumivara_enforce_batch_quality_on_outbound": True}),
             patch("frappe.get_doc", return_value=bundle),
             patch("frappe.get_all") as get_all,
         ):
@@ -73,7 +73,7 @@ class TestOutboundQualityGuard(unittest.TestCase):
     def test_legacy_direct_batch_field_is_checked(self):
         doc = self.make_doc(bundle=None, batch_no="BATCH-OLD")
         with (
-            patch("frappe.conf.get", return_value=True),
+            patch.dict(frappe.conf, {"lumivara_enforce_batch_quality_on_outbound": True}),
             patch("frappe.get_all", return_value=[]),
         ):
             with self.assertRaises(frappe.ValidationError):
