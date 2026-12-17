@@ -14,8 +14,6 @@ The authoritative business roadmap is in [saintmi/lumivara-erp](https://github.c
 - [ ] Extend mapping coverage to any approved principal/branch records after the owner confirms the relevant master-data model.
 - [ ] Server-side permission matrix by role/company/branch/warehouse.
 - [ ] Change audit and merge-safe duplicate-resolution workflow.
-- [ ] Server-side permission matrix by role/company/branch/warehouse.
-- [ ] Change audit and merge-safe duplicate-resolution workflow.
 
 ## P3-02 — Procurement / GRN
 - [ ] PO-linked receipt extension and inspection checklist.
