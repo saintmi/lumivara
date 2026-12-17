@@ -20,3 +20,10 @@ The adapter now invokes the same ERPNext Warehouse user-permission guard before 
 
 ## Acceptance still required
 Exact-head clean-site CI and real-site regression tests remain required for serial/batch behavior, warehouse permissions, reservation races, quality-control authority, immutable override audit and concurrent allocation. The current function is read-only and does not reserve stock; it is not a substitute for a transactional allocation/posting workflow.
+
+
+## Native outbound transaction QC guard
+
+The optional native transaction guard is wired to ERPNext Delivery Note, Sales Invoice and Stock Entry `before_submit` hooks. When enabled, every batch in an Outward Serial and Batch Bundle (or legacy direct batch field) must have a latest Lumivara Batch Quality Control record with status `Released`. Missing QC records fail closed. Inward bundles are not blocked, so receiving can proceed before inspection.
+
+**Activation is intentionally opt-in** using `lumivara_enforce_batch_quality_on_outbound = true` in site configuration. Do not enable it until the inventory owner has inventoried existing batch stock, explicitly assigned Released / Quarantined / Recalled dispositions, and approved the backfill. This avoids unexpectedly blocking legacy inventory. Clean-site tests verify the hook logic; real-site transaction-path validation and the controlled legacy backfill remain required before enabling the flag.
