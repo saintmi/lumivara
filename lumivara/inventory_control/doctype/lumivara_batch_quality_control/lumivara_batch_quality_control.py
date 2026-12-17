@@ -15,7 +15,7 @@ class LumivaraBatchQualityControl(Document):
         if (
             status_changed
             and self.status != "Pending Review"
-            and not frappe.has_role(["Stock Manager", "System Manager"])
+            and not {"Stock Manager", "System Manager"}.intersection(frappe.get_roles())
         ):
             frappe.throw(
                 frappe._("Only Stock Manager or System Manager may release or hold a batch.")
