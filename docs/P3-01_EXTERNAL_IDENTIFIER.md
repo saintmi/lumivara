@@ -6,14 +6,15 @@ The first shared-master-data slice records an external identifier against an exi
 
 ## Contract
 
-- One external identifier is unique within its source system.
+- One exact external identifier is unique within its source system.
 - The same identifier text may exist in a different source system.
-- Source-system and external-ID values are trimmed but otherwise preserved. Case folding and punctuation normalization are intentionally not assumed.
+- Source-system and external-ID values are trimmed but otherwise preserved. Case and punctuation are significant; no case folding or fuzzy normalization is applied.
+- A SHA-256 identity key is derived from the exact source-system/external-ID pair. The unique database index applies to this fixed lowercase hex key, avoiding case-insensitive text-collation ambiguity.
 - The internal target must be an existing record of an allowlisted master DocType.
 - The initial allowlist is Company, Customer, Item, Supplier, UOM, and Warehouse.
 - Only System Manager can access the DocType until the role/company/branch/warehouse permission matrix is defined and tested.
 - Changes are tracked by Frappe's document change timeline.
-- Uniqueness is enforced both in server-side validation and by a composite database unique constraint.
+- Uniqueness is enforced both in server-side validation and by a database unique constraint on the derived identity key.
 
 ## Explicit non-goals
 
