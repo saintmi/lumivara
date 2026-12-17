@@ -1,6 +1,7 @@
 # ruff: noqa: I001
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
@@ -30,10 +31,10 @@ class TestLumivaraGRNStaging(unittest.TestCase):
         return doc
 
     def run_validation(self, doc, item=None, po_docstatus=1, po_item_name="po-item-1"):
-        po = frappe._dict(
+        po = SimpleNamespace(
             docstatus=po_docstatus,
             supplier="SUP-TEST",
-            items=[frappe._dict(name=po_item_name, item_code="ITEM-TEST", uom="Nos")],
+            items=[SimpleNamespace(name=po_item_name, item_code="ITEM-TEST", uom="Nos")],
         )
         item = item or frappe._dict(has_batch_no=0, has_expiry_date=0, has_serial_no=0)
         with (
