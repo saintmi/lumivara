@@ -72,7 +72,6 @@ def get_fefo_batches(item_code, warehouse, as_of_date):
         raise ValueError("as_of_date is required")
 
     frappe.has_permission("Item", "read", doc=item_code, throw=True)
-    frappe.has_permission("Warehouse", "read", doc=warehouse, throw=True)
     # Match ERPNext v16.63.0's own warehouse user-permission gate used by get_batch_qty.
     import erpnext
 
