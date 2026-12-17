@@ -44,9 +44,9 @@ The authoritative business roadmap is in [saintmi/lumivara-erp](https://github.c
 - [ ] Exact-head clean-site CI, role/transition tests, approved Coretax template mapping and manual handoff UAT.
 
 ## P3-06 — Equipment lifecycle
-- [x] Equipment registry linked to existing ERPNext Serial No and service visit DocType in [PR #7](https://github.com/saintmi/lumivara/pull/7).
-- [x] Customer/site, commissioning, warranty, PM/calibration dates, service outcomes and certificate fields implemented.
-- [ ] Exact-head clean-site CI, serial uniqueness, role/site permissions, certificate privacy and lifecycle tests.
+- [x] Equipment registry linked to existing ERPNext Serial No and service visit DocType merged to main as `5a216f538c482187c1226af8c9f12d3a2475f6e1` after exact-head CI #50030836044 passed.
+- [x] Customer/site, commissioning, warranty, PM/calibration dates, service outcomes, serial uniqueness and role permissions implemented and tested.
+- [ ] Certificate privacy/access verification and administrator UAT remain rollout gates.
 - [ ] Parts consumption and service billing remain out of scope pending separate stock/finance controls.
 
 ## P4 — Financial integration
