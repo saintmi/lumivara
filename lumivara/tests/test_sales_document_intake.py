@@ -33,14 +33,14 @@ class TestSalesDocumentIntake(unittest.TestCase):
         with (
             patch("frappe.session.user", "sales.manager@example.test"),
             patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
-            patch("frappe.get_roles", return_value=["Stock Manager", "Sales Manager", "Accounts Manager"]),
+            patch("frappe.get_roles", return_value=["Sales Manager"]),
         ):
             doc.validate()
         self.assertEqual(doc.reviewed_by, "sales.manager@example.test")
 
     def test_rejected_intake_requires_note(self):
         doc = self.make_doc(review_status="Rejected")
-        with patch("frappe.get_roles", return_value=["Stock Manager", "Sales Manager", "Accounts Manager"]):
+        with patch("frappe.get_roles", return_value=["Sales Manager"]):
             with self.assertRaises(frappe.ValidationError):
                 doc.validate()
 
