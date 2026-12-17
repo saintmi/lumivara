@@ -5,8 +5,9 @@
   "autoname":"format:OLR-{#####}",
   "track_changes":1,
   "engine":"InnoDB",
-  "field_order":["source_doctype","odoo_document_id","customer","invoice_reference","source_status","source_updated_at","payload_sha256","reference_key"],
+  "field_order":["company","source_doctype","odoo_document_id","customer","invoice_reference","source_status","source_updated_at","payload_sha256","reference_key"],
   "fields":[
+    {"fieldname":"company","fieldtype":"Link","label":"Company","options":"Company","reqd":1,"in_list_view":1,"in_standard_filter":1},
     {"fieldname":"source_doctype","fieldtype":"Select","label":"Odoo Source Type","options":"account.move\naccount.payment","reqd":1,"in_list_view":1},
     {"fieldname":"odoo_document_id","fieldtype":"Data","label":"Odoo Document ID","reqd":1,"in_list_view":1},
     {"fieldname":"customer","fieldtype":"Link","label":"ERPNext Customer Reference","options":"Customer"},
