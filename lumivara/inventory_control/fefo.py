@@ -39,8 +39,6 @@ def select_fefo_batches(candidates, warehouse, as_of_date):
             continue
         if _value(candidate, "is_recalled", False):
             continue
-        if _value(candidate, "is_reserved", False):
-            continue
         if float(_value(candidate, "available_qty", 0) or 0) <= 0:
             continue
 
