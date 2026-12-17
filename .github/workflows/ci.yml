@@ -89,11 +89,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LUMIVARA_REF: ${{ github.head_ref || github.ref_name }}
+          LUMIVARA_REF_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           git config --global url."https://x-access-token:$GH_TOKEN@github.com/".insteadOf "https://github.com/"
           cd "$BENCH_DIR"
           bench get-app --branch "$ERPNEXT_REF" erpnext
           bench get-app --branch "$LUMIVARA_REF" https://github.com/${{ github.repository }}.git
+          git -C "$BENCH_DIR/apps/lumivara" fetch origin "$LUMIVARA_REF_SHA"
+          git -C "$BENCH_DIR/apps/lumivara" checkout --detach FETCH_HEAD
       - name: Create clean site and install ERPNext
         run: |
           cd "$BENCH_DIR"
