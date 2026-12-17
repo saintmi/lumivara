@@ -92,14 +92,18 @@ jobs:
           cd "$BENCH_DIR"
           bench get-app --branch "$ERPNEXT_REF" erpnext
           bench get-app --branch main https://github.com/${{ github.repository }}.git
-      - name: Create clean site with ERPNext and Lumivara
+      - name: Create clean site and install ERPNext
         run: |
           cd "$BENCH_DIR"
-          bench new-site "$SITE_NAME" --db-root-username root --db-root-password root --admin-password 'Disposable-Lumivara-CI-Only' --install-app erpnext --install-app lumivara --no-mariadb-socket
-      - name: Run migrations and app tests
+          bench new-site "$SITE_NAME" --db-root-username root --db-root-password root --admin-password 'Disposable-Lumivara-CI-Only' --install-app erpnext --no-mariadb-socket
+      - name: Install Lumivara app and migrate
         run: |
           cd "$BENCH_DIR"
+          bench --site "$SITE_NAME" install-app lumivara
           bench --site "$SITE_NAME" migrate
+      - name: Run Lumivara app tests
+        run: |
+          cd "$BENCH_DIR"
           bench --site "$SITE_NAME" run-tests --app lumivara
       - name: Verify installed app boundary
         run: |
