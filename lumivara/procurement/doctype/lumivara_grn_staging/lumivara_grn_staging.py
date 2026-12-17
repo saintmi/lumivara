@@ -39,15 +39,11 @@ class LumivaraGRNStaging(Document):
             item = frappe.get_cached_doc("Item", row.item_code)
             if item.has_batch_no and not row.batch_no:
                 frappe.throw(
-                    frappe._("Row {0}: batch/lot number is required for this item.").format(
-                        row.idx
-                    )
+                    frappe._("Row {0}: batch/lot number is required for this item.").format(row.idx)
                 )
             if item.has_expiry_date and not row.expiry_date:
                 frappe.throw(
-                    frappe._("Row {0}: expiry date is required for this item.").format(
-                        row.idx
-                    )
+                    frappe._("Row {0}: expiry date is required for this item.").format(row.idx)
                 )
             if (
                 row.expiry_date
@@ -76,10 +72,10 @@ class LumivaraGRNStaging(Document):
                     )
                 if len(serials) != len(set(serials)):
                     frappe.throw(
-                    frappe._("Row {0}: duplicate serial numbers are not allowed.").format(
-                        row.idx
+                        frappe._("Row {0}: duplicate serial numbers are not allowed.").format(
+                            row.idx
+                        )
                     )
-                )
 
             if row.discrepancy_type != "None" and not (row.discrepancy_notes or "").strip():
                 frappe.throw(
