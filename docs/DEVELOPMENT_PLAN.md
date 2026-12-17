@@ -16,21 +16,22 @@ The authoritative business roadmap is in [saintmi/lumivara-erp](https://github.c
 - [ ] Change audit and merge-safe duplicate-resolution workflow.
 
 ## P3-02 — Procurement / GRN
-- [x] Initial PO-linked non-posting GRN staging header/child DocTypes and server validation implemented in [PR #3](https://github.com/saintmi/lumivara/pull/3).
+- [x] Initial PO-linked non-posting GRN staging header/child DocTypes, supplier delivery-note attachment and server validation implemented in [PR #3](https://github.com/saintmi/lumivara/pull/3).
 - [x] Batch/lot, expiry, serial, inspection-status and discrepancy capture; tests include PO ownership, serial count/uniqueness across rows and non-posting submit hook.
 - [ ] Exact-head clean-site CI pass after correcting Frappe child-table package and test fixture issues.
 - [ ] Quarantine/hold/release workflow and independent release authority.
 - [ ] Explicit inventory reconciliation and P4 posting-boundary tests; no stock or GL posting in this slice.
 
 ## P3-03 — Sales Order / SP
-- [x] Initial customer qualification evidence register with attachment, issue/expiry dates, review status, reviewer and rejection notes in [PR #4](https://github.com/saintmi/lumivara/pull/4).
+- [x] Customer qualification evidence register with attachment, issue/expiry dates, review status, reviewer and rejection notes in [PR #4](https://github.com/saintmi/lumivara/pull/4).
+- [x] Sales document intake for PO/SO/Surat Pesanan/quotation source files, JSON extraction payload and review-first status; submit hook does not create sales documents.
 - [ ] Exact-head clean-site CI, permission and attachment privacy tests.
 - [ ] Expiry warnings and qualification rules only after owner policy; no automatic order blocking yet.
 - [ ] Source document ingestion and reviewed extraction; never auto-submit unreviewed OCR.
 - [ ] Price/discount approval and credit checks only after owner policy is defined.
 
 ## P3-04 — FEFO and inventory controls
-- [x] Initial deterministic read-only FEFO selector in [PR #5](https://github.com/saintmi/lumivara/pull/5); it accepts authoritative caller-supplied available_qty and filters warehouse, disabled, quarantine, recall, zero/negative and expired candidates.
+- [x] ERPNext v16 batch-availability integration in [PR #5](https://github.com/saintmi/lumivara/pull/5): uses native get_batch_qty reservation handling, Batch expiry/disabled metadata, and explicit Released status from Lumivara Batch Quality Control; missing quality review is excluded.
 - [ ] Exact-head clean-site CI pass.
 - [ ] Integrate with ERPNext v16 authoritative stock/reservation query; no hand-built stock balance.
 - [ ] Role-controlled override with reason and immutable audit.
