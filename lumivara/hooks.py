@@ -8,3 +8,15 @@ app_email = "support@example.invalid"
 app_license = "gpl-3.0-or-later"
 
 after_migrate = "lumivara.patches.ensure_all_constraints"
+
+doc_events = {
+    "Delivery Note": {
+        "before_submit": "lumivara.inventory_control.outbound_quality_guard.validate_outbound_batch_quality"
+    },
+    "Sales Invoice": {
+        "before_submit": "lumivara.inventory_control.outbound_quality_guard.validate_outbound_batch_quality"
+    },
+    "Stock Entry": {
+        "before_submit": "lumivara.inventory_control.outbound_quality_guard.validate_outbound_batch_quality"
+    },
+}
