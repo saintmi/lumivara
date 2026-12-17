@@ -7,6 +7,7 @@
   "field_order": [
     "source_system",
     "external_id",
+    "external_key",
     "internal_record_section",
     "reference_doctype",
     "reference_name",
@@ -27,6 +28,13 @@
       "in_list_view": 1,
       "label": "External ID",
       "reqd": 1
+    },
+    {
+      "fieldname": "external_key",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "label": "External Identity Key",
+      "read_only": 1
     },
     {
       "fieldname": "internal_record_section",
