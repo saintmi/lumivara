@@ -55,3 +55,18 @@ class TestLumivaraExternalIdentifier(unittest.TestCase):
         with patch.object(frappe.db, "exists", return_value=None):
             with self.assertRaises(frappe.ValidationError):
                 doc.validate()
+
+    def test_database_unique_index_exists_after_migrate(self):
+        indexes = frappe.db.sql(
+            """
+            SELECT NON_UNIQUE
+            FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = %s
+              AND INDEX_NAME = %s
+            """,
+            ("tabLumivara External Identifier", "uniq_lumivara_external_identifier_key"),
+            as_dict=True,
+        )
+        self.assertTrue(indexes, "External identity unique index was not installed")
+        self.assertEqual(indexes[0].non_unique, 0)
