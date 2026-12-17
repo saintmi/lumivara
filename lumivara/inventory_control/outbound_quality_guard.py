@@ -9,6 +9,8 @@ def validate_outbound_batch_quality(doc, method=None):
     """
     if not frappe.conf.get("lumivara_enforce_batch_quality_on_outbound", False):
         return
+    if doc.doctype == "Sales Invoice" and not doc.get("update_stock"):
+        return
 
     for row in doc.get("items", []):
         bundle_name = row.get("serial_and_batch_bundle")
@@ -21,8 +23,10 @@ def validate_outbound_batch_quality(doc, method=None):
             batch_numbers.update(
                 entry.batch_no for entry in bundle.entries if entry.batch_no
             )
-        elif row.get("batch_no"):
-            # Compatibility with legacy direct batch fields on older transactions.
+        elif row.get("batch_no") and (
+            doc.doctype != "Stock Entry" or row.get("s_warehouse")
+        ):
+            # Compatibility with legacy direct batch fields on older outbound transactions.
             batch_numbers.add(row.batch_no)
 
         for batch_no in batch_numbers:
