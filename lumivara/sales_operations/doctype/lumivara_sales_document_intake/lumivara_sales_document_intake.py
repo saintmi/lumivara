@@ -55,7 +55,9 @@ class LumivaraSalesDocumentIntake(Document):
             self.reviewed_on = None
 
         if self.review_status == "Rejected" and not (self.review_notes or "").strip():
-            frappe.throw(frappe._("A review note is required when the source document is rejected."))
+            frappe.throw(
+                frappe._("A review note is required when the source document is rejected.")
+            )
 
     def before_submit(self):
         if self.review_status != "Verified" or not self.reviewed_by or not self.reviewed_on:
