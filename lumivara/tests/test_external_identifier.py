@@ -70,3 +70,11 @@ class TestLumivaraExternalIdentifier(unittest.TestCase):
         )
         self.assertTrue(indexes, "External identity unique index was not installed")
         self.assertEqual(indexes[0].non_unique, 0)
+
+    def test_permissions_are_restricted_to_system_manager(self):
+        meta = frappe.get_meta("Lumivara External Identifier")
+        permissions = [permission for permission in meta.permissions if permission.read or permission.create or permission.write]
+        self.assertEqual({permission.role for permission in permissions}, {"System Manager"})
+        self.assertTrue(permissions[0].read)
+        self.assertTrue(permissions[0].create)
+        self.assertTrue(permissions[0].write)
