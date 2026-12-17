@@ -1,15 +1,11 @@
 # ruff: noqa: I001
 
 import unittest
-from unittest.mock import patch
 
 import frappe
 
 from lumivara.collections.doctype.lumivara_collection_followup.lumivara_collection_followup import (
     LumivaraCollectionFollowup,
-)
-from lumivara.tax_operations.doctype.lumivara_tax_artifact_queue.lumivara_tax_artifact_queue import (
-    LumivaraTaxArtifactQueue,
 )
 
 
