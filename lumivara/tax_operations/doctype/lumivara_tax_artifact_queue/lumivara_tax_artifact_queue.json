@@ -5,8 +5,9 @@
   "autoname":"format:LTAQ-{#####}",
   "track_changes":1,
   "engine":"InnoDB",
-  "field_order":["artifact_type","tax_period","schema_version","payload_json","payload_sha256","status","approved_by","approved_on","export_reference","exported_on","rejection_reason"],
+  "field_order":["company","artifact_type","tax_period","schema_version","payload_json","payload_sha256","status","approved_by","approved_on","export_reference","exported_on","rejection_reason"],
   "fields":[
+    {"fieldname":"company","fieldtype":"Link","label":"Company","options":"Company","reqd":1,"in_list_view":1,"in_standard_filter":1},
     {"fieldname":"artifact_type","fieldtype":"Select","label":"Artifact Type","options":"VAT Output\nVAT Input\nWithholding\nAnnual Tax\nOther","reqd":1,"in_list_view":1},
     {"fieldname":"tax_period","fieldtype":"Data","label":"Tax Period (YYYY-MM)","reqd":1,"in_list_view":1},
     {"fieldname":"schema_version","fieldtype":"Data","label":"Template / Schema Version","reqd":1},
