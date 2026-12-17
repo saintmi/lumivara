@@ -29,8 +29,9 @@ class TestEquipmentLifecycle(unittest.TestCase):
 
     def test_installed_equipment_requires_commissioning(self):
         doc = frappe._dict(serial_no="SN-1", equipment_status="Installed")
-        with patch("frappe.db.exists", return_value=True), patch(
-            "frappe.get_doc", return_value=frappe._dict(item_code="ITEM-1")
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(item_code="ITEM-1")),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraEquipmentRegistry.validate(doc)
