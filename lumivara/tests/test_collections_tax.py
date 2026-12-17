@@ -1,6 +1,7 @@
 # ruff: noqa: I001
 
 import unittest
+from unittest.mock import patch
 
 import frappe
 
@@ -45,13 +46,23 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
 
     def test_exported_requires_manual_reference_and_date(self):
         doc = self.make_tax_doc(status="Exported")
-        with self.assertRaises(frappe.ValidationError):
-            doc.validate()
+        doc.get_doc_before_save = lambda: frappe._dict(status="Approved for Export")
+        with patch("frappe.has_role", return_value=True):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
 
     def test_rejected_tax_artifact_requires_reason(self):
         doc = self.make_tax_doc(status="Rejected")
+        doc.get_doc_before_save = lambda: frappe._dict(status="Ready for Review")
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
+
+    def test_approval_requires_manager_role(self):
+        doc = self.make_tax_doc(status="Approved for Export")
+        doc.get_doc_before_save = lambda: frappe._dict(status="Ready for Review")
+        with patch("frappe.has_role", return_value=False):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
 
 
 if __name__ == "__main__":
