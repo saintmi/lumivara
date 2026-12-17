@@ -22,6 +22,7 @@ class TestErpnextFefoIntegration(unittest.TestCase):
         quality_rows = [frappe._dict(batch="B-01", status="Released")]
         with (
             patch("frappe.has_permission"),
+            patch("erpnext.require_user_permission"),
             patch(
                 "erpnext.stock.doctype.batch.batch.get_batch_qty",
                 return_value=available,
@@ -41,7 +42,10 @@ class TestErpnextFefoIntegration(unittest.TestCase):
         self.assertEqual(result[0]["available_qty"], 5)
 
     def test_requires_item_and_warehouse_read_permissions(self):
-        with patch("frappe.has_permission", side_effect=frappe.PermissionError):
+        with (
+            patch("frappe.has_permission"),
+            patch("erpnext.require_user_permission", side_effect=frappe.PermissionError),
+        ):
             with self.assertRaises(frappe.PermissionError):
                 get_fefo_batches("ITEM-1", "WH-A", date(2026, 12, 17))
 
@@ -60,6 +64,7 @@ class TestErpnextFefoIntegration(unittest.TestCase):
         ]
         with (
             patch("frappe.has_permission"),
+            patch("erpnext.require_user_permission"),
             patch("erpnext.stock.doctype.batch.batch.get_batch_qty", return_value=available),
             patch("frappe.get_all", side_effect=[batch_rows, quality_rows]),
         ):
@@ -71,6 +76,7 @@ class TestErpnextFefoIntegration(unittest.TestCase):
         batch_rows = [frappe._dict(name="B-01", expiry_date="2027-01-01", disabled=0)]
         with (
             patch("frappe.has_permission"),
+            patch("erpnext.require_user_permission"),
             patch("erpnext.stock.doctype.batch.batch.get_batch_qty", return_value=available),
             patch("frappe.get_all", side_effect=[batch_rows, []]),
         ):
