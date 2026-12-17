@@ -8,7 +8,7 @@ Capture the physical receiving facts against a submitted Purchase Order before a
 
 - PO-linked staging header with supplier derived server-side from the submitted Purchase Order.
 - Receiving lines must reference an item row belonging to that PO; item code and UOM are derived from the PO row.
-- Capture physically received quantity, supplier batch/lot, expiry date, serial numbers, inspection status and discrepancy evidence.
+- Capture supplier delivery-note attachment, physically received quantity, supplier batch/lot, expiry date, serial numbers, inspection status and discrepancy evidence.
 - Require batch/expiry/serial capture when the linked Item master declares those controls.
 - Reject expired lots from ordinary receipt staging and require a reason for recorded discrepancies.
 - Inspection status begins at Pending Inspection; this slice has no release action or quality override.
