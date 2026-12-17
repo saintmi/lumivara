@@ -7,10 +7,14 @@ import frappe
 
 class TestCompanyScope(unittest.TestCase):
     user = "company.scope.accounts@example.test"
-    own_company = "_Test Company"
-    other_company = "_Test Company 1"
+    own_company = None
+    other_company = None
 
     def setUp(self):
+        from erpnext.setup.doctype.company.test_company import get_test_company
+
+        self.own_company = get_test_company().name
+        self.other_company = get_test_company().name
         if not frappe.db.exists("User", self.user):
             frappe.get_doc(
                 {
