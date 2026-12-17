@@ -39,6 +39,10 @@ class LumivaraSalesDocumentIntake(Document):
                 frappe._("A review note is required when the source document is rejected.")
             )
 
+    def before_submit(self):
+        if self.review_status != "Verified" or not self.reviewed_by or not self.reviewed_on:
+            frappe.throw(frappe._("Only verified source documents with reviewer evidence may be submitted."))
+
     def on_submit(self):
         # Intake and extraction review never create a Sales Order, Delivery Note,
         # Sales Invoice, or accounting entry automatically.
