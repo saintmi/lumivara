@@ -177,7 +177,9 @@ class TestOdooHandoffOperations(unittest.TestCase):
         roles = {row.role for row in permissions}
         self.assertEqual(roles, {"System Manager", "Accounts Manager", "Accounts User"})
         accounts = {
-            row.role: row for row in permissions if row.role in ("Accounts User", "Accounts Manager")
+            row.role: row
+            for row in permissions
+            if row.role in ("Accounts User", "Accounts Manager")
         }
         self.assertTrue(all(row.read for row in accounts.values()))
         self.assertTrue(all(not row.write and not row.create for row in accounts.values()))

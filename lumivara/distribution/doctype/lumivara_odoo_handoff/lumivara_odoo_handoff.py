@@ -89,12 +89,11 @@ class LumivaraOdooHandoff(Document):
             and self.status in ("Queued", "Acknowledged", "Reconciled")
             and not HANDOFF_AUTHORITY_ROLES.intersection(frappe.get_roles())
         ):
-            frappe.throw(
-                frappe._("Only Accounts Manager or System Manager may advance a handoff.")
-            )
-        if self.status in ("Acknowledged", "Reconciled") and not (
-            self.odoo_reference or ""
-        ).strip():
+            frappe.throw(frappe._("Only Accounts Manager or System Manager may advance a handoff."))
+        if (
+            self.status in ("Acknowledged", "Reconciled")
+            and not (self.odoo_reference or "").strip()
+        ):
             frappe.throw(
                 frappe._(
                     "A recorded Odoo document reference is required once Odoo acknowledges "
@@ -147,7 +146,5 @@ class LumivaraOdooHandoff(Document):
     def _require_handoff_authority(self):
         if not HANDOFF_AUTHORITY_ROLES.intersection(frappe.get_roles()):
             frappe.throw(
-                frappe._(
-                    "Only Accounts Manager or System Manager may operate the handoff queue."
-                )
+                frappe._("Only Accounts Manager or System Manager may operate the handoff queue.")
             )

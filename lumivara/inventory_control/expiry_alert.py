@@ -27,9 +27,7 @@ def generate_expiry_alerts(as_of_date=None, alert_days=None):
     today = frappe.utils.getdate(as_of_date or frappe.utils.nowdate())
     configured_days = alert_days
     if configured_days is None:
-        configured_days = int(
-            frappe.conf.get("lumivara_expiry_alert_days") or DEFAULT_ALERT_DAYS
-        )
+        configured_days = int(frappe.conf.get("lumivara_expiry_alert_days") or DEFAULT_ALERT_DAYS)
     horizon = (today + timedelta(days=configured_days)).isoformat()
     batches = frappe.get_all(
         "Batch",

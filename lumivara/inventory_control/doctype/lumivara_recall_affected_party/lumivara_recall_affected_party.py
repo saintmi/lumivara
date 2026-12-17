@@ -1,6 +1,5 @@
 # ruff: noqa: I001
 
-import frappe
 from frappe.model.document import Document
 
 
