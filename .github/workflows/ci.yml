@@ -95,7 +95,7 @@ jobs:
           cd "$BENCH_DIR"
           bench get-app --branch "$ERPNEXT_REF" erpnext
           bench get-app --branch "$LUMIVARA_REF" https://github.com/${{ github.repository }}.git
-          git -C "$BENCH_DIR/apps/lumivara" fetch origin "$LUMIVARA_REF_SHA"
+          git -C "$BENCH_DIR/apps/lumivara" fetch upstream "$LUMIVARA_REF_SHA"
           git -C "$BENCH_DIR/apps/lumivara" checkout --detach FETCH_HEAD
       - name: Create clean site and install ERPNext
         run: |
