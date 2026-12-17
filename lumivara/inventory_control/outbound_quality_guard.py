@@ -20,9 +20,7 @@ def validate_outbound_batch_quality(doc, method=None):
             bundle = frappe.get_doc("Serial and Batch Bundle", bundle_name)
             if bundle.type_of_transaction != "Outward":
                 continue
-            batch_numbers.update(
-                entry.batch_no for entry in bundle.entries if entry.batch_no
-            )
+            batch_numbers.update(entry.batch_no for entry in bundle.entries if entry.batch_no)
         elif row.get("batch_no") and (
             doc.doctype != "Stock Entry" or row.get("s_warehouse")
         ):
