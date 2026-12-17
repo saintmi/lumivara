@@ -1,0 +1,109 @@
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import frappe
+
+from lumivara.procurement.doctype.lumivara_grn_staging.lumivara_grn_staging import (
+    LumivaraGRNStaging,
+)
+
+
+class TestLumivaraGRNStaging(unittest.TestCase):
+    def make_doc(self, **row_overrides):
+        row = {
+            "purchase_order_item": "po-item-1",
+            "received_qty": 2.0,
+            "batch_no": "",
+            "expiry_date": None,
+            "serial_numbers": "",
+            "quality_status": "Pending Inspection",
+            "discrepancy_type": "None",
+            "discrepancy_notes": "",
+        }
+        row.update(row_overrides)
+        doc = frappe.get_doc(
+            {
+                "doctype": "Lumivara GRN Staging",
+                "purchase_order": "PO-TEST-001",
+                "received_on": "2026-12-17",
+                "items": [row],
+            }
+        )
+        return doc
+
+    def run_validation(self, doc, item=None, po_docstatus=1, po_item_name="po-item-1"):
+        po = SimpleNamespace(
+            docstatus=po_docstatus,
+            supplier="SUP-TEST",
+            items=[
+                SimpleNamespace(
+                    name=po_item_name,
+                    item_code="ITEM-TEST",
+                    uom="Nos",
+                )
+            ],
+        )
+        item = item or SimpleNamespace(
+            has_batch_no=0, has_expiry_date=0, has_serial_no=0
+        )
+        with (
+            patch("frappe.get_doc", return_value=po),
+            patch("frappe.get_cached_doc", return_value=item),
+        ):
+            doc.validate()
+
+    def test_valid_staging_is_non_posting(self):
+        doc = self.make_doc()
+        self.run_validation(doc)
+        self.assertEqual(doc.supplier, "SUP-TEST")
+        self.assertEqual(doc.items[0].item_code, "ITEM-TEST")
+
+    def test_draft_purchase_order_is_rejected(self):
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(self.make_doc(), po_docstatus=0)
+
+    def test_item_from_another_purchase_order_is_rejected(self):
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(self.make_doc(), po_item_name="different-item")
+
+    def test_batch_is_required_when_item_is_batch_tracked(self):
+        item = SimpleNamespace(has_batch_no=1, has_expiry_date=0, has_serial_no=0)
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(self.make_doc(), item=item)
+
+    def test_expiry_is_required_when_item_requires_expiry(self):
+        item = SimpleNamespace(has_batch_no=0, has_expiry_date=1, has_serial_no=0)
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(self.make_doc(), item=item)
+
+    def test_expired_batch_is_rejected(self):
+        item = SimpleNamespace(has_batch_no=0, has_expiry_date=0, has_serial_no=0)
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(
+                self.make_doc(expiry_date="2026-12-16"), item=item
+            )
+
+    def test_serial_count_must_match_quantity(self):
+        item = SimpleNamespace(has_batch_no=0, has_expiry_date=0, has_serial_no=1)
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(
+                self.make_doc(serial_numbers="SN-001"), item=item
+            )
+
+    def test_duplicate_serials_are_rejected(self):
+        item = SimpleNamespace(has_batch_no=0, has_expiry_date=0, has_serial_no=1)
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(
+                self.make_doc(serial_numbers="SN-001\nSN-001"), item=item
+            )
+
+    def test_discrepancy_requires_explanation(self):
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(
+                self.make_doc(discrepancy_type="Damaged")
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
