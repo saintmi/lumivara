@@ -112,6 +112,10 @@ class TestLumivaraGRNStaging(unittest.TestCase):
         doc = self.make_doc()
         self.assertIsNone(doc.on_submit())
 
+    def test_staging_permissions_are_limited_to_approved_roles(self):
+        roles = {row.role for row in frappe.get_meta("Lumivara GRN Staging").permissions}
+        self.assertEqual(roles, {"System Manager", "Stock User"})
+
     def test_discrepancy_requires_explanation(self):
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(self.make_doc(discrepancy_type="Damaged"))
