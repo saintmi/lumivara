@@ -45,7 +45,7 @@ class TestP3DistributionControlChain(unittest.TestCase):
             },
         ]
 
-    def make_outbound_doc(self, batch_no):
+    def make_outbound_doc(self):
         return frappe._dict(
             doctype="Delivery Note",
             items=[
@@ -76,7 +76,7 @@ class TestP3DistributionControlChain(unittest.TestCase):
                 return_value=[frappe._dict(status="Released")],
             ) as get_qc,
         ):
-            self.assertIsNone(validate_outbound_batch_quality(self.make_outbound_doc("B-RELEASED")))
+            self.assertIsNone(validate_outbound_batch_quality(self.make_outbound_doc()))
         get_qc.assert_called_once()
 
     def test_quarantined_batch_is_excluded_by_fefo_and_rejected_if_manually_selected(self):
@@ -100,7 +100,7 @@ class TestP3DistributionControlChain(unittest.TestCase):
             ),
         ):
             with self.assertRaises(frappe.ValidationError):
-                validate_outbound_batch_quality(self.make_outbound_doc("B-HOLD"))
+                validate_outbound_batch_quality(self.make_outbound_doc())
 
     def test_fefo_does_not_select_other_warehouse_or_expired_batches(self):
         eligible = select_fefo_batches(
