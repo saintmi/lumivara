@@ -20,10 +20,7 @@ class TestSalesDocumentIntake(unittest.TestCase):
         return frappe.get_doc(values)
 
     def test_intake_permissions_include_sales_roles(self):
-        roles = {
-            row.role
-            for row in frappe.get_meta("Lumivara Sales Document Intake").permissions
-        }
+        roles = {row.role for row in frappe.get_meta("Lumivara Sales Document Intake").permissions}
         self.assertEqual(roles, {"System Manager", "Sales User", "Sales Manager"})
 
     def test_extracted_payload_must_be_valid_json(self):
