@@ -18,9 +18,9 @@ The authoritative business roadmap is in [saintmi/lumivara-erp](https://github.c
 ## P3-02 — Procurement / GRN
 - [x] Initial PO-linked non-posting GRN staging header/child DocTypes, supplier delivery-note attachment and server validation implemented in [PR #3](https://github.com/saintmi/lumivara/pull/3).
 - [x] Batch/lot, expiry, serial, inspection-status and discrepancy capture; tests include PO ownership, serial count/uniqueness across rows and non-posting submit hook.
-- [ ] Exact-head clean-site CI pass after correcting Frappe child-table package and test fixture issues.
-- [ ] Quarantine/hold/release workflow and independent release authority.
-- [ ] Explicit inventory reconciliation and P4 posting-boundary tests; no stock or GL posting in this slice.
+- [x] Exact-head static and clean-site CI #50031016785 PASS; P3-02 initial staging slice merged to main as `23bae2be31bf662078a226ed30cb43198bed54fc`.
+- [ ] Quarantine/hold/release workflow and independent release authority remain separate from GRN capture.
+- [ ] Outstanding-PO quantity reconciliation, operational discrepancy disposition and explicit inventory reconciliation remain follow-up gates; no stock or GL posting in this slice.
 
 ## P3-03 — Sales Order / SP
 - [x] Customer qualification evidence register with attachment, issue/expiry dates, review status, reviewer and rejection notes in [PR #4](https://github.com/saintmi/lumivara/pull/4).
