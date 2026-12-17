@@ -29,7 +29,9 @@ class LumivaraCustomerQualificationEvidence(Document):
 
         if self.review_status in ("Verified", "Rejected") and self.review_status != previous_status:
             if not REVIEW_ROLES.intersection(frappe.get_roles()):
-                frappe.throw(frappe._("Only Sales Manager or System Manager may verify or reject evidence."))
+                frappe.throw(
+                    frappe._("Only Sales Manager or System Manager may verify or reject evidence.")
+                )
 
         if self.issued_on and self.expires_on and self.expires_on < self.issued_on:
             frappe.throw(frappe._("Evidence expiry date cannot precede its issue date."))
