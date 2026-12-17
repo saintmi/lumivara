@@ -20,8 +20,9 @@ class TestEquipmentLifecycle(unittest.TestCase):
             commissioned_on="2026-12-17",
             equipment_status="Planned",
         )
-        with patch("frappe.db.exists", return_value=True), patch(
-            "frappe.get_doc", return_value=frappe._dict(item_code="ITEM-1")
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(item_code="ITEM-1")),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraEquipmentRegistry.validate(doc)
@@ -36,8 +37,9 @@ class TestEquipmentLifecycle(unittest.TestCase):
 
     def test_retired_equipment_cannot_receive_service_visit(self):
         doc = frappe._dict(equipment="EQ-1", service_date="2026-12-17", service_type="Inspection")
-        with patch("frappe.db.exists", return_value=True), patch(
-            "frappe.get_doc", return_value=frappe._dict(equipment_status="Retired")
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(equipment_status="Retired")),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraEquipmentServiceVisit.validate(doc)
@@ -51,8 +53,9 @@ class TestEquipmentLifecycle(unittest.TestCase):
             next_due_date=None,
             certificate_file=None,
         )
-        with patch("frappe.db.exists", return_value=True), patch(
-            "frappe.get_doc", return_value=frappe._dict(equipment_status="In Service")
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(equipment_status="In Service")),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraEquipmentServiceVisit.validate(doc)
