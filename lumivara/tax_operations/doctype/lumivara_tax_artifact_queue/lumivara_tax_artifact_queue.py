@@ -1,6 +1,7 @@
 # ruff: noqa: I001
 
 import hashlib
+import json
 import re
 
 import frappe
@@ -16,6 +17,16 @@ class LumivaraTaxArtifactQueue(Document):
         payload = (self.payload_json or "").strip()
         if not payload:
             frappe.throw(frappe._("Source Payload is required."))
+        try:
+            json.loads(payload)
+        except ValueError:
+            frappe.throw(frappe._("Source Payload must be valid JSON."))
+        previous = self.get_doc_before_save()
+        previous_status = previous.status if previous else None
+        if self.status == "Approved for Export" and previous_status not in ("Ready for Review", "Approved for Export"):
+            frappe.throw(frappe._("Only an artifact marked Ready for Review can be approved for export."))
+        if self.status == "Exported" and previous_status != "Approved for Export":
+            frappe.throw(frappe._("Only an approved artifact can be marked Exported."))
         self.payload_sha256 = hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
         if self.status == "Approved for Export":
