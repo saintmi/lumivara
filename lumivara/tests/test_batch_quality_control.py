@@ -12,6 +12,7 @@ from lumivara.inventory_control.doctype.lumivara_batch_quality_control.lumivara_
 class TestBatchQualityControl(unittest.TestCase):
     def test_quarantine_requires_reason(self):
         doc = frappe._dict(batch="BATCH-1", status="Quarantined", reason="")
+        doc.get_doc_before_save = lambda: None
         with (
             patch("frappe.db.exists", return_value=True),
             patch("frappe.has_role", return_value=True),
@@ -21,6 +22,7 @@ class TestBatchQualityControl(unittest.TestCase):
 
     def test_release_requires_authorized_role(self):
         doc = frappe._dict(batch="BATCH-1", status="Released", reason="")
+        doc.get_doc_before_save = lambda: None
         with (
             patch("frappe.db.exists", return_value=True),
             patch("frappe.has_role", return_value=False),
