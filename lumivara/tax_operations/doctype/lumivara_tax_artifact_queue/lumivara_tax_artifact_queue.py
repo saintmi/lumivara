@@ -8,10 +8,14 @@ import frappe
 from frappe.model.document import Document
 
 
+PREPARER_ROLES = {"Accounts User", "Accounts Manager", "System Manager"}
+APPROVER_ROLES = {"Accounts Manager", "System Manager"}
+
+
 class LumivaraTaxArtifactQueue(Document):
     def validate(self):
         period = (self.tax_period or "").strip()
-        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", period):
+        if not re.fullmatch(r"\\d{4}-(0[1-9]|1[0-2])", period):
             frappe.throw(frappe._("Tax Period must use YYYY-MM format."))
 
         payload = (self.payload_json or "").strip()
@@ -21,6 +25,7 @@ class LumivaraTaxArtifactQueue(Document):
             json.loads(payload)
         except ValueError:
             frappe.throw(frappe._("Source Payload must be valid JSON."))
+
         previous = self.get_doc_before_save()
         previous_status = previous.status if previous else None
         if previous:
@@ -30,13 +35,20 @@ class LumivaraTaxArtifactQueue(Document):
             )
             if source_changed and previous_status in ("Approved for Export", "Exported"):
                 frappe.throw(
-                    frappe._(
-                        "Approved or exported tax artifacts are immutable; create a new artifact."
-                    )
+                    frappe._("Approved or exported tax artifacts are immutable; create a new artifact.")
                 )
+            if previous_status == "Exported":
+                mutable_system_fields = {"modified", "modified_by", "owner", "docstatus"}
+                for field in self.meta.fields:
+                    fieldname = field.fieldname
+                    if not fieldname or fieldname in mutable_system_fields:
+                        continue
+                    if self.get(fieldname) != previous.get(fieldname):
+                        frappe.throw(frappe._("Exported tax artifacts are immutable; create a new artifact."))
             if source_changed and previous_status in ("Ready for Review", "Rejected"):
                 self.status = "Draft"
                 previous_status = "Draft"
+
         allowed_transitions = {
             "Draft": {"Ready for Review"},
             "Ready for Review": {"Approved for Export", "Rejected"},
@@ -50,38 +62,34 @@ class LumivaraTaxArtifactQueue(Document):
             if self.status not in allowed_transitions.get(previous_status, set()):
                 frappe.throw(frappe._("This tax artifact status transition is not allowed."))
 
-        if self.status == "Approved for Export" and previous_status not in (
-            "Ready for Review",
-            "Approved for Export",
-        ):
-            frappe.throw(
-                frappe._("Only an artifact marked Ready for Review can be approved for export.")
-            )
-        if self.status == "Exported" and previous_status != "Approved for Export":
-            frappe.throw(frappe._("Only an approved artifact can be marked Exported."))
+            if self.status == "Ready for Review":
+                if not PREPARER_ROLES.intersection(frappe.get_roles()):
+                    frappe.throw(frappe._("Only Accounts User, Accounts Manager or System Manager may submit an artifact for review."))
+            elif self.status in ("Approved for Export", "Rejected", "Exported"):
+                if not APPROVER_ROLES.intersection(frappe.get_roles()):
+                    frappe.throw(frappe._("Only Accounts Manager or System Manager may approve, reject or record export."))
+
         self.payload_sha256 = hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
-        if (
-            self.status in ("Approved for Export", "Exported", "Rejected")
-            and self.status != previous_status
-            and not {"Accounts Manager", "System Manager"}.intersection(frappe.get_roles())
-        ):
-            frappe.throw(
-                frappe._("Only Accounts Manager or System Manager may approve or record export.")
-            )
-
         if self.status == "Approved for Export":
-            if not self.approved_by:
+            if previous_status == "Approved for Export" and previous:
+                self.approved_by = previous.approved_by
+                self.approved_on = previous.approved_on
+            else:
                 self.approved_by = frappe.session.user
-            if not self.approved_on:
                 self.approved_on = frappe.utils.now_datetime()
-        if self.status == "Exported":
+        elif self.status == "Exported":
             if not self.export_reference or not self.exported_on:
                 frappe.throw(
-                    frappe._(
-                        "Record the manual Coretax upload reference and date before marking Exported."
-                    )
+                    frappe._("Record the manual Coretax upload reference and date before marking Exported.")
                 )
+            if previous and previous_status == "Approved for Export":
+                self.approved_by = previous.approved_by
+                self.approved_on = previous.approved_on
+        else:
+            self.approved_by = None
+            self.approved_on = None
+
         if self.status == "Rejected" and not (self.rejection_reason or "").strip():
             frappe.throw(frappe._("A rejection reason is required."))
 
