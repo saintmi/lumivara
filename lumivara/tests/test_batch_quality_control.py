@@ -33,8 +33,9 @@ class TestBatchQualityControl(unittest.TestCase):
     def test_release_from_hold_requires_review_note(self):
         doc = frappe._dict(batch="BATCH-1", status="Released", reason="", review_notes="")
         doc.get_doc_before_save = lambda: frappe._dict(status="Quarantined")
-        with patch("frappe.db.exists", return_value=True), patch(
-            "frappe.has_role", return_value=True
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.has_role", return_value=True),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraBatchQualityControl.validate(doc)
