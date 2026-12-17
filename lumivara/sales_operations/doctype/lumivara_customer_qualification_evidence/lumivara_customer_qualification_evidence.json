@@ -2,8 +2,6 @@
   "doctype": "DocType",
   "name": "Lumivara Customer Qualification Evidence",
   "module": "Sales Operations",
-  "autoname": "naming_series:",
-  "naming_rule": "By fieldname",
   "autoname": "format:LCQE-{#####}",
   "track_changes": 1,
   "engine": "InnoDB",
