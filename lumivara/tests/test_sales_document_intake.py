@@ -33,14 +33,22 @@ class TestSalesDocumentIntake(unittest.TestCase):
         with (
             patch("frappe.session.user", "sales.manager@example.test"),
             patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
+            patch("frappe.has_role", return_value=True),
         ):
             doc.validate()
         self.assertEqual(doc.reviewed_by, "sales.manager@example.test")
 
     def test_rejected_intake_requires_note(self):
         doc = self.make_doc(review_status="Rejected")
-        with self.assertRaises(frappe.ValidationError):
-            doc.validate()
+        with patch("frappe.has_role", return_value=True):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
+
+    def test_sales_user_cannot_verify_source_document(self):
+        doc = self.make_doc(review_status="Verified")
+        with patch("frappe.has_role", return_value=False):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
 
     def test_submit_hook_does_not_create_sales_documents(self):
         doc = self.make_doc()
