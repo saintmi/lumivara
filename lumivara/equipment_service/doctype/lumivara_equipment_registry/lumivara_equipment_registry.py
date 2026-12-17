@@ -7,7 +7,11 @@ from frappe.model.document import Document
 class LumivaraEquipmentRegistry(Document):
     def validate(self):
         if not frappe.db.exists("Serial No", self.serial_no):
-            frappe.throw(frappe._("Select an existing ERPNext Serial No. This registry does not create serial masters."))
+            frappe.throw(
+                frappe._(
+                    "Select an existing ERPNext Serial No. This registry does not create serial masters."
+                )
+            )
         serial = frappe.get_doc("Serial No", self.serial_no)
         self.item_code = serial.item_code
         if self.warranty_until and self.commissioned_on:
