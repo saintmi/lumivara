@@ -1,0 +1,29 @@
+{
+  "doctype":"DocType",
+  "name":"Lumivara Tax Artifact Queue",
+  "module":"Tax Operations",
+  "autoname":"format:LTAQ-{#####}",
+  "track_changes":1,
+  "engine":"InnoDB",
+  "field_order":["artifact_type","tax_period","schema_version","payload_json","payload_sha256","status","approved_by","approved_on","export_reference","exported_on","rejection_reason"],
+  "fields":[
+    {"fieldname":"artifact_type","fieldtype":"Select","label":"Artifact Type","options":"VAT Output\nVAT Input\nWithholding\nAnnual Tax\nOther","reqd":1,"in_list_view":1},
+    {"fieldname":"tax_period","fieldtype":"Data","label":"Tax Period (YYYY-MM)","reqd":1,"in_list_view":1},
+    {"fieldname":"schema_version","fieldtype":"Data","label":"Template / Schema Version","reqd":1},
+    {"fieldname":"payload_json","fieldtype":"Long Text","label":"Source Payload","reqd":1},
+    {"fieldname":"payload_sha256","fieldtype":"Data","label":"Payload SHA-256","read_only":1},
+    {"fieldname":"status","fieldtype":"Select","label":"Status","options":"Draft\nReady for Review\nApproved for Export\nExported\nRejected","default":"Draft","reqd":1,"in_list_view":1},
+    {"fieldname":"approved_by","fieldtype":"Link","label":"Approved By","options":"User","read_only":1},
+    {"fieldname":"approved_on","fieldtype":"Datetime","label":"Approved On","read_only":1},
+    {"fieldname":"export_reference","fieldtype":"Data","label":"Manual Coretax Upload Reference"},
+    {"fieldname":"exported_on","fieldtype":"Datetime","label":"Recorded Export Date"},
+    {"fieldname":"rejection_reason","fieldtype":"Small Text","label":"Rejection Reason"}
+  ],
+  "permissions":[
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Accounts User","read":1,"write":1,"create":1},
+    {"role":"Accounts Manager","read":1,"write":1,"create":1,"submit":1}
+  ],
+  "sort_field":"modified",
+  "sort_order":"DESC"
+}
