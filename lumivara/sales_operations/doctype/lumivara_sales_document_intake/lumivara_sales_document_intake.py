@@ -15,6 +15,15 @@ class LumivaraSalesDocumentIntake(Document):
             except ValueError:
                 frappe.throw(frappe._("Extracted Data must be valid JSON."))
 
+        previous = self.get_doc_before_save()
+        previous_status = previous.review_status if previous else None
+        if (
+            self.review_status in ("Verified", "Rejected")
+            and self.review_status != previous_status
+            and not frappe.has_role(["Sales Manager", "System Manager"])
+        ):
+            frappe.throw(frappe._("Only Sales Manager or System Manager may verify or reject source documents."))
+
         if self.review_status == "Verified":
             if not self.reviewed_by:
                 self.reviewed_by = frappe.session.user
