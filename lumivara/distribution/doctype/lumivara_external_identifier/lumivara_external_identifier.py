@@ -1,5 +1,5 @@
-import frappe
 from frappe.model.document import Document
+import frappe
 
 
 ALLOWED_REFERENCE_DOCTYPES = frozenset(
