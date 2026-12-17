@@ -3,10 +3,6 @@ from unittest.mock import patch
 
 import frappe
 
-from lumivara.distribution.doctype.lumivara_external_identifier.lumivara_external_identifier import (
-    LumivaraExternalIdentifier,
-)
-
 
 class TestLumivaraExternalIdentifier(unittest.TestCase):
     def make_doc(self):
