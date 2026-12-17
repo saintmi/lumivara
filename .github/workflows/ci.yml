@@ -1,0 +1,107 @@
+name: Lumivara app CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lumivara-app-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-and-static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install lint tooling
+        run: python -m pip install -r requirements-dev.txt
+      - name: Verify package metadata and parse source
+        run: python scripts/check_bootstrap.py
+      - name: Ruff lint
+        run: ruff check lumivara scripts
+      - name: Ruff format check
+        run: ruff format --check lumivara scripts
+
+  clean-site-install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_ROOT_HOST: "%"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=30
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s --health-timeout=5s --health-retries=20
+    env:
+      FRAPPE_REF: v16.66.0
+      ERPNEXT_REF: v16.63.0
+      BENCH_DIR: ${{ github.workspace }}/frappe-bench
+      SITE_NAME: lumivara-app-ci.local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install operating system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config mariadb-client libmariadb-dev libmariadb-dev-compat libffi-dev libssl-dev libjpeg-dev zlib1g-dev liblcms2-dev libwebp-dev xvfb redis-server redis-tools
+          npm install --global yarn@1.22.22
+          python -m pip install --upgrade pip uv
+      - name: Check service health
+        run: |
+          mariadb-admin --connect-timeout=5 ping -h 127.0.0.1 -uroot -proot
+          redis-cli -h 127.0.0.1 ping
+      - name: Install Bench CLI
+        run: |
+          uv tool install frappe-bench
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Initialize pinned Frappe bench
+        run: |
+          bench init --frappe-path https://github.com/frappe/frappe --frappe-branch "$FRAPPE_REF" --python "$(command -v python)" "$BENCH_DIR"
+          cd "$BENCH_DIR"
+          bench set-config -g redis_cache redis://127.0.0.1:6379
+          bench set-config -g redis_queue redis://127.0.0.1:6379
+          bench set-config -g redis_socketio redis://127.0.0.1:6379
+      - name: Fetch pinned ERPNext and Lumivara app
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global url."https://x-access-token:$GH_TOKEN@github.com/".insteadOf "https://github.com/"
+          cd "$BENCH_DIR"
+          bench get-app --branch "$ERPNEXT_REF" erpnext
+          bench get-app --branch main https://github.com/${{ github.repository }}.git
+      - name: Create clean site with ERPNext and Lumivara
+        run: |
+          cd "$BENCH_DIR"
+          bench new-site "$SITE_NAME" --db-root-username root --db-root-password root --admin-password 'Disposable-Lumivara-CI-Only' --install-app erpnext --install-app lumivara --no-mariadb-socket
+      - name: Run migrations and app tests
+        run: |
+          cd "$BENCH_DIR"
+          bench --site "$SITE_NAME" migrate
+          bench --site "$SITE_NAME" run-tests --app lumivara
+      - name: Verify installed app boundary
+        run: |
+          cd "$BENCH_DIR"
+          bench --site "$SITE_NAME" list-apps
