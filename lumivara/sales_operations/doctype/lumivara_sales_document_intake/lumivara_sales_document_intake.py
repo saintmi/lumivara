@@ -22,7 +22,9 @@ class LumivaraSalesDocumentIntake(Document):
                 self.reviewed_on = frappe.utils.now_datetime()
 
         if self.review_status == "Rejected" and not (self.review_notes or "").strip():
-            frappe.throw(frappe._("A review note is required when the source document is rejected."))
+            frappe.throw(
+                frappe._("A review note is required when the source document is rejected.")
+            )
 
     def on_submit(self):
         # Intake and extraction review never create a Sales Order, Delivery Note,
