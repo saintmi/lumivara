@@ -34,6 +34,20 @@ class TestOdooLedgerReference(unittest.TestCase):
         self.assertTrue(all(row.read for row in accounts.values()))
         self.assertTrue(all(not row.write and not row.create for row in accounts.values()))
 
+    def test_database_unique_index_exists_after_migrate(self):
+        indexes = frappe.db.sql(
+            """
+            SELECT NON_UNIQUE AS non_unique
+            FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'tabLumivara Odoo Ledger Reference'
+              AND INDEX_NAME = 'uniq_lumivara_odoo_ledger_reference_key'
+            """,
+            as_dict=True,
+        )
+        self.assertTrue(indexes)
+        self.assertEqual(int(indexes[0].non_unique), 0)
+
     def test_source_snapshot_hash_must_be_sha256(self):
         doc = frappe._dict(
             source_doctype="account.move",
