@@ -5,21 +5,21 @@ The authoritative business roadmap is in [saintmi/lumivara-erp](https://github.c
 ## P3-00a — Bootstrap
 - [x] Empty private repository confirmed and write access verified.
 - [x] Create Frappe app package, metadata, modules and authenticated health endpoint.
-- [ ] CI clean install/migrate/app tests PASS on pinned Frappe/ERPNext tags.
-- [x] Lint and packaging checks PASS on commit 8129f641936ce1cd2d8362cfee4b73e7dcb57c67; clean-site CI is still running.
+- [x] CI clean install/migrate/app tests PASS on pinned Frappe/ERPNext tags in main CI #29.
+- [x] Lint and packaging checks PASS; clean-site install/migrate/app tests PASS in main CI #29.
 
 ## P3-01 — Shared master data
 - [x] First slice implemented on feature branch: external identifier mapping to existing Company, Customer, Item, Supplier, UOM, or Warehouse records; source-scoped duplicate validation and composite DB uniqueness.
-- [ ] CI clean install/migrate/app tests PASS for the external identifier slice.
+- [ ] CI clean install/migrate/app tests PASS for the external identifier slice; PR #1 actual-head clean-site run #38 is still in progress.
 - [ ] Extend mapping coverage to any approved principal/branch records after the owner confirms the relevant master-data model.
 - [ ] Server-side permission matrix by role/company/branch/warehouse.
 - [ ] Change audit and merge-safe duplicate-resolution workflow.
 
 ## P3-02 — Procurement / GRN
-- [ ] PO-linked receipt extension and inspection checklist.
-- [ ] Batch/lot, expiry, serial, supplier document and discrepancy capture.
-- [ ] Quarantine/hold/release state machine with separate authority for release.
-- [ ] Receipt/stock ledger and non-posting GL boundary tests.
+- [x] Initial PO-linked non-posting GRN staging DocTypes and server validation committed on `feature/p3-02-grn-staging`; PR/CI review pending.
+- [x] Initial batch/lot, expiry, serial, inspection-status and discrepancy capture implemented; automated tests added, CI pending.
+- [ ] Quarantine/hold/release state machine with separate authority for release (not enabled in this first slice).
+- [ ] Explicit proof that staging submit creates no Purchase Receipt, Batch, Serial No, Stock Ledger Entry, Purchase Invoice, GL Entry or Odoo document.
 
 ## P3-03 — Sales Order / SP
 - [ ] Customer qualification evidence and expiry warning/block policy (owner-provided rules only).
