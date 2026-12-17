@@ -17,6 +17,7 @@ class LumivaraGRNStaging(Document):
         if not self.items:
             frappe.throw(frappe._("At least one received item is required."))
 
+        seen_serials = set()
         for row in self.items:
             po_item = purchase_order_items.get(row.purchase_order_item)
             if not po_item:
@@ -37,6 +38,7 @@ class LumivaraGRNStaging(Document):
                 )
 
             item = frappe.get_cached_doc("Item", row.item_code)
+            row.batch_no = (row.batch_no or "").strip()
             if item.has_batch_no and not row.batch_no:
                 frappe.throw(
                     frappe._("Row {0}: batch/lot number is required for this item.").format(row.idx)
@@ -70,12 +72,13 @@ class LumivaraGRNStaging(Document):
                             "Row {0}: provide one unique serial number per received unit."
                         ).format(row.idx)
                     )
-                if len(serials) != len(set(serials)):
+                if len(serials) != len(set(serials)) or seen_serials.intersection(serials):
                     frappe.throw(
                         frappe._("Row {0}: duplicate serial numbers are not allowed.").format(
                             row.idx
                         )
                     )
+                seen_serials.update(serials)
 
             if row.discrepancy_type != "None" and not (row.discrepancy_notes or "").strip():
                 frappe.throw(
