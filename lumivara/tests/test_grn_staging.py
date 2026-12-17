@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import frappe
 
+
 class TestLumivaraGRNStaging(unittest.TestCase):
     def make_doc(self, **row_overrides):
         row = {
@@ -54,31 +55,31 @@ class TestLumivaraGRNStaging(unittest.TestCase):
             self.run_validation(self.make_doc(), po_item_name="different-item")
 
     def test_batch_is_required_when_item_is_batch_tracked(self):
-        item = SimpleNamespace(has_batch_no=1, has_expiry_date=0, has_serial_no=0)
+        item = frappe._dict(has_batch_no=1, has_expiry_date=0, has_serial_no=0)
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(self.make_doc(), item=item)
 
     def test_expiry_is_required_when_item_requires_expiry(self):
-        item = SimpleNamespace(has_batch_no=0, has_expiry_date=1, has_serial_no=0)
+        item = frappe._dict(has_batch_no=0, has_expiry_date=1, has_serial_no=0)
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(self.make_doc(), item=item)
 
     def test_expired_batch_is_rejected(self):
-        item = SimpleNamespace(has_batch_no=0, has_expiry_date=0, has_serial_no=0)
+        item = frappe._dict(has_batch_no=0, has_expiry_date=0, has_serial_no=0)
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(
                 self.make_doc(expiry_date="2026-12-16"), item=item
             )
 
     def test_serial_count_must_match_quantity(self):
-        item = SimpleNamespace(has_batch_no=0, has_expiry_date=0, has_serial_no=1)
+        item = frappe._dict(has_batch_no=0, has_expiry_date=0, has_serial_no=1)
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(
                 self.make_doc(serial_numbers="SN-001"), item=item
             )
 
     def test_duplicate_serials_are_rejected(self):
-        item = SimpleNamespace(has_batch_no=0, has_expiry_date=0, has_serial_no=1)
+        item = frappe._dict(has_batch_no=0, has_expiry_date=0, has_serial_no=1)
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(
                 self.make_doc(serial_numbers="SN-001\nSN-001"), item=item
