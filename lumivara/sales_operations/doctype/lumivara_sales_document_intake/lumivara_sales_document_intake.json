@@ -4,6 +4,7 @@
   "module":"Sales Operations",
   "autoname":"format:LSDI-{#####}",
   "track_changes":1,
+  "is_submittable":1,
   "engine":"InnoDB",
   "field_order":["customer","document_type","source_reference","source_file","received_on","extracted_payload","review_status","reviewed_by","reviewed_on","review_notes"],
   "fields":[
@@ -19,9 +20,9 @@
     {"fieldname":"review_notes","fieldtype":"Small Text","label":"Review Notes"}
   ],
   "permissions":[
-    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1,"submit":1},
     {"role":"Sales User","read":1,"write":1,"create":1},
-    {"role":"Sales Manager","read":1,"write":1,"create":1}
+    {"role":"Sales Manager","read":1,"write":1,"create":1,"submit":1}
   ],
   "sort_field":"modified",
   "sort_order":"DESC"
