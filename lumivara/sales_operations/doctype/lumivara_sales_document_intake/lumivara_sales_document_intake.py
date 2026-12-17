@@ -17,6 +17,20 @@ class LumivaraSalesDocumentIntake(Document):
 
         previous = self.get_doc_before_save()
         previous_status = previous.review_status if previous else None
+        if previous and previous_status in ("Verified", "Rejected", "Parsed"):
+            source_fields = (
+                "customer",
+                "document_type",
+                "source_reference",
+                "source_file",
+                "extracted_payload",
+            )
+            if any(getattr(self, field) != getattr(previous, field) for field in source_fields):
+                self.review_status = "Pending Review"
+                self.reviewed_by = None
+                self.reviewed_on = None
+                self.review_notes = None
+                previous_status = "Pending Review"
         if (
             self.review_status in ("Verified", "Rejected")
             and self.review_status != previous_status
