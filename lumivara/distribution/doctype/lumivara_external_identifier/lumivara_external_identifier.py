@@ -1,5 +1,9 @@
-from frappe.model.document import Document
+# Ruff's import sorter misorders Frappe's root and model submodule imports.
+# Keep the conventional Frappe import style used by app controllers.
+# ruff: noqa: I001
+
 import frappe
+from frappe.model.document import Document
 
 
 ALLOWED_REFERENCE_DOCTYPES = frozenset(
