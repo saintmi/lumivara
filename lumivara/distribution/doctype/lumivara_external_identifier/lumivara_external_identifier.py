@@ -2,6 +2,9 @@
 # Keep the conventional Frappe import style used by app controllers.
 # ruff: noqa: I001
 
+import hashlib
+import json
+
 import frappe
 from frappe.model.document import Document
 
@@ -29,11 +32,17 @@ class LumivaraExternalIdentifier(Document):
         if not frappe.db.exists(self.reference_doctype, self.reference_name):
             frappe.throw(frappe._("The referenced internal record does not exist."))
 
+        identity = json.dumps(
+            [self.source_system, self.external_id],
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        self.external_key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+
         duplicate = frappe.db.exists(
             "Lumivara External Identifier",
             {
-                "source_system": self.source_system,
-                "external_id": self.external_id,
+                "external_key": self.external_key,
                 "name": ["!=", self.name or ""],
             },
         )
