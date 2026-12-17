@@ -27,6 +27,7 @@ The app extends ERPNext v16 without forking ERPNext. Business logic belongs serv
 
 ## App structure
 
+- `lumivara/distribution/doctype/lumivara_external_identifier`: source-scoped external IDs mapped to existing ERPNext master records; server validation plus a SHA-256 identity key and unique DB index; System Manager-only until role policy is approved.
 - `lumivara/api`: authenticated whitelisted API; permission checks inside each endpoint.
 - `lumivara/config`: module navigation and metadata.
 - `lumivara/*/doctype`: domain DocTypes, added one vertical slice at a time.
