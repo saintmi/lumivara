@@ -82,6 +82,36 @@ class TestLumivaraGRNStaging(unittest.TestCase):
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(self.make_doc(serial_numbers="SN-001\nSN-001"), item=item)
 
+    def test_duplicate_serials_across_rows_are_rejected(self):
+        doc = frappe.get_doc(
+            {
+                "doctype": "Lumivara GRN Staging",
+                "purchase_order": "PO-TEST-001",
+                "received_on": "2026-12-17",
+                "items": [
+                    {
+                        "purchase_order_item": "po-item-1",
+                        "received_qty": 1,
+                        "serial_numbers": "SN-001",
+                        "discrepancy_type": "None",
+                    },
+                    {
+                        "purchase_order_item": "po-item-1",
+                        "received_qty": 1,
+                        "serial_numbers": "SN-001",
+                        "discrepancy_type": "None",
+                    },
+                ],
+            }
+        )
+        item = frappe._dict(has_batch_no=0, has_expiry_date=0, has_serial_no=1)
+        with self.assertRaises(frappe.ValidationError):
+            self.run_validation(doc, item=item)
+
+    def test_submit_hook_does_not_post_stock_or_finance(self):
+        doc = self.make_doc()
+        self.assertIsNone(doc.on_submit())
+
     def test_discrepancy_requires_explanation(self):
         with self.assertRaises(frappe.ValidationError):
             self.run_validation(self.make_doc(discrepancy_type="Damaged"))
