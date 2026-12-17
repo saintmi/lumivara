@@ -4,11 +4,6 @@ from unittest.mock import patch
 
 import frappe
 
-from lumivara.procurement.doctype.lumivara_grn_staging.lumivara_grn_staging import (
-    LumivaraGRNStaging,
-)
-
-
 class TestLumivaraGRNStaging(unittest.TestCase):
     def make_doc(self, **row_overrides):
         row = {
