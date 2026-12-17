@@ -12,7 +12,7 @@ class LumivaraOdooLedgerReference(Document):
         self.odoo_document_id = (self.odoo_document_id or "").strip()
         if not self.odoo_document_id:
             frappe.throw(frappe._("Odoo Document ID is required."))
-        if self.source_doctype not in ("Account Move", "Account Payment"):
+        if self.source_doctype not in ("account.move", "account.payment"):
             frappe.throw(frappe._("Unsupported Odoo source type."))
         identity = json.dumps(
             [self.source_doctype, self.odoo_document_id],
