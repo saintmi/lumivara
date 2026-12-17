@@ -57,6 +57,32 @@ class TestCollectionAndTaxOperations(unittest.TestCase):
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
 
+    def test_payload_change_resets_ready_for_review_to_draft(self):
+        doc = self.make_tax_doc(status="Ready for Review")
+        doc.get_doc_before_save = lambda: frappe._dict(
+            status="Ready for Review",
+            artifact_type="VAT Output",
+            tax_period="2026-12",
+            schema_version="coretax-template-2026-12",
+            payload_json='{"sample":true}',
+        )
+        doc.payload_json = '{"sample":false}'
+        doc.validate()
+        self.assertEqual(doc.status, "Draft")
+
+    def test_approved_payload_is_immutable(self):
+        doc = self.make_tax_doc(status="Approved for Export")
+        doc.get_doc_before_save = lambda: frappe._dict(
+            status="Approved for Export",
+            artifact_type="VAT Output",
+            tax_period="2026-12",
+            schema_version="coretax-template-2026-12",
+            payload_json='{"sample":true}',
+        )
+        doc.payload_json = '{"sample":false}'
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+
     def test_rejection_requires_manager_role(self):
         doc = self.make_tax_doc(status="Rejected", rejection_reason="Invalid source")
         doc.get_doc_before_save = lambda: frappe._dict(status="Ready for Review")
