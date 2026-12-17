@@ -15,7 +15,7 @@ APPROVER_ROLES = {"Accounts Manager", "System Manager"}
 class LumivaraTaxArtifactQueue(Document):
     def validate(self):
         period = (self.tax_period or "").strip()
-        if not re.fullmatch(r"\\d{4}-(0[1-9]|1[0-2])", period):
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", period):
             frappe.throw(frappe._("Tax Period must use YYYY-MM format."))
 
         payload = (self.payload_json or "").strip()
