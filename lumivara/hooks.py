@@ -7,4 +7,4 @@ app_description = (
 app_email = "support@example.invalid"
 app_license = "gpl-3.0-or-later"
 
-# Keep hooks minimal until the corresponding DocTypes and permission tests exist.
+after_migrate = "lumivara.patches.ensure_external_identifier_unique_constraint"
