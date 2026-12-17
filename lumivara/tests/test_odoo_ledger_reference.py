@@ -25,7 +25,11 @@ class TestOdooLedgerReference(unittest.TestCase):
 
     def test_ledger_reference_is_read_only_for_accounts_roles(self):
         permissions = frappe.get_meta("Lumivara Odoo Ledger Reference").permissions
-        accounts = {row.role: row for row in permissions if row.role in ("Accounts User", "Accounts Manager")}
+        accounts = {
+            row.role: row
+            for row in permissions
+            if row.role in ("Accounts User", "Accounts Manager")
+        }
         self.assertTrue(accounts)
         self.assertTrue(all(row.read for row in accounts.values()))
         self.assertTrue(all(not row.write and not row.create for row in accounts.values()))
