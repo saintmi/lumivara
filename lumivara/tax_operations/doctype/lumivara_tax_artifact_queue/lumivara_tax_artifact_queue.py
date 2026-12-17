@@ -68,7 +68,11 @@ class LumivaraTaxArtifactQueue(Document):
 
             if self.status == "Ready for Review":
                 if not PREPARER_ROLES.intersection(frappe.get_roles()):
-                    frappe.throw(frappe._("Only Accounts User, Accounts Manager or System Manager may submit an artifact for review."))
+                    frappe.throw(
+                        frappe._(
+                            "Only Accounts User, Accounts Manager or System Manager may submit an artifact for review."
+                        )
+                    )
             elif self.status in ("Approved for Export", "Rejected", "Exported"):
                 if not APPROVER_ROLES.intersection(frappe.get_roles()):
                     frappe.throw(frappe._("Only Accounts Manager or System Manager may approve, reject or record export."))
