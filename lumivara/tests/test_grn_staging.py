@@ -50,7 +50,7 @@ class TestLumivaraGRNStaging(unittest.TestCase):
                     item_code="ITEM-TEST",
                     uom="Nos",
                     qty=ordered_qty,
-                    received_qty=already_received_qty
+                    received_qty=already_received_qty,
                 )
             ],
         )
