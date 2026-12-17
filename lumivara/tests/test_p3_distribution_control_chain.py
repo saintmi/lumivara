@@ -69,7 +69,7 @@ class TestP3DistributionControlChain(unittest.TestCase):
             entries=[frappe._dict(batch_no=eligible[0]["batch_no"])],
         )
         with (
-            patch("frappe.conf.get", return_value=True),
+            patch.dict(frappe.conf, {"lumivara_enforce_batch_quality_on_outbound": True}),
             patch("frappe.get_doc", return_value=bundle),
             patch(
                 "frappe.get_all",
@@ -92,7 +92,7 @@ class TestP3DistributionControlChain(unittest.TestCase):
             entries=[frappe._dict(batch_no="B-HOLD")],
         )
         with (
-            patch("frappe.conf.get", return_value=True),
+            patch.dict(frappe.conf, {"lumivara_enforce_batch_quality_on_outbound": True}),
             patch("frappe.get_doc", return_value=bundle),
             patch(
                 "frappe.get_all",
