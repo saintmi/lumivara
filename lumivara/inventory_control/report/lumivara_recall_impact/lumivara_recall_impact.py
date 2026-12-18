@@ -68,7 +68,7 @@ def execute(filters=None):
     batch_no = (filters.get("batch_no") or "").strip()
     recall_case = (filters.get("recall_case") or "").strip()
     if not batch_no and not recall_case:
-        return columns, []
+        return columns, [], None
     if recall_case and not batch_no:
         batch_no = frappe.db.get_value("Lumivara Recall Case", recall_case, "batch")
         if not batch_no:
