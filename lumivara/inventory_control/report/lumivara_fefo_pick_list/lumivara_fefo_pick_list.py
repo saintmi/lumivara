@@ -54,7 +54,7 @@ def execute(filters=None):
     item_code = (filters.get("item_code") or "").strip()
     warehouse = (filters.get("warehouse") or "").strip()
     if not item_code or not warehouse:
-        return columns, []
+        return columns, [], None
     required_qty = float(filters.get("required_qty") or 0)
     batches = get_fefo_batches(item_code, warehouse, frappe.utils.nowdate())
 
@@ -63,7 +63,8 @@ def execute(filters=None):
     for batch in batches:
         available = float(batch.get("available_qty") or 0)
         cumulative += available
-        needed = required_qty > 0 and (cumulative - available) < required_qty
+        # Flag the single row whose cumulative total completes the requirement.
+        needed = required_qty > 0 and (cumulative - available) < required_qty <= cumulative
         data.append(
             {
                 "batch_no": batch.get("batch_no"),

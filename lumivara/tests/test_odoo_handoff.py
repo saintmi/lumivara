@@ -2,6 +2,7 @@
 
 import hashlib
 import unittest
+from datetime import datetime
 from unittest.mock import patch
 
 import frappe
@@ -14,7 +15,8 @@ PREV_HASH = hashlib.sha256(VALID_PAYLOAD.encode("utf-8")).hexdigest()
 
 
 def _handoff(status="Pending", previous_status=None, **kwargs):
-    doc = frappe._dict(
+    data = frappe._dict(
+        doctype="Lumivara Odoo Handoff",
         name=kwargs.get("name", "LOH-0001"),
         company="Lumivara Ltd",
         source_doctype="Sales Invoice",
@@ -33,6 +35,7 @@ def _handoff(status="Pending", previous_status=None, **kwargs):
         queued_by=None,
         queued_on=None,
     )
+    doc = LumivaraOdooHandoff(data)
     if previous_status:
         doc.get_doc_before_save = lambda: frappe._dict(
             status=previous_status, payload_sha256=PREV_HASH
@@ -46,7 +49,7 @@ class TestOdooHandoffValidation(unittest.TestCase):
     def test_handoff_key_is_stable_and_payload_hash_is_server_computed(self):
         doc = _handoff(source_name="  SINV-2026-0001 ")
         with patch("frappe.db.exists", side_effect=[True, False]):
-            LumivaraOdooHandoff.validate(doc)
+            doc.validate()
         self.assertEqual(len(doc.handoff_key), 64)
         self.assertEqual(doc.source_name, "SINV-2026-0001")
         self.assertEqual(doc.payload_sha256, PREV_HASH)
@@ -55,31 +58,31 @@ class TestOdooHandoffValidation(unittest.TestCase):
         doc = _handoff()
         with patch("frappe.db.exists", side_effect=[True, True]):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraOdooHandoff.validate(doc)
+                doc.validate()
 
     def test_payload_must_be_valid_json(self):
         doc = _handoff(payload_json="not-json{")
         with patch("frappe.db.exists", return_value=True):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraOdooHandoff.validate(doc)
+                doc.validate()
 
     def test_unsupported_source_doctype_is_rejected(self):
         doc = _handoff()
         doc.source_doctype = "Delivery Note"
         with self.assertRaises(frappe.ValidationError):
-            LumivaraOdooHandoff.validate(doc)
+            doc.validate()
 
     def test_new_handoff_must_start_pending(self):
         doc = _handoff(status="Queued")
         with patch("frappe.db.exists", side_effect=[True, False]):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraOdooHandoff.validate(doc)
+                doc.validate()
 
     def test_direct_jump_from_queued_to_reconciled_is_rejected(self):
         doc = _handoff(status="Reconciled", previous_status="Queued", odoo_reference="ACC-1")
         with patch("frappe.db.exists", side_effect=[True, False]):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraOdooHandoff.validate(doc)
+                doc.validate()
 
     def test_advancing_requires_authorized_role(self):
         doc = _handoff(status="Queued", previous_status="Pending")
@@ -88,7 +91,7 @@ class TestOdooHandoffValidation(unittest.TestCase):
             patch("frappe.get_roles", return_value=[]),
         ):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraOdooHandoff.validate(doc)
+                doc.validate()
 
     def test_queued_provenance_is_recorded_server_side(self):
         doc = _handoff(status="Queued", previous_status="Pending")
@@ -98,14 +101,14 @@ class TestOdooHandoffValidation(unittest.TestCase):
             patch("frappe.session", frappe._dict(user="acc-manager")),
             patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
         ):
-            LumivaraOdooHandoff.validate(doc)
+            doc.validate()
         self.assertEqual(doc.queued_by, "acc-manager")
         self.assertEqual(doc.queued_on, "2026-12-17 10:00:00")
 
     def test_reconciled_records_are_immutable(self):
         doc = _handoff(status="Reconciled", previous_status="Reconciled", odoo_reference="ACC-1")
         with patch("frappe.db.exists", side_effect=[True, False]):
-            LumivaraOdooHandoff.validate(doc)
+            doc.validate()
 
         changed = _handoff(
             status="Reconciled",
@@ -115,7 +118,7 @@ class TestOdooHandoffValidation(unittest.TestCase):
         )
         with patch("frappe.db.exists", side_effect=[True, False]):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraOdooHandoff.validate(changed)
+                changed.validate()
 
 
 class TestOdooHandoffOperations(unittest.TestCase):
@@ -125,9 +128,9 @@ class TestOdooHandoffOperations(unittest.TestCase):
         with (
             patch("frappe.conf", frappe._dict()),
             patch("frappe.get_roles", return_value=["Accounts Manager"]),
-            patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
+            patch("frappe.utils.now_datetime", return_value=datetime(2026, 12, 17, 10, 0, 0)),
         ):
-            status = LumivaraOdooHandoff.record_failure(doc, error_message="connection refused")
+            status = doc.record_failure(error_message="connection refused")
         self.assertEqual(status, "Failed")
         self.assertEqual(doc.attempts, 1)
         self.assertEqual(doc.last_error, "connection refused")
@@ -141,7 +144,7 @@ class TestOdooHandoffOperations(unittest.TestCase):
             patch("frappe.get_roles", return_value=["System Manager"]),
             patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
         ):
-            status = LumivaraOdooHandoff.record_failure(doc, error_message="dead")
+            status = doc.record_failure(error_message="dead")
         self.assertEqual(status, "Needs Review")
         self.assertIsNone(doc.next_retry_on)
 
@@ -149,20 +152,20 @@ class TestOdooHandoffOperations(unittest.TestCase):
         doc = _handoff(status="Queued")
         with patch("frappe.get_roles", return_value=[]):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraOdooHandoff.record_failure(doc)
+                doc.record_failure()
 
     def test_record_failure_requires_queued_status(self):
         doc = _handoff(status="Pending")
         with patch("frappe.get_roles", return_value=["Accounts Manager"]):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraOdooHandoff.record_failure(doc)
+                doc.record_failure()
 
     def test_reset_for_retry_returns_dead_letter_to_pending(self):
         doc = _handoff(status="Needs Review")
         doc.next_retry_on = "2026-12-18 10:00:00"
         doc.save = lambda **kwargs: None
         with patch("frappe.get_roles", return_value=["Accounts Manager"]):
-            status = LumivaraOdooHandoff.reset_for_retry(doc)
+            status = doc.reset_for_retry()
         self.assertEqual(status, "Pending")
         self.assertIsNone(doc.next_retry_on)
 
@@ -170,7 +173,7 @@ class TestOdooHandoffOperations(unittest.TestCase):
         doc = _handoff(status="Queued")
         with patch("frappe.get_roles", return_value=["Accounts Manager"]):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraOdooHandoff.reset_for_retry(doc)
+                doc.reset_for_retry()
 
     def test_handoff_permissions_are_limited(self):
         permissions = frappe.get_meta("Lumivara Odoo Handoff").permissions

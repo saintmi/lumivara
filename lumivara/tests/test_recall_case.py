@@ -10,7 +10,8 @@ from lumivara.inventory_control.doctype.lumivara_recall_case.lumivara_recall_cas
 
 
 def _recall_case(status, previous_status=None, **kwargs):
-    doc = frappe._dict(
+    data = frappe._dict(
+        doctype="Lumivara Recall Case",
         name="LRC-0001",
         batch="BATCH-1",
         recall_reason="Contamination",
@@ -23,6 +24,8 @@ def _recall_case(status, previous_status=None, **kwargs):
         completed_on=kwargs.get("completed_on"),
         recovery_notes=kwargs.get("recovery_notes", ""),
     )
+    data.update(kwargs)
+    doc = LumivaraRecallCase(data)
     if previous_status:
         doc.get_doc_before_save = lambda: frappe._dict(status=previous_status)
     else:
@@ -38,7 +41,7 @@ class TestRecallCase(unittest.TestCase):
             patch("frappe.get_roles", return_value=[]),
         ):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraRecallCase.validate(doc)
+                doc.validate()
 
     def test_activation_updates_existing_quality_control(self):
         doc = _recall_case("In Progress", "Open")
@@ -60,7 +63,7 @@ class TestRecallCase(unittest.TestCase):
             patch("frappe.session", frappe._dict(user="qc-manager")),
             patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
         ):
-            LumivaraRecallCase.validate(doc)
+            doc.validate()
         self.assertEqual(qc.status, "Recalled")
         self.assertEqual(qc.reason, "Failed QC")
         self.assertEqual(doc.batch_disabled, 1)
@@ -79,7 +82,7 @@ class TestRecallCase(unittest.TestCase):
             patch("frappe.session", frappe._dict(user="Administrator")),
             patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
         ):
-            LumivaraRecallCase.validate(doc)
+            doc.validate()
         payload = get_doc.call_args[0][0]
         self.assertEqual(payload["doctype"], "Lumivara Batch Quality Control")
         self.assertEqual(payload["status"], "Recalled")
@@ -93,7 +96,7 @@ class TestRecallCase(unittest.TestCase):
             patch("frappe.db.exists", side_effect=[True, False]),
             patch("frappe.db.set_value") as set_value,
         ):
-            LumivaraRecallCase.validate(doc)
+            doc.validate()
         set_value.assert_called_once_with("Batch", "BATCH-1", "disabled", 0)
         self.assertEqual(doc.batch_disabled, 0)
 
@@ -103,27 +106,27 @@ class TestRecallCase(unittest.TestCase):
             patch("frappe.db.exists", side_effect=[True, True]),
             patch("frappe.db.set_value") as set_value,
         ):
-            LumivaraRecallCase.validate(doc)
+            doc.validate()
         set_value.assert_not_called()
 
     def test_completion_requires_recovery_notes(self):
         doc = _recall_case("Completed", "In Progress")
         with patch("frappe.db.exists", return_value=True):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraRecallCase.validate(doc)
+                doc.validate()
 
     def test_completion_requires_completion_date(self):
         doc = _recall_case("Completed", "In Progress", recovery_notes="All parties recovered.")
         with patch("frappe.db.exists", return_value=True):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraRecallCase.validate(doc)
+                doc.validate()
 
     def test_recall_reason_is_required(self):
         doc = _recall_case("Open")
         doc.recall_reason = "   "
         with patch("frappe.db.exists", return_value=True):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraRecallCase.validate(doc)
+                doc.validate()
 
     def test_recall_case_permissions_are_limited(self):
         roles = {row.role for row in frappe.get_meta("Lumivara Recall Case").permissions}
@@ -147,7 +150,7 @@ class TestRecallCase(unittest.TestCase):
                 return_value=frappe._dict(docstatus=1, customer="CUST-1"),
             ),
         ):
-            added = LumivaraRecallCase.collect_affected_deliveries(doc)
+            added = doc.collect_affected_deliveries()
         self.assertEqual(added, 1)
         row = doc.affected_parties[0]
         self.assertEqual(row.delivery_note, "DN-1")
@@ -174,7 +177,7 @@ class TestRecallCase(unittest.TestCase):
                 return_value=frappe._dict(docstatus=0, customer="CUST-2"),
             ),
         ):
-            added = LumivaraRecallCase.collect_affected_deliveries(doc)
+            added = doc.collect_affected_deliveries()
         self.assertEqual(added, 0)
         doc.save.assert_not_called()
 
@@ -194,7 +197,7 @@ class TestRecallCase(unittest.TestCase):
             ),
             patch("frappe.db.get_value") as get_value,
         ):
-            added = LumivaraRecallCase.collect_affected_deliveries(doc)
+            added = doc.collect_affected_deliveries()
         self.assertEqual(added, 0)
         get_value.assert_not_called()
         doc.save.assert_not_called()

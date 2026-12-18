@@ -10,7 +10,8 @@ from lumivara.procurement.doctype.lumivara_supplier_authorization_evidence.lumiv
 
 
 def _evidence(previous=None, **kwargs):
-    doc = frappe._dict(
+    data = frappe._dict(
+        doctype="Lumivara Supplier Authorization Evidence",
         name="LSAE-0001",
         supplier="SUP-1",
         authorization_type="Product Authorization",
@@ -19,11 +20,13 @@ def _evidence(previous=None, **kwargs):
         attachment="/files/authorization.pdf",
         issued_on="2026-01-01",
         expires_on="2027-01-01",
-        review_status=kwargs.get("review_status", "Pending Review"),
-        reviewed_by=kwargs.get("reviewed_by"),
-        reviewed_on=kwargs.get("reviewed_on"),
-        review_notes=kwargs.get("review_notes", ""),
+        review_status="Pending Review",
+        reviewed_by=None,
+        reviewed_on=None,
+        review_notes="",
     )
+    data.update(kwargs)
+    doc = LumivaraSupplierAuthorizationEvidence(data)
     doc.get_doc_before_save = lambda: previous
     return doc
 
@@ -33,7 +36,7 @@ class TestSupplierAuthorizationEvidence(unittest.TestCase):
         doc = _evidence(review_status="Verified")
         with patch("frappe.get_roles", return_value=[]):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraSupplierAuthorizationEvidence.validate(doc)
+                doc.validate()
 
     def test_verified_provenance_is_recorded_server_side(self):
         doc = _evidence(review_status="Verified")
@@ -42,7 +45,7 @@ class TestSupplierAuthorizationEvidence(unittest.TestCase):
             patch("frappe.session", frappe._dict(user="purchase-manager")),
             patch("frappe.utils.now_datetime", return_value="2026-12-17 10:00:00"),
         ):
-            LumivaraSupplierAuthorizationEvidence.validate(doc)
+            doc.validate()
         self.assertEqual(doc.reviewed_by, "purchase-manager")
         self.assertEqual(doc.reviewed_on, "2026-12-17 10:00:00")
 
@@ -61,7 +64,7 @@ class TestSupplierAuthorizationEvidence(unittest.TestCase):
         )
         doc = _evidence(previous=previous, review_status="Verified", reviewed_by="forger")
         with patch("frappe.get_roles", return_value=["Purchase Manager"]):
-            LumivaraSupplierAuthorizationEvidence.validate(doc)
+            doc.validate()
         self.assertEqual(doc.reviewed_by, "original-reviewer")
         self.assertEqual(doc.reviewed_on, "2026-06-01 09:00:00")
 
@@ -84,7 +87,7 @@ class TestSupplierAuthorizationEvidence(unittest.TestCase):
             attachment="/files/replaced.pdf",
         )
         with patch("frappe.get_roles", return_value=["Purchase Manager"]):
-            LumivaraSupplierAuthorizationEvidence.validate(doc)
+            doc.validate()
         self.assertEqual(doc.review_status, "Pending Review")
         self.assertIsNone(doc.reviewed_by)
         self.assertIsNone(doc.reviewed_on)
@@ -92,13 +95,13 @@ class TestSupplierAuthorizationEvidence(unittest.TestCase):
     def test_expiry_cannot_precede_issue_date(self):
         doc = _evidence(expires_on="2025-01-01")
         with self.assertRaises(frappe.ValidationError):
-            LumivaraSupplierAuthorizationEvidence.validate(doc)
+            doc.validate()
 
     def test_rejection_requires_review_note(self):
         doc = _evidence(review_status="Rejected")
         with patch("frappe.get_roles", return_value=["Purchase Manager"]):
             with self.assertRaises(frappe.ValidationError):
-                LumivaraSupplierAuthorizationEvidence.validate(doc)
+                doc.validate()
 
     def test_supplier_authorization_permissions_are_limited(self):
         roles = {
