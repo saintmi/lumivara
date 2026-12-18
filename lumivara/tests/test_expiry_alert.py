@@ -51,7 +51,12 @@ class TestGenerateExpiryAlerts(unittest.TestCase):
 
     def test_skips_batches_with_existing_open_alert(self):
         batches = [frappe._dict(name="B-1", item="I-1", expiry_date="2027-01-05")]
-        created, payloads, _ = self._run(batches, existing_open=True)
+        # Pass an explicit as_of: without it the controller resolves "today" via
+        # frappe.utils.nowdate(), which lazily resolves the system timezone and can
+        # fetch System Settings through frappe.get_doc(doctype, name) on a cold
+        # client cache. That two-argument call breaks the 1-argument fake and made
+        # this test order/state dependent in CI. Sibling tests pass as_of anyway.
+        created, payloads, _ = self._run(batches, existing_open=True, as_of="2026-12-17")
         self.assertEqual(created, [])
         self.assertEqual(payloads, [])
 
