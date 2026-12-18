@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 import frappe
-from lumivara.procurement.doctype.lumivara_supplier_authorization.lumivara_supplier_authorization import (
+from lumivara.procurement.doctype.lumivara_supplier_authorization_evidence.lumivara_supplier_authorization_evidence import (
     LumivaraSupplierAuthorizationEvidence,
 )
 
