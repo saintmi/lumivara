@@ -1,0 +1,29 @@
+{
+  "doctype": "DocType",
+  "name": "Lumivara Recall Case",
+  "module": "Inventory Control",
+  "autoname": "format:LRC-{#####}",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "field_order": ["batch", "item_code", "recall_reason", "recall_date", "status", "regulatory_reference", "description", "affected_parties", "batch_disabled", "completed_on", "recovery_notes"],
+  "fields": [
+    {"fieldname": "batch", "fieldtype": "Link", "label": "ERPNext Batch", "options": "Batch", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+    {"fieldname": "item_code", "fieldtype": "Link", "label": "Item", "options": "Item", "read_only": 1, "fetch_from": "batch.item", "in_list_view": 1},
+    {"fieldname": "recall_reason", "fieldtype": "Select", "label": "Recall Reason", "options": "Quality Failure\nContamination\nMislabelling\nCustomer Complaint\nRegulatory Directive\nSupplier Recall\nOther", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "recall_date", "fieldtype": "Date", "label": "Recall Date", "default": "Today", "reqd": 1},
+    {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Open\nIn Progress\nCompleted\nCancelled", "default": "Open", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+    {"fieldname": "regulatory_reference", "fieldtype": "Data", "label": "Regulatory / Authority Reference"},
+    {"fieldname": "description", "fieldtype": "Small Text", "label": "Recall Description"},
+    {"fieldname": "affected_parties", "fieldtype": "Table", "label": "Affected Parties", "options": "Lumivara Recall Affected Party"},
+    {"fieldname": "batch_disabled", "fieldtype": "Check", "label": "Batch Disabled", "read_only": 1},
+    {"fieldname": "completed_on", "fieldtype": "Date", "label": "Completed On"},
+    {"fieldname": "recovery_notes", "fieldtype": "Small Text", "label": "Recovery / Closure Notes"}
+  ],
+  "permissions": [
+    {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+    {"role": "Stock Manager", "read": 1, "write": 1, "create": 1},
+    {"role": "Stock User", "read": 1}
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

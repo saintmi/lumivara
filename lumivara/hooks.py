@@ -9,6 +9,10 @@ app_license = "gpl-3.0-or-later"
 
 after_migrate = "lumivara.patches.ensure_all_constraints"
 
+scheduler_events = {
+    "daily": ["lumivara.inventory_control.expiry_alert.generate_expiry_alerts"],
+}
+
 doc_events = {
     "Delivery Note": {
         "before_submit": "lumivara.inventory_control.outbound_quality_guard.validate_outbound_batch_quality"

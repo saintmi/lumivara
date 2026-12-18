@@ -1,0 +1,27 @@
+{
+  "doctype": "DocType",
+  "name": "Lumivara Expiry Alert",
+  "module": "Inventory Control",
+  "autoname": "format:LEA-{#####}",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "field_order": ["batch", "item_code", "expiry_date", "days_to_expiry", "severity", "status", "acknowledged_by", "acknowledged_on", "notes"],
+  "fields": [
+    {"fieldname": "batch", "fieldtype": "Link", "label": "ERPNext Batch", "options": "Batch", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+    {"fieldname": "item_code", "fieldtype": "Link", "label": "Item", "options": "Item", "read_only": 1, "fetch_from": "batch.item", "in_list_view": 1},
+    {"fieldname": "expiry_date", "fieldtype": "Date", "label": "Expiry Date", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "days_to_expiry", "fieldtype": "Int", "label": "Days To Expiry", "read_only": 1, "in_list_view": 1},
+    {"fieldname": "severity", "fieldtype": "Select", "label": "Severity", "options": "Expired\nCritical\nWarning\nNotice", "read_only": 1, "in_list_view": 1, "in_standard_filter": 1},
+    {"fieldname": "status", "fieldtype": "Select", "label": "Alert Status", "options": "Open\nAcknowledged\nResolved", "default": "Open", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+    {"fieldname": "acknowledged_by", "fieldtype": "Link", "label": "Acknowledged By", "options": "User", "read_only": 1},
+    {"fieldname": "acknowledged_on", "fieldtype": "Datetime", "label": "Acknowledged On", "read_only": 1},
+    {"fieldname": "notes", "fieldtype": "Small Text", "label": "Notes"}
+  ],
+  "permissions": [
+    {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+    {"role": "Stock Manager", "read": 1, "write": 1},
+    {"role": "Stock User", "read": 1}
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}
