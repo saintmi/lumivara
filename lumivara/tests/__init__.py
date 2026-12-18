@@ -6,7 +6,6 @@ import os
 # failure surfaces as a check-run annotation (readable without job log access).
 # GitHub Actions only, guarded; inert in normal development runs.
 if os.environ.get("CI") and os.environ.get("GITHUB_ACTIONS") == "true":
-
     import traceback
 
     from frappe.testing.result import TestResult as _FrappeTestResult
