@@ -1,0 +1,720 @@
+# Lumivara ERP — Master Roadmap
+
+Last updated: 2026-12-18 (post-merge audit)
+Status: **Authoritative project control document**  
+Repository: `saintmi/lumivara-erp`  
+Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consumables distributor
+
+> **Document authority:** This file is the single source of truth for product scope, delivery phases, priorities, architecture decisions, UX direction, dependencies, acceptance gates and project status. Supporting documents provide detailed specifications and evidence; if they conflict with this roadmap, this roadmap governs until an explicit decision is recorded here and the supporting documents are reconciled.
+
+---
+
+## 1. Executive direction
+
+Build Lumivara on mature Frappe/ERPNext capabilities, extending them through separately versioned Lumivara applications. Do not build a general ERP from scratch and do not fork ERPNext unless a proven blocker makes it unavoidable.
+
+The product must serve two related but distinct product lifecycles:
+
+- **Medical equipment:** high-value, serialised assets sold to hospitals/clinics/labs, requiring supplier-to-customer traceability, installation, commissioning, acceptance, warranty, preventive maintenance, calibration and service history.
+- **Medical consumables:** batch/lot-managed stock with manufacturing/expiry dates, FEFO allocation, quarantine/release, returns and rapid recall traceability.
+
+Finance/accounting and Indonesian tax are core product workspaces, not later add-ons. ERPNext remains the operational ERP and system of record for commercial and inventory execution; Odoo is the selected accounting and tax platform and the sole accounting General Ledger/AR/AP system of record. The integration boundary must prevent duplicate accounting postings and reconcile operational source documents to Odoo. UX and frontend are product architecture and must be designed and tested before broad module implementation.
+
+### Product success principles
+
+1. A user can complete daily work without hunting through unrelated menus or duplicate data entry.
+2. Every stock movement preserves the identity and status of the relevant batch or serial.
+3. A recall can identify affected stock and customers from traceable records.
+4. Commercial documents, stock movements, tax documents and ledger postings reconcile.
+5. Operational and finance users see role-appropriate workspaces, actions and exceptions.
+6. The system remains upgradeable, testable, auditable and recoverable.
+
+## 2. Non-negotiable constraints
+
+- Keep upstream Frappe/ERPNext close to upstream; custom behavior belongs in Lumivara app(s).
+- Pin exact compatible versions before any reproducible build or production deployment; do not follow moving branches in production.
+- Treat all release/version claims as candidates until verified in an installable POC and CI.
+- Use Odoo as the sole accounting and tax ledger/platform; ERPNext remains the operational/commercial/inventory system. Do not maintain parallel GL or AR/AP ledgers. Define and test a one-way, idempotent operational-event/accounting integration before enabling financial posting in either system.
+- Isolate Indonesian tax rules and Coretax exchange from ERPNext core. Treat EIL as an optional, independently audited code reference/adapter—not a required dependency. Coretax exchange is workflow-specific and may require official XML, Excel workbooks, converter output or other DJP-prescribed files. Determine the exact format per document/report from current official specifications; never assume Excel is universal. Authorized users perform final manual import/upload and submission in Coretax. Do not build or assume a DJP/Coretax API.
+- Separate physical receipt, quality/administrative release and commercial availability where the risk profile requires it.
+- Never let expired, quarantined, recalled or otherwise blocked stock be picked by a normal workflow.
+- Every approval, override, stock movement, tax change and cancellation must be attributable and auditable.
+- No production deployment, production migration or destructive data action is authorized by this roadmap.
+- XML/file generation is not proof of Coretax submission or acceptance.
+- Do not claim CDAKB, AKL/AKD/NIE or other regulatory compliance without current official requirement mapping and evidence.
+- Do not copy Digikes proprietary code, branding or assets.
+
+## 3. Business scope and module map
+
+### 3.1 Shared master data
+- Company, branch, warehouse, bin/rack and stock status.
+- Customer institutions, sites, contacts, billing/shipping addresses and tax identities.
+- Suppliers, principals, manufacturers, brands and authorized product relationships.
+- Product/item master, category, UOM/packaging conversions, barcode/GS1 identifiers.
+- Customer qualification/licence evidence and supplier/product authorization evidence.
+- Price lists, customer-specific/contract pricing, payment terms and credit limits.
+
+### 3.2 Distribution operations
+- CRM, leads, opportunities, quotations and tender/project pipeline.
+- Purchase requests, RFQs, supplier quotations, purchase orders.
+- Goods receipt, inspection, batch/serial capture, quarantine and release.
+- Supplier invoices, landed/other costs and supplier returns.
+- Sales orders / Surat Pesanan, allocation, picking, delivery / Surat Jalan.
+- Sales invoices, returns/credit notes, collections and customer statements.
+- Multi-warehouse stock, transfer, stock opname, adjustments and replenishment.
+- Consignment and loaner stock only after business rules are confirmed; do not silently assume ordinary warehouse stock is sufficient.
+
+### 3.3 Consumables controls
+- Batch/lot, manufacturing date, expiry date and supplier provenance.
+- FEFO allocation with explainable overrides and audit records.
+- Remaining-shelf-life rules by product/customer where required.
+- Quality hold, quarantine, release, damage, expiry and disposal.
+- Forward/backward traceability and recall cases with affected-customer acknowledgement.
+
+### 3.4 Medical equipment lifecycle
+- Serial number and installed-base/equipment registry.
+- Supplier-to-customer serial traceability.
+- Installation, commissioning, handover and acceptance.
+- Warranty dates, claims and service entitlements.
+- Preventive maintenance schedules, service visits and service reports.
+- Calibration schedules, certificates, results and due alerts.
+- AMC/service contracts, SLA, spare parts, labor/travel cost and service profitability.
+- Complete equipment 360 history.
+
+### 3.5 Finance and accounting
+- Odoo owns the sole General Ledger, AR/AP, accounting periods, bank reconciliation and statutory accounting/tax workflows. ERPNext remains the source of operational commercial and inventory events; it must not create a second live accounting ledger.
+- Indonesian chart of accounts, accounting policies, fiscal periods, dimensions, branches, cost/profit centers and project accounting.
+- AR/AP, aging, collections, payment allocation, supplier payments and credit controls.
+- Cash/bank, bank statement import, matching and reconciliation.
+- Journal entries, accruals/deferrals where applicable, period close, fixed assets and depreciation.
+- Budget controls, financial statements, cash-flow and management reporting.
+- Stock valuation, landed cost, revenue/expense recognition and tax-account mapping.
+- Reconciliation between commercial documents, stock valuation, tax subledgers/registers and the General Ledger.
+- Odoo configuration/localization owns accounting policy, posting, AR/AP and tax execution. Lumivara owns the integration contract, operational-to-accounting mapping, validation, reconciliation, exception UX and audit evidence across ERPNext and Odoo.
+
+### 3.6 Indonesia tax and compliance operations
+- Lumivara-owned tax subledger/register linked to ERPNext source documents and GL entries; tax calculations must not silently mutate accounting postings.
+- NPWP/NIK/NITKU identity data and company/branch tax profiles where applicable, without making tax-only fields mandatory on unrelated ERPNext workflows.
+- PPN input/output, effective-dated tax rules, DPP, discounts, tax bases, rounding and tax-account mapping.
+- e-Faktur lifecycle, including export/import, corrections, replacements, returns, cancellations and status evidence.
+- PPh withholding workflows, e-Bupot data preparation and applicable reporting files.
+- Workflow-specific Coretax exchange formats: XML for applicable bulk-import processes; official Excel templates/converters where DJP prescribes them; other official file formats only when documented. No universal-format assumption.
+- Tax register, tax-period close, tax-to-GL reconciliation and audit evidence.
+- CDAKB/authorization/document evidence tracking; evidence management is not a compliance certification.
+
+### 3.7 Cross-cutting platform
+- Role-based access, data scoping and approval workflows.
+- Audit trail, document timeline, attachments and print formats.
+- Notifications and exception queues.
+- Indonesian-first UI, English-ready terminology.
+- Search, saved filters, dashboards, reports and exports.
+- Responsive desktop/tablet/mobile experience.
+
+## 4. UX product direction — mandatory design constraint
+
+### 4.1 Reference strategy
+
+**Digikes Supplier/PBF is the primary workflow benchmark**, with an approximate target of 90% similarity in workflow quality and usability for comparable distribution tasks. This is not pixel-perfect replication and is not a claim that the target has already been achieved.
+
+Seven screenshots supplied by the owner on 2026-12-16 are direct in-app evidence from the Apotek THT account. The owner confirms their administrator is a direct Digikes user, so the screenshots plus that administrator's first-hand knowledge are primary research inputs for the captured screens and actual workflows. They do not establish unobserved Supplier/PBF-only rules; record those as targeted unknowns, not a reason to dismiss the evidence or block all P2 validation. See [SCREEN_INVENTORY.md](docs/SCREEN_INVENTORY.md).
+
+### 4.2 Additional online UX research
+
+Use these sources as design references, not as proof that Lumivara has implemented their features:
+
+- **Frappe Desk and Workspaces:** metadata-driven list/form/report views, persistent module navigation, workspace shortcuts, charts, number cards and quick lists. Prefer native capabilities where they meet the usability requirement. [Desk](https://docs.frappe.io/framework/user/en/desk), [Workspaces](https://docs.frappe.io/framework/user/en/desk/navigation/workspace), [Sidebar](https://docs.frappe.io/framework/user/en/desk/navigation/sidebar).
+- **Frappe v16 mobile/report direction:** recent release notes describe split-view document/file handling, report print preview and mobile improvements including bottom navigation/filter sheets and infinite scrolling. Verify availability on the exact pinned build before relying on any feature. [v16.60 release overview](https://frappe.io/blog/product-updates/announcing-framework-erpnext-and-frappe-hr-v1660).
+- **Odoo view patterns:** form, list, search, kanban, graph, pivot, calendar and other views illustrate choosing a visualization based on task rather than forcing every workflow into one table. [Odoo view records](https://www.odoo.com/documentation/18.0/id/developer/reference/user_interface/view_records.html).
+- **Medical distribution workflows:** industry references repeatedly emphasize preserving lot/serial identity from receiving through customer delivery, expiry/FEFO, quarantine/release, recall, scanning and consignment visibility. These are process-design signals to validate against Lumivara's actual operations, not features to copy uncritically. [GS1 Healthcare Reference Book](https://www.gs1uk.org/sites/default/files/gs1_hc_reference_book_22-23.pdf), [medical distribution workflow reference](https://mtcsys.sg/medical-distribution/), [medical device inventory workflow reference](https://www.intellilogic.ai/features/inventory).
+
+### 4.3 UX principles and screen rules
+
+- Search-first navigation and master-data screens; grouped modules with role-aware visibility.
+- Role-based home workspaces: executive, sales, purchasing, warehouse, service, finance, tax and administrator.
+- Consistent persistent shell: global search, breadcrumbs, notifications, user context and quick-create actions.
+- List screens: useful default columns, visible search/filter/sort, saved views, safe bulk actions, export/print and clear empty/loading/error states.
+- Transaction screens: clear header fields, item-entry grid, separate totals/charges, stock/credit/tax status, validation before submit and visible linked documents.
+- Receiving screens capture batch/expiry/serial at the point of physical receipt; quarantine/release state must be visible.
+- Picking screens recommend FEFO lots, show why a lot is selected, block invalid stock and log authorized overrides.
+- Equipment screens prioritize serial identity, customer/site, warranty, service due and complete history.
+- Finance screens prioritize balances, aging, due dates, allocation, reconciliation differences and drill-through to source documents.
+- Tax screens show period, tax category, document lifecycle, export/import state, exceptions and reconciliation; never display “submitted/accepted” without verifiable status evidence.
+- Approvals use a focused queue with amount/risk/context, linked source documents and mandatory rejection/override reasons.
+- Use responsive adaptation intentionally: desktop dense tables; tablet split/stacked layouts; mobile task-oriented screens for scanning, field service and approvals. Do not blindly copy horizontal scrolling.
+- Every KPI must drill down to a filtered record list; no dead-end dashboard metrics.
+- Indonesian terminology first; maintain a controlled glossary for SP, PO, GRN/penerimaan, SJ, faktur, TTF, batch/lot, serial and tax terms.
+- Accessible contrast, keyboard support, visible focus, touch targets and clear status semantics are required.
+- Lumivara owns its design tokens and visual identity. Digikes is a workflow reference, not a color/branding template.
+
+### 4.4 Frontend architecture decision
+
+**Default direction: hybrid, Desk-first, provisional pending P2 prototype.**
+
+- Native Frappe Desk for standard records, forms, lists, reports, attachments, print, permissions and timelines wherever fit is adequate.
+- Lumivara custom Frappe workspaces/theme for role-based navigation and dashboards.
+- Purpose-built custom Frappe pages for high-frequency or domain-specific consoles (sales order entry, GRN/batch capture, FEFO pick, service execution, finance/tax exception queues).
+- No separate SPA by default. Reconsider a separate frontend only for a specific workflow where a working prototype proves the hybrid cannot meet agreed usability/performance/accessibility requirements; require an ADR and cost/maintenance analysis.
+- Do not treat “hybrid selected” as final implementation proof until P2 spike and prototype pass.
+
+## 5. Platform and architecture direction
+
+### 5.1 Platform and finance architecture
+Frappe Framework + ERPNext v16 remains the selected operational ERP platform, subject to P1 evidence and exact version ratification. Odoo is selected as the separate accounting and tax platform and sole GL/AR/AP system of record. ERPNext remains authoritative for commercial operations and inventory; Odoo receives approved accounting events/documents through a controlled, idempotent integration. The detailed posting boundary and treatment of ERPNext's native GL-generating invoices/stock valuation must be resolved and tested before P4/P5 implementation or production use.
+
+Indonesia accounting/tax strategy: use Odoo for accounting, Indonesian localization/tax capabilities and statutory preparation, subject to version/license/localization/security and real workflow verification. ERPNext remains operational; Lumivara owns the cross-system integration, reconciliation and operational UX. Coretax exchange remains workflow-specific and evidence-led: use XML, official Excel/converter or another prescribed format only when current official DJP/Coretax instructions confirm it. An authorized user performs final portal steps unless a supported official integration is independently verified; do not assume a DJP/Coretax API or automatic submission. EIL remains optional reference code and is not required for ERPNext core CI.
+
+### 5.2 Repository boundaries
+- saintmi/lumivara-erp: project control plane, roadmap, architecture, fit-gap, UX references, ADRs, test plans and deployment/rehearsal configuration.
+- Dedicated Lumivara Frappe app repository: owned DocTypes, hooks, workspaces, pages, operational controls, ERPNext↔Odoo integration adapters, reconciliation queues and tests. Odoo configuration/custom modules and deployment are governed separately; do not embed Odoo as an ERPNext app.
+- Upstream Frappe/ERPNext remain pinned dependencies; do not copy full upstream source into the control-plane repository.
+- EIL is not a required dependency. Any reused code must be copied/adapted only after license and provenance review, with notices and obligations preserved.
+- Fork upstream only when a documented blocker cannot be solved via supported extension points.
+
+### 5.3 Architecture safeguards
+- ERPNext is system of record for commercial and inventory execution. Odoo is system of record for accounting, AR/AP, GL and tax. Exactly one system may post each accounting event. Integration must be idempotent, replay-safe, traceable and reconciled; ERPNext GL-generating document behavior must be explicitly controlled so it cannot become a parallel live ledger.
+- Do not duplicate native DocTypes or GL logic without fit-gap evidence.
+- Custom app owns distributor domain logic and UX.
+- All critical validations execute server-side; client UI is not a security boundary.
+- Permissions must be tested by role and document ownership/branch scope.
+- Integrations need idempotency, retry/error queues, reconciliation and audit logs.
+- Data migration needs mapping, deduplication, opening-balance reconciliation and rollback rehearsal.
+
+## 6. Unified delivery phases
+
+The phase names below are authoritative. Supporting documents must use these phase IDs only. A feature may have dependencies in an earlier phase, but its acceptance owner is the phase shown here.
+
+### P0 — Governance and repository baseline
+- [x] Initialize repository, README and initial product scope.
+- [x] Create architecture, fit-gap and UX baseline documents.
+- [x] Capture owner-provided Digikes screenshots and inventory.
+- [ ] Configure branch protection, review policy and repository access.
+- [x] Establish ADR register and decision owner (ADR-007 accepted; ADR index maintained in ROADMAP/ARCHITECTURE).
+- [x] Establish initial license/dependency register ([LICENSE_DEPENDENCY_REGISTER.md](docs/LICENSE_DEPENDENCY_REGISTER.md)).
+- [ ] Complete transitive SBOM and qualified legal review.
+- [x] Establish baseline secret/data handling policy ([SECURITY_DATA_HANDLING.md](docs/SECURITY_DATA_HANDLING.md)); detailed threat model and retention schedule remain P7 work.
+- **Exit:** authoritative docs aligned; no contradictory phase/architecture claims; repo governance agreed.
+
+### P1 — Platform compatibility and ERPNext proof
+
+**Live status (2026-12-17): TECHNICAL ACCEPTANCE PASS.** Evidence reviewed directly from both CI artifacts:
+- Upstream ERPNext regression [run #25](https://github.com/saintmi/lumivara-erp/actions/runs/49946091341): 1,132/1,132 tests PASS across nine modules.
+- Lumivara transaction/traceability [run #38](https://github.com/saintmi/lumivara-erp/actions/runs/49952234148): clean install, smoke assertions and 5/5 Lumivara-owned tests PASS.
+- Exact Frappe v16.66.0 SHA `e3c5247fffaa20697c84d6acbda7e3d493c01d21` and ERPNext v16.63.0 SHA `316a03a7b660b672b40f23c75c920128a924669e` match between the inspected #25 and #38 artifacts. Installed apps are exactly frappe and erpnext.
+- These pins are ratified as the P1 CI compatibility baseline only. No production migration/deployment approval is implied.
+
+The normal push gate runs install, smoke and five Lumivara integration tests. The 1,132-test upstream suite remains available by manual dispatch and must be repeated after source pins, relevant runtime/dependencies, or affected test harness behavior changes. Run #38 skipped that optional suite; it must not be described as having run it.
+
+- [x] Reproducible disposable CI install and smoke assertions.
+- [x] Record exact Frappe/ERPNext SHAs and installed app boundary.
+- [x] Run nine upstream regression modules, 1,132 tests total (run #25).
+- [x] Run five Lumivara-owned P2P/O2C, stock/GL, batch/expiry/FEFO and serial traceability tests (run #38).
+- [x] Review both CI evidence artifacts and document regression reuse policy.
+- [x] Ratify v16.66.0 / v16.63.0 as P1 CI baseline pins; upgrades require fresh compatibility review.
+- [ ] Future platform upgrades: execute full regression and Lumivara integration gates against the proposed new pin set.
+- **Exit: PASS for P1 technical acceptance.** P1 does not authorize production deployment. EIL remains optional and outside core P1. Custom quarantine/quality-hold/recall and role-controlled overrides remain P3.
+
+### P2 — UX discovery, product specification and frontend prototype
+
+**Live status (2026-12-17): AUTOMATED TECHNICAL BASELINE PASS; BUSINESS ACCEPTANCE OPEN.** The six-workflow prototype is committed at [prototypes/p2/index.html](prototypes/p2/index.html). Static validation and Chromium interaction [run #11](https://github.com/saintmi/lumivara-erp/actions/runs/49952388127) both passed. Chromium exercised all six view destinations, FEFO ordering and blocked-lot visibility, AR aging filters, explicit Coretax non-submission feedback, action feedback, mobile width and zero browser page errors.
+
+The business acceptance pack is a **post-readiness trial/UAT instrument**, not a prerequisite interview. Final validation occurs only after the application is usable end-to-end and the administrator can perform real trial tasks. The implementation-entry gate is the passing P2 technical/design baseline plus explicit evidence mapping and safe handling of unknowns; final business acceptance is a later release/UAT gate. See [P2 Evidence-to-Workflow Matrix](docs/P2_EVIDENCE_TO_WORKFLOW_MATRIX.md).
+
+ADR-001 accepts **Hybrid Desk-first** as the technical architecture baseline: ERPNext/Frappe remains the system of record; native Desk is used for standard records and administration; custom Frappe pages are reserved for high-frequency/domain-specific consoles. A separate SPA is not authorized by current evidence.
+
+- [x] Six-workflow specification with [U]/[D]/[I]/[V] evidence labels.
+- [x] Desk-first UX and screen inventory baseline.
+- [x] Clickable synthetic-data prototypes for GRN, Sales Order, FEFO pick, AR/collection, tax queue and Equipment 360.
+- [x] Static validator and Chromium interaction checks.
+- [x] Fix and verify action feedback, toast feedback and mobile overflow defects.
+- [x] Record ADR-001 Hybrid Desk-first technical baseline.
+- [x] Record seven existing Digikes screenshots as primary in-app evidence with an explicit Apotek THT scope boundary; retain administrator first-hand knowledge as a second primary research source.
+- [x] Separate directly observed UI patterns from inferred Lumivara proposals and genuinely unobserved Supplier/PBF-specific details.
+- [ ] Build and technically verify the real six-workflow application against this design baseline; keep unresolved policy assumptions explicit and configurable where safe.
+- [ ] Prepare a task-based administrator trial/UAT pack with realistic test data, expected outcomes, role checks and evidence capture.
+- [ ] After the application is ready for practical use, have the administrator perform the trial and record Accept / Accept with conditions / Reject for each workflow, defects and retest evidence.
+- **P2 technical/design baseline: PASS. Implementation may proceed into P3 against this baseline with evidence labels and guardrails. Final business acceptance: DEFERRED UNTIL APPLICATION-READY ADMINISTRATOR TRIAL.** No walkthrough of screenshots or synthetic prototype is a substitute for this final trial. No [I]/[V] proposal may be represented as approved business policy before the trial or an explicit owner decision. Safety-critical/legal unknowns remain blockers for enabling the affected workflow.
+
+### P3 — Core distribution and inventory
+
+**P3 implementation status (2026-12-18, live repository verification):** All P3 implementation slices are merged in `saintmi/lumivara`: P3-00/00a, P3-01, P3-02 (+ PR #9 PO reconciliation), P3-03, P3-04, P3-05 (+ PR #8 company isolation and fail-closed migration guard), P3-06 (+ PR #11 certificate privacy), PR #10 native outbound QC guard (merged 2026-12-17 as `6327de00ee7c2b883b654d2fa974df277dbf2056`, post-merge main CI run #50085837845 PASS), and the finalization integration PR #12 (merged 2026-12-18 as squash commit `ddc9212a235832660fb0eae1aa91565d4a492004` after exact-head CI run 50269611720 passed both jobs with 153 tests green; post-merge main CI run #189 / 50274173410 covers the merged head). The integration adds WS-05 recall/disposal/expiry-alert, WS-09 Odoo handoff queue, WS-01 supplier authorization evidence, WS-11 traceability/recall-impact/FEFO reports, the written stock-reconciliation decision (no machine enforcement in P3) and per-test CI failure annotations. Merged code is not operational rollout acceptance: real-site integrated workflow regression, permission/audit review, legacy-batch disposition before enabling the outbound guard, and the administrator practical trial remain open (§13.21, §13.22). No production deployment.
+
+**P3 implementation entry sequence**
+- [x] Provision private `saintmi/lumivara` repository, verify main branch and connected integration write access (P3-00, completed 2026-12-17; [Issue #1 closed](https://github.com/saintmi/lumivara-erp/issues/1)).
+- [x] Bootstrap Frappe app package `lumivara` against Frappe v16.66.0 / ERPNext v16.63.0. Static checks, clean-site install, ERPNext install, Lumivara install, migrate, app tests and installed-app boundary all passed in [main CI #29](https://github.com/saintmi/lumivara/actions/runs/50021343813). [P3-00a Issue #4 closed](https://github.com/saintmi/lumivara-erp/issues/4).
+- [x] P3-01 shared master data: source-scoped external identifier mapping merged to `main` as `dfbf3a0d88714ad2fd153e79a4dd10971582212f` after actual-head CI #50025988920 passed clean-site install, migrate and app tests.
+- [x] P3-02 GRN staging and PO quantity reconciliation merged: initial slice `23bae2be31bf662078a226ed30cb43198bed54fc`; reconciliation follow-up `d30fa5bf191bbe7df8624793d9786f73881aefac` (PR #9 exact-head CI #50071013924 PASS). Captures supplier delivery-note attachment, PO-linked quantities, batch/lot, expiry, serial numbers, inspection status and discrepancy evidence; reconciles against posted receipts and prior staging; documented Excess discrepancy required for over-receipt. Deliberately non-posting: no Purchase Receipt, Batch/Serial master, Stock Ledger Entry, Purchase Invoice, GL Entry or Odoo document. Separate quality release/disposition and native outbound enforcement remain open.
+- [x] P3-03 sales qualification evidence merged to `main` as `55f6684f54f8c5ca58d1dad767543efab27d383d` after exact-head CI #50045930366 passed. Customer evidence register and review-first sales document intake include reviewer provenance, expiry ordering and rejection notes. No inferred credit/order-block policy or automatic Sales Order creation.
+- [x] P3-04 FEFO selector merged to `main` as `f0babe67788eb39e73e0193255225df80640e082` after exact-head CI #50045977781 passed. It is a deterministic read-only selector integrated with ERPNext v16 batch availability, native reservation handling and explicit Batch Quality Control release gating. It does not reserve, allocate or post stock; concurrent allocation, native transaction enforcement and real-site regression remain acceptance gates.
+- [x] P3-05 collections/tax core slice merged to `main` as `a446394e08aa59d50721f621ee3f8e9a24d8a78e` after exact-head CI #50054523243 and main CI #50056273475 passed. Odoo document ID/status/hash references only, operational collection follow-ups and versioned tax payload queue with manual Coretax handoff; no AR/AP/GL mirror amounts, tax filing or API automation. Company isolation and fail-closed legacy migration guard merged in PR #8 as `83b5aff216687a0dc492e742f8362459145f3362` after exact-head CI #50070957026 passed.
+- [x] P3-06 equipment lifecycle merged to main as `5a216f538c482187c1226af8c9f12d3a2475f6e1` after exact-head CI #50030836044 passed: registry linked to existing Serial No, service history, PM/calibration dates and certificate fields. Certificate privacy/access verification and administrator UAT remain rollout gates. No stock or accounting posting.
+- [x] P3-03, P3-04 and P3-05 core slices plus PR #8 company isolation, PR #9 GRN PO reconciliation, PR #10 native outbound QC guard and PR #11 equipment certificate privacy are merged with exact-head clean-site CI passed (PR #10 post-merge main CI run #50085837845 PASS; PR #11 merge commit `8a81ca7f52c44ddbcf5e6c35d54fc058c5927730`). PR #12 finalization integration merged 2026-12-18 as `ddc9212a235832660fb0eae1aa91565d4a492004` (details §13.22). Do not treat merged feature code as operational rollout acceptance.
+- [x] P3-04 source-level API verification: pinned ERPNext v16.63.0 `get_batch_qty` requires Batch select and Warehouse user permission; returns batch/warehouse/qty rows; its underlying batch calculation deducts Stock Reservation Entry quantities when `ignore_reserved_stock=False`. The adapter calls this API and explicitly filters disabled/expired batches. Adapter tests mock the API boundary; real-site reservation regression remains a rollout gate. Details in [P3-04 FEFO specification](https://github.com/saintmi/lumivara/blob/feature/p3-04-fefo-inventory/docs/P3-04_FEFO_INVENTORY.md).
+- [x] P3-03/#4, P3-04/#5 and P3-05/#6 hardening changes are merged with exact-head clean-site CI passed: server-authoritative reviewer/approver provenance, server-side role gates, tax lifecycle transition controls, FEFO warehouse permission hardening, and disabled/expired batch tests. Company-scope hardening is merged via PR #8; PO quantity reconciliation via PR #9.
+- [x] PR #10 native outbound QC guard merged to `main` as `6327de00ee7c2b883b654d2fa974df277dbf2056` (2026-12-17) after exact-head CI passed; post-merge main CI run #50085837845 passed both jobs. Activation remains opt-in via `lumivara_enforce_batch_quality_on_outbound` until legacy batches are dispositioned and a live transaction-path regression passes.
+- [ ] All P3 slices require exact-head clean-site CI, permission matrix, audit, realistic fixtures and administrator UAT. P3 is not complete until all gates pass.
+- [ ] Keep unresolved safety-critical/legal policies blocked from activation; no invented credit, customer licensing, FEFO override or tax rules.
+
+- [ ] Configure master data, CRM, customer/supplier/principal, price lists and customer-specific pricing.
+- [ ] Configure procure-to-pay operational chain: request/RFQ/PO → receipt → inspection/hold/release → supplier invoice.
+- [ ] Configure quote/order-to-cash chain: quotation/SP → credit/qualification check → allocation → delivery → invoice → return.
+- [ ] Implement batch/lot and serial capture policy at receipt and every stock movement.
+- [ ] Implement custom FEFO allocator and audited override if P1 confirms native gap.
+- [ ] Implement expiry alerts, quarantine/release, damage/expiry disposal and recall case.
+- [ ] Implement multi-warehouse, transfers, opname, UOM conversions and barcode workflows.
+- [ ] Validate consignment/loaner requirements before implementation; scope only confirmed business cases.
+- **Exit:** tested end-to-end distribution flows; batch/serial traceability; FEFO/hold/recall controls; role permissions and audit trail.
+
+### P4 — Finance and accounting
+
+**Critical implementation gate:** the [ERPNext↔Odoo Posting Boundary Proof](docs/P4_ERPNext_ODOO_POSTING_BOUNDARY.md) now defines the candidate posting patterns, event contract, 24 required integration scenarios and reconciliation exit criteria. P1 confirms native ERPNext perpetual-inventory receipt, invoice, sales and payment documents can create GL entries; P4 must prove how operational stock is retained without a second live ledger before any Odoo posting is enabled. This remains OPEN / BLOCKING, not an accepted design. Execution tracker: [P4 Issue #2](https://github.com/saintmi/lumivara-erp/issues/2).
+- [ ] Complete Odoo accounting/tax fit-gap, localization and license/security review; confirm the Odoo GL/AR/AP configuration as the sole accounting ledger.
+- [ ] Finalize Indonesian chart of accounts and accounting policy with finance owner/practitioner.
+- [ ] Configure AR/AP, payment terms, credit controls, allocation, cash/bank and bank reconciliation.
+- [ ] Configure GL, dimensions, cost centers, branches, projects, fixed assets and depreciation as applicable.
+- [ ] Configure stock valuation, landed costs and purchase/sales tax account mapping.
+- [ ] Build finance workspaces, aging/collection queues, reconciliation exceptions and management reports.
+- [ ] Test complete accounting postings for purchases, sales, returns, discounts, landed costs, stock adjustments, payments and period close.
+- **Exit:** signed accounting mapping; reconciled transaction-to-GL tests; finance users accept workflows and reports.
+
+### P5 — Indonesian tax and regulatory evidence
+
+**Research update (2026-12-17):** Official Odoo 20.0 documentation lists `l10n_id`, `l10n_id_efaktur` and `l10n_id_efaktur_coretax` for Indonesian localization, with the latter generating Coretax e-Faktur XML. Direct public source inspection confirms the Odoo 19.0 Coretax module is LGPL-3 and includes a dedicated XML document model and tests. DJP's official template/converter page (updated 20 Nov 2026) confirms XML imports are workflow-specific and lists distinct templates/converters. This is promising evidence for e-Faktur export, **not** proof of full Odoo Community accounting/tax coverage, PPh/e-Bupot/annual SPT support, customer credit-note/return XML, Odoo 20 source parity, or correct live output. Odoo 19 source review found its Coretax XML generation path accepts posted customer invoices (`out_invoice`) but rejects `out_refund`; return/credit-note and correction workflows are explicit P5 gaps. See [Indonesia Tax File Workflow — verified Odoo/Coretax evidence register](docs/INDONESIA_TAX_FILE_WORKFLOW.md). Odoo edition/version and each tax workflow remain unverified until clean-install tests, official golden fixtures and practitioner review pass. The official Odoo edition comparison places comprehensive GL, bank reconciliation, reports and related accounting features under Enterprise; a Community + OCA 19.0 stack is a viable candidate for a no-license-cost proof but is not yet accepted as functionally equivalent. Compare both candidates before ratifying the final edition. See section 10.6 of [the tax workflow audit](docs/INDONESIA_TAX_FILE_WORKFLOW.md). Execution tracker: [P5 Issue #3](https://github.com/saintmi/lumivara-erp/issues/3).
+- [ ] Define Odoo Indonesian accounting/tax configuration and the ERPNext↔Odoo integration contract; keep EIL optional and do not make it an ERPNext core dependency.
+- [ ] Map NPWP/NIK/NITKU and company/branch tax profiles without imposing unverified mandatory fields on unrelated ERPNext workflows.
+- [ ] Validate PPN input/output cases, effective-dated rates, DPP/discount/rounding rules and applicable tax categories with a qualified Indonesian tax practitioner.
+- [ ] Inventory each Coretax workflow and determine its current official exchange mechanism (XML, official Excel template/converter, or other documented file format); record official source, effective date and manual steps per workflow.
+- [ ] Obtain current official XML schemas/sample files and/or Excel templates as applicable; build versioned adapters preserving exact structure, headers, data types, code lists, formulas and required validations.
+- [ ] Implement server-side pre-export validation, actionable row/field error reports, preview/review, export evidence and reproducible file generation for each supported format; authorized user manually imports/uploads in Coretax.
+- [ ] Support manual recording/import of Coretax-generated references/statuses where available; never label a workbook as submitted or accepted without user-provided evidence.
+- [ ] Validate returns, replacements, cancellations and correction scenarios using the official manual workflow.
+- [ ] Define PPh withholding categories and the relevant official spreadsheet/template handoff and reconciliation.
+- [ ] Build tax operations queue, tax-period close, exception reporting and tax-to-GL reconciliation.
+- [ ] Map CDAKB and authorization/document evidence requirements to records, owners, due dates and audit trail; obtain regulatory review.
+- **Exit:** practitioner-reviewed tax matrix; official-template fixture tests; repeatable XLSX round-trip/validation tests; reconciled tax-to-GL evidence; manual steps and limitations documented. No API assumption or unsupported compliance claim.
+
+### P6 — Medical equipment lifecycle
+- [ ] Define Equipment Registry linked to Serial No and customer/site.
+- [ ] Implement installation, commissioning, handover and acceptance.
+- [ ] Implement warranty registration, claims and service entitlement.
+- [ ] Implement PM schedules, maintenance visits and service execution UI.
+- [ ] Implement calibration records, certificates and due alerts.
+- [ ] Implement AMC/service contracts, SLA, spare-part consumption and service costing.
+- [ ] Build Equipment 360 history and customer/site installed-base reports.
+- **Exit:** complete serialized equipment lifecycle test from receipt to delivery, installation, warranty, service and calibration.
+
+### P7 — Integrated UAT, migration rehearsal and production readiness
+- [ ] Run integrated end-to-end scenarios across distribution, inventory, finance, tax and equipment.
+- [ ] Conduct role-based UAT and task-based UX acceptance against the approved screen inventory.
+- [ ] Target ≥90% of agreed comparable Digikes workflow checklist as Met, with no critical safety/accounting/tax gap; record evidence, not assertion.
+- [ ] Perform data migration rehearsal, opening stock/serial/batch and AR/AP/GL reconciliation.
+- [ ] Security review, least privilege, permission tests, dependency scanning and vulnerability remediation.
+- [ ] Backup/restore rehearsal, disaster recovery, monitoring, alerting and incident runbooks.
+- [ ] Load/performance/concurrency tests and operational support/training.
+- [ ] Obtain business, finance, tax and technical sign-off.
+- **Exit:** CI green; no unresolved critical/high security issue; restore proven; reconciliations pass; UAT signed; production go-live explicitly authorized by owner.
+
+### Post-MVP — Deferred enhancements
+- AI/OCR for Surat Pesanan and supplier invoices, only after deterministic workflows and field validation are stable.
+- Automated Coretax submission is out of scope. Reconsider only if the owner explicitly changes the requirement and a supported official interface is demonstrated.
+- Advanced demand forecasting, AI reorder suggestions, route optimization, customer portal and mobile offline support.
+- Advanced consignment, loaner tray, cold-chain and GS1/UDI integrations where confirmed by actual business requirements.
+- Dark mode and cosmetic refinements beyond accessibility and usability requirements.
+
+## 7. Required end-to-end acceptance scenarios
+
+1. **Procure consumables:** approved supplier → PO → physical receipt → batch/expiry capture → quality hold/release → supplier invoice → AP/GL.
+2. **Sell consumables:** customer qualification and credit check → SP/SO → contract price → FEFO allocation → delivery with batch detail → sales invoice → tax → receipt/AR.
+3. **Recall:** select batch → trace receipt and all stock movements → identify all customers and quantities → quarantine remaining stock → issue customer notifications/acknowledgements → close with audit evidence.
+4. **Equipment lifecycle:** receive serialized device → record principal/supplier provenance → sell/deliver to hospital → install/commission → handover → warranty → PM/calibration → service claim and cost history.
+5. **Returns:** customer/supplier return with batch/serial identity, inspection, quarantine, credit/debit adjustment, stock and GL effects.
+6. **Finance close:** AR/AP aging, cash/bank reconciliation, stock valuation, journals, tax-to-GL reconciliation and period close.
+7. **Tax lifecycle:** input/output tax, XML export, manual Coretax submission handoff, status import, correction/return/replacement and reconciliation.
+8. **Permissions:** sales, warehouse, service, finance, tax, manager and administrator can only perform permitted actions; overrides require reason and audit event.
+
+## 8. UX acceptance measurement
+
+The 90% target is evaluated as workflow-quality similarity, not visual cloning:
+
+- Checklist rows for navigation, screen structure, transaction steps, defaults, validation, status, exception handling and drill-through are rated Met / Partial / Missing with evidence.
+- At least 90% of agreed comparable Digikes Supplier tasks should be rated Met before claiming target achieved.
+- Critical medical inventory controls, financial correctness, tax correctness, permissions and auditability are hard gates; a high UX score cannot compensate for failure.
+- Task completion time, first-pass error rate, support-free completion and user feedback are measured per role.
+- Test desktop, tablet and mobile for the workflows assigned to each device.
+- Record screen recordings/test results and unresolved friction in a UX acceptance report.
+
+## 9. Risk register and decision controls
+
+| Risk | Control / evidence required | Owner / gate |
+|---|---|---|
+| ERPNext version incompatibility | Installable pinned-stack POC and CI | P1 |
+| EIL tax gaps or upgrade risk | Source/release audit, tax matrix, practitioner review | P1/P5 |
+| FEFO not natively enforced | P1 behavior test; custom allocator and negative tests | P1/P3 |
+| Quarantined/expired stock picked | Server-side stock eligibility enforcement and bypass tests | P3 |
+| UX based on pharmacy-only screenshots | Use existing screenshots and administrator knowledge as primary research; map unobserved PBF/PBAK rules as targeted unknowns; validate Lumivara in application-ready admin trial | P2/UAT |
+| Hybrid frontend over-customization | Native-first rule; prototype and ADR escalation gate | P2 |
+| Inaccurate accounting postings | Transaction-to-GL test pack and finance sign-off | P4 |
+| False tax/regulatory compliance claims | Official rules, practitioner/regulatory review, evidence | P5 |
+| Incomplete recall traceability | Mock recall test from supplier lot to customer | P3 |
+| Production data loss | Backup restore and migration rehearsal | P7 |
+
+### ADR index (authoritative status)
+- ADR-000 Platform/version: **provisional candidate**; ratify only after P1.
+- ADR-001 Frontend: **hybrid Desk-first default, provisional**; ratify after P2 prototype.
+- ADR-002 Indonesia tax: **Lumivara-owned tax adapter; EIL optional/non-blocking; file-based Coretax exchange by workflow-specific official format; manual final upload/import; no API**.
+- ADR-003 FEFO: custom allocator only if P1 proves native gap; validate at P1/P3.
+- ADR-004 Recall: use native traceability source data plus Lumivara Recall Case; validate at P3.
+- ADR-005 Coretax exchange: **XML and/or official Excel/converter formats as prescribed per workflow; manual final Coretax operation; no API integration**.
+- ADR-007 Finance and accounting: **ERPNext is the operational ERP; Odoo is the sole accounting and tax platform/GL; Lumivara integrates and reconciles the two without duplicate postings**.
+- ADR-006 Equipment lifecycle: native serial/maintenance capabilities plus Lumivara registry/service extensions; validate at P6.
+
+## 10. Supporting document register
+
+| Document | Purpose | Authority |
+|---|---|---|
+| [README.md](README.md) | Project introduction and repository boundaries | Summary only; this roadmap governs |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Detailed platform, app boundaries, data model, integrations and ADR rationale | Technical detail; must align with this roadmap |
+| [ERPNext_FIT_GAP.md](docs/ERPNext_FIT_GAP.md) | Requirement-by-requirement native/config/custom/integration/gap mapping | Evidence matrix; must align with phase IDs here |
+| [UX_FRONTEND_SPEC.md](docs/UX_FRONTEND_SPEC.md) | UX principles, shell, frontend architecture, design tokens, page templates and interaction rules | UX specification; must align with P2/P7 gates |
+| [P2_UX_DISCOVERY_AND_PROTOTYPE.md](docs/P2_UX_DISCOVERY_AND_PROTOTYPE.md) | Six-workflow discovery pack, prototype behavior, unknowns and review checklist | P2 prototype baseline; owner/user validation remains open |
+| [P2_WORKFLOW_SPECIFICATION.md](docs/P2_WORKFLOW_SPECIFICATION.md) | Six workflow actors, fields, validations, states, exceptions, outputs and evidence labels | Design baseline; [I]/[V] items remain explicit until resolved or trial-validated |
+| [P2_EVIDENCE_TO_WORKFLOW_MATRIX.md](docs/P2_EVIDENCE_TO_WORKFLOW_MATRIX.md) | Maps Digikes screenshots and admin knowledge to six Lumivara workflows, unknowns, safe design and final trial cases | Build reference; final business acceptance after application-ready admin trial |
+| [ADR-001-HYBRID-DESK-FIRST.md](docs/ADR-001-HYBRID-DESK-FIRST.md) | Frontend architecture decision and mandatory boundaries | Hybrid Desk-first accepted as technical baseline; final admin acceptance is deferred to application-ready trial |
+| [SCREEN_INVENTORY.md](docs/SCREEN_INVENTORY.md) | Evidence-based reference screen inventory | UX evidence only |
+| [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Detailed build tickets, role matrix and test execution plan | Execution detail; subordinate to this roadmap |
+| [INDONESIA_TAX_FILE_WORKFLOW.md](docs/INDONESIA_TAX_FILE_WORKFLOW.md) | Workflow-specific XML/Excel/converter registry, validation/export, manual Coretax handoff and audit workflow | P5 tax specification; requires official DJP schemas/templates and practitioner review |
+| [FINANCE_ACCOUNTING_FIT_GAP.md](docs/FINANCE_ACCOUNTING_FIT_GAP.md) | Odoo accounting/tax fit-gap, integration boundary and 20 golden accounting scenarios | P4 verification plan; Odoo is sole accounting ledger |
+| [P1_PLATFORM_VALIDATION.md](docs/P1_PLATFORM_VALIDATION.md) | P1 clean-core installation, exact pins, CI evidence and exit criteria | P1 validation evidence; this roadmap governs status |
+| [LICENSE_DEPENDENCY_REGISTER.md](docs/LICENSE_DEPENDENCY_REGISTER.md) | Open-source licenses, runtime/build dependencies, optional integrations and source-ownership controls | Initial register; full SBOM and legal review remain P0 work |
+| [SECURITY_DATA_HANDLING.md](docs/SECURITY_DATA_HANDLING.md) | Secrets, data classification, test data, access/audit, backup and incident handling baseline | Baseline policy; detailed threat model and retention schedule remain P7 work |
+| [ADR-007](docs/adr/ADR-007-erpnext-accounting-lumivara-finance-tax.md) | Owner-confirmed decision: ERPNext operational ERP + Odoo sole accounting/tax platform; integration must prevent duplicate postings | Accepted architecture decision |
+| ADR files (planned) | Decision context and alternatives | A decision is active only when referenced/ratified here |
+
+**Document maintenance rule:** when scope, phase, version, frontend architecture, tax approach or acceptance criteria change, update this roadmap first or in the same reviewed change as the supporting document. Never leave contradictory phase labels or “selected” decisions in companion docs.
+
+## 11. Working conventions
+
+- Work in small, reviewable commits; avoid unnecessary branches and duplicate documentation.
+- No feature is “done” without a reproducible test/demo and documented limitation.
+- Keep roadmap status checkboxes current; do not mark a gate complete based only on a written proposal.
+- Record source URLs, version/tag, retrieval date and exact evidence for external claims.
+- Separate facts observed in product screens from vendor marketing claims and our design inference.
+- Keep secrets, customer data, tax identifiers and production exports out of Git.
+- Do not start broad implementation before P1 technical acceptance and P2 technical/design readiness pass. Do not treat the later administrator business-trial sign-off as a prerequisite to building the application that must be trialed.
+
+
+## 12. Decision update — Coretax file-based workflow (2026-12-17)
+
+**Owner-confirmed decision:** Coretax/DJP integration is file-based for Lumivara, using the exact official file format prescribed for each workflow. This may be XML, official Excel workbook/converter output, or another officially documented format. An authorized user performs the final manual import/upload and portal-side steps. Do not design, implement, test, or document a presumed DJP API. Do not display “submitted”, “accepted”, or “approved” merely because a file was generated.
+
+**Architecture consequences**
+- ERPNext remains the operational system of record for sales/purchasing execution, stock, batch/serial and distribution workflows.
+- Odoo is the selected accounting and tax platform and sole GL/AR/AP system of record. No parallel live GL or AR/AP ledger is permitted.
+- Lumivara owns the ERPNext↔Odoo integration contract, event mapping, idempotency, reconciliation, exception handling and audit evidence.
+- Odoo version, edition, Indonesian localization, tax capabilities, hosting, security and licensing must be verified before selecting the production deployment profile.
+- EIL is not a required dependency for platform installation, P1 CI, or core ERP workflows. Its code may be audited as a source of reusable ideas, but no EIL capability is accepted without independent evidence.
+- Use a versioned official format registry for each workflow. Store XML schemas or official Excel templates/converter fixtures as applicable. A format revision change must be detectable and reviewed; do not silently map fields or columns. Detailed specification: [INDONESIA_TAX_FILE_WORKFLOW.md](docs/INDONESIA_TAX_FILE_WORKFLOW.md).
+- Export pipeline: select period and eligible records → validate identities/classification/effective-dated rules → calculate/reconcile DPP/PPN/PPh → render the exact official file format for that workflow (XML, Excel/converter output or another documented format) → row/record-level validation report → authorized user review → manual import/upload and completion of Coretax's required steps → record receipt/reference/status from actual evidence.
+- Preserve source-document links, template version/hash, generation timestamp, actor, validation output and exported file metadata in the audit trail.
+- No automatic browser upload, API calls, credential storage or claims of DJP acknowledgement.
+
+**P1 CI finding from run 49909609443**
+- Frappe init, ERPNext install, EIL install/migration/build, P1 smoke assertions, isolated EIL integration test and the first six ERPNext regression modules passed.
+- The Purchase Invoice regression then failed because EIL made the Branch field branchs_nitku mandatory; the upstream ERPNext test fixture creates a Branch without that Indonesia-specific value. This demonstrates that the EIL app changes baseline ERPNext behavior and must not be a mandatory platform dependency.
+- Completed isolation changes: workflow commit [5fef239](https://github.com/saintmi/lumivara-erp/commit/5fef239635ee00812463974a28858dddd4372fcf), core-only smoke test commit [5cc2520](https://github.com/saintmi/lumivara-erp/commit/5cc25208f7263168797a46783c4197e801dd5eb3), and validation report commit [734c6e2](https://github.com/saintmi/lumivara-erp/commit/734c6e26da9bf10d150aae3fa3b39c9624ee7f37). Clean-core CI run [49913521653](https://github.com/saintmi/lumivara-erp/actions/runs/49913521653) completed PASS with 1,132 upstream regression tests; the P1 validation document records exact evidence. Run #25 revalidates the workflow after Node 24-compatible action upgrades.
+
+
+## 13. Architecture decision update — Lumivara-owned Finance & Tax (2026-12-17)
+
+**Owner-confirmed direction (supersedes the earlier ADR-007 text):** ERPNext remains the operational ERP for distribution, purchasing, sales, inventory, batch/serial traceability and service workflows. Odoo is selected for accounting and Indonesian tax because those workflows have distinct maturity/localization needs. Odoo is the sole accounting GL and AR/AP system of record; ERPNext must not run a second live ledger. The integration boundary is not yet implementation-approved: in particular, the treatment of ERPNext Sales Invoice/Purchase Invoice and stock valuation postings must be proven so the same business event cannot post twice. This is a required P4 architecture gate, not permission to deploy either system.
+
+### 13.1 Why this decision
+- ERPNext provides the operational distribution workflows required for purchasing, receiving, batch/serial inventory, FEFO, sales execution, delivery and service lifecycle.
+- Odoo is selected for accounting and Indonesian tax because those workflows have distinct accounting/localization requirements and should not delay or complicate the operational ERP build.
+- Two runtimes create integration risk. The solution is not to maintain two ledgers: ERPNext owns operational execution and Odoo owns all accounting/tax postings, with explicit source mapping, idempotency, replay, correction/cancellation handling and reconciliation.
+- Odoo edition/version, Community vs Enterprise, Indonesian localization modules, license, hosting and security remain verification gates. This decision selects the platform role, not a production deployment profile.
+
+### 13.2 Ownership and boundaries
+- ERPNext owns customers, suppliers, items, quotations, sales/purchase orders, receipts, deliveries, stock quantities, batches/serials, operational returns and service records.
+- Odoo owns accounting invoices/journals, GL, AR/AP, payments, bank reconciliation, fixed assets, tax calculation/registers and statutory accounting/tax reporting.
+- Lumivara-owned integration components map approved ERPNext operational events to Odoo records, preserve source/external IDs, enforce idempotency and ordering, support retries/replay/corrections/cancellations, and reconcile totals and statuses.
+- The ERPNext native Sales Invoice/Purchase Invoice and perpetual-stock accounting behavior is a critical design gate: do not permit the same business event to post to both ERPNext and Odoo. P4 must select and test a supported non-duplicating pattern before financial posting is enabled.
+- Tax-specific identity and classification must be linked to source documents and mapped into Odoo without making unrelated ERPNext fields mandatory. Every rule/export must retain version, source, input basis, output, rounding, actor and timestamp.
+- Coretax file preparation/status is managed through verified Odoo capabilities or a controlled Lumivara adapter. Authorized manual portal operation remains the default; status must be evidence-backed.
+- Odoo is the only live GL and AR/AP ledger. Any ERPNext-side operational summary/cache is read-only and reconciled to Odoo.
+
+### 13.3 Coretax file-format policy
+Coretax exchange is file-based, but Excel is not a universal upload format. Determine the prescribed official mechanism separately for each workflow: XML where Coretax provides an XML import schema/template; Excel workbook and/or DJP converter-generated XML where the official procedure prescribes that route; other file types only when a current official DJP source explicitly documents them. For every format, retain official source URL, retrieval date, template/schema version, effective period, checksum, sanitized golden fixtures and exact manual user steps. Exported files are not evidence of submission or acceptance. No API, automatic browser upload or stored Coretax credentials.
+
+### 13.4 Implementation guardrails
+- Finish P1 clean-core ERPNext operational proof and document exact pinned versions/test coverage.
+- P4 must select and validate Odoo edition/version/localization, define the ERPNext↔Odoo posting contract, prevent duplicate ERPNext GL postings, and pass golden accounting scenarios.
+- P5 must validate Odoo's Indonesian tax/localization capabilities against current official workflows and Coretax file requirements; no tax rate or template structure may be guessed.
+- EIL remains optional reference material. Audit its source, dependencies, hooks, DocType changes, permission effects, XML behavior and license before any reuse. Core CI must pass with EIL absent.
+- All new finance/tax code must be owned in a Lumivara repository, independently tested, permission-checked, upgrade-tested and documented.
+- No production deployment or migration is authorized by this decision.
+
+### 13.5 Immediate execution order
+1. Close P1 evidence review for run #24 (49913521653): inspect the workflow artifact and regression test list; record exactly what passed and what remains untested.
+2. Validate the owner-selected Odoo accounting/tax platform and define the ERPNext↔Odoo integration and single-ledger contract.
+3. Audit Odoo edition/version/localization/licensing/security and Coretax workflow coverage; retain EIL as optional ERPNext reference code only.
+4. Reconcile ARCHITECTURE.md, ERPNext_FIT_GAP.md, FINANCE_ACCOUNTING_FIT_GAP.md, INDONESIA_TAX_FILE_WORKFLOW.md and LICENSE_DEPENDENCY_REGISTER.md with this decision. **Updated in the 2026-12-17 architecture-alignment commits; re-audit remains part of P4/P5.**
+5. Continue P1 core transaction proof, then enter P2/P3/P4 only according to the gates and dependencies in this roadmap.
+
+### 13.6 Current verified progress
+- P1 clean-core workflow run #24 (49913521653) completed with conclusion **success**. Its single job completed pinned Frappe bench initialization, ERPNext installation, P1 smoke assertions, regression dependency installation, nine upstream regression modules and evidence upload. Log review confirms **1,132 tests passed** across Purchase Order (114), Purchase Receipt (246), Batch (38), Serial No (13), Sales Order (153), Delivery Note (165), Purchase Invoice (140), Sales Invoice (177) and Payment Entry (86).
+- This PASS validates the tested disposable CI environment and the nine listed upstream modules (1,132 tests) only. It does not ratify every candidate version, prove all Lumivara-specific business flows, prove EIL compatibility, prove Indonesian tax compliance, or authorize production.
+- EIL is intentionally absent from the clean-core regression path. Its independent diagnostic findings remain separate and must be retained as non-gating evidence until reviewed.
+- P1 ERPNext operational compatibility and traceability evidence is recorded in the P1 validation document. Accounting/tax work now proceeds under the owner-selected Odoo boundary; do not enable ERPNext live accounting postings or dual-ledger behavior. Odoo selection and integration remain gated by P4/P5 verification.
+
+
+### 13.7 EIL source audit — initial evidence (2026-12-17)
+
+Repository and exact inspected commit: agile-technica/erpnext-indonesia-localization @ 4c5273d14370920f3517fa75780fa497a0787c02. This is an initial source review, not a full audit.
+
+Verified findings:
+- The app manifest/hooks declares AGPL-3.0.
+- The fixture erpnext_indonesia_localization/fixtures/custom_field.json defines Custom Field Branch.branchs_nitku with reqd=1. This is consistent with the CI regression failure when standard ERPNext Branch fixtures omit the tax-only NITKU value.
+- hooks.py registers Sales Invoice before_cancel, before_save and validate handlers; client scripts are attached to Sales Invoice, Customer, Item and Company; after_install invokes EIL setup.
+- The Coretax XML Exporter selects submitted Sales Invoices and maps company/customer identity, transaction code, item/UOM references, tax bases, VAT and luxury tax into XML.
+- The Coretax Importer reads an XLSX result file and writes invoice tax date, tax number and status to Sales Invoice.
+- The importer performs per-row processing and only then rolls back if any row errors are collected; this requires transaction-safety and partial-write tests. It also updates core Sales Invoice fields directly, so permissions, audit and duplicate/idempotency behavior require review.
+- The exporter sets XML-generated/exporter references on source Sales Invoices during mapping; cancellation/unlink behavior and retry/re-generation semantics require review.
+- The app's setup, fixtures and hooks modify multiple standard DocTypes, so install/uninstall and upgrade effects must be audited before any reuse.
+
+Disposition:
+- EIL remains optional reference code only; it is not a runtime requirement and must remain absent from clean-core CI.
+- Do not copy EIL wholesale. Reimplement only requirements supported by current official DJP documentation and Lumivara-owned golden fixtures.
+- Preserve AGPL obligations if any EIL-derived code is ever adapted; do not assume it can be relicensed as proprietary.
+- The earlier EIL test-runner module-pollution issue remains a separate test-isolation blocker for the upstream EIL suite; do not let it contaminate ERPNext core regression discovery.
+
+### 13.8 Next execution focus
+
+1. P1: inspect and document the exact test module coverage in the run #24 evidence artifact; add missing native accounting smoke/regression cases if the current suite does not cover them.
+2. P1: finish core transaction proof for batch/serial receipt, delivery, payment and GL posting, and record remaining untested behavior. Do not mark P1 complete solely because run #24 is green.
+3. P2: continue workflow discovery and the six required UX prototypes after P1's exact platform boundary is recorded; no production deployment.
+4. P4/P5 preparation: use FINANCE_ACCOUNTING_FIT_GAP.md and INDONESIA_TAX_FILE_WORKFLOW.md as detailed test plans; do not implement tax calculations against guessed rules or file structures.
+5. [x] Reconcile ARCHITECTURE.md, ERPNext_FIT_GAP.md, README.md, FINANCE_ACCOUNTING_FIT_GAP.md, INDONESIA_TAX_FILE_WORKFLOW.md, P1_PLATFORM_VALIDATION.md and ADR-007; remove stale EIL-as-dependency and Excel-only assumptions. Added the detailed IMPLEMENTATION_PLAN.md.
+
+### 13.9 P1 run #24 test coverage breakdown (log-verified)
+
+| ERPNext regression module | Tests | Result |
+|---|---:|---|
+| Purchase Order | 114 | PASS |
+| Purchase Receipt | 246 | PASS |
+| Batch | 38 | PASS |
+| Serial No | 13 | PASS |
+| Sales Order | 153 | PASS |
+| Delivery Note | 165 | PASS |
+| Purchase Invoice | 140 | PASS |
+| Sales Invoice | 177 | PASS |
+| Payment Entry | 86 | PASS |
+| **Total** | **1,132** | **PASS** |
+
+Source: GitHub Actions job log for run 49913521653, job 153832930990. This test pack gives meaningful upstream regression coverage for procurement, stock, sales, invoicing, payments and GL-producing transaction paths. It is not a Lumivara UAT pack and does not test the custom tax engine, current official Coretax files, full period close, every accounting policy, FEFO custom allocation or production deployment.
+
+### 13.10 Supporting-document consistency correction
+
+The supporting documents now reflect the owner-confirmed single-ledger architecture and workflow-specific Coretax formats. The older §12 narrative is retained as historical decision context, but the operative format policy is clarified here and in the current tax workflow specification: Excel is not universal; XML and official workbook/converter paths are selected per documented DJP workflow.
+
+### 13.11 CI maintenance — Node 24 action runtime
+
+The P1 workflow previously used checkout@v4, setup-python@v5, setup-node@v4 and upload-artifact@v4. Run #24 logs warned that these actions still targeted Node 20 and were being forced to Node 24 by the runner. The workflow was updated to verified Node 24-native releases: checkout@v7.0.1, setup-python@v7.1.0, setup-node@v7.2.0 and upload-artifact@v7.0.2. Revalidation is running as P1 run #25 (49946091341); do not claim the action upgrade is validated until it completes.
+
+
+### 13.12 Lumivara-owned P1 integration proof — final result (2026-12-17)
+
+The earlier run #28 / `49947606933` failed during Python test discovery because that commit contained literal escaped newline characters in a multiline import. This was a test-harness source defect, not an ERPNext transaction failure. The test source was corrected and the final normal P1 gate was rerun.
+
+- Test source: [`scripts/p1/test_lumivara_p1_transactions.py`](scripts/p1/test_lumivara_p1_transactions.py).
+- Workflow: [`.github/workflows/p1-erpnext-v16.yml`](.github/workflows/p1-erpnext-v16.yml), step “Run Lumivara-owned P1 transaction and traceability proof”.
+- Final run: [P1 run #38 / 49952234148](https://github.com/saintmi/lumivara-erp/actions/runs/49952234148) — **PASS**. Clean pinned install, P1 smoke assertions, and all five Lumivara-owned integration tests passed:
+  1. Procure-to-pay: submitted Purchase Receipt, Stock Ledger quantity, balanced receipt GL, Purchase Invoice submission and balanced invoice GL.
+  2. Order-to-cash: stock issue, submitted Delivery Note, negative Stock Ledger quantity, Sales Invoice GL, Payment Entry GL and zero invoice outstanding.
+  3. Batch receipt-to-delivery identity and expired-batch rejection.
+  4. Expiry-based FEFO batch ordering.
+  5. Serial receipt-to-delivery identity and post-dispatch warehouse state.
+- Full upstream regression: [P1 run #25 / 49946091341](https://github.com/saintmi/lumivara-erp/actions/runs/49946091341) — **1,132/1,132 tests PASS** across nine upstream modules. Run #38 is the normal fast gate and did not rerun that optional 1,132-test suite.
+- Exact pinned source SHAs and installed-app boundary are recorded in the P1 exit section above. These results establish the P1 CI compatibility baseline only; they do not prove the P4 ERPNext↔Odoo posting boundary, Indonesian tax correctness, or production readiness.
+- **P1 technical exit: PASS.** Custom Lumivara quarantine/quality-hold/recall enforcement, role-controlled overrides and ERPNext↔Odoo integration remain later-phase work. No production deployment or migration is authorized.
+
+### 13.14 P3 execution update — 2026-12-17
+
+- P3-03 Sales qualification and document intake: PR #4 exact head `b145a806689c816d0c5799807397bdbfdc67f0ae`, CI run #50045930366 — **PASS**, including clean-site install. Merged to `saintmi/lumivara/main` as squash commit `55f6684f54f8c5ca58d1dad767543efab27d383d`.
+- P3-04 FEFO inventory allocation: PR #5 exact head `1fb72a027bd56426d8ef232ecd2d1f3b8c1afe09`, CI run #50045977781 — **PASS**, including clean-site install. Merged to `saintmi/lumivara/main` as squash commit `f0babe67788eb39e73e0193255225df80640e082`.
+- P3-05 collections/tax operations: PR #6 clean-site run #50046057515 exposed test-fixture defects: previous-document snapshots omitted persisted source fields, causing the production change-detection logic to treat test records as changed and reset status to Draft. Tests were corrected to use complete persisted snapshots; this preserves the production security/state-transition rules rather than weakening them.
+- The next PR #6 run #50052634060 then stopped at formatting: `ruff format --check` identified one unformatted test file; static lint and bootstrap checks passed. The formatting correction was committed as `4ef5b1247a1b676c67d702ebed0cda4184461904`. Exact-head CI for this commit is pending at this update.
+- PR #6 remains draft and unmerged until exact-head package/static and clean-site install both pass. Do not bypass the failed CI by merging or disabling checks.
+- Merging PR #4 and #5 does not complete P3. After PR #6 passes, run main-branch CI and integrated workflow tests spanning GRN staging → quality release → batch/serial traceability → FEFO allocation, sales qualification/document intake → order/delivery, Odoo-owned accounting references and manual Coretax handoff. Realistic fixtures, role/permission matrix, audit review and administrator trial remain acceptance gates.
+- Production deployment remains unauthorized. ERPNext remains the operational ERP core; Odoo owns accounting/tax ledger responsibilities. Coretax export remains manual through the applicable official file/template workflow; no DJP API or automatic filing is assumed.
+- Follow-up after the first formatting correction: run #50052844472 still failed the same `ruff format --check` gate. Inspection found the approval-snapshot assignment remained unwrapped in the test file; it is now corrected in commit `4d383a95e161da4c544a2bb6ab94909173dd7be2`. Await exact-head CI before changing PR #6 status.
+- PR #6 follow-up: clean-site run #50052975505 reached runtime tests and exposed three remaining fixture omissions (the role-gate and forged-approval tests still used status-only previous snapshots). All three fixtures now use the complete `previous_tax_doc("Ready for Review")` snapshot helper in commit `7f986b54caf5c3407c0ed3016a64f5a3e520d157`. Exact-head run #50054523243: package/static **PASS**; clean-site install **IN PROGRESS** at this check. PR #6 remains draft/unmerged pending that result.
+- P3-05 additional access-control gate: the Odoo ledger reference DocType currently grants Accounts roles read-only access and System Manager write access, but records do not yet carry an explicit company/branch scope. Before rollout, define and test the company/branch permission matrix and record-level visibility; the existing docs correctly list this as outstanding. Do not interpret role-level read-only permissions as completed company isolation.
+
+### 13.15 P3-05 merge and main-branch verification — 2026-12-17
+
+- Exact-head PR #6 (7f986b54caf5c3407c0ed3016a64f5a3e520d157) completed both required CI jobs successfully in run #50054523243: package/static PASS and clean-site install PASS.
+- PR #6 was marked ready and squash-merged to saintmi/lumivara/main as a446394e08aa59d50721f621ee3f8e9a24d8a78e. No CI gate was bypassed.
+- Main-branch push CI for merge commit a446394e08aa59d50721f621ee3f8e9a24d8a78e started as run #50056273475. At this roadmap update, package/static had completed PASS and clean-site install was IN PROGRESS. Main-branch CI must finish before treating the merge as fully verified.
+- Repository inspection after merge confirms the current custom Odoo ledger reference, tax artifact queue, collection followup, sales intake, GRN staging and equipment registry DocTypes do not yet consistently carry company/branch scope fields. The Odoo ledger reference has only role-level Accounts read permission; this is not company/branch isolation.
+- Do not add a guessed branch field or assume Cost Center is equivalent to legal/operational branch. Next implementation task: inspect the deployed ERPNext/Frappe company and branch master-data model and the existing User Permission / permission-query patterns, then define a single approved scope contract (company mandatory; branch only if a real canonical Branch DocType or documented mapping exists). Apply it to Odoo ledger references and tax/collections records, enforce server-side record visibility and write boundaries, and add cross-company/cross-branch negative tests.
+- P3-05 is merged but its access-control acceptance gate remains open. P3 as a whole remains in progress: integrated workflow tests, realistic fixtures, role/permission matrix, audit review and administrator trial are still required. Do not call P3 complete or deploy to production.
+
+### 13.16 Company-level isolation implementation — 2026-12-17
+
+- Main merge commit for P3-05: a446394e08aa59d50721f621ee3f8e9a24d8a78e. Main push CI run #50056273475: package/static PASS; clean-site install still IN PROGRESS at this update.
+- Opened draft PR #8, `fix(p3-05): enforce company isolation for accounting queues`, branch `feature/p3-05-company-isolation`, current head `210d2801c6e736cd1122b8628410e5cea33efa3d`.
+- The three accounting-support DocTypes now have required Link fields to the canonical ERPNext Company master: Lumivara Odoo Ledger Reference, Lumivara Collection Followup and Lumivara Tax Artifact Queue. This lets standard Frappe Company User Permissions apply directly to each record rather than relying on role-only permissions.
+- Added `lumivara/tests/test_company_scope.py` to verify permitted-company records remain visible, other-company records are filtered from list/read, and a user cannot relink a tax artifact into a company outside their permission.
+- Added the explicit architecture boundary to `docs/P3-05_COLLECTIONS_TAX.md`: ERPNext v16 Branch is a separate name-only master with no Company relation. Branch-level isolation is not implemented or claimed; it requires an authoritative company-to-branch mapping and policy decision first.
+- PR #8 run #50056821591 failed only at Ruff formatting; bootstrap, lint and JSON parsing passed. Formatting was corrected in commit `210d2801c6e736cd1122b8628410e5cea33efa3d`. Exact-head rerun #50056933082: package/static PASS; clean-site install IN PROGRESS.
+- Do not merge PR #8 until exact-head clean-site tests pass and the negative cross-company tests are green. The branch scope question remains explicitly open. Production deployment remains unauthorized.
+### 13.17 Follow-on controls: PO receipt reconciliation and company-scope CI — 2026-12-17
+
+- PR #8 company isolation remains open. Its first clean-site run (#50056933082) failed because the test attempted to create a User Permission against `_Test Company`, which was absent on a clean site. The fixture now creates two real ERPNext test companies using ERPNext's `get_test_company()` helper; latest exact-head run #50069659447 has package/static PASS and clean-site install IN PROGRESS. Do not merge before the full test passes.
+- Opened PR #9 (`feature/p3-02-grn-po-reconciliation`, head `06c85c1fc8e9614df78329ce9ce81ef6b92d3dd1`) to close a separate receiving-control gap: GRN staging now compares physically received quantity with PO ordered quantity less posted receipt quantity and previously submitted staging quantities. Excess may be staged only with discrepancy type `Excess` and explanatory notes. It remains non-posting.
+- PR #9 adds regression tests for unapproved over-receipt rejection and documented excess. Run #50069992821 was queued at the time of this update; no pass is claimed.
+- Integration audit confirmed GRN staging, batch QC, FEFO, and sales intake currently have separate unit/integration tests but no single end-to-end workflow test spanning receiving -> inspection/release -> FEFO allocation -> dispatch. Add this as an explicit release gate.
+- FEFO helper excludes batches without an explicit Released quality-control record and uses ERPNext v16 batch availability with reserved quantities deducted. However, standard ERPNext stock transactions can potentially bypass the FEFO helper; enforcement across native Delivery Note / Stock Entry / Sales Invoice update-stock flows requires a controlled migration/rollout plan for existing batches and must be proven before declaring quality-release enforcement complete.
+- Sales Document Intake intentionally does not create Sales Orders or Delivery Notes automatically. The verified intake is a controlled evidence/review gate; order creation remains an explicit ERPNext workflow step. Preserve this separation unless a separate approved sales conversion workflow is designed.
+- Odoo remains the only accounting ledger authority; ERPNext-side collection follow-up and Odoo reference records remain operational/reference-only. Coretax remains manual template export/upload, with no assumed DJP API.
+### 13.18 CI follow-up and cumulative PO-line protection — 2026-12-17
+
+- PR #9 exact head advanced to `e6acc52d1d20fe4fa05702bfe0444957f353cc0b` after the first run #50070229661 failed on Ruff formatting only. Formatting was corrected in the GRN validation and regression test files.
+- PR #9 now also aggregates repeated rows for the same Purchase Order Item within a single GRN staging document before comparing against remaining PO quantity, closing a duplicate-line over-receipt bypass.
+- Latest exact-head CI run #50070382630: package/static PASS; clean-site install IN PROGRESS. No merge until clean-site tests pass.
+- PR #8 exact head remains `2010e7581385df4acadd99ef0ae0a4e5a16fc63f`; run #50069659447 package/static PASS; clean-site install IN PROGRESS. The prior failure root cause (test company missing from clean site) was addressed by using ERPNext's real `get_test_company()` fixture. This fix is not yet verified by completed clean-site CI.
+- Main branch CI for P3-05 merge commit `a446394e08aa59d50721f621ee3f8e9a24d8a78e` completed successfully in run #50056273475 (both jobs PASS).
+### 13.19 Fail-closed company migration and latest PR heads — 2026-12-17
+
+- PR #8 advanced with a fail-closed post-migrate guard in `lumivara/patches.py`: existing Odoo ledger references, collection follow-ups and tax artifacts with blank Company prevent migration and report sample record names. The system does not infer or assign a default company. Tests cover both unassigned legacy records and fully scoped records.
+- PR #8 docs now require explicit owner-reviewed Company mapping for legacy records; branch mapping remains deferred pending an authoritative company-to-branch relationship. Current PR head: `1d407a4997e353e0c393d78aa3fd3975bf5b48b4`; run #50070957026 package/static PASS, clean-site install IN PROGRESS.
+- PR #9 current head: `aefdfcffa73d3dea5b54e7da1be17aec769f4e8c`. GRN PO reconciliation now accounts for posted receipts, previously submitted staging quantities and duplicate PO-item lines within the current staging document. It allows only a documented Excess discrepancy to pass the over-receipt gate. Run #50071013924 package/static PASS, clean-site install IN PROGRESS.
+- Do not merge either PR until exact-head clean-site tests complete successfully. CI runs #50069659447 and #50070382630 were superseded/cancelled by newer commits; do not cite them as successful validation.
+
+### 13.17 P3 follow-up merges — 2026-12-17
+
+- PR #9, `fix(p3-02): prevent unapproved over-receipt in GRN staging`, merged to `saintmi/lumivara/main` as `d30fa5bf191bbe7df8624793d9786f73881aefac`. Exact-head run #50071013924 passed both package/static and clean-site install. PO remaining quantity now deducts posted ERPNext receipts and previously submitted GRN staging quantities; duplicate PO Item rows in one staging document are aggregated. Over-receipt is rejected unless explicitly recorded as an `Excess` discrepancy with explanatory notes. GRN remains non-posting.
+- PR #8, `fix(p3-05): enforce company isolation for accounting queues`, merged to `main` as `83b5aff216687a0dc492e742f8362459145f3362`. Exact-head run #50070957026 passed package/static and clean-site install. Odoo Ledger Reference, Collection Followup and Tax Artifact Queue now require ERPNext Company; standard Company User Permissions are tested for cross-company list/read isolation and unauthorized company relinking. Post-migrate guard fails closed when legacy rows have no Company; data ownership must explicitly map them before migration can continue.
+- ERPNext v16 Branch has no Company relation. Branch-level isolation is not implemented; do not infer a mapping. It remains a design/authorization gate requiring an authoritative company-to-branch relationship.
+- Post-merge main CI for PR #9 commit #50072652795 was still running at the time PR #8 merged. New main CI for `83b5aff216687a0dc492e742f8362459145f3362`, run #50073166839, is pending. No post-merge main PASS is claimed until the exact latest main head completes both jobs.
+- **P3 is still IN PROGRESS, not complete.** Remaining release gates: one integrated receiving → inspection/QC release → FEFO → dispatch workflow test; enforcement of QC release across native ERPNext outbound stock transactions (with a controlled legacy-batch backfill/quarantine plan before activation); cross-role/company permission and audit review; Odoo single-ledger/no-double-post proof; Coretax official-template/manual-upload test; equipment certificate privacy/access verification; and final administrator practical trial. Final admin validation remains deferred until the application is ready for real use. No production deployment is authorized.
+
+
+### 13.18 Native outbound QC enforcement implementation — 2026-12-17
+
+- Opened draft [PR #10](https://github.com/saintmi/lumivara/pull/10), branch `feature/p3-native-outbound-qc-guard`, current head `6e4c924616d30c724aa192136670265a8ae599dd`.
+- Adds an opt-in `before_submit` guard for ERPNext Delivery Note, stock-updating Sales Invoice and Stock Entry. Outward Serial and Batch Bundle entries (and legacy direct batch fields) require the latest QC record to be `Released`; missing QC records fail closed. Inward bundles are not blocked.
+- The guard is intentionally disabled by default. Enable only after the inventory owner has reviewed existing batches and assigned explicit Released / Quarantined / Recalled dispositions, using `lumivara_enforce_batch_quality_on_outbound = true` in site configuration. This avoids unexpectedly blocking legacy stock before an approved backfill.
+- Added a focused FEFO → native outbound QC control-chain test to PR #10. Exact-head CI run #50074748918 for latest commit `6e4c924616d30c724aa192136670265a8ae599dd` is pending; earlier attempts failed only Ruff formatting and were corrected. No pass is claimed yet. Do not merge until exact-head package/static and clean-site install both pass.
+- This closes the implementation gap at code level only; actual ERPNext transaction-path regression and legacy inventory backfill remain activation gates. P3 remains in progress.
+
+
+### 13.19 P3 integrated control-chain test — 2026-12-17
+
+- PR #10 now includes `lumivara/tests/test_p3_distribution_control_chain.py`: verifies that FEFO excludes expired, quarantined and other-warehouse batches, that a Released FEFO-eligible batch passes the native outbound QC guard, and that a quarantined batch is rejected even if manually selected for outbound. This is a cross-module automated boundary test, not a live ERPNext database/UAT proof.
+- Latest PR #10 head: `6e4c924616d30c724aa192136670265a8ae599dd`; exact-head CI #50074722328 is pending. Do not merge before package/static and clean-site install both pass.
+
+
+### 13.20 P3 equipment certificate privacy hardening — 2026-12-17
+
+- Opened draft [PR #11](https://github.com/saintmi/lumivara/pull/11), branch `feature/p3-equipment-certificate-privacy`, latest head `dfb2ce83b3f2867a312edb6d71634ff242a6754f`.
+- Certificate attachment field is permission level 1 (Maintenance Manager and System Manager only); Maintenance User remains at level 0. Uploaded service/calibration certificate files are moved to Frappe private storage using the File document lifecycle.
+- Tests cover field permission levels and conversion to private file storage. Exact-head CI #50075314316 is running; package/static had passed on the immediately preceding commit, but the latest commit still needs both jobs to pass.
+- This hardening responds to the prior equipment certificate privacy/access rollout gate. Real role/file URL regression remains part of the later administrator trial.
+
+
+### 13.21 P3 scope truth-check — implementation vs operational completeness
+
+The P3 safety-control foundation is not the same as completion of the full P3 distribution phase. Keep the following items open until implemented/configured and tested; do not close P3 merely because PRs #8–#11 merge:
+
+| P3 workflow/capability | Verified current state | Remaining work before P3 can be called complete |
+| --- | --- | --- |
+| Shared master data / CRM / customer / supplier / principal / pricing | External identifier mapping and customer qualification evidence exist. | Complete customer/supplier/principal lifecycle, price lists and customer-specific pricing configuration and tests. |
+| Procure-to-pay | GRN staging captures receipt evidence and reconciles PO quantities. It intentionally does not post stock. | Complete PO → receipt posting → inspection/QC → released stock → supplier invoice workflow and prove no duplicate stock/accounting effects. |
+| Quote/order-to-cash | Sales document evidence intake is review-gated. It does not create Sales Orders. | Complete quotation → qualification/credit decision → Sales Order → allocation → delivery → invoice → return workflow. Credit policy remains owner-approved, not inferred. |
+| Batch/serial lifecycle and FEFO | GRN captures batch/serial data; FEFO is read-only; QC release is explicit; native outbound QC guard merged (PR #10, opt-in); batch traceability report merged (PR #12). | Complete transactional batch/serial creation and traceability at every movement, safe allocation/reservation concurrency, live native-transaction regression, legacy-batch disposition and outbound-guard activation. |
+| Expiry, quarantine, recall and disposal | Batch QC supports Pending Review / Released / Quarantined / Recalled; recall case + affected-party collector, batch disposal evidence and expiry alert scheduler are merged (PR #12) with unit tests. | Live integrated recall drill from batch to customers on real stock, disposal evidence workflow trial, expiry-alert scheduler verification on a real site, and administrator UAT. |
+| Multi-warehouse / transfer / stocktake / UOM / barcode | ERPNext native capabilities exist; no Lumivara-specific site configuration or integrated proof is claimed. | Configure and test warehouse permissions, transfers, stock reconciliation/opname, UOM conversions and barcode workflows on realistic fixtures. |
+| Consignment / loaner | Not implemented; scope intentionally awaits confirmed business requirements. | Confirm actual business cases and policy first; implement only if confirmed. |
+| Equipment service evidence | Equipment registry/service visit exists; PR #11 hardens certificate privacy. | Complete lifecycle from serialized receipt through delivery, installation, warranty, PM, calibration, service and retirement; role/file access regression. |
+
+**P3 exit rule:** all applicable rows above must have implementation/configuration evidence, automated integrated tests, permission/audit evidence and no unresolved safety-critical defects. Administrator trial and final business acceptance remain deferred until the application is genuinely ready for practical use, as already agreed in P2. No production deployment is authorized by this technical foundation alone.
+
+### 13.22 P3 finalization integration merge — 2026-12-18
+
+- Integration PR #12 (`feat(p3): add recall management, odoo handoff queue and traceability reports`, branch `feature/p3-finalization`, 16 commits, 46 files, +2,389/−3) was squash-merged to `saintmi/lumivara/main` as `ddc9212a235832660fb0eae1aa91565d4a492004` after exact-head CI run 50269611720 passed both jobs: `package-and-static` and `clean-site-install` (pinned Frappe v16.66.0 / ERPNext v16.63.0 clean site, install → migrate → run-tests: **153 tests OK**). Squash stats (+2,389/−3) match the PR exactly, so the merged tree is content-identical to the CI-validated head.
+- What the integration adds (evidence: merged content and its tests):
+  - **WS-05:** Lumivara Recall Case + Lumivara Recall Affected Party — activation raises the authoritative QC record to `Recalled` and natively disables the batch (`Batch.disabled`); cancellation lifts the block only when no other active case exists; whitelisted collector fills affected parties from Serial and Batch Bundles (Outward → Delivery Note) and legacy `Delivery Note Item.batch_no`. Lumivara Batch Disposal — requires a submitted Material Issue Stock Entry covering the batch; disposal certificate forced private; Lumivara itself posts no stock. Lumivara Expiry Alert — idempotent per-batch daily scheduler, severity buckets, horizon via `lumivara_expiry_alert_days`.
+  - **WS-09:** Lumivara Odoo Handoff queue — sha256 idempotency key with DB unique constraint (`uniq_lumivara_odoo_handoff_key`), explicit status machine (Pending/Queued/Acknowledged/Reconciled/Failed/Needs Review/Cancelled), role-gated operations, exponential backoff with dead-letter at the attempt cap, `reset_for_retry`; server-side provenance; Reconciled records immutable; **no GL/AR/AP documents created** (transport is P4 scope). Accounts Manager is read-only at DocType level; queue operations stay role-gated in code.
+  - **WS-01:** Lumivara Supplier Authorization Evidence register with server-side review provenance, source-change reset and rejection-note requirement; no supplier-qualification policy inferred.
+  - **WS-11:** Script Reports — Lumivara Batch Traceability (native Serial and Batch Bundles resolved to item level via `voucher_detail_no` plus legacy batch fields, duplicate suppression), Lumivara Recall Impact (affected parties, acknowledgement status, remaining batch quantity, QC summary), Lumivara FEFO Pick List (delegates to the read-only FEFO selector; flags the row that completes an optional required quantity).
+  - **Security:** dead submit permission removed from Lumivara Tax Artifact Queue; evidence file collections forced private.
+  - **Decision records:** `docs/P3_STOCK_RECONCILIATION_DECISION.md` records that P3 ships without machine enforcement of the outbound quality guard on Stock Reconciliation, with rationale, residual risk, trial mitigations and a P4 review trigger. `docs/CI_STATUS.md` documents migration idempotency (constraint-existence checks before ALTER; read-only company-scope guard) with a second migrate gate as follow-up hardening.
+- **Test reliability work:** the first exact-head clean-site run at `1787bfb6` failed the test step with 4 failures + 20 errors. A full user-space local reproduction of the CI pipeline (MariaDB 11.8.3, Redis 7.4.5, bench with pinned Frappe/ERPNext, same site sequence) reproduced the same 24 failures and isolated four root causes: unit tests invoked controller methods unbound on `frappe._dict` fakes instead of real controller instances; Stock Entry fakes lost `entry.items` to the dict built-in method; the supplier-authorization factory ignored kwargs overrides; the handoff `record_failure` test patched `now_datetime` with a string. All fixed; local suite 153 OK and CI green afterwards. Two mechanical push mistakes were caught by the gates themselves and corrected: a permissions-only fragment briefly replaced the handoff DocType JSON (caught by `check_bootstrap` JSON parsing) and one commit used CRLF endings (caught by `ruff format --check`).
+- **CI observability:** raw job logs are not accessible to the integration account, so `lumivara/tests/__init__.py` now emits one `::error` workflow command per failing test under GitHub Actions (guarded by `CI` + `GITHUB_ACTIONS`; inert in development). This makes any recurrence diagnosable from check-run annotations alone; keep or remove at P4 discretion.
+- **Known CI anomaly, disclosed:** the run at `9deabe03` — content identical to the final merge except the annotation hook — still failed the test step while the identical local reproduction passed 153/153; the following run at `5ede009` passed. Root cause unidentified (suspected transient/environment flake); validation therefore relies on the completed green runs at `5ede009` and on post-merge main CI, not assumptions.
+- **Post-merge main CI:** the squash push triggered main-branch run #189 (`50274173410`) covering `ddc9212a`; treat the merge as fully verified only after it completes both jobs. (An earlier roadmap note about a broken push branch filter was an artifact of a corrupted tarball extraction; the real workflow on `main` is `branches: [main]`.)
+- **Constraints honored:** no production deployment; no new Neon DB; the outbound quality guard remains opt-in per site (`lumivara_enforce_batch_quality_on_outbound`) and no global legacy-batch QC enforcement was added without approval; ERPNext remains the operational core and Odoo the accounting authority — the handoff queue creates no GL/AR/AP documents.
+- **Still open before P3 can be called operationally complete** (the §13.21 table governs): live integrated receiving → QC release → FEFO → dispatch workflow regression; legacy-batch disposition and controlled activation of the outbound guard; permission/audit review across roles; Odoo single-ledger/no-double-post proof (P4); Coretax official-template manual upload test (P5); administrator practical trial.
+
+
+### 13.23 Post-merge audit and next execution baseline — 2026-12-18
+
+**Repository truth and exact CI evidence (audited 2026-12-18):**
+- Code repository is `saintmi/lumivara`; authoritative roadmap repository is `saintmi/lumivara-erp`. Keep implementation and control-document changes in their respective repositories.
+- Current `saintmi/lumivara/main` HEAD remains `ddc9212a235832660fb0eae1aa91565d4a492004` (PR #12 squash merge). No later commit is present on main at audit time.
+- PR #12 is merged. Its exact-head clean-site CI run `50269611720` passed and ran 153 tests. This validates the merge candidate at that SHA, but does not override the post-merge main failure below.
+- Post-merge main run #189 (`50274173410`) is **FAILED**: `package-and-static` PASS; clean-site install and migrate PASS; test suite ran 153 tests and failed with one error:
+  `lumivara.tests.test_expiry_alert.TestGenerateExpiryAlerts.test_skips_batches_with_existing_open_alert`.
+  Exact failure: `TypeError: fake_get_doc() takes 1 positional argument but 2 were given`, reached through `frappe.utils.nowdate()` → timezone/System Settings lookup on a cold client cache. This is a test-fixture determinism defect, not evidence of a production-code regression.
+- PR #13 (`fix(p3): make expiry alert skip test independent of settings cache`) was **closed without merge**. Its head commit `068ce0d55674db705d9a88e34d3e205945c9f6e2` changes only `lumivara/tests/test_expiry_alert.py`: supplies explicit `as_of="2026-12-17"` to remove dependence on lazy timezone/cache state. The fix is not in main, and no successful CI run is recorded for that SHA. Do not mark the defect fixed until a fresh PR exact-head CI and subsequent main CI pass.
+- PR #10, #11 and #12 are merged; their implementation remains distinct from live-site configuration, business-process integration proof and administrator UAT. PR #12 delivered recall/disposal/expiry alerts, Odoo handoff queue, supplier authorization evidence and three traceability reports, but does not close the operational P3 gaps listed in §13.21.
+- No production deployment, production migration, live accounting posting, or global outbound QC enforcement is authorized by this audit.
+
+**Current status:**
+- P3 foundation: **substantially implemented / not operationally complete**.
+- CI: **RED on current main** due to the single deterministic expiry-alert test failure above.
+- P4 accounting integration: **BLOCKED** until the ERPNext↔Odoo posting boundary is proven with transaction-to-ledger tests; no dual ledger or duplicate posting is permitted.
+- P5 tax: **OPEN**; Coretax exchange remains workflow-specific official file/template export and manual authorized upload/import. No DJP API assumption.
+- P6 equipment: **partially implemented**; registry/service evidence and private certificate controls exist, while full lifecycle and live role/file access acceptance remain open.
+- P7 readiness/UAT: **NOT STARTED / deferred** until application workflows are genuinely ready for practical use.
+
+**Next execution plan (ordered gates):**
+
+1. **P0 — Restore deterministic CI (immediate, blocking).**
+   - Reopen PR #13 if its branch and exact fix are intact; otherwise create one small fix branch from current main and reapply only the explicit-`as_of` test correction.
+   - Normalize line endings to LF and run formatter/linter before push.
+   - Require exact-head `package-and-static` and `clean-site-install` green. Confirm the test suite passes all 153 tests.
+   - Merge only the tested head; then require a new push-triggered main CI run green on the resulting exact main SHA. If it fails, capture raw job logs and fix the actual failing test; do not label the earlier PR #12 CI as post-merge validation.
+   - Acceptance evidence: PR URL, exact head SHA, run ID, both job conclusions, test count, merge SHA, and post-merge main run.
+
+2. **P3 — Close operational distribution gaps (after CI green; parallel workstreams with explicit file/test ownership).**
+   - **WS-01 master data:** complete customer, supplier and principal lifecycle, external identifiers, authorization/qualification evidence, price lists and customer-specific pricing. Policies that need business decisions remain blocked for owner input; do not invent them.
+   - **WS-02 procure-to-pay:** implement and test the controlled path from PO through native Purchase Receipt/stock posting, batch/serial capture, QC hold/release and supplier invoice. Prove no duplicate receipt, stock ledger or accounting effect. Preserve GRN staging as non-posting intake.
+   - **WS-03 order-to-cash:** complete quotation/SP, customer qualification/credit gate, Sales Order, allocation, Delivery Note, invoice and return/credit workflow. Sales intake remains evidence-only until an explicit conversion action is approved.
+   - **WS-04 batch/serial controls:** add safe allocation/reservation concurrency and one real integrated receiving → QC → FEFO → dispatch regression across native ERPNext transaction paths. Audit legacy batch dispositions before enabling `lumivara_enforce_batch_quality_on_outbound`; keep the guard opt-in until owner approval and backfill evidence.
+   - **WS-05 expiry/recall/disposal:** add integrated recall drill from batch to affected customers, acknowledgement, quarantine of remaining stock, disposal evidence and scheduler verification on a real non-production site.
+   - **WS-06 warehouse operations:** configure/test multi-warehouse permissions, transfer, Stock Reconciliation/opname, UOM conversion and barcode flows. P3 Stock Reconciliation decision remains no machine enforcement of outbound QC; document and test compensating controls.
+   - **WS-07 consignment/loaner:** do not build until actual use cases and ownership/accounting policy are confirmed.
+   - **WS-08 equipment:** complete receipt → serial registration → delivery → installation/commissioning → warranty → PM/calibration → service/retirement evidence, including privacy and role/file access regression.
+   - **WS-09 Odoo handoff:** prove delivery, idempotent retries, dead-letter recovery, reconciliation and duplicate prevention against an actual Odoo test instance. Current queue contract is not proof of transport or ledger posting.
+   - **WS-10 tax operations:** validate each required official Coretax workflow/file format using current official golden fixtures, versioned exports, error reports and manual handoff evidence; do not claim submission/acceptance from file generation.
+   - **WS-11 reporting/UX:** validate the three new reports against realistic transaction fixtures and complete operational dashboards, filters, permissions and drill-downs.
+   - P3 exit remains the §13.21 rule: applicable workflows implemented/configured, integrated automated tests green, permission/audit evidence complete, and no unresolved safety-critical defect. UAT is a later release gate, not a substitute for engineering tests.
+
+3. **P4 — Accounting boundary proof (critical dependency before financial activation).**
+   - Execute the 24 scenarios in `docs/P4_ERPNext_ODOO_POSTING_BOUNDARY.md` against pinned ERPNext/Odoo test instances.
+   - Decide the supported operational stock/valuation pattern with finance owner; prove one and only one accounting ledger, idempotent event delivery, retry/reconciliation and transaction-to-GL results for purchase, sale, return, adjustment and payment.
+   - No Odoo posting integration or production accounting enablement until finance sign-off and all negative duplicate-post tests pass.
+
+4. **P5 — Tax and Coretax evidence.**
+   - Build a workflow-by-workflow official format matrix (XML, official XLSX/template/converter or other prescribed file), effective dates and manual steps.
+   - Test invoice, return/credit note, correction/replacement, withholding and tax-to-GL reconciliation with official fixtures and qualified practitioner review.
+   - Keep manual authorized Coretax upload/import; record returned references/status only from actual operator evidence.
+
+5. **P6 — Equipment completion, then P7 release readiness.**
+   - Finish equipment lifecycle and role-based service evidence tests.
+   - Only after P3–P6 engineering gates pass, run migration rehearsal, backup/restore, security, concurrency/performance, monitoring/runbooks and role-based teacher/admin/business UAT as applicable.
+   - Production go-live requires explicit owner authorization and signed business, finance and tax acceptance. No implied approval.
+
+**Execution discipline:** keep one integration branch per coherent workstream, avoid branch proliferation, parallelize only non-overlapping files/modules, assign a single integrator, and update this roadmap with exact commit/PR/CI evidence after each gate. Never mark a task complete based only on code presence or a mocked unit test.
