@@ -99,3 +99,245 @@ class TestEquipmentLifecycle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+from lumivara.equipment_service.doctype.lumivara_installation_handover.lumivara_installation_handover import (
+    LumivaraInstallationHandover,
+)
+
+
+class TestInstallationHandover(unittest.TestCase):
+    def _base_doc(self, **overrides):
+        values = {
+            "equipment": "EQ-1",
+            "serial_no": None,
+            "item_code": None,
+            "customer": None,
+            "installation_site": None,
+            "installed_on": "2026-12-18",
+            "commissioned_on": "2026-12-19",
+            "technician": "tech@example.com",
+            "source_purchase_order": None,
+            "source_delivery_note": None,
+            "commissioning_checklist": [],
+            "handover_status": "Draft",
+            "handover_to_name": None,
+            "handover_date": None,
+            "handover_signature": None,
+            "handover_approved_by": None,
+            "handover_approved_on": None,
+            "handover_notes": None,
+        }
+        values.update(overrides)
+        return frappe._dict(values)
+
+    def _equipment(self, status="Planned"):
+        return frappe._dict(
+            equipment_status=status,
+            serial_no="SN-1",
+            item_code="ITEM-1",
+            customer="CUST-1",
+            installation_site="Hospital A",
+        )
+
+    def test_new_installation_handover_must_start_in_draft(self):
+        doc = self._base_doc(handover_status="Handed Over")
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=self._equipment()),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
+
+    def test_retired_equipment_cannot_be_installed_or_handed_over(self):
+        doc = self._base_doc()
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=self._equipment("Retired")),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
+
+    def test_commissioning_date_cannot_precede_installation(self):
+        doc = self._base_doc(commissioned_on="2026-12-17")
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=self._equipment()),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
+
+    def test_invalid_status_jump_is_rejected(self):
+        doc = self._base_doc(handover_status="Handed Over")
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(handover_status="Draft")
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=self._equipment()),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
+
+    def test_required_checklist_failure_blocks_handover(self):
+        doc = self._base_doc(
+            handover_status="Handed Over",
+            source_delivery_note="DN-1",
+            commissioning_checklist=[
+                frappe._dict(
+                    checklist_item="Electrical safety",
+                    is_required=1,
+                    result="Fail",
+                    notes="",
+                )
+            ],
+            handover_to_name="Customer Representative",
+            handover_signature="/private/files/signature.png",
+        )
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(handover_status="Ready for Handover")
+        )
+        delivery_note = frappe._dict(
+            docstatus=1,
+            customer="CUST-1",
+            items=[frappe._dict(item_code="ITEM-1")],
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[self._equipment(), delivery_note]),
+            patch("frappe.get_roles", return_value=["Maintenance Manager"]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
+
+    def test_not_applicable_required_check_needs_explanation(self):
+        doc = self._base_doc(
+            handover_status="Handed Over",
+            source_delivery_note="DN-1",
+            commissioning_checklist=[
+                frappe._dict(
+                    checklist_item="Mains connection",
+                    is_required=1,
+                    result="Not Applicable",
+                    notes=" ",
+                )
+            ],
+            handover_to_name="Customer Representative",
+            handover_signature="/private/files/signature.png",
+        )
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(handover_status="Ready for Handover")
+        )
+        delivery_note = frappe._dict(
+            docstatus=1,
+            customer="CUST-1",
+            items=[frappe._dict(item_code="ITEM-1")],
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[self._equipment(), delivery_note]),
+            patch("frappe.get_roles", return_value=["Maintenance Manager"]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
+
+    def test_delivery_note_must_match_customer_and_item(self):
+        doc = self._base_doc(source_delivery_note="DN-1")
+        delivery_note = frappe._dict(
+            docstatus=1,
+            customer="OTHER-CUSTOMER",
+            items=[frappe._dict(item_code="ITEM-1")],
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[self._equipment(), delivery_note]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
+
+    def test_only_maintenance_manager_can_approve_handover(self):
+        doc = self._base_doc(
+            handover_status="Handed Over",
+            source_delivery_note="DN-1",
+            commissioning_checklist=[
+                frappe._dict(
+                    checklist_item="Electrical safety",
+                    is_required=1,
+                    result="Pass",
+                    notes="Passed",
+                )
+            ],
+            handover_to_name="Customer Representative",
+            handover_signature="/private/files/signature.png",
+        )
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(handover_status="Ready for Handover")
+        )
+        delivery_note = frappe._dict(
+            docstatus=1,
+            customer="CUST-1",
+            items=[frappe._dict(item_code="ITEM-1")],
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[self._equipment(), delivery_note]),
+            patch("frappe.get_roles", return_value=["Maintenance User"]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
+
+    def test_approved_handover_makes_signature_file_private(self):
+        file_doc = frappe._dict(is_private=0)
+        file_doc.save = unittest.mock.Mock()
+        doc = self._base_doc(
+            handover_status="Handed Over",
+            source_delivery_note="DN-1",
+            commissioning_checklist=[
+                frappe._dict(
+                    checklist_item="Electrical safety",
+                    is_required=1,
+                    result="Pass",
+                    notes="Passed",
+                )
+            ],
+            handover_to_name="Customer Representative",
+            handover_signature="/files/signature.png",
+        )
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(handover_status="Ready for Handover")
+        )
+        delivery_note = frappe._dict(
+            docstatus=1,
+            customer="CUST-1",
+            items=[frappe._dict(item_code="ITEM-1")],
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch(
+                "frappe.get_doc",
+                side_effect=[self._equipment(), delivery_note, file_doc],
+            ),
+            patch("frappe.get_roles", return_value=["Maintenance Manager"]),
+            patch("frappe.utils.nowdate", return_value="2026-12-20"),
+            patch(
+                "frappe.utils.now_datetime",
+                return_value="2026-12-20 10:00:00",
+            ),
+        ):
+            LumivaraInstallationHandover.validate(doc)
+        self.assertEqual(file_doc.is_private, 1)
+        file_doc.save.assert_called_once_with(ignore_permissions=True)
+        self.assertEqual(doc.handover_date, "2026-12-20")
+        self.assertEqual(doc.handover_approved_by, frappe.session.user)
+
+    def test_completed_handover_is_immutable(self):
+        doc = self._base_doc(handover_status="Handed Over")
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(handover_status="Handed Over")
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=self._equipment()),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
