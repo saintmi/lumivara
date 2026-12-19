@@ -644,7 +644,6 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
         self.assertEqual(doc.resolved_on, "2026-12-19 10:00:00")
         self.assertEqual(doc.resolved_by, "manager@example.com")
 
-
     def test_preventive_visit_requires_active_matching_schedule(self):
         doc = frappe._dict(
             equipment="EQ-1",
@@ -752,10 +751,13 @@ class TestServiceContractsAndCosting(unittest.TestCase):
         )
         with (
             patch("frappe.db.exists", return_value=True),
-            patch("frappe.get_doc", side_effect=[
-                frappe._dict(equipment_status="Installed"),
-                stock_entry,
-            ]),
+            patch(
+                "frappe.get_doc",
+                side_effect=[
+                    frappe._dict(equipment_status="Installed"),
+                    stock_entry,
+                ],
+            ),
         ):
             LumivaraEquipmentServiceVisit.validate(doc)
         self.assertEqual(doc.parts_cost_total, 150)
