@@ -23,4 +23,7 @@ doc_events = {
     "Stock Entry": {
         "before_submit": "lumivara.inventory_control.outbound_quality_guard.validate_outbound_batch_quality"
     },
+    "Stock Reconciliation": {
+        "before_submit": "lumivara.inventory_control.reconciliation_quality_guard.validate_reconciliation_batch_quality"
+    },
 }
