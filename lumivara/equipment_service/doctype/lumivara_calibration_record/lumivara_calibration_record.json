@@ -1,0 +1,23 @@
+{
+  "doctype":"DocType","name":"Lumivara Calibration Record","module":"Equipment Service","autoname":"format:LECR-{#####}","track_changes":1,"engine":"InnoDB",
+  "field_order":["equipment","calibration_date","next_due_date","calibration_provider","certificate_number","result","certificate_file","service_visit","notes"],
+  "fields":[
+    {"fieldname":"equipment","fieldtype":"Link","label":"Equipment","options":"Lumivara Equipment Registry","reqd":1,"in_list_view":1},
+    {"fieldname":"calibration_date","fieldtype":"Date","label":"Calibration Date","reqd":1,"in_list_view":1},
+    {"fieldname":"next_due_date","fieldtype":"Date","label":"Next Calibration Due","reqd":1,"in_list_view":1},
+    {"fieldname":"calibration_provider","fieldtype":"Data","label":"Calibration Provider","reqd":1},
+    {"fieldname":"certificate_number","fieldtype":"Data","label":"Certificate Number","reqd":1},
+    {"fieldname":"result","fieldtype":"Select","label":"Result","options":"Pass\nFail\nConditional","reqd":1,"in_list_view":1},
+    {"fieldname":"certificate_file","fieldtype":"Attach","label":"Calibration Certificate","permlevel":1},
+    {"fieldname":"service_visit","fieldtype":"Link","label":"Related Service Visit","options":"Lumivara Equipment Service Visit"},
+    {"fieldname":"notes","fieldtype":"Small Text","label":"Notes"}
+  ],
+  "permissions":[
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"System Manager","read":1,"write":1,"permlevel":1},
+    {"role":"Maintenance User","read":1,"write":1,"create":1},
+    {"role":"Maintenance Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Maintenance Manager","read":1,"write":1,"permlevel":1}
+  ],
+  "sort_field":"calibration_date","sort_order":"DESC"
+}

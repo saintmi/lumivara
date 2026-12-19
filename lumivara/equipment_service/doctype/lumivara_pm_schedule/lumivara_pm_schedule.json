@@ -1,0 +1,20 @@
+{
+  "doctype":"DocType","name":"Lumivara PM Schedule","module":"Equipment Service","autoname":"format:LEPM-{#####}","track_changes":1,"engine":"InnoDB",
+  "field_order":["equipment","schedule_name","frequency_days","last_service_date","next_due_date","assigned_technician","is_active","notes"],
+  "fields":[
+    {"fieldname":"equipment","fieldtype":"Link","label":"Equipment","options":"Lumivara Equipment Registry","reqd":1,"in_list_view":1},
+    {"fieldname":"schedule_name","fieldtype":"Data","label":"Schedule Name","reqd":1,"in_list_view":1},
+    {"fieldname":"frequency_days","fieldtype":"Int","label":"Interval (Days)","reqd":1},
+    {"fieldname":"last_service_date","fieldtype":"Date","label":"Last Service Date"},
+    {"fieldname":"next_due_date","fieldtype":"Date","label":"Next Due Date","reqd":1,"in_list_view":1},
+    {"fieldname":"assigned_technician","fieldtype":"Link","label":"Assigned Technician","options":"User"},
+    {"fieldname":"is_active","fieldtype":"Check","label":"Active","default":"1","in_list_view":1},
+    {"fieldname":"notes","fieldtype":"Small Text","label":"Notes"}
+  ],
+  "permissions":[
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Maintenance User","read":1,"write":1,"create":1},
+    {"role":"Maintenance Manager","read":1,"write":1,"create":1,"delete":1}
+  ],
+  "sort_field":"next_due_date","sort_order":"ASC"
+}

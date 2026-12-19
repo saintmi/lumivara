@@ -10,7 +10,10 @@ app_license = "gpl-3.0-or-later"
 after_migrate = "lumivara.patches.ensure_all_constraints"
 
 scheduler_events = {
-    "daily": ["lumivara.inventory_control.expiry_alert.generate_expiry_alerts"],
+    "daily": [
+        "lumivara.inventory_control.expiry_alert.generate_expiry_alerts",
+        "lumivara.equipment_service.equipment_due_alert.generate_equipment_due_alerts",
+    ],
 }
 
 doc_events = {
