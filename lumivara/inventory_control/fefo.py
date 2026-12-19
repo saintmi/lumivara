@@ -76,10 +76,16 @@ def get_fefo_batches(item_code, warehouse, as_of_date):
     import erpnext
 
     erpnext.require_user_permission("Warehouse", warehouse)
+    # ERPNext v16.63.0's get_combine_datetime passes posting_time straight into
+    # datetime.combine without defaulting a missing value, so get_batch_qty raises
+    # TypeError when only posting_date is supplied. "23:59:59" makes as_of_date an
+    # end-of-day availability snapshot that still includes every movement posted
+    # during that date. The un-mocked WS-04 clean-site regression caught this.
     available = get_batch_qty(
         item_code=item_code,
         warehouse=warehouse,
         posting_date=today,
+        posting_time="23:59:59",
         for_stock_levels=True,
         ignore_reserved_stock=False,
     )

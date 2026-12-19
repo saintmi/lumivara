@@ -35,6 +35,7 @@ class TestErpnextFefoIntegration(unittest.TestCase):
             item_code="ITEM-1",
             warehouse="WH-A",
             posting_date=date(2026, 12, 17),
+            posting_time="23:59:59",
             for_stock_levels=True,
             ignore_reserved_stock=False,
         )

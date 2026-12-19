@@ -1,17 +1,24 @@
 # ruff: noqa: I001
 
-"""TEMPORARY stage-isolated diagnostic (WS-04 iteration 11).
+"""WS-04/WS-05 clean-site concurrent batch allocation regression.
 
-Iteration 7 (fixture-existence check with the same import side effects)
-was green on clean-site CI, so the six earlier failures originate inside
-the regression bodies, and iterations 8 (stages 1-2) and 9 (stage 1) were
-red while iteration 7 (imports + fixture checks only) was green. The
-failure therefore sits in the setUp fixture body, the stage bodies, or
-the three extra imports. Iteration 10 kept every import identical to
-the regression module, the full setUp fixture body is green, so the
-failure is inside the stage-1 body. This commit halves stage 1: only
-the native get_batch_qty physical-quantity assertion runs (stage 1a);
-the FEFO half (stage 1b) and stages 2-4 stay skipped.
+Two Sales Orders and their Delivery Notes race for one QC-released batch on a
+real clean site. Native ERPNext v16 Stock Reservation Entries and delivery
+guards must block every attempt that would take more than the unreserved
+batch quantity, and the Lumivara FEFO selector must see exactly the
+unreserved availability. No mocks: pinned ERPNext v16.63.0 is the system of
+record for batch quantities and reservation logic.
+
+Every get_batch_qty call passes posting_time explicitly: the pinned
+v16.63.0 get_combine_datetime feeds posting_time straight into
+datetime.combine, so a posting_date without posting_time raises TypeError.
+The un-mocked call path here is what earlier mocked-only tests missed.
+
+Fixtures: importing erpnext.tests.utils runs BootStrapTestData(), which
+commits the standard "_Test Company" / "_Test Warehouse - _TC" / "_Test
+Customer" / "_Test Item Group" master data (the same fixtures every pinned
+ERPNext suite uses). This module therefore does not invent its own company,
+warehouse or customer.
 """
 
 import unittest
@@ -83,24 +90,6 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         if hasattr(frappe.local, "future_sle"):
             frappe.local.future_sle.clear()
 
-    def test_stage_1a_batch_qty_physical(self):
-        rows = get_batch_qty(
-            item_code=self.item,
-            warehouse=self.warehouse,
-            posting_date=today(),
-            for_stock_levels=True,
-            ignore_reserved_stock=True,
-        )
-        self.assertEqual(
-            sum(flt(r.get("qty")) for r in rows if r.get("batch_no") == self.batch.name), 10
-        )
-
-    @unittest.skip("stage isolation: enabled after stage 1a passes")
-    def test_stage_1b_fefo_sees_released_batch(self):
-        result = get_fefo_batches(self.item, self.warehouse, date.today())
-        self.assertEqual([row["batch_no"] for row in result], [self.batch.name])
-        self.assertEqual(flt(result[0]["available_qty"]), 10)
-
     def test_stage_0_fixture_creation_only(self):
         self.assertTrue(frappe.db.exists("Item", self.item))
         self.assertTrue(frappe.db.exists("Batch", self.batch.name))
@@ -108,14 +97,30 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
             frappe.db.exists("Lumivara Batch Quality Control", {"batch": self.batch.name})
         )
 
-    @unittest.skip("stage isolation: enabled after stages 0-1b pass")
+    def test_stage_1a_batch_qty_physical(self):
+        rows = get_batch_qty(
+            item_code=self.item,
+            warehouse=self.warehouse,
+            posting_date=today(),
+            posting_time="23:59:59",
+            for_stock_levels=True,
+            ignore_reserved_stock=True,
+        )
+        self.assertEqual(
+            sum(flt(r.get("qty")) for r in rows if r.get("batch_no") == self.batch.name), 10
+        )
+
+    def test_stage_1b_fefo_sees_released_batch(self):
+        result = get_fefo_batches(self.item, self.warehouse, date.today())
+        self.assertEqual([row["batch_no"] for row in result], [self.batch.name])
+        self.assertEqual(flt(result[0]["available_qty"]), 10)
+
     def test_stage_2_reserve_six_leaves_four(self):
         so_first = self._make_sales_order(6)
         sre = self._reserve_batch(so_first, self.batch.name, 6)
         self.assertEqual(flt(sre.reserved_qty), 6)
         self.assertEqual(self._native_batch_qty(), 4)
 
-    @unittest.skip("stage isolation: enabled after stages 0-2 pass")
     def test_stage_3_second_reserve_rejected_exactly_four_allowed(self):
         so_first = self._make_sales_order(6)
         self._reserve_batch(so_first, self.batch.name, 6)
@@ -129,7 +134,6 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         self._reserve_batch(so_second, self.batch.name, 4)
         self.assertEqual(get_fefo_batches(self.item, self.warehouse, date.today()), [])
 
-    @unittest.skip("stage isolation: enabled after stage 3 passes")
     def test_stage_4_delivery_guard_blocks_other_order(self):
         # Same shape as the pinned ERPNext regression: the batch is fully
         # reserved for the first order, so any outward movement of it that is
@@ -247,6 +251,7 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
             item_code=self.item,
             warehouse=self.warehouse,
             posting_date=today(),
+            posting_time="23:59:59",
             for_stock_levels=True,
             ignore_reserved_stock=False,
         )
