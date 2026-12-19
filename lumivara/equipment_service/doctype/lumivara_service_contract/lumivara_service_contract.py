@@ -29,10 +29,11 @@ class LumivaraServiceContract(Document):
             for other in other_contracts:
                 if other.name == self.name:
                     continue
-                if (
-                    frappe.utils.getdate(self.start_date) <= frappe.utils.getdate(other.end_date)
-                    and frappe.utils.getdate(self.end_date) >= frappe.utils.getdate(other.start_date)
-                ):
+                if frappe.utils.getdate(self.start_date) <= frappe.utils.getdate(
+                    other.end_date
+                ) and frappe.utils.getdate(self.end_date) >= frappe.utils.getdate(other.start_date):
                     frappe.throw(
-                        frappe._("Active service contract dates cannot overlap for the same equipment.")
+                        frappe._(
+                            "Active service contract dates cannot overlap for the same equipment."
+                        )
                     )
