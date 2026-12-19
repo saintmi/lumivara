@@ -17,7 +17,9 @@ class LumivaraEquipmentServiceVisit(Document):
         if self.service_contract:
             contract = frappe.get_doc("Lumivara Service Contract", self.service_contract)
             if contract.equipment != self.equipment or contract.contract_status != "Active":
-                frappe.throw(frappe._("The service contract must be active and belong to this equipment."))
+                frappe.throw(
+                    frappe._("The service contract must be active and belong to this equipment.")
+                )
             if not (
                 frappe.utils.getdate(contract.start_date)
                 <= frappe.utils.getdate(self.service_date)
@@ -67,7 +69,6 @@ class LumivaraEquipmentServiceVisit(Document):
                 self.next_due_date,
             )
 
-
     @staticmethod
     def _validate_service_parts(doc):
         parts_cost = 0
@@ -88,12 +89,18 @@ class LumivaraEquipmentServiceVisit(Document):
                 or detail.s_warehouse != line.warehouse
                 or flt(line.qty) > flt(detail.qty)
             ):
-                frappe.throw(frappe._("Spare-part item, warehouse or quantity does not match the Material Issue."))
+                frappe.throw(
+                    frappe._(
+                        "Spare-part item, warehouse or quantity does not match the Material Issue."
+                    )
+                )
             if doc.name and frappe.db.exists(
                 "Lumivara Service Part Consumption",
                 {"stock_entry_detail": detail.name, "parent": ["!=", doc.name]},
             ):
-                frappe.throw(frappe._("A Material Issue row cannot be consumed by multiple service visits."))
+                frappe.throw(
+                    frappe._("A Material Issue row cannot be consumed by multiple service visits.")
+                )
             line.basic_rate = flt(detail.basic_rate)
             line.line_cost = flt(line.qty) * flt(line.basic_rate)
             parts_cost += flt(line.line_cost)
