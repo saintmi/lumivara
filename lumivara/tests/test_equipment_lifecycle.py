@@ -336,7 +336,6 @@ class TestInstallationHandover(unittest.TestCase):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraInstallationHandover.validate(doc)
 
-
     def test_purchase_order_must_contain_equipment_item(self):
         doc = self._base_doc(source_purchase_order="PO-1")
         purchase_order = frappe._dict(
