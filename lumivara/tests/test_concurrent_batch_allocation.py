@@ -106,7 +106,9 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
 
         so_open = self._make_sales_order(4)
         self._deliver(so_open, self.batch.name, 2)
-        self.assertEqual(self._native_batch_qty(), 6)
+        # 8 units remain physically; 6 of them are reserved for the first order,
+        # so exactly 2 units remain deliverable without touching that reservation.
+        self.assertEqual(self._native_batch_qty(), 2)
 
         dn = self._build_delivery(so_open, self.batch.name, 2)
         with self.assertRaisesRegex(frappe.ValidationError, "is reserved for"):
