@@ -30,7 +30,9 @@ class LumivaraEquipmentServiceVisit(Document):
                 frappe.throw(frappe._("Link the PM schedule for a preventive maintenance visit."))
             schedule = frappe.get_doc("Lumivara PM Schedule", self.pm_schedule)
             if schedule.equipment != self.equipment or not schedule.is_active:
-                frappe.throw(frappe._("The PM schedule must be active and belong to this equipment."))
+                frappe.throw(
+                    frappe._("The PM schedule must be active and belong to this equipment.")
+                )
             if self.result == "Completed" and not self.next_due_date:
                 frappe.throw(frappe._("A completed PM visit requires the next due date."))
         if self.certificate_file:
