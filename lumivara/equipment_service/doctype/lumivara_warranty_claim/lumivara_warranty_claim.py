@@ -62,7 +62,9 @@ class LumivaraWarrantyClaim(Document):
                 "Lumivara Warranty Registration", self.warranty_registration, "equipment"
             )
             if visit_equipment != warranty_equipment:
-                frappe.throw(frappe._("The linked service visit must belong to the claimed equipment."))
+                frappe.throw(
+                    frappe._("The linked service visit must belong to the claimed equipment.")
+                )
         if self.evidence_file:
             file_doc = frappe.get_doc("File", {"file_url": self.evidence_file})
             if not file_doc.is_private:
