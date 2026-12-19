@@ -636,5 +636,49 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
         self.assertEqual(doc.resolved_by, "manager@example.com")
 
 
+    def test_preventive_visit_requires_active_matching_schedule(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            service_date="2026-12-19",
+            service_type="Preventive Maintenance",
+            pm_schedule="PM-1",
+            result="Completed",
+            next_due_date="2027-12-19",
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch(
+                "frappe.get_doc",
+                side_effect=[
+                    frappe._dict(equipment_status="Installed"),
+                    frappe._dict(equipment="OTHER-EQ", is_active=1),
+                ],
+            ),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraEquipmentServiceVisit.validate(doc)
+
+    def test_completed_preventive_visit_updates_schedule_and_registry(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            service_type="Preventive Maintenance",
+            result="Completed",
+            pm_schedule="PM-1",
+            service_date="2026-12-19",
+            next_due_date="2027-12-19",
+        )
+        with patch("frappe.db.set_value") as set_value:
+            LumivaraEquipmentServiceVisit.on_update(doc)
+        self.assertEqual(set_value.call_count, 2)
+        set_value.assert_any_call(
+            "Lumivara PM Schedule",
+            "PM-1",
+            {"last_service_date": "2026-12-19", "next_due_date": "2027-12-19"},
+        )
+        set_value.assert_any_call(
+            "Lumivara Equipment Registry", "EQ-1", "next_pm_date", "2027-12-19"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
