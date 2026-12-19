@@ -17,10 +17,9 @@ class LumivaraPMSchedule(Document):
             frappe.throw(frappe._("Next PM date cannot precede the last service date."))
 
     def on_update(self):
-        if self.is_active:
-            frappe.db.set_value(
-                "Lumivara Equipment Registry",
-                self.equipment,
-                "next_pm_date",
-                self.next_due_date,
-            )
+        frappe.db.set_value(
+            "Lumivara Equipment Registry",
+            self.equipment,
+            "next_pm_date",
+            self.next_due_date if self.is_active else None,
+        )
