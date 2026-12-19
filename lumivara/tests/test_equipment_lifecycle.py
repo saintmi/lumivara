@@ -100,8 +100,6 @@ class TestEquipmentLifecycle(unittest.TestCase):
                 LumivaraEquipmentServiceVisit.validate(doc)
 
 
-
-
 class TestInstallationHandover(unittest.TestCase):
     def _base_doc(self, **overrides):
         values = {
