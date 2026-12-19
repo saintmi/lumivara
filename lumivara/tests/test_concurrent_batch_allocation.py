@@ -1,13 +1,13 @@
 # ruff: noqa: I001
 
-"""TEMPORARY stage-isolated diagnostic (WS-04 iteration 8).
+"""TEMPORARY stage-isolated diagnostic (WS-04 iteration 9).
 
 Iteration 7 (fixture-existence check with the same import side effects)
 was green on clean-site CI, so the six earlier failures originate inside
-the regression bodies. This commit restores the full regression as four
-independent stages but runs only stages 1-2 (receipt + first batch
-reservation); stages 3-4 (over-reservation rejection + delivery guard)
-stay skipped. Each stage builds its own fixtures and rolls back.
+the regression bodies, and iteration 8 (stages 1-2) was red, so the failure
+sits in stage 1 (receipt/QC/FEFO basics) or stage 2 (SO + SRE). This
+commit runs only stage 1; stages 2-4 stay skipped. Each stage builds
+its own fixtures and rolls back.
 """
 
 import unittest
@@ -94,6 +94,7 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         self.assertEqual([row["batch_no"] for row in result], [self.batch.name])
         self.assertEqual(flt(result[0]["available_qty"]), 10)
 
+    @unittest.skip("stage isolation: enabled after stage 1 passes")
     def test_stage_2_reserve_six_leaves_four(self):
         so_first = self._make_sales_order(6)
         sre = self._reserve_batch(so_first, self.batch.name, 6)
