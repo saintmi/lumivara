@@ -5,22 +5,105 @@ import frappe
 
 def _columns():
     return [
-        {"label": frappe._("Equipment"), "fieldname": "equipment", "fieldtype": "Link", "options": "Lumivara Equipment Registry", "width": 140},
-        {"label": frappe._("Serial No"), "fieldname": "serial_no", "fieldtype": "Data", "width": 130},
-        {"label": frappe._("Item"), "fieldname": "item_code", "fieldtype": "Link", "options": "Item", "width": 130},
-        {"label": frappe._("Customer"), "fieldname": "customer", "fieldtype": "Link", "options": "Customer", "width": 150},
-        {"label": frappe._("Site"), "fieldname": "installation_site", "fieldtype": "Data", "width": 160},
-        {"label": frappe._("Status"), "fieldname": "equipment_status", "fieldtype": "Data", "width": 110},
-        {"label": frappe._("Commissioned"), "fieldname": "commissioned_on", "fieldtype": "Date", "width": 105},
-        {"label": frappe._("Warranty End"), "fieldname": "warranty_end", "fieldtype": "Date", "width": 105},
-        {"label": frappe._("Warranty Status"), "fieldname": "warranty_status", "fieldtype": "Data", "width": 110},
-        {"label": frappe._("Open Claims"), "fieldname": "open_claims", "fieldtype": "Int", "width": 90},
-        {"label": frappe._("Active Contract"), "fieldname": "active_contract", "fieldtype": "Data", "width": 130},
-        {"label": frappe._("SLA Hours"), "fieldname": "sla_response_hours", "fieldtype": "Float", "width": 85},
-        {"label": frappe._("Last Service"), "fieldname": "last_service_date", "fieldtype": "Date", "width": 105},
-        {"label": frappe._("Next PM"), "fieldname": "next_pm_date", "fieldtype": "Date", "width": 105},
-        {"label": frappe._("Calibration Due"), "fieldname": "calibration_due_date", "fieldtype": "Date", "width": 110},
-        {"label": frappe._("Lifetime Service Cost"), "fieldname": "lifetime_service_cost", "fieldtype": "Currency", "width": 135},
+        {
+            "label": frappe._("Equipment"),
+            "fieldname": "equipment",
+            "fieldtype": "Link",
+            "options": "Lumivara Equipment Registry",
+            "width": 140,
+        },
+        {
+            "label": frappe._("Serial No"),
+            "fieldname": "serial_no",
+            "fieldtype": "Data",
+            "width": 130,
+        },
+        {
+            "label": frappe._("Item"),
+            "fieldname": "item_code",
+            "fieldtype": "Link",
+            "options": "Item",
+            "width": 130,
+        },
+        {
+            "label": frappe._("Customer"),
+            "fieldname": "customer",
+            "fieldtype": "Link",
+            "options": "Customer",
+            "width": 150,
+        },
+        {
+            "label": frappe._("Site"),
+            "fieldname": "installation_site",
+            "fieldtype": "Data",
+            "width": 160,
+        },
+        {
+            "label": frappe._("Status"),
+            "fieldname": "equipment_status",
+            "fieldtype": "Data",
+            "width": 110,
+        },
+        {
+            "label": frappe._("Commissioned"),
+            "fieldname": "commissioned_on",
+            "fieldtype": "Date",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Warranty End"),
+            "fieldname": "warranty_end",
+            "fieldtype": "Date",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Warranty Status"),
+            "fieldname": "warranty_status",
+            "fieldtype": "Data",
+            "width": 110,
+        },
+        {
+            "label": frappe._("Open Claims"),
+            "fieldname": "open_claims",
+            "fieldtype": "Int",
+            "width": 90,
+        },
+        {
+            "label": frappe._("Active Contract"),
+            "fieldname": "active_contract",
+            "fieldtype": "Data",
+            "width": 130,
+        },
+        {
+            "label": frappe._("SLA Hours"),
+            "fieldname": "sla_response_hours",
+            "fieldtype": "Float",
+            "width": 85,
+        },
+        {
+            "label": frappe._("Last Service"),
+            "fieldname": "last_service_date",
+            "fieldtype": "Date",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Next PM"),
+            "fieldname": "next_pm_date",
+            "fieldtype": "Date",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Calibration Due"),
+            "fieldname": "calibration_due_date",
+            "fieldtype": "Date",
+            "width": 110,
+        },
+        {
+            "label": frappe._("Lifetime Service Cost"),
+            "fieldname": "lifetime_service_cost",
+            "fieldtype": "Currency",
+            "width": 135,
+        },
     ]
 
 
@@ -36,9 +119,16 @@ def execute(filters=None):
         "Lumivara Equipment Registry",
         filters=equipment_filters,
         fields=[
-            "name", "serial_no", "item_code", "customer", "installation_site",
-            "equipment_status", "commissioned_on", "warranty_until",
-            "next_pm_date", "calibration_due_date",
+            "name",
+            "serial_no",
+            "item_code",
+            "customer",
+            "installation_site",
+            "equipment_status",
+            "commissioned_on",
+            "warranty_until",
+            "next_pm_date",
+            "calibration_due_date",
         ],
         order_by="customer asc, installation_site asc, serial_no asc",
         limit=0,
@@ -63,7 +153,10 @@ def execute(filters=None):
     )
     claims = frappe.get_all(
         "Lumivara Warranty Claim",
-        filters={"equipment": ["in", equipment_names], "claim_status": ["not in", ["Rejected", "Completed"]]},
+        filters={
+            "equipment": ["in", equipment_names],
+            "claim_status": ["not in", ["Rejected", "Completed"]],
+        },
         fields=["equipment", "name"],
         limit=0,
     )
@@ -77,7 +170,8 @@ def execute(filters=None):
     visit_by_equipment = {}
     for visit in visits:
         aggregate = visit_by_equipment.setdefault(
-            visit.equipment, {"last_service_date": visit.service_date, "lifetime_service_cost": 0}
+            visit.equipment,
+            {"last_service_date": visit.service_date, "lifetime_service_cost": 0},
         )
         aggregate["lifetime_service_cost"] += float(visit.service_cost_total or 0)
 
