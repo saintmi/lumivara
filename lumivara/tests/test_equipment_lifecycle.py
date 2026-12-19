@@ -341,3 +341,36 @@ class TestInstallationHandover(unittest.TestCase):
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraInstallationHandover.validate(doc)
+
+
+    def test_purchase_order_must_contain_equipment_item(self):
+        doc = self._base_doc(source_purchase_order="PO-1")
+        purchase_order = frappe._dict(
+            docstatus=1,
+            items=[frappe._dict(item_code="OTHER-ITEM")],
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[self._equipment(), purchase_order]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraInstallationHandover.validate(doc)
+
+    def test_approved_handover_marks_registry_installed(self):
+        doc = self._base_doc(
+            handover_status="Handed Over",
+            commissioned_on="2026-12-19",
+        )
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(handover_status="Ready for Handover")
+        )
+        with patch("frappe.db.set_value") as set_value:
+            LumivaraInstallationHandover.on_update(doc)
+        set_value.assert_called_once_with(
+            "Lumivara Equipment Registry",
+            "EQ-1",
+            {
+                "commissioned_on": "2026-12-19",
+                "equipment_status": "Installed",
+            },
+        )
