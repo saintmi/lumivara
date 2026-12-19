@@ -5,6 +5,12 @@ from frappe.utils import flt
 from frappe.model.document import Document
 
 
+def _child_rows(doc, fieldname):
+    getter = getattr(doc, "get", None)
+    value = getter(fieldname) if callable(getter) else getattr(doc, fieldname, None)
+    return value or []
+
+
 class LumivaraEquipmentServiceVisit(Document):
     def validate(self):
         if not frappe.db.exists("Lumivara Equipment Registry", self.equipment):
@@ -72,14 +78,18 @@ class LumivaraEquipmentServiceVisit(Document):
     @staticmethod
     def _validate_service_parts(doc):
         parts_cost = 0
-        for line in doc.service_parts or []:
+        for line in _child_rows(doc, "service_parts"):
             if flt(line.qty) <= 0:
                 frappe.throw(frappe._("Consumed spare-part quantity must be greater than zero."))
             stock_entry = frappe.get_doc("Stock Entry", line.stock_entry)
             if stock_entry.docstatus != 1 or stock_entry.purpose != "Material Issue":
                 frappe.throw(frappe._("Spare parts must be backed by a submitted Material Issue."))
             detail = next(
-                (row for row in stock_entry.items if row.name == line.stock_entry_detail),
+                (
+                    row
+                    for row in _child_rows(stock_entry, "items")
+                    if row.name == line.stock_entry_detail
+                ),
                 None,
             )
             if not detail:
