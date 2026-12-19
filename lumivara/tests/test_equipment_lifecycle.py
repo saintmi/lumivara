@@ -10,6 +10,9 @@ from lumivara.equipment_service.doctype.lumivara_equipment_registry.lumivara_equ
 from lumivara.equipment_service.doctype.lumivara_equipment_service_visit.lumivara_equipment_service_visit import (
     LumivaraEquipmentServiceVisit,
 )
+from lumivara.equipment_service.doctype.lumivara_installation_handover.lumivara_installation_handover import (
+    LumivaraInstallationHandover,
+)
 
 
 class TestEquipmentLifecycle(unittest.TestCase):
@@ -97,13 +100,6 @@ class TestEquipmentLifecycle(unittest.TestCase):
                 LumivaraEquipmentServiceVisit.validate(doc)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-from lumivara.equipment_service.doctype.lumivara_installation_handover.lumivara_installation_handover import (
-    LumivaraInstallationHandover,
-)
 
 
 class TestInstallationHandover(unittest.TestCase):
@@ -374,3 +370,7 @@ class TestInstallationHandover(unittest.TestCase):
                 "equipment_status": "Installed",
             },
         )
+
+
+if __name__ == "__main__":
+    unittest.main()
