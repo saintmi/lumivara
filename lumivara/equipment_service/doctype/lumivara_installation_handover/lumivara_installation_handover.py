@@ -12,6 +12,17 @@ STATUS_TRANSITIONS = {
 }
 
 
+def _previous_doc(doc):
+    getter = getattr(doc, "get_doc_before_save", None)
+    return getter() if callable(getter) else None
+
+
+def _child_rows(doc, fieldname):
+    getter = getattr(doc, "get", None)
+    value = getter(fieldname) if callable(getter) else getattr(doc, fieldname, None)
+    return value or []
+
+
 class LumivaraInstallationHandover(Document):
     def validate(self):
         if not frappe.db.exists("Lumivara Equipment Registry", self.equipment):
@@ -31,7 +42,7 @@ class LumivaraInstallationHandover(Document):
             frappe.throw(frappe._("Commissioning date cannot precede the installation date."))
 
         LumivaraInstallationHandover._validate_source_documents(self)
-        previous = self.get_doc_before_save()
+        previous = _previous_doc(self)
         if not previous:
             if self.handover_status != "Draft":
                 frappe.throw(frappe._("A new installation record must start in Draft."))
@@ -59,7 +70,7 @@ class LumivaraInstallationHandover(Document):
             self.handover_approved_on = frappe.utils.now_datetime()
 
     def on_update(self):
-        previous = self.get_doc_before_save()
+        previous = _previous_doc(self)
         if (
             self.handover_status == "Handed Over"
             and previous
@@ -82,7 +93,7 @@ class LumivaraInstallationHandover(Document):
             if purchase_order.docstatus != 1:
                 frappe.throw(frappe._("The source Purchase Order must be submitted."))
             if self.item_code and not any(
-                row.item_code == self.item_code for row in purchase_order.items
+                row.item_code == self.item_code for row in _child_rows(purchase_order, "items")
             ):
                 frappe.throw(frappe._("The source Purchase Order must contain the equipment item."))
 
@@ -97,7 +108,7 @@ class LumivaraInstallationHandover(Document):
                     frappe._("The source Delivery Note customer must match the equipment customer.")
                 )
             if self.item_code and not any(
-                row.item_code == self.item_code for row in delivery_note.items
+                row.item_code == self.item_code for row in _child_rows(delivery_note, "items")
             ):
                 frappe.throw(frappe._("The source Delivery Note must contain the equipment item."))
 
@@ -110,10 +121,11 @@ class LumivaraInstallationHandover(Document):
             frappe.throw(
                 frappe._("Link at least one submitted source Purchase Order or Delivery Note.")
             )
-        if not self.commissioning_checklist:
+        checklist = _child_rows(self, "commissioning_checklist")
+        if not checklist:
             frappe.throw(frappe._("Complete the commissioning checklist before handover."))
 
-        for row in self.commissioning_checklist:
+        for row in checklist:
             if not (row.checklist_item or "").strip():
                 frappe.throw(
                     frappe._("Every commissioning checklist row needs an item description.")
