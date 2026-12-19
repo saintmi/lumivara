@@ -699,7 +699,10 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
             service_date="2026-12-19",
             next_due_date="2027-12-19",
         )
-        with patch("frappe.db.set_value") as set_value:
+        with (
+            patch("frappe.get_all", return_value=[frappe._dict(next_due_date="2027-12-19")]),
+            patch("frappe.db.set_value") as set_value,
+        ):
             LumivaraEquipmentServiceVisit.on_update(doc)
         self.assertEqual(set_value.call_count, 2)
         set_value.assert_any_call(
@@ -788,6 +791,78 @@ class TestServiceContractsAndCosting(unittest.TestCase):
         self.assertEqual(doc.parts_cost_total, 150)
         self.assertEqual(doc.labor_cost_total, 300)
         self.assertEqual(doc.service_cost_total, 500)
+
+    def test_service_parts_allow_cumulative_partial_allocation_within_issue_qty(self):
+        doc = frappe._dict(
+            name="VISIT-2",
+            service_parts=[
+                frappe._dict(
+                    stock_entry="MAT-ISSUE-1",
+                    stock_entry_detail="ROW-1",
+                    item_code="FILTER-1",
+                    warehouse="Stores - TC",
+                    qty=3,
+                )
+            ],
+            labor_hours=0,
+            labor_rate=0,
+            travel_cost=0,
+        )
+        stock_entry = frappe._dict(
+            docstatus=1,
+            purpose="Material Issue",
+            items=[
+                frappe._dict(
+                    name="ROW-1",
+                    item_code="FILTER-1",
+                    s_warehouse="Stores - TC",
+                    qty=5,
+                    basic_rate=75,
+                )
+            ],
+        )
+        with (
+            patch("frappe.get_all", return_value=[frappe._dict(qty=2)]),
+            patch("frappe.get_doc", return_value=stock_entry),
+        ):
+            LumivaraEquipmentServiceVisit._validate_service_parts(doc)
+        self.assertEqual(doc.parts_cost_total, 225)
+
+    def test_service_parts_reject_cumulative_overconsumption(self):
+        doc = frappe._dict(
+            name="VISIT-2",
+            service_parts=[
+                frappe._dict(
+                    stock_entry="MAT-ISSUE-1",
+                    stock_entry_detail="ROW-1",
+                    item_code="FILTER-1",
+                    warehouse="Stores - TC",
+                    qty=4,
+                )
+            ],
+            labor_hours=0,
+            labor_rate=0,
+            travel_cost=0,
+        )
+        stock_entry = frappe._dict(
+            docstatus=1,
+            purpose="Material Issue",
+            items=[
+                frappe._dict(
+                    name="ROW-1",
+                    item_code="FILTER-1",
+                    s_warehouse="Stores - TC",
+                    qty=5,
+                    basic_rate=75,
+                )
+            ],
+        )
+        with (
+            patch("frappe.get_all", return_value=[frappe._dict(qty=2)]),
+            patch("frappe.get_doc", return_value=stock_entry),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraEquipmentServiceVisit._validate_service_parts(doc)
 
     def test_service_part_requires_submitted_material_issue(self):
         doc = frappe._dict(
