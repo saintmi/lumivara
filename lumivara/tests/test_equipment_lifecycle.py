@@ -10,6 +10,12 @@ from lumivara.equipment_service.doctype.lumivara_equipment_registry.lumivara_equ
 from lumivara.equipment_service.doctype.lumivara_equipment_service_visit.lumivara_equipment_service_visit import (
     LumivaraEquipmentServiceVisit,
 )
+from lumivara.equipment_service.doctype.lumivara_warranty_registration.lumivara_warranty_registration import (
+    LumivaraWarrantyRegistration,
+)
+from lumivara.equipment_service.doctype.lumivara_warranty_claim.lumivara_warranty_claim import (
+    LumivaraWarrantyClaim,
+)
 from lumivara.equipment_service.doctype.lumivara_installation_handover.lumivara_installation_handover import (
     LumivaraInstallationHandover,
 )
@@ -367,6 +373,151 @@ class TestInstallationHandover(unittest.TestCase):
                 "equipment_status": "Installed",
             },
         )
+
+
+class TestWarrantyLifecycle(unittest.TestCase):
+    def test_warranty_requires_submitted_delivery_note(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            source_delivery_note="DN-1",
+            warranty_start="2026-12-18",
+            warranty_end="2027-12-18",
+            warranty_provider="Principal",
+            coverage_terms="Parts and labor",
+            warranty_status="Active",
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch(
+                "frappe.get_doc",
+                side_effect=[
+                    frappe._dict(
+                        serial_no="SN-1",
+                        item_code="ITEM-1",
+                        customer="CUST-1",
+                    ),
+                    frappe._dict(docstatus=0),
+                ],
+            ),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraWarrantyRegistration.validate(doc)
+
+    def test_warranty_delivery_note_must_match_customer_and_item(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            source_delivery_note="DN-1",
+            warranty_start="2026-12-18",
+            warranty_end="2027-12-18",
+            warranty_provider="Principal",
+            coverage_terms="Parts and labor",
+            warranty_status="Active",
+        )
+        delivery_note = frappe._dict(
+            docstatus=1,
+            customer="OTHER-CUSTOMER",
+            items=[frappe._dict(item_code="OTHER-ITEM")],
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[
+                frappe._dict(serial_no="SN-1", item_code="ITEM-1", customer="CUST-1"),
+                delivery_note,
+            ]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraWarrantyRegistration.validate(doc)
+
+    def test_expired_warranty_is_not_left_active(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            source_delivery_note="DN-1",
+            warranty_start="2025-01-01",
+            warranty_end="2025-12-31",
+            warranty_provider="Principal",
+            coverage_terms="Parts and labor",
+            warranty_status="Active",
+        )
+        delivery_note = frappe._dict(
+            docstatus=1,
+            customer="CUST-1",
+            items=[frappe._dict(item_code="ITEM-1")],
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[
+                frappe._dict(serial_no="SN-1", item_code="ITEM-1", customer="CUST-1"),
+                delivery_note,
+            ]),
+            patch("frappe.utils.getdate", return_value="2026-12-19"),
+        ):
+            LumivaraWarrantyRegistration.validate(doc)
+        self.assertEqual(doc.warranty_status, "Expired")
+
+    def test_claim_date_must_be_within_active_warranty(self):
+        doc = frappe._dict(
+            warranty_registration="WR-1",
+            claim_date="2026-12-17",
+            issue_description="Device does not power on",
+            claim_status="Draft",
+        )
+        warranty = frappe._dict(
+            warranty_status="Active",
+            warranty_start="2026-12-18",
+            warranty_end="2027-12-18",
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=warranty),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraWarrantyClaim.validate(doc)
+
+    def test_claim_approval_requires_manager_role(self):
+        doc = frappe._dict(
+            warranty_registration="WR-1",
+            claim_date="2026-12-19",
+            issue_description="Device does not power on",
+            claim_status="Approved",
+        )
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(claim_status="Under Review")
+        )
+        warranty = frappe._dict(
+            warranty_status="Active",
+            warranty_start="2026-12-18",
+            warranty_end="2027-12-18",
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=warranty),
+            patch("frappe.get_roles", return_value=["Maintenance User"]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraWarrantyClaim.validate(doc)
+
+    def test_claim_evidence_is_private(self):
+        doc = frappe._dict(
+            warranty_registration="WR-1",
+            claim_date="2026-12-19",
+            issue_description="Device does not power on",
+            claim_status="Draft",
+            evidence_file="/files/evidence.png",
+        )
+        warranty = frappe._dict(
+            warranty_status="Active",
+            warranty_start="2026-12-18",
+            warranty_end="2027-12-18",
+        )
+        file_doc = frappe._dict(is_private=0)
+        file_doc.save = unittest.mock.Mock()
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[warranty, file_doc]),
+        ):
+            LumivaraWarrantyClaim.validate(doc)
+        self.assertEqual(file_doc.is_private, 1)
+        file_doc.save.assert_called_once_with(ignore_permissions=True)
 
 
 if __name__ == "__main__":
