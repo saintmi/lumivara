@@ -429,10 +429,13 @@ class TestWarrantyLifecycle(unittest.TestCase):
         )
         with (
             patch("frappe.db.exists", return_value=True),
-            patch("frappe.get_doc", side_effect=[
-                frappe._dict(serial_no="SN-1", item_code="ITEM-1", customer="CUST-1"),
-                delivery_note,
-            ]),
+            patch(
+                "frappe.get_doc",
+                side_effect=[
+                    frappe._dict(serial_no="SN-1", item_code="ITEM-1", customer="CUST-1"),
+                    delivery_note,
+                ],
+            ),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraWarrantyRegistration.validate(doc)
