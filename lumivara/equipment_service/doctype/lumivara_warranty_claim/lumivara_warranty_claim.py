@@ -14,6 +14,11 @@ CLAIM_TRANSITIONS = {
 CLAIM_APPROVER_ROLES = {"Maintenance Manager", "System Manager"}
 
 
+def _previous_doc(doc):
+    getter = getattr(doc, "get_doc_before_save", None)
+    return getter() if callable(getter) else None
+
+
 class LumivaraWarrantyClaim(Document):
     def validate(self):
         if not frappe.db.exists("Lumivara Warranty Registration", self.warranty_registration):
@@ -27,7 +32,7 @@ class LumivaraWarrantyClaim(Document):
         ):
             frappe.throw(frappe._("The claim date is outside the active warranty period."))
 
-        previous = self.get_doc_before_save()
+        previous = _previous_doc(self)
         if not previous:
             if self.claim_status != "Draft":
                 frappe.throw(frappe._("A new warranty claim must start in Draft."))
@@ -50,6 +55,14 @@ class LumivaraWarrantyClaim(Document):
                 frappe.throw(
                     frappe._("A completed claim requires a service visit and resolution notes.")
                 )
+            visit_equipment = frappe.db.get_value(
+                "Lumivara Equipment Service Visit", self.service_visit, "equipment"
+            )
+            warranty_equipment = frappe.db.get_value(
+                "Lumivara Warranty Registration", self.warranty_registration, "equipment"
+            )
+            if visit_equipment != warranty_equipment:
+                frappe.throw(frappe._("The linked service visit must belong to the claimed equipment."))
         if self.evidence_file:
             file_doc = frappe.get_doc("File", {"file_url": self.evidence_file})
             if not file_doc.is_private:
