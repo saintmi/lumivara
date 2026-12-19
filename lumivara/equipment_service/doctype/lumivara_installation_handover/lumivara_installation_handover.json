@@ -1,0 +1,44 @@
+{
+  "doctype": "DocType",
+  "name": "Lumivara Installation Handover",
+  "module": "Equipment Service",
+  "autoname": "format:LEIH-{#####}",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "equipment", "serial_no", "item_code", "customer", "installation_site",
+    "installed_on", "commissioned_on", "technician", "source_purchase_order",
+    "source_delivery_note", "commissioning_checklist", "handover_status",
+    "handover_to_name", "handover_date", "handover_signature",
+    "handover_approved_by", "handover_approved_on", "handover_notes"
+  ],
+  "fields": [
+    {"fieldname": "equipment", "fieldtype": "Link", "label": "Equipment Registry", "options": "Lumivara Equipment Registry", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "serial_no", "fieldtype": "Data", "label": "Serial Number", "read_only": 1, "fetch_from": "equipment.serial_no", "in_list_view": 1},
+    {"fieldname": "item_code", "fieldtype": "Link", "label": "Item", "options": "Item", "read_only": 1, "fetch_from": "equipment.item_code"},
+    {"fieldname": "customer", "fieldtype": "Link", "label": "Customer", "options": "Customer", "read_only": 1, "fetch_from": "equipment.customer", "in_list_view": 1},
+    {"fieldname": "installation_site", "fieldtype": "Data", "label": "Installation Site", "read_only": 1, "fetch_from": "equipment.installation_site"},
+    {"fieldname": "installed_on", "fieldtype": "Date", "label": "Installation Date", "reqd": 1},
+    {"fieldname": "commissioned_on", "fieldtype": "Date", "label": "Commissioning Date", "reqd": 1},
+    {"fieldname": "technician", "fieldtype": "Link", "label": "Commissioning Technician", "options": "User", "reqd": 1},
+    {"fieldname": "source_purchase_order", "fieldtype": "Link", "label": "Source Purchase Order", "options": "Purchase Order"},
+    {"fieldname": "source_delivery_note", "fieldtype": "Link", "label": "Customer Delivery Note", "options": "Delivery Note"},
+    {"fieldname": "commissioning_checklist", "fieldtype": "Table", "label": "Commissioning Checklist", "options": "Lumivara Commissioning Checklist Item", "reqd": 1},
+    {"fieldname": "handover_status", "fieldtype": "Select", "label": "Handover Status", "options": "Draft\nIn Progress\nReady for Handover\nHanded Over", "default": "Draft", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "handover_to_name", "fieldtype": "Data", "label": "Customer Representative Name"},
+    {"fieldname": "handover_date", "fieldtype": "Date", "label": "Customer Handover Date", "read_only": 1},
+    {"fieldname": "handover_signature", "fieldtype": "Attach", "label": "Customer Handover Signature", "permlevel": 1},
+    {"fieldname": "handover_approved_by", "fieldtype": "Link", "label": "Approved By", "options": "User", "read_only": 1, "permlevel": 1},
+    {"fieldname": "handover_approved_on", "fieldtype": "Datetime", "label": "Approval Timestamp", "read_only": 1, "permlevel": 1},
+    {"fieldname": "handover_notes", "fieldtype": "Small Text", "label": "Handover Notes"}
+  ],
+  "permissions": [
+    {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+    {"role": "System Manager", "read": 1, "write": 1, "permlevel": 1},
+    {"role": "Maintenance User", "read": 1, "write": 1, "create": 1},
+    {"role": "Maintenance Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+    {"role": "Maintenance Manager", "read": 1, "write": 1, "permlevel": 1}
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}
