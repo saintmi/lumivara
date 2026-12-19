@@ -5,7 +5,7 @@
   "autoname":"format:LESV-{#####}",
   "track_changes":1,
   "engine":"InnoDB",
-  "field_order":["equipment","service_date","service_type","pm_schedule","technician","result","next_due_date","certificate_file","notes"],
+  "field_order":["equipment","service_date","service_type","pm_schedule","service_contract","technician","result","next_due_date","service_parts","labor_hours","labor_rate","travel_cost","parts_cost_total","labor_cost_total","service_cost_total","certificate_file","notes"],
   "fields":[
     {"fieldname":"equipment","fieldtype":"Link","label":"Equipment","options":"Lumivara Equipment Registry","reqd":1,"in_list_view":1},
     {"fieldname":"service_date","fieldtype":"Date","label":"Service Date","reqd":1,"in_list_view":1},
