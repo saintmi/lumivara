@@ -84,9 +84,7 @@ class LumivaraInstallationHandover(Document):
             if self.item_code and not any(
                 row.item_code == self.item_code for row in purchase_order.items
             ):
-                frappe.throw(
-                    frappe._("The source Purchase Order must contain the equipment item.")
-                )
+                frappe.throw(frappe._("The source Purchase Order must contain the equipment item."))
 
         if self.source_delivery_note:
             if not frappe.db.exists("Delivery Note", self.source_delivery_note):
@@ -101,13 +99,13 @@ class LumivaraInstallationHandover(Document):
             if self.item_code and not any(
                 row.item_code == self.item_code for row in delivery_note.items
             ):
-                frappe.throw(
-                    frappe._("The source Delivery Note must contain the equipment item.")
-                )
+                frappe.throw(frappe._("The source Delivery Note must contain the equipment item."))
 
     def _validate_handover_acceptance(self):
         if not self.installed_on or not self.commissioned_on or not self.technician:
-            frappe.throw(frappe._("Installation date, commissioning date and technician are required."))
+            frappe.throw(
+                frappe._("Installation date, commissioning date and technician are required.")
+            )
         if not (self.source_purchase_order or self.source_delivery_note):
             frappe.throw(
                 frappe._("Link at least one submitted source Purchase Order or Delivery Note.")
@@ -117,14 +115,20 @@ class LumivaraInstallationHandover(Document):
 
         for row in self.commissioning_checklist:
             if not (row.checklist_item or "").strip():
-                frappe.throw(frappe._("Every commissioning checklist row needs an item description."))
+                frappe.throw(
+                    frappe._("Every commissioning checklist row needs an item description.")
+                )
             if row.is_required and row.result not in ("Pass", "Not Applicable"):
                 frappe.throw(
-                    frappe._("Required commissioning checklist items must pass or be marked not applicable.")
+                    frappe._(
+                        "Required commissioning checklist items must pass or be marked not applicable."
+                    )
                 )
             if row.is_required and row.result == "Not Applicable" and not (row.notes or "").strip():
                 frappe.throw(
-                    frappe._("Explain why a required commissioning checklist item is not applicable.")
+                    frappe._(
+                        "Explain why a required commissioning checklist item is not applicable."
+                    )
                 )
 
         if not (self.handover_to_name or "").strip():
