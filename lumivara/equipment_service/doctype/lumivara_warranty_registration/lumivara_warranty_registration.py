@@ -20,7 +20,9 @@ class LumivaraWarrantyRegistration(Document):
             frappe.throw(frappe._("Warranty registration requires a submitted Delivery Note."))
         if delivery_note.customer != self.customer:
             frappe.throw(frappe._("Delivery Note customer must match the registered equipment."))
-        if self.item_code and not any(row.item_code == self.item_code for row in delivery_note.items):
+        if self.item_code and not any(
+            row.item_code == self.item_code for row in delivery_note.items
+        ):
             frappe.throw(frappe._("Delivery Note must contain the registered equipment item."))
 
         if self.warranty_end < self.warranty_start:
