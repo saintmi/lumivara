@@ -1,7 +1,7 @@
 # ruff: noqa: I001
 
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import frappe
 from lumivara.inventory_control.reconciliation_quality_guard import (
@@ -77,11 +77,9 @@ class TestReconciliationQualityGuard(unittest.TestCase):
         ):
             with self.assertRaises(frappe.ValidationError):
                 validate_reconciliation_batch_quality(doc)
+        self.assertEqual(get_doc.call_args_list[0], call("Serial and Batch Bundle", "BUNDLE-NEW"))
         self.assertEqual(
-            get_doc.call_args_list[0], patch.call("Serial and Batch Bundle", "BUNDLE-NEW")
-        )
-        self.assertEqual(
-            get_doc.call_args_list[1], patch.call("Serial and Batch Bundle", "BUNDLE-CURRENT")
+            get_doc.call_args_list[1], call("Serial and Batch Bundle", "BUNDLE-CURRENT")
         )
 
     def test_recall_blocks_reconciliation(self):
