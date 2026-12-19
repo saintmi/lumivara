@@ -25,6 +25,9 @@ from lumivara.equipment_service.doctype.lumivara_calibration_record.lumivara_cal
 from lumivara.equipment_service.doctype.lumivara_equipment_due_alert.lumivara_equipment_due_alert import (
     LumivaraEquipmentDueAlert,
 )
+from lumivara.equipment_service.doctype.lumivara_service_contract.lumivara_service_contract import (
+    LumivaraServiceContract,
+)
 from lumivara.equipment_service.doctype.lumivara_installation_handover.lumivara_installation_handover import (
     LumivaraInstallationHandover,
 )
@@ -684,6 +687,104 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
         set_value.assert_any_call(
             "Lumivara Equipment Registry", "EQ-1", "next_pm_date", "2027-12-19"
         )
+
+
+class TestServiceContractsAndCosting(unittest.TestCase):
+    def test_active_service_contract_dates_cannot_overlap(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            start_date="2026-12-01",
+            end_date="2027-11-30",
+            sla_response_hours=24,
+            included_pm_visits=2,
+            contract_status="Active",
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(equipment_status="Installed")),
+            patch(
+                "frappe.get_all",
+                return_value=[
+                    frappe._dict(
+                        name="CONTRACT-OLD",
+                        start_date="2026-01-01",
+                        end_date="2027-01-31",
+                    )
+                ],
+            ),
+            patch("frappe.utils.getdate", side_effect=lambda value=None: value),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraServiceContract.validate(doc)
+
+    def test_service_part_cost_comes_from_submitted_material_issue(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            service_date="2026-12-19",
+            service_type="Inspection",
+            result="Completed",
+            service_contract=None,
+            service_parts=[
+                frappe._dict(
+                    stock_entry="MAT-ISSUE-1",
+                    stock_entry_detail="ROW-1",
+                    item_code="FILTER-1",
+                    warehouse="Stores - TC",
+                    qty=2,
+                )
+            ],
+            labor_hours=1.5,
+            labor_rate=200,
+            travel_cost=50,
+        )
+        stock_entry = frappe._dict(
+            docstatus=1,
+            purpose="Material Issue",
+            items=[
+                frappe._dict(
+                    name="ROW-1",
+                    item_code="FILTER-1",
+                    s_warehouse="Stores - TC",
+                    qty=2,
+                    basic_rate=75,
+                )
+            ],
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[
+                frappe._dict(equipment_status="Installed"),
+                stock_entry,
+            ]),
+        ):
+            LumivaraEquipmentServiceVisit.validate(doc)
+        self.assertEqual(doc.parts_cost_total, 150)
+        self.assertEqual(doc.labor_cost_total, 300)
+        self.assertEqual(doc.service_cost_total, 500)
+
+    def test_service_part_requires_submitted_material_issue(self):
+        doc = frappe._dict(
+            service_parts=[
+                frappe._dict(
+                    stock_entry="MAT-ISSUE-1",
+                    stock_entry_detail="ROW-1",
+                    item_code="FILTER-1",
+                    warehouse="Stores - TC",
+                    qty=1,
+                )
+            ],
+            labor_hours=0,
+            labor_rate=0,
+            travel_cost=0,
+        )
+        with (
+            patch(
+                "frappe.get_doc",
+                return_value=frappe._dict(docstatus=0, purpose="Material Issue", items=[]),
+            ),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraEquipmentServiceVisit._validate_service_parts(doc)
 
 
 if __name__ == "__main__":
