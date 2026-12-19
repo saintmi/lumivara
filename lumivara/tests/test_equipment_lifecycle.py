@@ -16,6 +16,15 @@ from lumivara.equipment_service.doctype.lumivara_warranty_registration.lumivara_
 from lumivara.equipment_service.doctype.lumivara_warranty_claim.lumivara_warranty_claim import (
     LumivaraWarrantyClaim,
 )
+from lumivara.equipment_service.doctype.lumivara_pm_schedule.lumivara_pm_schedule import (
+    LumivaraPMSchedule,
+)
+from lumivara.equipment_service.doctype.lumivara_calibration_record.lumivara_calibration_record import (
+    LumivaraCalibrationRecord,
+)
+from lumivara.equipment_service.doctype.lumivara_equipment_due_alert.lumivara_equipment_due_alert import (
+    LumivaraEquipmentDueAlert,
+)
 from lumivara.equipment_service.doctype.lumivara_installation_handover.lumivara_installation_handover import (
     LumivaraInstallationHandover,
 )
@@ -518,6 +527,113 @@ class TestWarrantyLifecycle(unittest.TestCase):
             LumivaraWarrantyClaim.validate(doc)
         self.assertEqual(file_doc.is_private, 1)
         file_doc.save.assert_called_once_with(ignore_permissions=True)
+
+
+class TestPMAndCalibrationLifecycle(unittest.TestCase):
+    def test_pm_schedule_requires_positive_interval(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            schedule_name="Annual PM",
+            frequency_days=0,
+            next_due_date="2027-01-01",
+            is_active=1,
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(equipment_status="Installed")),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraPMSchedule.validate(doc)
+
+    def test_retired_equipment_cannot_have_active_pm_schedule(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            schedule_name="Annual PM",
+            frequency_days=365,
+            next_due_date="2027-01-01",
+            is_active=1,
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(equipment_status="Retired")),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraPMSchedule.validate(doc)
+
+    def test_pm_schedule_syncs_equipment_due_date(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            next_due_date="2027-01-01",
+            is_active=1,
+        )
+        with patch("frappe.db.set_value") as set_value:
+            LumivaraPMSchedule.on_update(doc)
+        set_value.assert_called_once_with(
+            "Lumivara Equipment Registry", "EQ-1", "next_pm_date", "2027-01-01"
+        )
+
+    def test_passing_calibration_requires_certificate(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            calibration_date="2026-12-18",
+            next_due_date="2027-12-18",
+            calibration_provider="Accredited Lab",
+            certificate_number="CAL-001",
+            result="Pass",
+            certificate_file=None,
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=frappe._dict(equipment_status="Installed")),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraCalibrationRecord.validate(doc)
+
+    def test_calibration_certificate_is_private(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            calibration_date="2026-12-18",
+            next_due_date="2027-12-18",
+            calibration_provider="Accredited Lab",
+            certificate_number="CAL-001",
+            result="Pass",
+            certificate_file="/files/calibration.pdf",
+        )
+        equipment = frappe._dict(equipment_status="Installed")
+        file_doc = frappe._dict(is_private=0)
+        file_doc.save = unittest.mock.Mock()
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[equipment, file_doc]),
+        ):
+            LumivaraCalibrationRecord.validate(doc)
+        self.assertEqual(file_doc.is_private, 1)
+        file_doc.save.assert_called_once_with(ignore_permissions=True)
+
+    def test_passing_calibration_updates_registry_due_date(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            result="Pass",
+            next_due_date="2027-12-18",
+        )
+        with patch("frappe.db.set_value") as set_value:
+            LumivaraCalibrationRecord.on_update(doc)
+        set_value.assert_called_once_with(
+            "Lumivara Equipment Registry",
+            "EQ-1",
+            "calibration_due_date",
+            "2027-12-18",
+        )
+
+    def test_resolving_due_alert_sets_audit_fields(self):
+        doc = frappe._dict(status="Resolved", resolved_on=None, resolved_by=None)
+        with (
+            patch("frappe.utils.now_datetime", return_value="2026-12-19 10:00:00"),
+            patch("frappe.session", user="manager@example.com"),
+        ):
+            LumivaraEquipmentDueAlert.validate(doc)
+        self.assertEqual(doc.resolved_on, "2026-12-19 10:00:00")
+        self.assertEqual(doc.resolved_by, "manager@example.com")
 
 
 if __name__ == "__main__":
