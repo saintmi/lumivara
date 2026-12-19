@@ -712,7 +712,7 @@ class TestServiceContractsAndCosting(unittest.TestCase):
                     )
                 ],
             ),
-            patch("frappe.utils.getdate", side_effect=lambda value=None: value),
+            patch("frappe.utils.getdate", side_effect=lambda value=None: value or "2026-12-19"),
         ):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraServiceContract.validate(doc)
