@@ -58,6 +58,22 @@ class LumivaraInstallationHandover(Document):
             self.handover_approved_by = frappe.session.user
             self.handover_approved_on = frappe.utils.now_datetime()
 
+    def on_update(self):
+        previous = self.get_doc_before_save()
+        if (
+            self.handover_status == "Handed Over"
+            and previous
+            and previous.handover_status != "Handed Over"
+        ):
+            frappe.db.set_value(
+                "Lumivara Equipment Registry",
+                self.equipment,
+                {
+                    "commissioned_on": self.commissioned_on,
+                    "equipment_status": "Installed",
+                },
+            )
+
     def _validate_source_documents(self):
         if self.source_purchase_order:
             if not frappe.db.exists("Purchase Order", self.source_purchase_order):
@@ -65,6 +81,12 @@ class LumivaraInstallationHandover(Document):
             purchase_order = frappe.get_doc("Purchase Order", self.source_purchase_order)
             if purchase_order.docstatus != 1:
                 frappe.throw(frappe._("The source Purchase Order must be submitted."))
+            if self.item_code and not any(
+                row.item_code == self.item_code for row in purchase_order.items
+            ):
+                frappe.throw(
+                    frappe._("The source Purchase Order must contain the equipment item.")
+                )
 
         if self.source_delivery_note:
             if not frappe.db.exists("Delivery Note", self.source_delivery_note):
