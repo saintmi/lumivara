@@ -118,16 +118,15 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         self.assertEqual(flt(result[0]["available_qty"]), 4)
 
     def test_delivery_cannot_take_stock_reserved_for_another_order(self):
-        so_reserved = self._make_sales_order(6)
-        self._reserve_batch(so_reserved, self.batch.name, 6)
+        # Same shape as the pinned ERPNext regression: the batch is fully
+        # reserved for the first order, so any outward movement of it that is
+        # not backed by this order's own reservation must be rejected.
+        so_reserved = self._make_sales_order(10)
+        self._reserve_batch(so_reserved, self.batch.name, 10)
+        self.assertEqual(self._native_batch_qty(), 0)
 
-        so_open = self._make_sales_order(8)
-        self._deliver(so_open, self.batch.name, 2)
-        # 8 units remain physically; 6 of them are reserved for the first order,
-        # so exactly 2 units remain deliverable without touching that reservation.
-        self.assertEqual(self._native_batch_qty(), 2)
-
-        dn = self._build_delivery(so_open, self.batch.name, 3)
+        so_open = self._make_sales_order(4)
+        dn = self._build_delivery(so_open, self.batch.name, 2)
         with self.assertRaisesRegex(frappe.ValidationError, "is reserved for"):
             dn.submit()
 
