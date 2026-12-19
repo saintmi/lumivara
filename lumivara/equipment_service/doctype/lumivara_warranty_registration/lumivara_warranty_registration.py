@@ -4,6 +4,12 @@ import frappe
 from frappe.model.document import Document
 
 
+def _child_rows(doc, fieldname):
+    getter = getattr(doc, "get", None)
+    value = getter(fieldname) if callable(getter) else getattr(doc, fieldname, None)
+    return value or []
+
+
 class LumivaraWarrantyRegistration(Document):
     def validate(self):
         if not frappe.db.exists("Lumivara Equipment Registry", self.equipment):
@@ -21,7 +27,7 @@ class LumivaraWarrantyRegistration(Document):
         if delivery_note.customer != self.customer:
             frappe.throw(frappe._("Delivery Note customer must match the registered equipment."))
         if self.item_code and not any(
-            row.item_code == self.item_code for row in delivery_note.items
+            row.item_code == self.item_code for row in _child_rows(delivery_note, "items")
         ):
             frappe.throw(frappe._("Delivery Note must contain the registered equipment item."))
 
