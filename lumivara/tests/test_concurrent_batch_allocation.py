@@ -40,16 +40,13 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         self.company = company.name
         self.warehouse = self._pick_warehouse(company)
         self.customer = self._ensure_customer()
-        frappe.db.set_single_value(
-            "Stock Settings",
-            {
-                "enable_stock_reservation": 1,
-                "allow_negative_stock": 0,
-                "allow_partial_reservation": 0,
-                "auto_reserve_serial_and_batch": 0,
-                "use_serial_batch_fields": 1,
-            },
-        )
+        # Three-argument form: the shape the pinned ERPNext v16.63.0 test suite
+        # itself uses for single-value settings updates.
+        frappe.db.set_single_value("Stock Settings", "enable_stock_reservation", 1)
+        frappe.db.set_single_value("Stock Settings", "allow_negative_stock", 0)
+        frappe.db.set_single_value("Stock Settings", "allow_partial_reservation", 0)
+        frappe.db.set_single_value("Stock Settings", "auto_reserve_serial_and_batch", 0)
+        frappe.db.set_single_value("Stock Settings", "use_serial_batch_fields", 1)
         self.item = make_item(
             properties={"is_stock_item": 1, "has_batch_no": 1, "valuation_rate": 100}
         ).name
@@ -129,17 +126,44 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         existing = frappe.db.get_value("Customer", {"customer_name": CUSTOMER_NAME}, "name")
         if existing:
             return existing
-        customer = frappe.get_doc({"doctype": "Customer", "customer_name": CUSTOMER_NAME})
-        customer_group = frappe.get_all(
-            "Customer Group", filters={"is_group": 0}, pluck="name", limit=1
+        customer = frappe.get_doc(
+            {
+                "doctype": "Customer",
+                "customer_name": CUSTOMER_NAME,
+                "customer_group": self._ensure_non_group_parent(
+                    "Customer Group", "customer_group_name", "parent_customer_group"
+                ),
+                "territory": self._ensure_non_group_parent(
+                    "Territory", "territory_name", "parent_territory"
+                ),
+            }
         )
-        territory = frappe.get_all("Territory", filters={"is_group": 0}, pluck="name", limit=1)
-        if customer_group:
-            customer.customer_group = customer_group[0]
-        if territory:
-            customer.territory = territory[0]
         customer.insert(ignore_permissions=True)
         return customer.name
+
+    def _ensure_non_group_parent(self, doctype, name_field, parent_field):
+        existing = frappe.get_all(doctype, filters={"is_group": 0}, pluck=name_field, limit=1)
+        if existing:
+            return existing[0]
+        root_name = {"Customer Group": "All Customer Groups", "Territory": "All Territories"}[
+            doctype
+        ]
+        if not frappe.db.exists(doctype, root_name):
+            frappe.get_doc({"doctype": doctype, name_field: root_name, "is_group": 1}).insert(
+                ignore_permissions=True
+            )
+        return (
+            frappe.get_doc(
+                {
+                    "doctype": doctype,
+                    name_field: f"WS04 {doctype} Children",
+                    parent_field: root_name,
+                    "is_group": 0,
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
 
     def _receive(self, item, batch_no, qty):
         se = frappe.new_doc("Stock Entry")
@@ -248,7 +272,7 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
             for_stock_levels=True,
             ignore_reserved_stock=False,
         )
-        return sum(flt(row.qty) for row in rows if row.batch_no == self.batch.name)
+        return sum(flt(row.get("qty")) for row in rows if row.get("batch_no") == self.batch.name)
 
 
 if __name__ == "__main__":
