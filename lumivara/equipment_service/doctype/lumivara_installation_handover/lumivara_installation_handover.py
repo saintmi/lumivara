@@ -30,7 +30,7 @@ class LumivaraInstallationHandover(Document):
         if self.installed_on and self.commissioned_on and self.commissioned_on < self.installed_on:
             frappe.throw(frappe._("Commissioning date cannot precede the installation date."))
 
-        self._validate_source_documents()
+        LumivaraInstallationHandover._validate_source_documents(self)
         previous = self.get_doc_before_save()
         if not previous:
             if self.handover_status != "Draft":
@@ -49,7 +49,7 @@ class LumivaraInstallationHandover(Document):
                 )
 
         if self.handover_status == "Handed Over":
-            self._validate_handover_acceptance()
+            LumivaraInstallationHandover._validate_handover_acceptance(self)
             if not HANDOVER_AUTHORITY_ROLES.intersection(frappe.get_roles()):
                 frappe.throw(
                     frappe._("Only Maintenance Manager or System Manager may approve handover.")
