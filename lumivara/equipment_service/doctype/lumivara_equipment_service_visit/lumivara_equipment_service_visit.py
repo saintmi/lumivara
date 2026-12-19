@@ -95,14 +95,9 @@ class LumivaraEquipmentServiceVisit(Document):
             )
             if not detail:
                 frappe.throw(frappe._("Select a valid Stock Entry Detail row."))
-            if (
-                detail.item_code != line.item_code
-                or detail.s_warehouse != line.warehouse
-            ):
+            if detail.item_code != line.item_code or detail.s_warehouse != line.warehouse:
                 frappe.throw(
-                    frappe._(
-                        "Spare-part item or warehouse does not match the Material Issue."
-                    )
+                    frappe._("Spare-part item or warehouse does not match the Material Issue.")
                 )
 
             if detail.name not in existing_allocations:
@@ -115,15 +110,11 @@ class LumivaraEquipmentServiceVisit(Document):
                     fields=["qty"],
                     limit=0,
                 )
-                existing_allocations[detail.name] = sum(
-                    flt(row.qty) for row in allocated_rows
-                )
+                existing_allocations[detail.name] = sum(flt(row.qty) for row in allocated_rows)
                 current_allocations[detail.name] = 0
 
             requested_total = (
-                existing_allocations[detail.name]
-                + current_allocations[detail.name]
-                + flt(line.qty)
+                existing_allocations[detail.name] + current_allocations[detail.name] + flt(line.qty)
             )
             if requested_total > flt(detail.qty):
                 frappe.throw(

@@ -60,11 +60,11 @@ class LumivaraInstallationHandover(Document):
                 )
 
         if self.handover_status == "Handed Over":
-            LumivaraInstallationHandover._validate_handover_acceptance(self)
             if not HANDOVER_AUTHORITY_ROLES.intersection(frappe.get_roles()):
                 frappe.throw(
                     frappe._("Only Maintenance Manager or System Manager may approve handover.")
                 )
+            LumivaraInstallationHandover._validate_handover_acceptance(self)
             self.handover_date = frappe.utils.nowdate()
             self.handover_approved_by = frappe.session.user
             self.handover_approved_on = frappe.utils.now_datetime()

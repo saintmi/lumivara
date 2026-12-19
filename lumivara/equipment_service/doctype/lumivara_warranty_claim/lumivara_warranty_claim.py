@@ -32,6 +32,12 @@ class LumivaraWarrantyClaim(Document):
         ):
             frappe.throw(frappe._("The claim date is outside the active warranty period."))
 
+        if self.evidence_file:
+            file_doc = frappe.get_doc("File", {"file_url": self.evidence_file})
+            if not file_doc.is_private:
+                file_doc.is_private = 1
+                file_doc.save(ignore_permissions=True)
+
         previous = _previous_doc(self)
         if not previous:
             if self.claim_status != "Draft":
@@ -65,8 +71,3 @@ class LumivaraWarrantyClaim(Document):
                 frappe.throw(
                     frappe._("The linked service visit must belong to the claimed equipment.")
                 )
-        if self.evidence_file:
-            file_doc = frappe.get_doc("File", {"file_url": self.evidence_file})
-            if not file_doc.is_private:
-                file_doc.is_private = 1
-                file_doc.save(ignore_permissions=True)

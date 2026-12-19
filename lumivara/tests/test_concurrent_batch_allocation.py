@@ -112,6 +112,33 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
 
     def test_stage_1b_fefo_sees_released_batch(self):
         result = get_fefo_batches(self.item, self.warehouse, date.today())
+        if not result:
+            available = get_batch_qty(
+                item_code=self.item,
+                warehouse=self.warehouse,
+                posting_date=today(),
+                posting_time="23:59:59",
+                for_stock_levels=True,
+                ignore_reserved_stock=False,
+            )
+            batch_numbers = [row.batch_no for row in available if row.batch_no]
+            batch_rows = frappe.get_all(
+                "Batch",
+                filters={"name": ["in", batch_numbers]},
+                fields=["name", "expiry_date", "disabled"],
+                limit=0,
+            )
+            quality_rows = frappe.get_all(
+                "Lumivara Batch Quality Control",
+                filters={"batch": ["in", batch_numbers]},
+                fields=["batch", "status"],
+                limit=0,
+            )
+            self.fail(
+                "FEFO diagnostic: "
+                f"available={[(row.batch_no, row.warehouse, row.qty) for row in available]!r}; "
+                f"batches={batch_rows!r}; quality={quality_rows!r}"
+            )
         self.assertEqual([row["batch_no"] for row in result], [self.batch.name])
         self.assertEqual(flt(result[0]["available_qty"]), 10)
 
