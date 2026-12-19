@@ -236,7 +236,7 @@ ADR-001 accepts **Hybrid Desk-first** as the technical architecture baseline: ER
 
 ### P3 — Core distribution and inventory
 
-**P3 implementation status (2026-12-18, live repository verification):** All P3 implementation slices are merged in `saintmi/lumivara`: P3-00/00a, P3-01, P3-02 (+ PR #9 PO reconciliation), P3-03, P3-04, P3-05 (+ PR #8 company isolation and fail-closed migration guard), P3-06 (+ PR #11 certificate privacy), PR #10 native outbound QC guard (merged 2026-12-17 as `6327de00ee7c2b883b654d2fa974df277dbf2056`, post-merge main CI run #50085837845 PASS), and the finalization integration PR #12 (merged 2026-12-18 as squash commit `ddc9212a235832660fb0eae1aa91565d4a492004` after exact-head CI run 50269611720 passed both jobs with 153 tests green; post-merge main CI run #189 / 50274173410 covers the merged head). The integration adds WS-05 recall/disposal/expiry-alert, WS-09 Odoo handoff queue, WS-01 supplier authorization evidence, WS-11 traceability/recall-impact/FEFO reports, the written stock-reconciliation decision (no machine enforcement in P3) and per-test CI failure annotations. Merged code is not operational rollout acceptance: real-site integrated workflow regression, permission/audit review, legacy-batch disposition before enabling the outbound guard, and the administrator practical trial remain open (§13.21, §13.22). No production deployment.
+**P3 implementation status (2026-12-18, live repository verification):** All P3 implementation slices are merged in `saintmi/lumivara`: P3-00/00a, P3-01, P3-02 (+ PR #9 PO reconciliation), P3-03, P3-04, P3-05 (+ PR #8 company isolation and fail-closed migration guard), P3-06 (+ PR #11 certificate privacy), PR #10 native outbound QC guard (merged 2026-12-17 as `6327de00ee7c2b883b654d2fa974df277dbf2056`, post-merge main CI run #50085837845 PASS), and the finalization integration PR #12 (merged 2026-12-18 as squash commit `ddc9212a235832660fb0eae1aa91565d4a492004` after exact-head CI run 50269611720 passed both jobs with 153 tests green; post-merge main CI run #189 / 50274173410 covers the merged head). The integration adds WS-05 recall/disposal/expiry-alert, WS-09 Odoo handoff queue, WS-01 supplier authorization evidence, WS-11 traceability/recall-impact/FEFO reports, the written stock-reconciliation decision (no machine enforcement in P3) and per-test CI failure annotations. Merged code is not operational rollout acceptance: real-site integrated workflow regression, permission/audit review, legacy-batch disposition before enabling the outbound guard, and the administrator practical trial remain open (§13.24, §13.25). No production deployment.
 
 **P3 implementation entry sequence**
 - [x] Provision private `saintmi/lumivara` repository, verify main branch and connected integration write access (P3-00, completed 2026-12-17; [Issue #1 closed](https://github.com/saintmi/lumivara-erp/issues/1)).
@@ -247,7 +247,7 @@ ADR-001 accepts **Hybrid Desk-first** as the technical architecture baseline: ER
 - [x] P3-04 FEFO selector merged to `main` as `f0babe67788eb39e73e0193255225df80640e082` after exact-head CI #50045977781 passed. It is a deterministic read-only selector integrated with ERPNext v16 batch availability, native reservation handling and explicit Batch Quality Control release gating. It does not reserve, allocate or post stock; concurrent allocation, native transaction enforcement and real-site regression remain acceptance gates.
 - [x] P3-05 collections/tax core slice merged to `main` as `a446394e08aa59d50721f621ee3f8e9a24d8a78e` after exact-head CI #50054523243 and main CI #50056273475 passed. Odoo document ID/status/hash references only, operational collection follow-ups and versioned tax payload queue with manual Coretax handoff; no AR/AP/GL mirror amounts, tax filing or API automation. Company isolation and fail-closed legacy migration guard merged in PR #8 as `83b5aff216687a0dc492e742f8362459145f3362` after exact-head CI #50070957026 passed.
 - [x] P3-06 equipment lifecycle merged to main as `5a216f538c482187c1226af8c9f12d3a2475f6e1` after exact-head CI #50030836044 passed: registry linked to existing Serial No, service history, PM/calibration dates and certificate fields. Certificate privacy/access verification and administrator UAT remain rollout gates. No stock or accounting posting.
-- [x] P3-03, P3-04 and P3-05 core slices plus PR #8 company isolation, PR #9 GRN PO reconciliation, PR #10 native outbound QC guard and PR #11 equipment certificate privacy are merged with exact-head clean-site CI passed (PR #10 post-merge main CI run #50085837845 PASS; PR #11 merge commit `8a81ca7f52c44ddbcf5e6c35d54fc058c5927730`). PR #12 finalization integration merged 2026-12-18 as `ddc9212a235832660fb0eae1aa91565d4a492004` (details §13.22). Do not treat merged feature code as operational rollout acceptance.
+- [x] P3-03, P3-04 and P3-05 core slices plus PR #8 company isolation, PR #9 GRN PO reconciliation, PR #10 native outbound QC guard and PR #11 equipment certificate privacy are merged with exact-head clean-site CI passed (PR #10 post-merge main CI run #50085837845 PASS; PR #11 merge commit `8a81ca7f52c44ddbcf5e6c35d54fc058c5927730`). PR #12 finalization integration merged 2026-12-18 as `ddc9212a235832660fb0eae1aa91565d4a492004` (details §13.25). Do not treat merged feature code as operational rollout acceptance.
 - [x] P3-04 source-level API verification: pinned ERPNext v16.63.0 `get_batch_qty` requires Batch select and Warehouse user permission; returns batch/warehouse/qty rows; its underlying batch calculation deducts Stock Reservation Entry quantities when `ignore_reserved_stock=False`. The adapter calls this API and explicitly filters disabled/expired batches. Adapter tests mock the API boundary; real-site reservation regression remains a rollout gate. Details in [P3-04 FEFO specification](https://github.com/saintmi/lumivara/blob/feature/p3-04-fefo-inventory/docs/P3-04_FEFO_INVENTORY.md).
 - [x] P3-03/#4, P3-04/#5 and P3-05/#6 hardening changes are merged with exact-head clean-site CI passed: server-authoritative reviewer/approver provenance, server-side role gates, tax lifecycle transition controls, FEFO warehouse permission hardening, and disabled/expired batch tests. Company-scope hardening is merged via PR #8; PO quantity reconciliation via PR #9.
 - [x] PR #10 native outbound QC guard merged to `main` as `6327de00ee7c2b883b654d2fa974df277dbf2056` (2026-12-17) after exact-head CI passed; post-merge main CI run #50085837845 passed both jobs. Activation remains opt-in via `lumivara_enforce_batch_quality_on_outbound` until legacy batches are dispositioned and a live transaction-path regression passes.
@@ -591,7 +591,7 @@ The earlier run #28 / `49947606933` failed during Python test discovery because 
 - PR #9 current head: `aefdfcffa73d3dea5b54e7da1be17aec769f4e8c`. GRN PO reconciliation now accounts for posted receipts, previously submitted staging quantities and duplicate PO-item lines within the current staging document. It allows only a documented Excess discrepancy to pass the over-receipt gate. Run #50071013924 package/static PASS, clean-site install IN PROGRESS.
 - Do not merge either PR until exact-head clean-site tests complete successfully. CI runs #50069659447 and #50070382630 were superseded/cancelled by newer commits; do not cite them as successful validation.
 
-### 13.17 P3 follow-up merges — 2026-12-17
+### 13.20 P3 follow-up merges — 2026-12-17
 
 - PR #9, `fix(p3-02): prevent unapproved over-receipt in GRN staging`, merged to `saintmi/lumivara/main` as `d30fa5bf191bbe7df8624793d9786f73881aefac`. Exact-head run #50071013924 passed both package/static and clean-site install. PO remaining quantity now deducts posted ERPNext receipts and previously submitted GRN staging quantities; duplicate PO Item rows in one staging document are aggregated. Over-receipt is rejected unless explicitly recorded as an `Excess` discrepancy with explanatory notes. GRN remains non-posting.
 - PR #8, `fix(p3-05): enforce company isolation for accounting queues`, merged to `main` as `83b5aff216687a0dc492e742f8362459145f3362`. Exact-head run #50070957026 passed package/static and clean-site install. Odoo Ledger Reference, Collection Followup and Tax Artifact Queue now require ERPNext Company; standard Company User Permissions are tested for cross-company list/read isolation and unauthorized company relinking. Post-migrate guard fails closed when legacy rows have no Company; data ownership must explicitly map them before migration can continue.
@@ -600,7 +600,7 @@ The earlier run #28 / `49947606933` failed during Python test discovery because 
 - **P3 is still IN PROGRESS, not complete.** Remaining release gates: one integrated receiving → inspection/QC release → FEFO → dispatch workflow test; enforcement of QC release across native ERPNext outbound stock transactions (with a controlled legacy-batch backfill/quarantine plan before activation); cross-role/company permission and audit review; Odoo single-ledger/no-double-post proof; Coretax official-template/manual-upload test; equipment certificate privacy/access verification; and final administrator practical trial. Final admin validation remains deferred until the application is ready for real use. No production deployment is authorized.
 
 
-### 13.18 Native outbound QC enforcement implementation — 2026-12-17
+### 13.21 Native outbound QC enforcement implementation — 2026-12-17
 
 - Opened draft [PR #10](https://github.com/saintmi/lumivara/pull/10), branch `feature/p3-native-outbound-qc-guard`, current head `6e4c924616d30c724aa192136670265a8ae599dd`.
 - Adds an opt-in `before_submit` guard for ERPNext Delivery Note, stock-updating Sales Invoice and Stock Entry. Outward Serial and Batch Bundle entries (and legacy direct batch fields) require the latest QC record to be `Released`; missing QC records fail closed. Inward bundles are not blocked.
@@ -609,13 +609,13 @@ The earlier run #28 / `49947606933` failed during Python test discovery because 
 - This closes the implementation gap at code level only; actual ERPNext transaction-path regression and legacy inventory backfill remain activation gates. P3 remains in progress.
 
 
-### 13.19 P3 integrated control-chain test — 2026-12-17
+### 13.22 P3 integrated control-chain test — 2026-12-17
 
 - PR #10 now includes `lumivara/tests/test_p3_distribution_control_chain.py`: verifies that FEFO excludes expired, quarantined and other-warehouse batches, that a Released FEFO-eligible batch passes the native outbound QC guard, and that a quarantined batch is rejected even if manually selected for outbound. This is a cross-module automated boundary test, not a live ERPNext database/UAT proof.
 - Latest PR #10 head: `6e4c924616d30c724aa192136670265a8ae599dd`; exact-head CI #50074722328 is pending. Do not merge before package/static and clean-site install both pass.
 
 
-### 13.20 P3 equipment certificate privacy hardening — 2026-12-17
+### 13.23 P3 equipment certificate privacy hardening — 2026-12-17
 
 - Opened draft [PR #11](https://github.com/saintmi/lumivara/pull/11), branch `feature/p3-equipment-certificate-privacy`, latest head `dfb2ce83b3f2867a312edb6d71634ff242a6754f`.
 - Certificate attachment field is permission level 1 (Maintenance Manager and System Manager only); Maintenance User remains at level 0. Uploaded service/calibration certificate files are moved to Frappe private storage using the File document lifecycle.
@@ -623,7 +623,7 @@ The earlier run #28 / `49947606933` failed during Python test discovery because 
 - This hardening responds to the prior equipment certificate privacy/access rollout gate. Real role/file URL regression remains part of the later administrator trial.
 
 
-### 13.21 P3 scope truth-check — implementation vs operational completeness
+### 13.24 P3 scope truth-check — implementation vs operational completeness
 
 The P3 safety-control foundation is not the same as completion of the full P3 distribution phase. Keep the following items open until implemented/configured and tested; do not close P3 merely because PRs #8–#11 merge:
 
@@ -640,7 +640,7 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 
 **P3 exit rule:** all applicable rows above must have implementation/configuration evidence, automated integrated tests, permission/audit evidence and no unresolved safety-critical defects. Administrator trial and final business acceptance remain deferred until the application is genuinely ready for practical use, as already agreed in P2. No production deployment is authorized by this technical foundation alone.
 
-### 13.22 P3 finalization integration merge — 2026-12-18
+### 13.25 P3 finalization integration merge — 2026-12-18
 
 - Integration PR #12 (`feat(p3): add recall management, odoo handoff queue and traceability reports`, branch `feature/p3-finalization`, 16 commits, 46 files, +2,389/−3) was squash-merged to `saintmi/lumivara/main` as `ddc9212a235832660fb0eae1aa91565d4a492004` after exact-head CI run 50269611720 passed both jobs: `package-and-static` and `clean-site-install` (pinned Frappe v16.66.0 / ERPNext v16.63.0 clean site, install → migrate → run-tests: **153 tests OK**). Squash stats (+2,389/−3) match the PR exactly, so the merged tree is content-identical to the CI-validated head.
 - What the integration adds (evidence: merged content and its tests):
@@ -655,10 +655,10 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 - **Known CI anomaly, disclosed:** the run at `9deabe03` — content identical to the final merge except the annotation hook — still failed the test step while the identical local reproduction passed 153/153; the following run at `5ede009` passed. Root cause unidentified (suspected transient/environment flake); validation therefore relies on the completed green runs at `5ede009` and on post-merge main CI, not assumptions.
 - **Post-merge main CI:** the squash push triggered main-branch run #189 (`50274173410`) covering `ddc9212a`; treat the merge as fully verified only after it completes both jobs. (An earlier roadmap note about a broken push branch filter was an artifact of a corrupted tarball extraction; the real workflow on `main` is `branches: [main]`.)
 - **Constraints honored:** no production deployment; no new Neon DB; the outbound quality guard remains opt-in per site (`lumivara_enforce_batch_quality_on_outbound`) and no global legacy-batch QC enforcement was added without approval; ERPNext remains the operational core and Odoo the accounting authority — the handoff queue creates no GL/AR/AP documents.
-- **Still open before P3 can be called operationally complete** (the §13.21 table governs): live integrated receiving → QC release → FEFO → dispatch workflow regression; legacy-batch disposition and controlled activation of the outbound guard; permission/audit review across roles; Odoo single-ledger/no-double-post proof (P4); Coretax official-template manual upload test (P5); administrator practical trial.
+- **Still open before P3 can be called operationally complete** (the §13.24 table governs): live integrated receiving → QC release → FEFO → dispatch workflow regression; legacy-batch disposition and controlled activation of the outbound guard; permission/audit review across roles; Odoo single-ledger/no-double-post proof (P4); Coretax official-template manual upload test (P5); administrator practical trial.
 
 
-### 13.23 Post-merge audit and next execution baseline — 2026-12-18
+### 13.26 Post-merge audit and next execution baseline — 2026-12-18
 
 **Repository truth and exact CI evidence (audited 2026-12-18):**
 - Code repository is `saintmi/lumivara`; authoritative roadmap repository is `saintmi/lumivara-erp`. Keep implementation and control-document changes in their respective repositories.
@@ -668,7 +668,7 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
   `lumivara.tests.test_expiry_alert.TestGenerateExpiryAlerts.test_skips_batches_with_existing_open_alert`.
   Exact failure: `TypeError: fake_get_doc() takes 1 positional argument but 2 were given`, reached through `frappe.utils.nowdate()` → timezone/System Settings lookup on a cold client cache. This is a test-fixture determinism defect, not evidence of a production-code regression.
 - PR #13 (`fix(p3): make expiry alert skip test independent of settings cache`) was **closed without merge**. Its head commit `068ce0d55674db705d9a88e34d3e205945c9f6e2` changes only `lumivara/tests/test_expiry_alert.py`: supplies explicit `as_of="2026-12-17"` to remove dependence on lazy timezone/cache state. The fix is not in main, and no successful CI run is recorded for that SHA. Do not mark the defect fixed until a fresh PR exact-head CI and subsequent main CI pass.
-- PR #10, #11 and #12 are merged; their implementation remains distinct from live-site configuration, business-process integration proof and administrator UAT. PR #12 delivered recall/disposal/expiry alerts, Odoo handoff queue, supplier authorization evidence and three traceability reports, but does not close the operational P3 gaps listed in §13.21.
+- PR #10, #11 and #12 are merged; their implementation remains distinct from live-site configuration, business-process integration proof and administrator UAT. PR #12 delivered recall/disposal/expiry alerts, Odoo handoff queue, supplier authorization evidence and three traceability reports, but does not close the operational P3 gaps listed in §13.24.
 - No production deployment, production migration, live accounting posting, or global outbound QC enforcement is authorized by this audit.
 
 **Current status:**
@@ -676,7 +676,7 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 - CI: **RED on current main** due to the single deterministic expiry-alert test failure above.
 - P4 accounting integration: **BLOCKED** until the ERPNext↔Odoo posting boundary is proven with transaction-to-ledger tests; no dual ledger or duplicate posting is permitted.
 - P5 tax: **OPEN**; Coretax exchange remains workflow-specific official file/template export and manual authorized upload/import. No DJP API assumption.
-- P6 equipment: **partially implemented**; registry/service evidence and private certificate controls exist, while full lifecycle and live role/file access acceptance remain open.
+- P6 equipment: **early/foundational**; the current implementation consists of two flat DocTypes (Equipment Registry, 10 fields; Equipment Service Visit, 8 fields). Installation/commissioning workflow, AMC/contracts/SLA, spare-part consumption/costing, and calibration certificate lifecycle are not implemented; role/file access acceptance also remains open.
 - P7 readiness/UAT: **NOT STARTED / deferred** until application workflows are genuinely ready for practical use.
 
 **Next execution plan (ordered gates):**
@@ -700,7 +700,7 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
    - **WS-09 Odoo handoff:** prove delivery, idempotent retries, dead-letter recovery, reconciliation and duplicate prevention against an actual Odoo test instance. Current queue contract is not proof of transport or ledger posting.
    - **WS-10 tax operations:** validate each required official Coretax workflow/file format using current official golden fixtures, versioned exports, error reports and manual handoff evidence; do not claim submission/acceptance from file generation.
    - **WS-11 reporting/UX:** validate the three new reports against realistic transaction fixtures and complete operational dashboards, filters, permissions and drill-downs.
-   - P3 exit remains the §13.21 rule: applicable workflows implemented/configured, integrated automated tests green, permission/audit evidence complete, and no unresolved safety-critical defect. UAT is a later release gate, not a substitute for engineering tests.
+   - P3 exit remains the §13.24 rule: applicable workflows implemented/configured, integrated automated tests green, permission/audit evidence complete, and no unresolved safety-critical defect. UAT is a later release gate, not a substitute for engineering tests.
 
 3. **P4 — Accounting boundary proof (critical dependency before financial activation).**
    - Execute the 24 scenarios in `docs/P4_ERPNext_ODOO_POSTING_BOUNDARY.md` against pinned ERPNext/Odoo test instances.
@@ -719,11 +719,27 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 
 **Execution discipline:** keep one integration branch per coherent workstream, avoid branch proliferation, parallelize only non-overlapping files/modules, assign a single integrator, and update this roadmap with exact commit/PR/CI evidence after each gate. Never mark a task complete based only on code presence or a mocked unit test.
 
-### 13.24 P0 CI restoration — expiry-alert test fix merged and main green (2026-12-18)
+### 13.27 P0 CI restoration — expiry-alert test fix merged and main green (2026-12-18)
 
 - PR #14 (`fix(p3): make expiry alert skip test independent of settings cache`, branch `fix/p0-expiry-alert-as-of`, exact head `67bfb19fe12e205966d21e0b8b01a313acd71828`, diff +6/−1 in `lumivara/tests/test_expiry_alert.py` only) re-applied the missing test fix from closed PR #13 onto current main as a minimal LF-only diff: `test_skips_batches_with_existing_open_alert` now passes an explicit `as_of="2026-12-17"` like the sibling tests, with a comment documenting the mechanism. The whole-file CRLF rewrite that PR #13's head commit `068ce0d` carried was deliberately not reproduced.
 - Exact-head PR CI: run `50289073392` — `package-and-static` success (completed 2026-12-18T11:49:09Z) and `clean-site-install` success (completed 11:55:30Z; pinned Frappe v16.66.0 / ERPNext v16.63.0 clean site, install → migrate → run-tests exit 0, 153 tests OK, no `::error` annotations).
 - Merged: squash-merged to `saintmi/lumivara/main` as `774b5eb2b851d0226caa8cd8af05b8560e26943b` (2026-12-18T12:03:35Z) with an `expectedHeadSha` guard; no CI gate was bypassed.
-- Post-merge main CI: push-triggered run `50291344281` on the exact main SHA `774b5eb2b851d0226caa8cd8af05b8560e26943b` — `package-and-static` success (12:03:55Z) and `clean-site-install` success (12:10:19Z; run-tests exit 0 → 153 tests OK). Main is green; the P0 gate in §13.23 step 1 is closed.
+- Post-merge main CI: push-triggered run `50291344281` on the exact main SHA `774b5eb2b851d0226caa8cd8af05b8560e26943b` — `package-and-static` success (12:03:55Z) and `clean-site-install` success (12:10:19Z; run-tests exit 0 → 153 tests OK). Main is green; the P0 gate in §13.26 step 1 is closed.
 - Root cause chain (verified against Frappe v16.66.0 source): the test was the only suite test calling `generate_expiry_alerts()` without `as_of`; “today” resolution via `frappe.utils.nowdate()` lazily loads System Settings through `frappe.get_doc(doctype, name)` on a cold client cache, breaking the test's one-argument `fake_get_doc` with `TypeError` — order/state dependent, which explains the intermittent failures at `9deabe03` and on merged main `ddc9212a` (run #189 / `50274173410`).
-- This entry supersedes the RED main-CI status recorded in §13.23. No production deployment; no production code changed. §13.23 step 2 (P3 operational gaps, WS-01–WS-11) is now unblocked: WS-04/WS-05 clean-site concurrent-allocation regression and the WS-06 Stock Reconciliation guard evaluation proceed per the §13.21 table.
+- This entry supersedes the RED main-CI status recorded in §13.26. No production deployment; no production code changed. §13.26 step 2 (P3 operational gaps, WS-01–WS-11) is now unblocked: WS-04/WS-05 clean-site concurrent-allocation regression and the WS-06 Stock Reconciliation guard evaluation proceed per the §13.24 table.
+
+### 13.28 P3 evidence update — LIC-04 and WS-04/WS-05 merges — 2026-12-19
+
+- **PR #18 — LIC-04 license/distribution recommendation:** merged to `main` as `0a5f263caf1ceeeb1d3ad19ef2e90ade9730f3d0` (2026-12-18). It adds a reviewable draft recommendation only; it is not an owner decision or qualified legal opinion. The draft records verified license facts and explicitly leaves the distribution-model decision pending owner input and LIC-05 qualified legal review. No license file or license metadata was changed.
+- **PR #20 — WS-04/WS-05 batch allocation regression:** merged to `main` as `afce3d44560d8585b31b0dfe57a0bd24a4643853` (2026-12-19). The clean-site test uses real ERPNext v16.63.0 documents and native Stock Reservation Entry / Delivery Note validation, without mocks. It verifies that after the first reservation is submitted, a subsequent over-allocation attempt is rejected and delivery cannot consume stock already reserved by another order; FEFO observes the unreserved balance.
+- **Test-scope qualification (do not overclaim):** despite the PR title and test class naming, the regression is a **sequential negative test** of ERPNext's native reservation locking/validation path. It submits the guarded operations in sequence and asserts that the later operation is rejected. It is not a true parallel-thread/process race test and does not itself prove behavior under simultaneous database transactions. A production-like live-site concurrency/permission regression remains open before operational activation.
+- The FEFO selector remains read-only. The outbound QC guard remains opt-in; legacy-batch disposition and owner approval are still required before activation. No production deployment or production data change is implied by this merge.
+
+### 13.29 P3 evidence update — WS-06 Stock Reconciliation quality guard — 2026-12-19
+
+- **PR #22 — WS-06 Stock Reconciliation guard:** merged to `main` as `867281de0845b6312feee0d94b0922fe98dcb062` (2026-12-19). It adds `lumivara.inventory_control.reconciliation_quality_guard` on Stock Reconciliation `before_submit`, checks counted bundle, pre-count bundle and legacy `batch_no`, and fails closed when a touched batch has no latest Released QC record.
+- The guard is per-site opt-in (`lumivara_enforce_batch_quality_on_reconciliation`, default off). Legacy-batch audit/disposition and owner approval remain activation prerequisites. Rows without batch identity are not blocked; serial-only rows remain an explicitly documented residual risk.
+- **Terminology correction:** describe this guard as **direction-agnostic**: it applies the same Released-QC requirement to every batch touched by a reconciliation row, regardless of whether the reconciliation increases or decreases quantity. “Direction-aware” is not the right label for the implemented row-level rule.
+- The PR adds eight unit tests. These verify guard behavior but do not constitute a live-site operational trial or authorize enabling the flag. No production deployment and no site flag activation are evidenced by this merge.
+- **P6 scope correction:** the current Equipment Registry and Equipment Service Visit DocTypes are foundational records only (10 and 8 fields respectively). They do not implement installation/commissioning, AMC/service contracts/SLA, spare-part consumption and costing, or a complete calibration certificate lifecycle. P6 therefore remains **early/foundational**, not “partially implemented” in the sense of a substantially delivered equipment lifecycle.
+
