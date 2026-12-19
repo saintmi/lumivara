@@ -40,12 +40,16 @@ class LumivaraWarrantyClaim(Document):
                 frappe.throw(frappe._("Invalid warranty claim status transition."))
         if self.claim_status in ("Approved", "Rejected"):
             if not CLAIM_APPROVER_ROLES.intersection(frappe.get_roles()):
-                frappe.throw(frappe._("Only Maintenance Manager or System Manager may decide a claim."))
+                frappe.throw(
+                    frappe._("Only Maintenance Manager or System Manager may decide a claim.")
+                )
             self.reviewed_by = frappe.session.user
             self.reviewed_on = frappe.utils.now_datetime()
         if self.claim_status == "Completed":
             if not self.service_visit or not self.resolution_notes:
-                frappe.throw(frappe._("A completed claim requires a service visit and resolution notes."))
+                frappe.throw(
+                    frappe._("A completed claim requires a service visit and resolution notes.")
+                )
         if self.evidence_file:
             file_doc = frappe.get_doc("File", {"file_url": self.evidence_file})
             if not file_doc.is_private:
