@@ -1,13 +1,17 @@
 # ruff: noqa: I001
 
-"""TEMPORARY stage-isolated diagnostic (WS-04 iteration 9).
+"""TEMPORARY stage-isolated diagnostic (WS-04 iteration 10).
 
 Iteration 7 (fixture-existence check with the same import side effects)
 was green on clean-site CI, so the six earlier failures originate inside
-the regression bodies, and iteration 8 (stages 1-2) was red, so the failure
-sits in stage 1 (receipt/QC/FEFO basics) or stage 2 (SO + SRE). This
-commit runs only stage 1; stages 2-4 stay skipped. Each stage builds
-its own fixtures and rolls back.
+the regression bodies, and iterations 8 (stages 1-2) and 9 (stage 1) were
+red while iteration 7 (imports + fixture checks only) was green. The
+failure therefore sits in the setUp fixture body, the stage bodies, or
+the three extra imports. This commit keeps every import identical to
+the regression module and keeps the full setUp (Item, Batch, QC
+release, Material Receipt) but runs only a fixture-existence check;
+stages 1-4 stay skipped. Green here would isolate the failure to the
+stage bodies; red would point at the imports or the fixture body.
 """
 
 import unittest
@@ -79,6 +83,7 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         if hasattr(frappe.local, "future_sle"):
             frappe.local.future_sle.clear()
 
+    @unittest.skip("stage isolation: enabled after stage 0 passes")
     def test_stage_1_receipt_posts_ten_units(self):
         rows = get_batch_qty(
             item_code=self.item,
@@ -94,6 +99,13 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         self.assertEqual([row["batch_no"] for row in result], [self.batch.name])
         self.assertEqual(flt(result[0]["available_qty"]), 10)
 
+    def test_stage_0_fixture_creation_only(self):
+        self.assertTrue(frappe.db.exists("Item", self.item))
+        self.assertTrue(frappe.db.exists("Batch", self.batch.name))
+        self.assertTrue(
+            frappe.db.exists("Lumivara Batch Quality Control", {"batch": self.batch.name})
+        )
+
     @unittest.skip("stage isolation: enabled after stage 1 passes")
     def test_stage_2_reserve_six_leaves_four(self):
         so_first = self._make_sales_order(6)
@@ -101,7 +113,7 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         self.assertEqual(flt(sre.reserved_qty), 6)
         self.assertEqual(self._native_batch_qty(), 4)
 
-    @unittest.skip("stage isolation: enabled after stages 1-2 pass")
+    @unittest.skip("stage isolation: enabled after stages 0-2 pass")
     def test_stage_3_second_reserve_rejected_exactly_four_allowed(self):
         so_first = self._make_sales_order(6)
         self._reserve_batch(so_first, self.batch.name, 6)
