@@ -1,0 +1,23 @@
+{
+  "doctype":"DocType","name":"Lumivara Service Contract","module":"Equipment Service","autoname":"format:LESC-{#####}","track_changes":1,"engine":"InnoDB",
+  "field_order":["equipment","customer","contract_reference","start_date","end_date","sla_response_hours","coverage","included_pm_visits","contract_status","terms","notes"],
+  "fields":[
+    {"fieldname":"equipment","fieldtype":"Link","label":"Equipment","options":"Lumivara Equipment Registry","reqd":1,"in_list_view":1},
+    {"fieldname":"customer","fieldtype":"Link","label":"Customer","options":"Customer","read_only":1,"fetch_from":"equipment.customer","in_list_view":1},
+    {"fieldname":"contract_reference","fieldtype":"Data","label":"Contract Reference","reqd":1,"in_list_view":1},
+    {"fieldname":"start_date","fieldtype":"Date","label":"Start Date","reqd":1},
+    {"fieldname":"end_date","fieldtype":"Date","label":"End Date","reqd":1,"in_list_view":1},
+    {"fieldname":"sla_response_hours","fieldtype":"Float","label":"SLA Response (Hours)","reqd":1},
+    {"fieldname":"coverage","fieldtype":"Select","label":"Coverage","options":"Parts and Labor\nLabor Only\nParts Only\nPreventive Maintenance Only","reqd":1},
+    {"fieldname":"included_pm_visits","fieldtype":"Int","label":"Included PM Visits","default":"0"},
+    {"fieldname":"contract_status","fieldtype":"Select","label":"Status","options":"Draft\nActive\nSuspended\nExpired\nTerminated","default":"Draft","reqd":1,"in_list_view":1},
+    {"fieldname":"terms","fieldtype":"Text Editor","label":"Contract Terms","reqd":1},
+    {"fieldname":"notes","fieldtype":"Small Text","label":"Notes"}
+  ],
+  "permissions":[
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Maintenance User","read":1},
+    {"role":"Maintenance Manager","read":1,"write":1,"create":1,"delete":1}
+  ],
+  "sort_field":"end_date","sort_order":"ASC"
+}
