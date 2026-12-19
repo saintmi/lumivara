@@ -77,7 +77,9 @@ class TestReconciliationQualityGuard(unittest.TestCase):
         ):
             with self.assertRaises(frappe.ValidationError):
                 validate_reconciliation_batch_quality(doc)
-        self.assertEqual(get_doc.call_args_list[0], patch.call("Serial and Batch Bundle", "BUNDLE-NEW"))
+        self.assertEqual(
+            get_doc.call_args_list[0], patch.call("Serial and Batch Bundle", "BUNDLE-NEW")
+        )
         self.assertEqual(
             get_doc.call_args_list[1], patch.call("Serial and Batch Bundle", "BUNDLE-CURRENT")
         )
