@@ -1,4 +1,4 @@
-# ruff: noqa: I001
+# ruff: noqa: I001, F401
 
 """WS-04/WS-05 clean-site concurrent batch allocation regression.
 
@@ -8,6 +8,12 @@ guards must block every attempt that would take more than the unreserved
 batch quantity, and the Lumivara FEFO selector must see exactly the
 unreserved availability. No mocks: pinned ERPNext v16.63.0 is the system of
 record for batch quantities and reservation logic.
+
+Fixtures: importing erpnext.tests.utils runs BootStrapTestData(), which
+commits the standard "_Test Company" / "_Test Warehouse - _TC" / "_Test
+Customer" / "_Test Item Group" master data (the same fixtures every pinned
+ERPNext suite uses). This module therefore does not invent its own company,
+warehouse or customer.
 """
 
 import unittest
@@ -16,14 +22,16 @@ from datetime import date
 import frappe
 from frappe.utils import add_days, flt, today
 
+import erpnext.tests.utils  # noqa: F401 - side effect: BootStrapTestData master data
+
 from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note
-from erpnext.setup.doctype.company.test_company import get_test_company
 from erpnext.stock.doctype.batch.batch import get_batch_qty
-from erpnext.stock.doctype.item.test_item import make_item
 
 from lumivara.inventory_control.fefo import get_fefo_batches
 
-CUSTOMER_NAME = "WS04 Concurrent Allocation Customer"
+COMPANY = "_Test Company"
+WAREHOUSE = "_Test Warehouse - _TC"
+CUSTOMER = "_Test Customer"
 
 
 class TestConcurrentBatchAllocation(unittest.TestCase):
@@ -36,20 +44,29 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
     """
 
     def setUp(self):
-        company = get_test_company()
-        self.company = company.name
-        self.warehouse = self._pick_warehouse(company)
-        self.customer = self._ensure_customer()
-        # Three-argument form: the shape the pinned ERPNext v16.63.0 test suite
-        # itself uses for single-value settings updates.
+        self.company = COMPANY
+        self.warehouse = WAREHOUSE
+        self.customer = CUSTOMER
         frappe.db.set_single_value("Stock Settings", "enable_stock_reservation", 1)
         frappe.db.set_single_value("Stock Settings", "allow_negative_stock", 0)
         frappe.db.set_single_value("Stock Settings", "allow_partial_reservation", 0)
         frappe.db.set_single_value("Stock Settings", "auto_reserve_serial_and_batch", 0)
         frappe.db.set_single_value("Stock Settings", "use_serial_batch_fields", 1)
-        self.item = make_item(
-            properties={"is_stock_item": 1, "has_batch_no": 1, "valuation_rate": 100}
-        ).name
+        self.item = (
+            frappe.get_doc(
+                {
+                    "doctype": "Item",
+                    "item_code": frappe.generate_hash(length=8),
+                    "item_group": "_Test Item Group",
+                    "stock_uom": "_Test UOM",
+                    "is_stock_item": 1,
+                    "has_batch_no": 1,
+                    "valuation_rate": 100,
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
         self.batch = frappe.get_doc(
             {
                 "doctype": "Batch",
@@ -62,8 +79,11 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         self._release_batch(self.batch.name)
 
     def tearDown(self):
-        frappe.set_user("Administrator")
         frappe.db.rollback()
+        frappe.local.request_cache.clear()
+        frappe.local.cache.clear()
+        if hasattr(frappe.local, "future_sle"):
+            frappe.local.future_sle.clear()
 
     def test_second_order_cannot_reserve_more_than_the_batch_left(self):
         so_first = self._make_sales_order(6)
@@ -110,60 +130,6 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         dn = self._build_delivery(so_open, self.batch.name, 3)
         with self.assertRaisesRegex(frappe.ValidationError, "is reserved for"):
             dn.submit()
-
-    def _pick_warehouse(self, company):
-        preferred = frappe.get_value("Company", company.name, "default_warehouse")
-        if preferred:
-            return preferred
-        fallback = frappe.get_all(
-            "Warehouse", filters={"company": company.name, "is_group": 0}, pluck="name", limit=1
-        )
-        if not fallback:
-            self.fail(f"company {company.name} has no warehouse")
-        return fallback[0]
-
-    def _ensure_customer(self):
-        existing = frappe.db.get_value("Customer", {"customer_name": CUSTOMER_NAME}, "name")
-        if existing:
-            return existing
-        customer = frappe.get_doc(
-            {
-                "doctype": "Customer",
-                "customer_name": CUSTOMER_NAME,
-                "customer_group": self._ensure_non_group_parent(
-                    "Customer Group", "customer_group_name", "parent_customer_group"
-                ),
-                "territory": self._ensure_non_group_parent(
-                    "Territory", "territory_name", "parent_territory"
-                ),
-            }
-        )
-        customer.insert(ignore_permissions=True)
-        return customer.name
-
-    def _ensure_non_group_parent(self, doctype, name_field, parent_field):
-        existing = frappe.get_all(doctype, filters={"is_group": 0}, pluck=name_field, limit=1)
-        if existing:
-            return existing[0]
-        root_name = {"Customer Group": "All Customer Groups", "Territory": "All Territories"}[
-            doctype
-        ]
-        if not frappe.db.exists(doctype, root_name):
-            frappe.get_doc({"doctype": doctype, name_field: root_name, "is_group": 1}).insert(
-                ignore_permissions=True
-            )
-        return (
-            frappe.get_doc(
-                {
-                    "doctype": doctype,
-                    name_field: f"WS04 {doctype} Children",
-                    parent_field: root_name,
-                    "is_group": 0,
-                }
-            )
-            .insert(ignore_permissions=True)
-            .name
-        )
 
     def _receive(self, item, batch_no, qty):
         se = frappe.new_doc("Stock Entry")
