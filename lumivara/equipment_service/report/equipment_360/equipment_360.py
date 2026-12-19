@@ -1,5 +1,7 @@
 # ruff: noqa: I001
 
+from datetime import timedelta
+
 import frappe
 
 
@@ -215,12 +217,15 @@ def execute(filters=None):
             "lifetime_service_cost": visit.get("lifetime_service_cost", 0),
         }
         if filters.get("due_only"):
+            horizon = today + timedelta(
+                days=int(frappe.conf.get("lumivara_equipment_alert_days") or 30)
+            )
             due_dates = [
                 frappe.utils.getdate(value)
                 for value in (equipment.next_pm_date, equipment.calibration_due_date)
                 if value
             ]
-            if not due_dates or min(due_dates) > today:
+            if not due_dates or min(due_dates) > horizon:
                 continue
         data.append(row)
 

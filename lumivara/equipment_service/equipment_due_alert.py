@@ -31,7 +31,6 @@ def generate_equipment_due_alerts(as_of_date=None, alert_days=None):
                     "equipment": equipment.name,
                     "due_type": due_type,
                     "due_date": due_date,
-                    "status": "Open",
                 },
             ):
                 continue

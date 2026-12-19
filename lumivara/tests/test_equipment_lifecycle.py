@@ -18,6 +18,7 @@ from lumivara.equipment_service.doctype.lumivara_warranty_claim.lumivara_warrant
 )
 from lumivara.equipment_service.doctype.lumivara_pm_schedule.lumivara_pm_schedule import (
     LumivaraPMSchedule,
+    sync_equipment_next_pm_date,
 )
 from lumivara.equipment_service.doctype.lumivara_calibration_record.lumivara_calibration_record import (
     LumivaraCalibrationRecord,
@@ -575,10 +576,23 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
             next_due_date="2027-01-01",
             is_active=1,
         )
-        with patch("frappe.db.set_value") as set_value:
+        with (
+            patch("frappe.get_all", return_value=[frappe._dict(next_due_date="2027-01-01")]),
+            patch("frappe.db.set_value") as set_value,
+        ):
             LumivaraPMSchedule.on_update(doc)
         set_value.assert_called_once_with(
             "Lumivara Equipment Registry", "EQ-1", "next_pm_date", "2027-01-01"
+        )
+
+    def test_pm_schedule_clears_registry_date_when_no_active_schedules(self):
+        with (
+            patch("frappe.get_all", return_value=[]),
+            patch("frappe.db.set_value") as set_value,
+        ):
+            self.assertIsNone(sync_equipment_next_pm_date("EQ-1"))
+        set_value.assert_called_once_with(
+            "Lumivara Equipment Registry", "EQ-1", "next_pm_date", None
         )
 
     def test_passing_calibration_requires_certificate(self):
@@ -643,6 +657,16 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
             LumivaraEquipmentDueAlert.validate(doc)
         self.assertEqual(doc.resolved_on, "2026-12-19 10:00:00")
         self.assertEqual(doc.resolved_by, "manager@example.com")
+
+    def test_reopening_due_alert_clears_resolution_audit_fields(self):
+        doc = frappe._dict(
+            status="Open",
+            resolved_on="2026-12-19 10:00:00",
+            resolved_by="manager@example.com",
+        )
+        LumivaraEquipmentDueAlert.validate(doc)
+        self.assertIsNone(doc.resolved_on)
+        self.assertIsNone(doc.resolved_by)
 
     def test_preventive_visit_requires_active_matching_schedule(self):
         doc = frappe._dict(
@@ -751,6 +775,7 @@ class TestServiceContractsAndCosting(unittest.TestCase):
         )
         with (
             patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_all", return_value=[]),
             patch(
                 "frappe.get_doc",
                 side_effect=[
@@ -780,6 +805,7 @@ class TestServiceContractsAndCosting(unittest.TestCase):
             travel_cost=0,
         )
         with (
+            patch("frappe.get_all", return_value=[]),
             patch(
                 "frappe.get_doc",
                 return_value=frappe._dict(docstatus=0, purpose="Material Issue", items=[]),

@@ -11,3 +11,6 @@ class LumivaraEquipmentDueAlert(Document):
                 self.resolved_on = frappe.utils.now_datetime()
             if not self.resolved_by:
                 self.resolved_by = frappe.session.user
+        elif self.status == "Open":
+            self.resolved_on = None
+            self.resolved_by = None

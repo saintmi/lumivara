@@ -4,6 +4,24 @@ import frappe
 from frappe.model.document import Document
 
 
+def sync_equipment_next_pm_date(equipment):
+    schedules = frappe.get_all(
+        "Lumivara PM Schedule",
+        filters={"equipment": equipment, "is_active": 1},
+        fields=["next_due_date"],
+        order_by="next_due_date asc",
+        limit=1,
+    )
+    next_due_date = schedules[0].next_due_date if schedules else None
+    frappe.db.set_value(
+        "Lumivara Equipment Registry",
+        equipment,
+        "next_pm_date",
+        next_due_date,
+    )
+    return next_due_date
+
+
 class LumivaraPMSchedule(Document):
     def validate(self):
         if not frappe.db.exists("Lumivara Equipment Registry", self.equipment):
@@ -17,9 +35,4 @@ class LumivaraPMSchedule(Document):
             frappe.throw(frappe._("Next PM date cannot precede the last service date."))
 
     def on_update(self):
-        frappe.db.set_value(
-            "Lumivara Equipment Registry",
-            self.equipment,
-            "next_pm_date",
-            self.next_due_date if self.is_active else None,
-        )
+        sync_equipment_next_pm_date(self.equipment)

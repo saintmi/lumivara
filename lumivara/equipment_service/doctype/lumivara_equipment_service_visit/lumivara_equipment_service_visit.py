@@ -4,6 +4,10 @@ import frappe
 from frappe.utils import flt
 from frappe.model.document import Document
 
+from lumivara.equipment_service.doctype.lumivara_pm_schedule.lumivara_pm_schedule import (
+    sync_equipment_next_pm_date,
+)
+
 
 def _child_rows(doc, fieldname):
     getter = getattr(doc, "get", None)
@@ -68,16 +72,13 @@ class LumivaraEquipmentServiceVisit(Document):
                     "next_due_date": self.next_due_date,
                 },
             )
-            frappe.db.set_value(
-                "Lumivara Equipment Registry",
-                self.equipment,
-                "next_pm_date",
-                self.next_due_date,
-            )
+            sync_equipment_next_pm_date(self.equipment)
 
     @staticmethod
     def _validate_service_parts(doc):
         parts_cost = 0
+        existing_allocations = {}
+        current_allocations = {}
         for line in _child_rows(doc, "service_parts"):
             if flt(line.qty) <= 0:
                 frappe.throw(frappe._("Consumed spare-part quantity must be greater than zero."))
@@ -97,20 +98,40 @@ class LumivaraEquipmentServiceVisit(Document):
             if (
                 detail.item_code != line.item_code
                 or detail.s_warehouse != line.warehouse
-                or flt(line.qty) > flt(detail.qty)
             ):
                 frappe.throw(
                     frappe._(
-                        "Spare-part item, warehouse or quantity does not match the Material Issue."
+                        "Spare-part item or warehouse does not match the Material Issue."
                     )
                 )
-            if doc.name and frappe.db.exists(
-                "Lumivara Service Part Consumption",
-                {"stock_entry_detail": detail.name, "parent": ["!=", doc.name]},
-            ):
-                frappe.throw(
-                    frappe._("A Material Issue row cannot be consumed by multiple service visits.")
+
+            if detail.name not in existing_allocations:
+                filters = {"stock_entry_detail": detail.name}
+                if doc.name:
+                    filters["parent"] = ["!=", doc.name]
+                allocated_rows = frappe.get_all(
+                    "Lumivara Service Part Consumption",
+                    filters=filters,
+                    fields=["qty"],
+                    limit=0,
                 )
+                existing_allocations[detail.name] = sum(
+                    flt(row.qty) for row in allocated_rows
+                )
+                current_allocations[detail.name] = 0
+
+            requested_total = (
+                existing_allocations[detail.name]
+                + current_allocations[detail.name]
+                + flt(line.qty)
+            )
+            if requested_total > flt(detail.qty):
+                frappe.throw(
+                    frappe._(
+                        "Total service-part consumption cannot exceed the submitted Material Issue quantity."
+                    )
+                )
+            current_allocations[detail.name] += flt(line.qty)
             line.basic_rate = flt(detail.basic_rate)
             line.line_cost = flt(line.qty) * flt(line.basic_rate)
             parts_cost += flt(line.line_cost)
