@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: lumivara-app-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: lumivara-app-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 
 jobs:
   package-and-static:
