@@ -214,7 +214,13 @@ def execute(filters=None):
     handovers = frappe.get_all(
         "Lumivara Installation Handover",
         filters={"equipment": ["in", equipment_names]},
-        fields=["name", "equipment", "installed_on", "commissioned_on", "handover_status"],
+        fields=[
+            "name",
+            "equipment",
+            "installed_on",
+            "commissioned_on",
+            "handover_status",
+        ],
         order_by="modified desc",
         limit=0,
     )
@@ -237,7 +243,13 @@ def execute(filters=None):
     contracts = frappe.get_all(
         "Lumivara Service Contract",
         filters={"equipment": ["in", equipment_names], "contract_status": "Active"},
-        fields=["equipment", "contract_reference", "sla_response_hours", "start_date", "end_date"],
+        fields=[
+            "equipment",
+            "contract_reference",
+            "sla_response_hours",
+            "start_date",
+            "end_date",
+        ],
         order_by="end_date desc",
         limit=0,
     )
@@ -251,7 +263,13 @@ def execute(filters=None):
     calibrations = frappe.get_all(
         "Lumivara Calibration Record",
         filters={"equipment": ["in", equipment_names]},
-        fields=["equipment", "calibration_date", "next_due_date", "result", "certificate_number"],
+        fields=[
+            "equipment",
+            "calibration_date",
+            "next_due_date",
+            "result",
+            "certificate_number",
+        ],
         order_by="calibration_date desc",
         limit=0,
     )
@@ -308,7 +326,9 @@ def execute(filters=None):
             None,
         )
         latest_handover = equipment_handovers[0] if equipment_handovers else None
-        latest_calibration = equipment_calibrations[0] if equipment_calibrations else None
+        latest_calibration = (
+            equipment_calibrations[0] if equipment_calibrations else None
+        )
         latest_service = equipment_visits[0] if equipment_visits else None
         next_pm = min(
             (row.next_due_date for row in equipment_schedules if row.next_due_date),
@@ -319,7 +339,9 @@ def execute(filters=None):
             default=None,
         )
         parts_cost = sum(float(row.parts_cost_total or 0) for row in equipment_visits)
-        service_cost = sum(float(row.service_cost_total or 0) for row in equipment_visits)
+        service_cost = sum(
+            float(row.service_cost_total or 0) for row in equipment_visits
+        )
 
         row = {
             "equipment": name,
@@ -329,7 +351,9 @@ def execute(filters=None):
             "installation_site": equipment.installation_site,
             "equipment_status": equipment.equipment_status,
             "commissioned_on": (
-                latest_handover.commissioned_on if latest_handover else equipment.commissioned_on
+                latest_handover.commissioned_on
+                if latest_handover
+                else equipment.commissioned_on
             ),
             "handover_status": latest_handover.handover_status
             if latest_handover
@@ -337,18 +361,28 @@ def execute(filters=None):
             "warranty_end": active_warranty.warranty_end
             if active_warranty
             else equipment.warranty_until,
-            "warranty_status": active_warranty.warranty_status if active_warranty else "Not Active",
+            "warranty_status": active_warranty.warranty_status
+            if active_warranty
+            else "Not Active",
             "open_claims": len(claims_by.get(name, [])),
-            "active_contract": active_contract.contract_reference if active_contract else "",
-            "sla_response_hours": active_contract.sla_response_hours if active_contract else None,
-            "last_service_date": latest_service.service_date if latest_service else None,
+            "active_contract": active_contract.contract_reference
+            if active_contract
+            else "",
+            "sla_response_hours": active_contract.sla_response_hours
+            if active_contract
+            else None,
+            "last_service_date": latest_service.service_date
+            if latest_service
+            else None,
             "service_visit_count": len(equipment_visits),
             "next_pm_date": next_pm,
             "active_pm_schedules": len(equipment_schedules),
             "last_calibration_date": latest_calibration.calibration_date
             if latest_calibration
             else None,
-            "calibration_result": latest_calibration.result if latest_calibration else "",
+            "calibration_result": latest_calibration.result
+            if latest_calibration
+            else "",
             "calibration_due_date": (
                 latest_calibration.next_due_date
                 if latest_calibration
