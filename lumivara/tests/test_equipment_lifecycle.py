@@ -889,6 +889,47 @@ class TestServiceContractsAndCosting(unittest.TestCase):
             with self.assertRaises(frappe.ValidationError):
                 LumivaraEquipmentServiceVisit._validate_service_parts(doc)
 
+    def test_material_issue_is_locked_before_allocation_read(self):
+        doc = frappe._dict(
+            name="VISIT-LOCK",
+            service_parts=[
+                frappe._dict(
+                    stock_entry="MAT-ISSUE-LOCK",
+                    stock_entry_detail="ROW-LOCK",
+                    item_code="FILTER-1",
+                    warehouse="Stores - TC",
+                    qty=1,
+                )
+            ],
+            labor_hours=0,
+            labor_rate=0,
+            travel_cost=0,
+        )
+        stock_entry = frappe._dict(
+            docstatus=1,
+            purpose="Material Issue",
+            items=[
+                frappe._dict(
+                    name="ROW-LOCK",
+                    item_code="FILTER-1",
+                    s_warehouse="Stores - TC",
+                    qty=5,
+                    basic_rate=75,
+                )
+            ],
+        )
+        with (
+            patch("frappe.db.sql") as lock_row,
+            patch("frappe.get_all", return_value=[]),
+            patch("frappe.get_doc", return_value=stock_entry),
+        ):
+            LumivaraEquipmentServiceVisit._validate_service_parts(doc)
+
+        lock_row.assert_called_once_with(
+            "SELECT name FROM `tabStock Entry` WHERE name = %s FOR UPDATE",
+            ("MAT-ISSUE-LOCK",),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
