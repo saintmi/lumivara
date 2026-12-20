@@ -48,7 +48,9 @@ class LumivaraEquipmentServiceVisit(Document):
             if self.result == "Completed" and not self.next_due_date:
                 frappe.throw(frappe._("A completed PM visit requires the next due date."))
         elif self.pm_included:
-            frappe.throw(frappe._("Only preventive maintenance visits can consume included PM visits."))
+            frappe.throw(
+                frappe._("Only preventive maintenance visits can consume included PM visits.")
+            )
 
         if self.pm_included:
             if not contract:
