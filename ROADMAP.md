@@ -1208,3 +1208,12 @@ This refresh supersedes any earlier in-session CI snapshot in §13.44 where a PR
 - P6 remains OPEN until the harness runs against the supported non-production proxy, the five-scenario maintenance trial is completed and owner sign-off is recorded.
 
 **P3 remains the critical business-flow gap:** no receipt conversion is merged. The native ERPNext v16 mapper and Serial/Batch Bundle API have been inspected, but the quarantine warehouse and QC release sequence must be agreed before any code can create a native receipt or post stock. The next P3 PR must include a MariaDB-backed PO → GRN → Purchase Receipt → Batch/Serial Bundle → QC/FEFO → SLE proof, idempotent retry/concurrency tests and a documented quarantine policy. Do not ship a partial stock-posting shortcut.
+
+
+### 13.47 P2 workspace install failure diagnosed and repaired — 2026-12-20
+
+- PR #52 first clean-site run #50639889324 failed during Lumivara app installation with `KeyError: 'name'` in Frappe `import_file_by_path`. The cause was confirmed from the CI log: each standard Workspace JSON lacked its required top-level `name` key.
+- Added `name` matching the Workspace label to all six Workspace JSON definitions. Latest P2 head: `61fdd0c4acc2cab151aa658ef177ca55eef9af8d`. The failed run applies only to the superseded head; the repaired exact-head CI must complete before merge.
+- This illustrates why the clean-site install gate is mandatory; do not merge based on static JSON parsing alone.
+- PR #57 P6 HTTP harness exact-head run #50640344856 was queued/in progress at latest observation; it has not executed against a live endpoint.
+- PR #56 roadmap head is updated to include this failure/repair evidence and requires its own exact-head CI run.
