@@ -1407,3 +1407,25 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - PR #61 roadmap branch was updated with §13.56 exact ERPNext v16.63.0 source audit and this CI correction. The update creates a new head and supersedes its earlier in-progress exact-head run; fetch a fresh run for the current PR head and require both jobs PASS before merge.
 - PR #60 merge mainline run #50644505734: static PASS; clean-site install remained in progress at Initialize pinned Frappe bench at the last poll. Do not call main green until it completes.
 - No P3 posting implementation, P2 browser acceptance, P4 live Odoo reconciliation, P5 official exporter, P6 live HTTPS matrix, or P7 restore/release rehearsal is claimed complete. Production remains gated.
+
+
+### 13.58 P3 existing QC/FEFO integration gap audit — 2026-12-20
+
+Exact main-branch source audit confirms P3 has useful inventory-control foundations, but they do not yet complete GRN-to-release integration:
+
+- GRN Staging controller `lumivara/procurement/doctype/lumivara_grn_staging/lumivara_grn_staging.py` (previously recorded source SHA `9f88ceabbef67e5a38252d93036dffbd3dd3ecfa`) still has a deliberate no-op `on_submit()`. The parent DocType has no conversion state or native Purchase Receipt link. The current PO quantity check reads submitted staging reservations but does not acquire the PO row lock required to make concurrent submissions safe.
+- GRN row field `quality_status` is an intake status (`Pending Inspection`, `Quarantined`, `Inspection Required`), not the authoritative QC disposition. Do not treat that field as release approval.
+- `Lumivara Batch Quality Control` already exists with one unique record per Batch, statuses Pending Review/Released/Quarantined/Recalled, reviewer identity/time and review notes. Its controller limits status transitions to Stock Manager/System Manager and requires notes/reasons. It does not yet link the QC decision explicitly to the originating GRN/Purchase Receipt; the native Batch lineage must be preserved and surfaced.
+- `get_fefo_batches` uses ERPNext v16 `get_batch_qty` with reservation-aware stock availability, then excludes batches without Released QC, disabled batches and expired batches. It accepts a warehouse argument but does not resolve or validate that it is the configured released-stock warehouse. A caller-selected warehouse is not a sufficient release control.
+- The outbound quality guard is deliberately opt-in via `lumivara_enforce_batch_quality_on_outbound`; when enabled it fails closed unless the latest QC status is Released. It checks QC status, not that stock physically resides in the configured released warehouse. Reconciliation guard is also opt-in. These flags must not be globally enabled until legacy inventory has been reviewed and the quarantine/released warehouse model is configured and tested.
+- `hooks.py` wires the outbound guard to Delivery Note, stock-updating Sales Invoice and Stock Entry, and the reconciliation guard to Stock Reconciliation. The P3 implementation must extend this control chain without weakening existing checks.
+
+**P3 implementation sequence refined**
+1. Add explicit company-scoped inventory-control configuration for quarantine and released warehouses; validate enabled, non-group, same-company warehouses and fail closed if absent.
+2. Add PO-level locking and a deterministic conversion key before creating the native Purchase Receipt; ensure failed attempts roll back atomically and successful retries return the same receipt.
+3. Use ERPNext v16.63.0 native PO mapper and inward Serial/Batch Bundle lifecycle; never write SLE/Bin/Batch quantities directly.
+4. Prove zero ERPNext GL side effects for the stock-receipt path because Odoo owns the sole ledger. Block non-stock/provisional-accounting and fixed-asset rows from this path unless a separate approved accounting boundary is implemented. Include rollback-safe GL-entry assertions.
+5. Link native Purchase Receipt, Batch, GRN and QC disposition; QC release must create one native Stock Entry transfer from quarantine to released warehouse. FEFO and outbound guards must validate both Released QC and released warehouse identity.
+6. Add MariaDB tests for concurrency, duplicate retry, PO reservation double counting, batch/serial linkage, SLE/Bin effects, zero ERPNext GL, QC fail/release, expiry, recall, outbound block and cancellation/compensation.
+
+No P3 posting code or operational activation is claimed by this audit. P3 remains CRITICAL / OPEN.
