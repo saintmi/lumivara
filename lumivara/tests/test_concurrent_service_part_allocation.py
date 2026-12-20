@@ -356,9 +356,7 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
                     # document and transaction; never reuse an aborted snapshot.
                     frappe.db.rollback()
                     for attempt in range(4):
-                        retry_doc = frappe.get_doc(
-                            "Lumivara Equipment Service Visit", visit_name
-                        )
+                        retry_doc = frappe.get_doc("Lumivara Equipment Service Visit", visit_name)
                         retry_doc.service_type = "Preventive Maintenance"
                         retry_doc.pm_schedule = self.pm_schedule
                         retry_doc.service_contract = self.service_contract
@@ -379,10 +377,7 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
                             break
                         except Exception as retry_exc:
                             frappe.db.rollback()
-                            if (
-                                type(retry_exc).__name__ != "QueryDeadlockError"
-                                or attempt == 3
-                            ):
+                            if type(retry_exc).__name__ != "QueryDeadlockError" or attempt == 3:
                                 raise
                     else:
                         raise AssertionError("Included PM allowance retry loop exhausted")
