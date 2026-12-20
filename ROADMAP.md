@@ -817,3 +817,29 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 - The PR #36 and PR #37 branches are independently mergeable at this checkpoint. They both touch the Service Visit DocType JSON; after the first merge, re-fetch the other PR's mergeability and exact head, and reconcile only if GitHub reports a conflict. Do not merge stale heads.
 - PR #40 is this roadmap update PR; run #50574663190 has `package-and-static` PASS and `clean-site-install` in progress. It must pass on the latest documentation head before merge.
 - No PR #36, #37 or #39 is considered merged or P6-complete by this checkpoint. Their post-merge main CI and the actual non-production trial remain required.
+
+
+### 13.35 P6 repair session — implementation corrections and validation checkpoint — 2026-12-20
+
+**Roadmap and main-line status**
+- PR #40 (owner-approved P6-C policy and remaining gates) merged to main as `37cca29958f79b1309fabd818625faf5519a33fb`. Its exact-head run #50574937211 passed both `package-and-static` and `clean-site-install`.
+- Post-merge main CI run #50580032194 is still in progress at this checkpoint. Its `package-and-static` job passed; `clean-site-install` has not yet reported a final result. Do not treat the PR #40 main-line gate as closed until the exact merge SHA has both jobs green.
+
+**Repairs applied to open P6 PRs**
+- **PR #36 — private attachment field permissions:** head advanced to `18fe561c01798cf72ef87e9d10c8c7ace52a8460`. The clean-site failure was traced to three fixtures named `.pdf` whose contents were plain text. Replaced those payloads with a generated, structurally valid one-page PDF fixture. Exact-head run #50580130122 has `package-and-static` PASS; `clean-site-install` is still in progress. The private-file test remains an authorization test; it does not establish deployment/proxy behavior beyond Frappe's tested lookup path.
+- **PR #37 — real MariaDB allocation concurrency:** head advanced to `6bb8c5beee8aaf69745806c46f08eaaa23289fb3`. The prior run #50574868115 exposed a real MariaDB deadlock (1213) when two transactions competed. The test now treats a deadlock as a transient transaction abort, rolls back, retries the original over-limit quantity in a fresh transaction (which must be rejected by business validation), and then retries only the remaining quantity. It still asserts final allocation equals 5 and never exceeds the submitted Material Issue quantity. A first rerun #50580139269 failed only Ruff formatting; that formatting was corrected. Latest exact-head run #50580212659 has `package-and-static` PASS; `clean-site-install` is still in progress. This test demonstrates safe rollback/retry under contention only if the latest clean-site run passes; it must not be described as proof that deadlocks cannot occur.
+- **PR #39 — approved SLA and included-PM policy:** head advanced to `f183ccb76b9b0c5f417cc7dd6a3513105895010b`. The clean-site failure was traced to calling a static validator through `self` when unit tests supply a dict-backed document fixture. The call now uses `LumivaraEquipmentServiceVisit._validate_service_parts(self)`, preserving the same validation logic for real Frappe Documents and the dict-backed tests. Exact-head run #50580134675 has `package-and-static` PASS; `clean-site-install` is still in progress.
+
+**Merge gate**
+- Do not merge PR #36, #37 or #39 while any latest exact-head `clean-site-install` result is pending or failed.
+- Once all three exact-head runs are green, merge one PR at a time using the current exact head SHA. Re-fetch remaining PR mergeability after each merge because #36 and #37 both change the Service Visit schema and lifecycle behavior.
+- After each merge, require post-merge main CI green on that exact merge SHA before proceeding to the next PR. If a test fails, inspect the failing job log and correct the cause; do not remove the test or downgrade assertions to manufacture a green result.
+
+**Next plan after engineering CI**
+1. Complete exact-head CI and merge validation for PR #36, #37 and #39, recording exact head/merge SHAs and run IDs.
+2. Review the private-file authorization implementation for all three restricted attachment fields and, in a disposable non-production site, execute the role matrix for Maintenance User, Maintenance Manager and System Manager. Capture direct private URL denial/allow evidence, not only unit-test results.
+3. Execute the controlled P6 trial protocol in `docs/P6-CONTROLLED-MAINTENANCE-TRIAL.md`: installation/commissioning, warranty claim, PM, calibration and service visit/spare-part scenarios. Record environment SHA, tester role, record IDs, expected/actual outcomes and evidence references; obtain business-owner sign-off.
+4. Perform a second concurrency review focused on deadlock frequency and user-facing retry behavior. The current PR #37 test accepts a deadlock only when rollback and a fresh business-validation retry prove no over-allocation; it does not remove the need to assess production transaction behavior.
+5. Close P6 only after engineering gates, role-based operational trial and owner sign-off are all evidenced. Until then, P6 remains open and production deployment/migration, live stock/accounting posting, global QC activation and tax submission remain unauthorized.
+
+**Evidence boundary:** this entry records source-level repairs and CI states observed during this session. Pending clean-site jobs are not passes; CI does not substitute for the controlled operational trial or owner sign-off.
