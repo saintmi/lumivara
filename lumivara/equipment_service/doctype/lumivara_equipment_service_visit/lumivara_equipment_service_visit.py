@@ -79,9 +79,16 @@ class LumivaraEquipmentServiceVisit(Document):
         parts_cost = 0
         existing_allocations = {}
         current_allocations = {}
+        locked_stock_entries = set()
         for line in _child_rows(doc, "service_parts"):
             if flt(line.qty) <= 0:
                 frappe.throw(frappe._("Consumed spare-part quantity must be greater than zero."))
+            if line.stock_entry not in locked_stock_entries:
+                frappe.db.sql(
+                    "SELECT name FROM `tabStock Entry` WHERE name = %s FOR UPDATE",
+                    (line.stock_entry,),
+                )
+                locked_stock_entries.add(line.stock_entry)
             stock_entry = frappe.get_doc("Stock Entry", line.stock_entry)
             if stock_entry.docstatus != 1 or stock_entry.purpose != "Material Issue":
                 frappe.throw(frappe._("Spare parts must be backed by a submitted Material Issue."))

@@ -47,7 +47,9 @@ class TestEquipment360Report(unittest.TestCase):
                 )
             ],
             "Lumivara Commissioning Checklist Item": [
-                frappe._dict(parent="LEIH-00001", is_required=1, result="Pass")
+                frappe._dict(parent="LEIH-00001", is_required=1, result="Pass"),
+                frappe._dict(parent="LEIH-00001", is_required=1, result="Fail"),
+                frappe._dict(parent="LEIH-00001", is_required=0, result="Pass"),
             ],
             "Lumivara Warranty Registration": [
                 frappe._dict(
@@ -111,6 +113,8 @@ class TestEquipment360Report(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         row = rows[0]
         self.assertEqual(row["handover_status"], "Handed Over")
+        self.assertEqual(row["required_checklist_items"], 2)
+        self.assertEqual(row["passed_checklist_items"], 1)
         self.assertEqual(row["warranty_status"], "Active")
         self.assertEqual(row["open_claims"], 1)
         self.assertEqual(row["active_contract"], "AMC-1")
