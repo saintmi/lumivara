@@ -538,6 +538,93 @@ class TestWarrantyLifecycle(unittest.TestCase):
         self.assertEqual(file_doc.is_private, 1)
         file_doc.save.assert_called_once_with(ignore_permissions=True)
 
+    def test_new_claim_starts_calendar_hour_sla_from_creation(self):
+        doc = frappe._dict(
+            warranty_registration="WR-1",
+            claim_date="2026-12-19",
+            issue_description="Device does not power on",
+            claim_status="Draft",
+        )
+        warranty = frappe._dict(
+            equipment="EQ-1",
+            warranty_status="Active",
+            warranty_start="2026-12-18",
+            warranty_end="2027-12-18",
+        )
+        contract = frappe._dict(name="SC-1", sla_response_hours=4)
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=warranty),
+            patch("frappe.get_all", return_value=[contract]),
+            patch("frappe.utils.now_datetime", return_value="2026-12-20 10:00:00"),
+            patch(
+                "frappe.utils.add_to_date",
+                return_value="2026-12-20 14:00:00",
+            ) as add_to_date,
+        ):
+            LumivaraWarrantyClaim.validate(doc)
+        self.assertEqual(doc.sla_started_on, "2026-12-20 10:00:00")
+        self.assertEqual(doc.sla_due_on, "2026-12-20 14:00:00")
+        self.assertEqual(doc.sla_response_status, "Pending")
+        add_to_date.assert_called_once_with(
+            "2026-12-20 10:00:00", hours=4.0, as_datetime=True
+        )
+
+    def test_first_response_records_within_calendar_hour_sla(self):
+        doc = frappe._dict(
+            warranty_registration="WR-1",
+            claim_date="2026-12-19",
+            issue_description="Device does not power on",
+            claim_status="Under Review",
+            sla_due_on="2026-12-20 14:00:00",
+            first_response_on=None,
+            first_response_by=None,
+        )
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(claim_status="Submitted")
+        )
+        warranty = frappe._dict(
+            equipment="EQ-1",
+            warranty_status="Active",
+            warranty_start="2026-12-18",
+            warranty_end="2027-12-18",
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=warranty),
+            patch("frappe.utils.now_datetime", return_value="2026-12-20 13:00:00"),
+            patch("frappe.session", user="maintenance.manager@example.test"),
+        ):
+            LumivaraWarrantyClaim.validate(doc)
+        self.assertEqual(doc.first_response_on, "2026-12-20 13:00:00")
+        self.assertEqual(doc.first_response_by, "maintenance.manager@example.test")
+        self.assertEqual(doc.sla_response_status, "Within SLA")
+
+    def test_first_response_marks_breached_calendar_hour_sla(self):
+        doc = frappe._dict(
+            warranty_registration="WR-1",
+            claim_date="2026-12-19",
+            issue_description="Device does not power on",
+            claim_status="Under Review",
+            sla_due_on="2026-12-20 14:00:00",
+        )
+        doc.get_doc_before_save = unittest.mock.Mock(
+            return_value=frappe._dict(claim_status="Submitted")
+        )
+        warranty = frappe._dict(
+            equipment="EQ-1",
+            warranty_status="Active",
+            warranty_start="2026-12-18",
+            warranty_end="2027-12-18",
+        )
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", return_value=warranty),
+            patch("frappe.utils.now_datetime", return_value="2026-12-20 14:00:01"),
+        ):
+            LumivaraWarrantyClaim.validate(doc)
+        self.assertEqual(doc.sla_response_status, "Breached")
+
 
 class TestPMAndCalibrationLifecycle(unittest.TestCase):
     def test_pm_schedule_requires_positive_interval(self):
