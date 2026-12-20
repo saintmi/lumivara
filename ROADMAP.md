@@ -1180,3 +1180,17 @@ This checkpoint records repository changes actually created in the latest execut
 7. Integration: one integrator merges one PR at a time after both exact-head CI jobs pass, rebases stale branches, verifies post-merge main CI and updates this roadmap. Never run concurrent writes to shared hooks, common DocType metadata, shared tests or this roadmap.
 
 **Evidence boundary:** PR #52/#53/#54/#55 are implementation/documentation slices under CI, not accepted product phases. P3 and P6 still have no implementation/operational evidence from this session. P4 has no live Odoo adapter, P5 has no official exporter, and P7 has no real restore rehearsal. No production posting, tax submission, migration or deployment is authorized.
+
+
+### 13.45 Exact-head CI refresh and correction — 2026-12-20
+
+This refresh supersedes any earlier in-session CI snapshot in §13.44 where a PR head subsequently changed.
+
+- PR #52 P2 workspace head remains `7b33a884256b0c23a4dc395486137c5479045f28`; run #50639889324: `package-and-static` PASS; `clean-site-install` still running at the latest poll (Fetch pinned ERPNext and Lumivara app).
+- PR #53 P4 contract head remains `8c867ada79a9479dbf1dfb406d625358424fd0bc`; run #50639986882: `package-and-static` PASS; `clean-site-install` still running at the latest poll (Initialize pinned Frappe bench).
+- PR #54 P5 registry head was advanced after run #50639994813 found one remaining Ruff formatting issue. The final formatting and official apex-domain/path-description correction is commit `079a5ed99054645d185377b87be970ea3221e628`; exact-head run #50640177172 was queued at the latest poll. Do not treat run #50639994813 as validation of the latest head.
+- PR #55 P7 release pack head remains `903dc2513e9b1b6525cd6b5256eb87eec68c4116`; run #50639902954: `package-and-static` PASS; `clean-site-install` still running at the latest poll (Initialize pinned Frappe bench).
+- PR #56 roadmap head `99af408d548c3c8b97740ba0e1f6999dc5e710c0`; run #50640080905 had static PASS and clean-site-install in progress at the latest poll.
+- PR #50 is merged as `e9be7c407143a88163c1787cff493866b1a7ebaa`; exact-head run #50638684016 passed both CI jobs. PR #51 was closed as stale-base/superseded by PR #56.
+
+**Integration rule:** all PRs #52–#56 remain open until their current exact head passes both CI jobs and the PR is mergeable. Merge in a controlled sequence and verify post-merge main CI. No phase gate is closed by these PRs alone.
