@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-21 (P3/P6 integration checkpoint; exact-head CI queued)
+Last updated: 2026-12-21 (final PR65 reconciliation; awaiting exact-head CI)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consumables distributor
@@ -1483,3 +1483,14 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. Documentation, contracts, unit tests and clean installation do not close operational acceptance.
 - Final app acceptance still requires at least two direct user/role trial cycles after the application is ready.
 - No production migration/deployment, production stock or financial posting, global QC activation, Odoo financial posting, or Coretax submission is authorized.
+
+
+### 13.62 Final exact-head reconciliation before CI acceptance — 2026-12-21
+
+- The previous §13.61 recorded PR #65 head `c32bc5ebb19e82884ccb54f720c33c88b78a08d2`; this was superseded by the roadmap reconciliation commit `a923ab0e7e1cd45ebbbd26e47375200036ccb8f7`. Treat §13.61's head/run pairing as historical only.
+- Current PR #65 head at this checkpoint: `a923ab0e7e1cd45ebbbd26e47375200036ccb8f7`; base main `b6170aad63b23d5665ac5057632ebf383aedac42`; compare is ahead 8 / behind 0. PR is OPEN and mergeable.
+- Exact-head run #50678513288 (run #421) is PENDING for SHA `a923ab0e7e1cd45ebbbd26e47375200036ccb8f7`. It has not yet published jobs. Do not merge until both required jobs pass on the final exact head.
+- The PR body has been reconciled to §§13.55–13.61 and the current head/run facts. PR #61, #62 and #64 are closed superseded; PR #63 is merged; PR #65 is the sole active integration lane.
+- This roadmap commit itself will create a new PR head and require a new exact-head CI run. Verify that new run and do not use #50678513288 as acceptance evidence for the new SHA.
+- Phase status is unchanged: P3 CRITICAL/OPEN; P2/P4/P5/P6/P7 OPEN. Native GRN conversion, browser/live role acceptance, Odoo live reconciliation, official Coretax exporter round-trip, live HTTPS matrix, and backup/restore rehearsal remain outstanding.
+- No production migration/deployment, stock/GL or Odoo financial posting, global QC activation, or Coretax submission is authorized.
