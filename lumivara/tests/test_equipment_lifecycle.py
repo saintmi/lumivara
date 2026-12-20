@@ -778,7 +778,7 @@ class TestServiceContractsAndCosting(unittest.TestCase):
         )
         with (
             patch("frappe.db.exists", return_value=True),
-            patch("frappe.get_all", return_value=[]),
+            patch("frappe.db.sql", return_value=[]),
             patch(
                 "frappe.get_doc",
                 side_effect=[
@@ -858,7 +858,7 @@ class TestServiceContractsAndCosting(unittest.TestCase):
             ],
         )
         with (
-            patch("frappe.get_all", return_value=[frappe._dict(qty=2)]),
+            patch("frappe.db.sql", return_value=[frappe._dict(qty=2)]),
             patch("frappe.get_doc", return_value=stock_entry),
         ):
             with self.assertRaises(frappe.ValidationError):
@@ -880,7 +880,7 @@ class TestServiceContractsAndCosting(unittest.TestCase):
             travel_cost=0,
         )
         with (
-            patch("frappe.get_all", return_value=[]),
+            patch("frappe.db.sql", return_value=[]),
             patch(
                 "frappe.get_doc",
                 return_value=frappe._dict(docstatus=0, purpose="Material Issue", items=[]),
@@ -920,7 +920,6 @@ class TestServiceContractsAndCosting(unittest.TestCase):
         )
         with (
             patch("frappe.db.sql") as lock_row,
-            patch("frappe.get_all", return_value=[]),
             patch("frappe.get_doc", return_value=stock_entry),
         ):
             LumivaraEquipmentServiceVisit._validate_service_parts(doc)
