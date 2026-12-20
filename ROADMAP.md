@@ -116,7 +116,7 @@ Finance/accounting and Indonesian tax are core product workspaces, not later add
 
 **Digikes Supplier/PBF is the primary workflow benchmark**, with an approximate target of 90% similarity in workflow quality and usability for comparable distribution tasks. This is not pixel-perfect replication and is not a claim that the target has already been achieved.
 
-Seven screenshots supplied by the owner on 2026-12-16 are direct in-app evidence from the Apotek THT account. The owner confirms their administrator is a direct Digikes user, so the screenshots plus that administrator's first-hand knowledge are primary research inputs for the captured screens and actual workflows. They do not establish unobserved Supplier/PBF-only rules; record those as targeted unknowns, not a reason to dismiss the evidence or block all P2 validation. See [SCREEN_INVENTORY.md](docs/SCREEN_INVENTORY.md).
+Seven screenshots supplied by the owner on 2026-12-16 are direct in-app evidence from the Apotek THT account. The owner confirms their administrator is a direct Digikes user, so the screenshots plus that administrator's first-hand knowledge are primary research inputs for the captured screens and actual workflows. They do not establish unobserved Supplier/PBF-only rules; record those as targeted unknowns, not a reason to dismiss the evidence or block all P2 validation. See [SCREEN_INVENTORY.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/SCREEN_INVENTORY.md).
 
 ### 4.2 Additional online UX research
 
@@ -190,9 +190,9 @@ The phase names below are authoritative. Supporting documents must use these pha
 - [x] Capture owner-provided Digikes screenshots and inventory.
 - [ ] Configure branch protection, review policy and repository access.
 - [x] Establish ADR register and decision owner (ADR-007 accepted; ADR index maintained in ROADMAP/ARCHITECTURE).
-- [x] Establish initial license/dependency register ([LICENSE_DEPENDENCY_REGISTER.md](docs/LICENSE_DEPENDENCY_REGISTER.md)).
+- [x] Establish initial license/dependency register ([LICENSE_DEPENDENCY_REGISTER.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/LICENSE_DEPENDENCY_REGISTER.md)).
 - [ ] Complete transitive SBOM and qualified legal review.
-- [x] Establish baseline secret/data handling policy ([SECURITY_DATA_HANDLING.md](docs/SECURITY_DATA_HANDLING.md)); detailed threat model and retention schedule remain P7 work.
+- [x] Establish baseline secret/data handling policy ([SECURITY_DATA_HANDLING.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/SECURITY_DATA_HANDLING.md)); detailed threat model and retention schedule remain P7 work.
 - **Exit:** authoritative docs aligned; no contradictory phase/architecture claims; repo governance agreed.
 
 ### P1 — Platform compatibility and ERPNext proof
@@ -216,9 +216,9 @@ The normal push gate runs install, smoke and five Lumivara integration tests. Th
 
 ### P2 — UX discovery, product specification and frontend prototype
 
-**Live status (2026-12-17): AUTOMATED TECHNICAL BASELINE PASS; BUSINESS ACCEPTANCE OPEN.** The six-workflow prototype is committed at [prototypes/p2/index.html](prototypes/p2/index.html). Static validation and Chromium interaction [run #11](https://github.com/saintmi/lumivara-erp/actions/runs/49952388127) both passed. Chromium exercised all six view destinations, FEFO ordering and blocked-lot visibility, AR aging filters, explicit Coretax non-submission feedback, action feedback, mobile width and zero browser page errors.
+**Live status (2026-12-17): AUTOMATED TECHNICAL BASELINE PASS; BUSINESS ACCEPTANCE OPEN.** The six-workflow prototype is committed at [prototypes/p2/index.html](https://github.com/saintmi/lumivara-erp/blob/main/prototypes/p2/index.html). Static validation and Chromium interaction [run #11](https://github.com/saintmi/lumivara-erp/actions/runs/49952388127) both passed. Chromium exercised all six view destinations, FEFO ordering and blocked-lot visibility, AR aging filters, explicit Coretax non-submission feedback, action feedback, mobile width and zero browser page errors.
 
-The business acceptance pack is a **post-readiness trial/UAT instrument**, not a prerequisite interview. Final validation occurs only after the application is usable end-to-end and the administrator can perform real trial tasks. The implementation-entry gate is the passing P2 technical/design baseline plus explicit evidence mapping and safe handling of unknowns; final business acceptance is a later release/UAT gate. See [P2 Evidence-to-Workflow Matrix](docs/P2_EVIDENCE_TO_WORKFLOW_MATRIX.md).
+The business acceptance pack is a **post-readiness trial/UAT instrument**, not a prerequisite interview. Final validation occurs only after the application is usable end-to-end and the administrator can perform real trial tasks. The implementation-entry gate is the passing P2 technical/design baseline plus explicit evidence mapping and safe handling of unknowns; final business acceptance is a later release/UAT gate. See [P2 Evidence-to-Workflow Matrix](https://github.com/saintmi/lumivara-erp/blob/main/docs/P2_EVIDENCE_TO_WORKFLOW_MATRIX.md).
 
 ADR-001 accepts **Hybrid Desk-first** as the technical architecture baseline: ERPNext/Frappe remains the system of record; native Desk is used for standard records and administration; custom Frappe pages are reserved for high-frequency/domain-specific consoles. A separate SPA is not authorized by current evidence.
 
@@ -267,7 +267,7 @@ ADR-001 accepts **Hybrid Desk-first** as the technical architecture baseline: ER
 
 ### P4 — Finance and accounting
 
-**Critical implementation gate:** the [ERPNext↔Odoo Posting Boundary Proof](docs/P4_ERPNext_ODOO_POSTING_BOUNDARY.md) now defines the candidate posting patterns, event contract, 24 required integration scenarios and reconciliation exit criteria. P1 confirms native ERPNext perpetual-inventory receipt, invoice, sales and payment documents can create GL entries; P4 must prove how operational stock is retained without a second live ledger before any Odoo posting is enabled. This remains OPEN / BLOCKING, not an accepted design. Execution tracker: [P4 Issue #2](https://github.com/saintmi/lumivara-erp/issues/2).
+**Critical implementation gate:** the [ERPNext↔Odoo Posting Boundary Proof](https://github.com/saintmi/lumivara-erp/blob/main/docs/P4_ERPNext_ODOO_POSTING_BOUNDARY.md) now defines the candidate posting patterns, event contract, 24 required integration scenarios and reconciliation exit criteria. P1 confirms native ERPNext perpetual-inventory receipt, invoice, sales and payment documents can create GL entries; P4 must prove how operational stock is retained without a second live ledger before any Odoo posting is enabled. This remains OPEN / BLOCKING, not an accepted design. Execution tracker: [P4 Issue #2](https://github.com/saintmi/lumivara-erp/issues/2).
 - [ ] Complete Odoo accounting/tax fit-gap, localization and license/security review; confirm the Odoo GL/AR/AP configuration as the sole accounting ledger.
 - [ ] Finalize Indonesian chart of accounts and accounting policy with finance owner/practitioner.
 - [ ] Configure AR/AP, payment terms, credit controls, allocation, cash/bank and bank reconciliation.
@@ -279,7 +279,7 @@ ADR-001 accepts **Hybrid Desk-first** as the technical architecture baseline: ER
 
 ### P5 — Indonesian tax and regulatory evidence
 
-**Research update (2026-12-17):** Official Odoo 20.0 documentation lists `l10n_id`, `l10n_id_efaktur` and `l10n_id_efaktur_coretax` for Indonesian localization, with the latter generating Coretax e-Faktur XML. Direct public source inspection confirms the Odoo 19.0 Coretax module is LGPL-3 and includes a dedicated XML document model and tests. DJP's official template/converter page (updated 20 Nov 2026) confirms XML imports are workflow-specific and lists distinct templates/converters. This is promising evidence for e-Faktur export, **not** proof of full Odoo Community accounting/tax coverage, PPh/e-Bupot/annual SPT support, customer credit-note/return XML, Odoo 20 source parity, or correct live output. Odoo 19 source review found its Coretax XML generation path accepts posted customer invoices (`out_invoice`) but rejects `out_refund`; return/credit-note and correction workflows are explicit P5 gaps. See [Indonesia Tax File Workflow — verified Odoo/Coretax evidence register](docs/INDONESIA_TAX_FILE_WORKFLOW.md). Odoo edition/version and each tax workflow remain unverified until clean-install tests, official golden fixtures and practitioner review pass. The official Odoo edition comparison places comprehensive GL, bank reconciliation, reports and related accounting features under Enterprise; a Community + OCA 19.0 stack is a viable candidate for a no-license-cost proof but is not yet accepted as functionally equivalent. Compare both candidates before ratifying the final edition. See section 10.6 of [the tax workflow audit](docs/INDONESIA_TAX_FILE_WORKFLOW.md). Execution tracker: [P5 Issue #3](https://github.com/saintmi/lumivara-erp/issues/3).
+**Research update (2026-12-17):** Official Odoo 20.0 documentation lists `l10n_id`, `l10n_id_efaktur` and `l10n_id_efaktur_coretax` for Indonesian localization, with the latter generating Coretax e-Faktur XML. Direct public source inspection confirms the Odoo 19.0 Coretax module is LGPL-3 and includes a dedicated XML document model and tests. DJP's official template/converter page (updated 20 Nov 2026) confirms XML imports are workflow-specific and lists distinct templates/converters. This is promising evidence for e-Faktur export, **not** proof of full Odoo Community accounting/tax coverage, PPh/e-Bupot/annual SPT support, customer credit-note/return XML, Odoo 20 source parity, or correct live output. Odoo 19 source review found its Coretax XML generation path accepts posted customer invoices (`out_invoice`) but rejects `out_refund`; return/credit-note and correction workflows are explicit P5 gaps. See [Indonesia Tax File Workflow — verified Odoo/Coretax evidence register](https://github.com/saintmi/lumivara-erp/blob/main/docs/INDONESIA_TAX_FILE_WORKFLOW.md). Odoo edition/version and each tax workflow remain unverified until clean-install tests, official golden fixtures and practitioner review pass. The official Odoo edition comparison places comprehensive GL, bank reconciliation, reports and related accounting features under Enterprise; a Community + OCA 19.0 stack is a viable candidate for a no-license-cost proof but is not yet accepted as functionally equivalent. Compare both candidates before ratifying the final edition. See section 10.6 of [the tax workflow audit](https://github.com/saintmi/lumivara-erp/blob/main/docs/INDONESIA_TAX_FILE_WORKFLOW.md). Execution tracker: [P5 Issue #3](https://github.com/saintmi/lumivara-erp/issues/3).
 - [ ] Define Odoo Indonesian accounting/tax configuration and the ERPNext↔Odoo integration contract; keep EIL optional and do not make it an ERPNext core dependency.
 - [ ] Map NPWP/NIK/NITKU and company/branch tax profiles without imposing unverified mandatory fields on unrelated ERPNext workflows.
 - [ ] Validate PPN input/output cases, effective-dated rates, DPP/discount/rounding rules and applicable tax categories with a qualified Indonesian tax practitioner.
@@ -373,21 +373,21 @@ The 90% target is evaluated as workflow-quality similarity, not visual cloning:
 | Document | Purpose | Authority |
 |---|---|---|
 | [README.md](README.md) | Project introduction and repository boundaries | Summary only; this roadmap governs |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Detailed platform, app boundaries, data model, integrations and ADR rationale | Technical detail; must align with this roadmap |
-| [ERPNext_FIT_GAP.md](docs/ERPNext_FIT_GAP.md) | Requirement-by-requirement native/config/custom/integration/gap mapping | Evidence matrix; must align with phase IDs here |
-| [UX_FRONTEND_SPEC.md](docs/UX_FRONTEND_SPEC.md) | UX principles, shell, frontend architecture, design tokens, page templates and interaction rules | UX specification; must align with P2/P7 gates |
-| [P2_UX_DISCOVERY_AND_PROTOTYPE.md](docs/P2_UX_DISCOVERY_AND_PROTOTYPE.md) | Six-workflow discovery pack, prototype behavior, unknowns and review checklist | P2 prototype baseline; owner/user validation remains open |
-| [P2_WORKFLOW_SPECIFICATION.md](docs/P2_WORKFLOW_SPECIFICATION.md) | Six workflow actors, fields, validations, states, exceptions, outputs and evidence labels | Design baseline; [I]/[V] items remain explicit until resolved or trial-validated |
-| [P2_EVIDENCE_TO_WORKFLOW_MATRIX.md](docs/P2_EVIDENCE_TO_WORKFLOW_MATRIX.md) | Maps Digikes screenshots and admin knowledge to six Lumivara workflows, unknowns, safe design and final trial cases | Build reference; final business acceptance after application-ready admin trial |
-| [ADR-001-HYBRID-DESK-FIRST.md](docs/ADR-001-HYBRID-DESK-FIRST.md) | Frontend architecture decision and mandatory boundaries | Hybrid Desk-first accepted as technical baseline; final admin acceptance is deferred to application-ready trial |
-| [SCREEN_INVENTORY.md](docs/SCREEN_INVENTORY.md) | Evidence-based reference screen inventory | UX evidence only |
-| [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Detailed build tickets, role matrix and test execution plan | Execution detail; subordinate to this roadmap |
-| [INDONESIA_TAX_FILE_WORKFLOW.md](docs/INDONESIA_TAX_FILE_WORKFLOW.md) | Workflow-specific XML/Excel/converter registry, validation/export, manual Coretax handoff and audit workflow | P5 tax specification; requires official DJP schemas/templates and practitioner review |
-| [FINANCE_ACCOUNTING_FIT_GAP.md](docs/FINANCE_ACCOUNTING_FIT_GAP.md) | Odoo accounting/tax fit-gap, integration boundary and 20 golden accounting scenarios | P4 verification plan; Odoo is sole accounting ledger |
-| [P1_PLATFORM_VALIDATION.md](docs/P1_PLATFORM_VALIDATION.md) | P1 clean-core installation, exact pins, CI evidence and exit criteria | P1 validation evidence; this roadmap governs status |
-| [LICENSE_DEPENDENCY_REGISTER.md](docs/LICENSE_DEPENDENCY_REGISTER.md) | Open-source licenses, runtime/build dependencies, optional integrations and source-ownership controls | Initial register; full SBOM and legal review remain P0 work |
-| [SECURITY_DATA_HANDLING.md](docs/SECURITY_DATA_HANDLING.md) | Secrets, data classification, test data, access/audit, backup and incident handling baseline | Baseline policy; detailed threat model and retention schedule remain P7 work |
-| [ADR-007](docs/adr/ADR-007-erpnext-accounting-lumivara-finance-tax.md) | Owner-confirmed decision: ERPNext operational ERP + Odoo sole accounting/tax platform; integration must prevent duplicate postings | Accepted architecture decision |
+| [ARCHITECTURE.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/ARCHITECTURE.md) | Detailed platform, app boundaries, data model, integrations and ADR rationale | Technical detail; must align with this roadmap |
+| [ERPNext_FIT_GAP.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/ERPNext_FIT_GAP.md) | Requirement-by-requirement native/config/custom/integration/gap mapping | Evidence matrix; must align with phase IDs here |
+| [UX_FRONTEND_SPEC.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/UX_FRONTEND_SPEC.md) | UX principles, shell, frontend architecture, design tokens, page templates and interaction rules | UX specification; must align with P2/P7 gates |
+| [P2_UX_DISCOVERY_AND_PROTOTYPE.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/P2_UX_DISCOVERY_AND_PROTOTYPE.md) | Six-workflow discovery pack, prototype behavior, unknowns and review checklist | P2 prototype baseline; owner/user validation remains open |
+| [P2_WORKFLOW_SPECIFICATION.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/P2_WORKFLOW_SPECIFICATION.md) | Six workflow actors, fields, validations, states, exceptions, outputs and evidence labels | Design baseline; [I]/[V] items remain explicit until resolved or trial-validated |
+| [P2_EVIDENCE_TO_WORKFLOW_MATRIX.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/P2_EVIDENCE_TO_WORKFLOW_MATRIX.md) | Maps Digikes screenshots and admin knowledge to six Lumivara workflows, unknowns, safe design and final trial cases | Build reference; final business acceptance after application-ready admin trial |
+| [ADR-001-HYBRID-DESK-FIRST.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/ADR-001-HYBRID-DESK-FIRST.md) | Frontend architecture decision and mandatory boundaries | Hybrid Desk-first accepted as technical baseline; final admin acceptance is deferred to application-ready trial |
+| [SCREEN_INVENTORY.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/SCREEN_INVENTORY.md) | Evidence-based reference screen inventory | UX evidence only |
+| [IMPLEMENTATION_PLAN.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/IMPLEMENTATION_PLAN.md) | Detailed build tickets, role matrix and test execution plan | Execution detail; subordinate to this roadmap |
+| [INDONESIA_TAX_FILE_WORKFLOW.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/INDONESIA_TAX_FILE_WORKFLOW.md) | Workflow-specific XML/Excel/converter registry, validation/export, manual Coretax handoff and audit workflow | P5 tax specification; requires official DJP schemas/templates and practitioner review |
+| [FINANCE_ACCOUNTING_FIT_GAP.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/FINANCE_ACCOUNTING_FIT_GAP.md) | Odoo accounting/tax fit-gap, integration boundary and 20 golden accounting scenarios | P4 verification plan; Odoo is sole accounting ledger |
+| [P1_PLATFORM_VALIDATION.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/P1_PLATFORM_VALIDATION.md) | P1 clean-core installation, exact pins, CI evidence and exit criteria | P1 validation evidence; this roadmap governs status |
+| [LICENSE_DEPENDENCY_REGISTER.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/LICENSE_DEPENDENCY_REGISTER.md) | Open-source licenses, runtime/build dependencies, optional integrations and source-ownership controls | Initial register; full SBOM and legal review remain P0 work |
+| [SECURITY_DATA_HANDLING.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/SECURITY_DATA_HANDLING.md) | Secrets, data classification, test data, access/audit, backup and incident handling baseline | Baseline policy; detailed threat model and retention schedule remain P7 work |
+| [ADR-007](https://github.com/saintmi/lumivara-erp/blob/main/docs/adr/ADR-007-erpnext-accounting-lumivara-finance-tax.md) | Owner-confirmed decision: ERPNext operational ERP + Odoo sole accounting/tax platform; integration must prevent duplicate postings | Accepted architecture decision |
 | ADR files (planned) | Decision context and alternatives | A decision is active only when referenced/ratified here |
 
 **Document maintenance rule:** when scope, phase, version, frontend architecture, tax approach or acceptance criteria change, update this roadmap first or in the same reviewed change as the supporting document. Never leave contradictory phase labels or “selected” decisions in companion docs.
@@ -413,7 +413,7 @@ The 90% target is evaluated as workflow-quality similarity, not visual cloning:
 - Lumivara owns the ERPNext↔Odoo integration contract, event mapping, idempotency, reconciliation, exception handling and audit evidence.
 - Odoo version, edition, Indonesian localization, tax capabilities, hosting, security and licensing must be verified before selecting the production deployment profile.
 - EIL is not a required dependency for platform installation, P1 CI, or core ERP workflows. Its code may be audited as a source of reusable ideas, but no EIL capability is accepted without independent evidence.
-- Use a versioned official format registry for each workflow. Store XML schemas or official Excel templates/converter fixtures as applicable. A format revision change must be detectable and reviewed; do not silently map fields or columns. Detailed specification: [INDONESIA_TAX_FILE_WORKFLOW.md](docs/INDONESIA_TAX_FILE_WORKFLOW.md).
+- Use a versioned official format registry for each workflow. Store XML schemas or official Excel templates/converter fixtures as applicable. A format revision change must be detectable and reviewed; do not silently map fields or columns. Detailed specification: [INDONESIA_TAX_FILE_WORKFLOW.md](https://github.com/saintmi/lumivara-erp/blob/main/docs/INDONESIA_TAX_FILE_WORKFLOW.md).
 - Export pipeline: select period and eligible records → validate identities/classification/effective-dated rules → calculate/reconcile DPP/PPN/PPh → render the exact official file format for that workflow (XML, Excel/converter output or another documented format) → row/record-level validation report → authorized user review → manual import/upload and completion of Coretax's required steps → record receipt/reference/status from actual evidence.
 - Preserve source-document links, template version/hash, generation timestamp, actor, validation output and exported file metadata in the audit trail.
 - No automatic browser upload, API calls, credential storage or claims of DJP acknowledgement.
@@ -526,8 +526,8 @@ The P1 workflow previously used checkout@v4, setup-python@v5, setup-node@v4 and 
 
 The earlier run #28 / `49947606933` failed during Python test discovery because that commit contained literal escaped newline characters in a multiline import. This was a test-harness source defect, not an ERPNext transaction failure. The test source was corrected and the final normal P1 gate was rerun.
 
-- Test source: [`scripts/p1/test_lumivara_p1_transactions.py`](scripts/p1/test_lumivara_p1_transactions.py).
-- Workflow: [`.github/workflows/p1-erpnext-v16.yml`](.github/workflows/p1-erpnext-v16.yml), step “Run Lumivara-owned P1 transaction and traceability proof”.
+- Test source: [`scripts/p1/test_lumivara_p1_transactions.py`](https://github.com/saintmi/lumivara-erp/blob/main/scripts/p1/test_lumivara_p1_transactions.py).
+- Workflow: [`.github/workflows/p1-erpnext-v16.yml`](https://github.com/saintmi/lumivara-erp/blob/main/.github/workflows/p1-erpnext-v16.yml), step “Run Lumivara-owned P1 transaction and traceability proof”.
 - Final run: [P1 run #38 / 49952234148](https://github.com/saintmi/lumivara-erp/actions/runs/49952234148) — **PASS**. Clean pinned install, P1 smoke assertions, and all five Lumivara-owned integration tests passed:
   1. Procure-to-pay: submitted Purchase Receipt, Stock Ledger quantity, balanced receipt GL, Purchase Invoice submission and balanced invoice GL.
   2. Order-to-cash: stock issue, submitted Delivery Note, negative Stock Ledger quantity, Sales Invoice GL, Payment Entry GL and zero invoice outstanding.
@@ -865,3 +865,89 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 - No production deployment, production migration, live stock/accounting posting, global QC activation or tax submission is authorized by this session.
 
 **Evidence boundary:** PR #36 clean-site and PR #37 exact-head CI were pending at the time of this entry. Their results must be checked before any merge decision.
+
+### 13.37 P6 execution reconciliation after P6-B merge — 2026-12-20
+
+**Verified merges**
+- PR #37 (real MariaDB service-part concurrency test and allocation locking) merged to main as `6b0b2e04ca6748aadb5c2925ef489338286bc6aa`. Its PR-head CI run #50581337266 had both `package-and-static` and `clean-site-install` PASS. The immediate post-merge push run #50607983650 was cancelled during subsequent main updates; the latest main CI must be used as the post-merge validation for the combined main state.
+- PR #41 (P6 repair-session roadmap update) merged to main as `ae7162f23d33b500e82c912385de3d0b8209ae4c`. Post-merge main run #50608313590 is in progress; static job PASS, clean-site-install pending at this entry.
+
+**Rebased engineering work**
+- PR #36 original branch is now behind main and not mergeable. A corrected follow-on PR #43 (`fix/p6-private-file-security-after-p6b`) carries the private File controller, hooks registration and role/field permission tests on top of main. The PDF fixtures now have distinct valid content markers because Frappe deduplicates identical content hashes and can point multiple File records to one URL. Head `2a7a6155f4c2d0a61939e3110636b5dd253a85a3`; run #50608301390: static PASS; clean-site-install pending.
+- PR #39 original branch is not mergeable after PR #37 changed the same Service Visit controller. A rebased follow-on PR #42 (`feat/p6c-policy-after-concurrency`) reapplies the owner-approved SLA and included-PM policies on top of current main while retaining P6-B's sorted parent locks and locking/current reads. Head `47a2a8222b0c89c2a9a7e8f65d308aa74355ecec`; run #50608373018: static PASS; clean-site-install pending. An earlier run #50608183185 failed only Ruff formatting in the inserted SLA tests; formatting was corrected in the current head and a new exact-head run is required.
+- PR #36 and PR #39 are superseded by PR #43 and PR #42 respectively; do not merge the stale branches.
+
+**Other current validation**
+- PR #36 corrected fixture head `34ba1fc198cacb8e3c473939f646ef32d5bc518d`, run #50607938440: static PASS; clean-site-install is still running the Lumivara app tests. The rebased PR #43 is the intended merge candidate.
+- PR #37's merged concurrency implementation still needs post-merge main CI on a current main SHA; run #50608313590 is the combined main validation after PR #41 and must finish green.
+- All current exact-head clean-site jobs are pending at this entry. No merge is authorized based on static-only success.
+
+**P6 exit gates**
+- Engineering: PR #42 and #43 exact-head CI both jobs PASS; merge one at a time using exact expected head SHA; verify post-merge main CI after each merge; close superseded PRs #36 and #39 after replacements are merged.
+- Security operation: execute the direct private-URL role matrix on a disposable non-production site for Maintenance User, Maintenance Manager, System Manager and Guest across Service Visit certificate, Installation Handover signature and Warranty Claim evidence. CI tests alone do not prove deployment/proxy behavior.
+- Functional operation: execute all five scenarios in `docs/P6-CONTROLLED-MAINTENANCE-TRIAL.md` and record environment SHA, roles, record IDs, expected/actual outcomes and evidence references. Obtain owner sign-off.
+- Re-review concurrency retry frequency and user-facing behavior; a bounded test retry does not prove deadlocks cannot occur in production.
+- P6 remains OPEN until all engineering, operational trial and owner sign-off gates are evidenced. No production deployment, production migration, live stock/accounting posting, global QC activation or tax submission is authorized.
+
+**Evidence boundary:** this section records verified merge and CI state at the time of writing. Pending jobs are not passes, and the trial protocol is not proof that the trial was executed.
+
+
+### 13.38 P6-D role-matrix finding and correction — 2026-12-20
+
+- The first rebased private-file CI run on PR #43 head `2a7a6155f4c2d0a61939e3110636b5dd253a85a3`, run #50608301390, was cancelled when a correction was pushed. The preceding original-branch run #50607938440 finished with static PASS / clean-site FAIL.
+- The failure was substantive: the Maintenance Manager could not read the Service Visit parent record, so native `File.is_downloadable()` correctly denied the file before the field-level permission check. Service Visit had a Maintenance Manager permission row only at permlevel 1; it lacked the separate permlevel-0 parent-record permission already present in Installation Handover and Warranty Claim.
+- PR #43 now adds an explicit Maintenance Manager permlevel-0 permission row for Service Visit while retaining the permlevel-1 row. Current head `144028d3922b34387c045a4d24a347c74a982e18`; exact-head run #50608582798: static PASS; clean-site-install running. This is the required least-privilege correction, not a bypass of native permission checks.
+- PR #42 current head `47a2a8222b0c89c2a9a7e8f65d308aa74355ecec`; exact-head run #50608373018: static PASS; clean-site-install running.
+- PR #44 current roadmap head before this addendum `ed8fdd27d97f2714901979c25fd54e9ef29bd21f`; run #50608522463: static PASS; clean-site-install running. The updated roadmap head requires its own exact-head CI after this addendum.
+- Main combined post-merge run #50608313590 on PR #41 merge SHA `ae7162f23d33b500e82c912385de3d0b8209ae4c`: static PASS; clean-site-install still running. This is the current combined-main validation for the prior PR #37 and #41 merges; do not cite the cancelled immediate #37 push run #50607983650 as a pass.
+- No PR #42, #43 or #44 is merged at this checkpoint. The P6 controlled non-production trial, direct HTTP private-URL checks, and owner sign-off remain outstanding. P6 remains OPEN.
+
+
+### 13.39 Parallel delivery execution plan aligned to P0–P7 — 2026-12-20
+
+**Authority and sequencing**
+- This execution plan is subordinate to the phase scope and exit criteria in §6. It does not create new phases, mark any phase complete, or waive an existing safety, finance, tax, security, UAT or owner-approval gate.
+- Keep this repository's ROADMAP.md as the sole authoritative roadmap. saintmi/lumivara-erp remains a historical/supporting-document repository; do not maintain a second roadmap there.
+- Execute independent engineering and evidence tasks in parallel, but preserve dependency gates: P3 operational distribution/inventory proofs precede P4 posting-boundary activation; P4's accepted event/reconciliation contract precedes any P5 tax-to-GL activation; P6 engineering and controlled-trial gates remain independent but both required for P6 closure; P7 release/UAT gates remain after relevant P3–P6 exits.
+- P2 technical/design baseline is passed; final administrator business acceptance remains deferred until the usable application trial. P1 technical acceptance is passed. Do not reopen either phase absent new contrary evidence.
+
+**Parallel workstreams (same delivery window; separate file ownership)**
+1. **P3 operational proof and completion:** audit the already-merged P3 slices as one integrated application; prioritize GRN/PO reconciliation, receiving → QC quarantine/release → FEFO → delivery, batch/serial traceability, recall drill, company isolation, warehouse permissions, legacy-batch disposition and audit evidence. Implement only confirmed remaining gaps. Keep outbound QC enforcement opt-in until legacy stock is dispositioned and live transaction-path regression passes.
+2. **P4 finance/Odoo proof:** in parallel with P3 evidence preparation, complete Odoo edition/localization/license/security fit-gap, the 24 scenarios in docs/P4_ERPNext_ODOO_POSTING_BOUNDARY.md, native ERPNext GL suppression/control proof, idempotent event contract, retry/dead-letter, and reconciliation. This is design and disposable-site proof only until P3 dependencies and owner/finance approval pass; no live posting or duplicate ledger.
+3. **P5 tax evidence preparation:** in parallel, obtain current official workflow-specific DJP/Coretax XML and spreadsheet/converter fixtures, verify Odoo version/edition support, and test validation/export/import round trips for each supported workflow. Keep PPN/PPh decisions practitioner-reviewed and P5 tax-to-GL activation gated on P4. No API assumption, portal submission, or unsupported tax status.
+4. **P6 equipment lifecycle:** finish exact-head CI for PR #43 and PR #45, merge only validated heads, verify main CI after each merge, then run the private-URL role matrix and all five controlled maintenance scenarios on disposable non-production. P6 stays OPEN until engineering evidence, trial evidence and owner sign-off exist.
+5. **P2/UX and cross-cutting platform:** use the passed Hybrid Desk-first baseline to implement real role workspaces and workflow-specific pages against existing DocTypes; run accessibility, responsive, permission, audit and browser interaction checks. Do not build a separate SPA without a new ADR and measured failure of the hybrid approach.
+6. **P7 readiness preparation:** prepare deployment checklist, pinned build manifest, backup/restore rehearsal procedure, monitoring, security/performance test plan and UAT evidence capture in parallel. Do not deploy, migrate production or run live stock/accounting/tax operations; P7 release acceptance remains gated by relevant phase exits and explicit authorization.
+
+**Integration discipline**
+- Use one integrator and one main-line integration queue. Parallel work must have explicit file/DocType ownership; do not allow concurrent edits to the same controller, DocType JSON, hooks or shared tests.
+- Keep PRs small and domain-cohesive. Run static checks and targeted tests on each PR, then the pinned clean-site install/app suite. Merge one PR at a time with exact expected head SHA and verify post-merge main CI before merging the next overlapping change.
+- When two PRs touch the same files, serialize their merge and re-fetch head, mergeability and CI after the first merge. Rebase or reconcile the remaining branch before proceeding; never force-update a branch or merge a stale head to preserve throughput.
+- Do not mark a workflow complete from isolated unit tests. Require integrated transaction-path tests, role/permission evidence and realistic end-to-end fixtures appropriate to the phase.
+- Record every checkpoint with exact branch/head SHA, PR, CI run and job conclusions, test evidence, blockers and next owner/action. Pending, cancelled or failed CI is not PASS.
+
+**Current checkpoint (verified 2026-12-20)**
+- PR #43 (fix/p6-private-file-security-after-p6b) head 9ac78e1bbf0ee1dca70b2cc8530e6b708ca43e19: run #50616251295 both package-and-static and clean-site-install PASS. It remains open and mergeable; direct non-production private-URL role trial is still required.
+- PR #45 (fix/p6c-included-pm-current-read) head 95ddaa4734728e469de13bf003ab3cf1ec76a6bc: run #50616445064 static PASS, clean-site-install FAIL. Failure is in the real two-connection included-PM allowance test: MariaDB returned QueryDeadlockError (1213) to the contending transaction instead of the test's expected business rejection. The test is being corrected to roll back and retry the entire save in a fresh transaction, then assert the committed allowance still rejects over-allocation. Do not merge until a new exact-head clean-site run passes.
+- PR #44 is this roadmap update. Its new execution plan must receive its own exact-head CI after the update.
+- The main CI run #50615248574 on the checked main commit passed. This is not post-merge evidence for PR #43 or #45.
+- PR #43 and #45 both touch lumivara/tests/test_equipment_lifecycle.py; serialize their merge and reconcile the remaining PR against updated main. Do not assume parallel merge safety.
+- P3 implementation slices are substantially merged, but §13.24–§13.29 operational and integration gates remain open. P4 posting boundary remains OPEN/BLOCKING. P5 official-format and practitioner evidence remain open. P6 remains OPEN. P7 remains gated. No production deployment, production migration, live stock/accounting posting, global QC activation or tax submission is authorized.
+
+**Immediate execution order**
+1. Complete PR #45's deadlock-safe test correction and exact-head CI; preserve the assertion that only one included PM visit can commit.
+2. Merge PR #43 only after confirming its current head remains 9ac78e1bbf0ee1dca70b2cc8530e6b708ca43e19 and both CI jobs remain green; then run post-merge main CI.
+3. Reconcile PR #45 against the resulting main, re-run both CI jobs, and merge only with a green exact-head result; verify post-merge main CI.
+4. Complete P6 non-production direct-URL role matrix and controlled trial; do not close P6 before owner sign-off.
+5. Start P3 integrated workflow proof, P4 24-scenario finance proof, P5 official file fixture work, UX implementation and P7 readiness preparation in parallel under the dependencies above.
+
+
+### 13.40 Execution checkpoint correction after P6-D merge and roadmap-link audit — 2026-12-20
+
+- PR #43 P6-D private attachment field-permission work merged to main as `588316cb2d8c11e0af2374353ce52373cbb8342a`. Its exact-head run #50616251295 passed both `package-and-static` and `clean-site-install`. This closes the code-merge gate for that PR only; the direct private-URL role matrix and controlled non-production maintenance trial remain required before P6 closure.
+- The first PR #45 head `95ddaa4734728e469de13bf003ab3cf1ec76a6bc` failed clean-site test `test_two_connections_cannot_exceed_included_pm_allowance`: the contending MariaDB transaction received deadlock 1213. The follow-up attempt exposed a Ruff formatting failure, corrected before the next run. PR #45 is now superseded by rebased PR #47; do not merge PR #45.
+- PR #47 (`fix/p6c-included-pm-current-read-rebased`) is based on post-PR-43 main commit `588316cb2d8c11e0af2374353ce52373cbb8342a`. Current head `f7b63f2a1498579685463e3b00f49f06b49d7e24`; exact-head run #50624218809 has `package-and-static` PASS and `clean-site-install` pending at this checkpoint. The test accepts either a serialized business rejection or a deadlock followed by a full fresh-transaction retry, but still asserts only one included PM visit commits. No merge until clean-site passes.
+- The PR #43 merge commit has not yet produced a discoverable push workflow run in the current GitHub Actions query. Treat post-merge main CI as pending until a run on the resulting main state is verified; do not reuse PR-head CI as post-merge evidence.
+- Roadmap link audit found that supporting specifications, P1 evidence and the P2 prototype live in the historical/supporting repository saintmi/lumivara-erp, not in saintmi/lumivara. This is consistent with the repository-authority decision in §13.30, but the relative links were broken. PR #44 now points those 19 distinct supporting-resource paths to their exact files in the control repository; local links to current app files remain relative. The roadmap itself remains authoritative in saintmi/lumivara.
+- PR #46 updates the stale README statement that claimed the app was bootstrap-only. It explicitly distinguishes merged P3/P6 implementation from operational acceptance and preserves P4/P5 gates. Its exact-head clean-site validation remains pending.
+- The parallel execution plan in §13.39 is confirmed as an execution method, not a phase resequencing: P3 operational proofs remain the first acceptance dependency; P4 and P5 may prepare in parallel but activation remains gated; P6 trial is independent but mandatory for P6 closure; P7 release/UAT remains gated by relevant phase exits and owner authorization.
