@@ -1197,3 +1197,14 @@ This refresh supersedes any earlier in-session CI snapshot in §13.44 where a PR
 
 
 - Post-merge main CI for PR #50 merge commit `e9be7c407143a88163c1787cff493866b1a7ebaa`: run #50639685411 was in progress at the latest poll. Record both job conclusions after completion before using this commit as a green mainline baseline.
+
+
+### 13.46 P6 executable HTTP matrix added — 2026-12-20
+
+- PR #57 adds `scripts/p6_private_file_http_matrix.py` and `docs/p6/PRIVATE_FILE_HTTP_TRIAL.md`.
+- The script requires an explicitly supplied HTTPS URL and session-cookie environment variable for authenticated roles. It requires full coverage of Guest, Maintenance User, Maintenance Manager and System Manager against `certificate_file`, `handover_signature` and `evidence_file`. It never prints cookie values and does not infer a staging endpoint or credentials.
+- Expected statuses are explicit per case: Guest and Maintenance User deny (403/404); Maintenance Manager and System Manager allow (200). The trial documentation also requires proxy path, cache-header evidence and public-file regression.
+- PR #57 head: `8f6f0f5a7235054161cdbd9e2139108b1930600b`; CI run status was not yet available at the time of this update. The script is a test harness only; no direct URL request has been executed because no disposable endpoint/session credentials were supplied.
+- P6 remains OPEN until the harness runs against the supported non-production proxy, the five-scenario maintenance trial is completed and owner sign-off is recorded.
+
+**P3 remains the critical business-flow gap:** no receipt conversion is merged. The native ERPNext v16 mapper and Serial/Batch Bundle API have been inspected, but the quarantine warehouse and QC release sequence must be agreed before any code can create a native receipt or post stock. The next P3 PR must include a MariaDB-backed PO → GRN → Purchase Receipt → Batch/Serial Bundle → QC/FEFO → SLE proof, idempotent retry/concurrency tests and a documented quarantine policy. Do not ship a partial stock-posting shortcut.
