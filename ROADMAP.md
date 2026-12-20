@@ -1596,3 +1596,28 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 **Status release**
 - P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN.
 - Tidak ada production migration/deployment, stock/financial posting, global QC activation, Odoo financial posting atau Coretax submission yang dilakukan atau diotorisasi.
+
+### 13.66 Keputusan pemindahan lingkungan kerja ke laptop Windows + Docker Desktop — 2026-12-21
+
+**Keputusan owner**
+- Lingkungan kerja dan integration lab Lumivara dipindahkan ke laptop Windows milik owner dengan Docker Desktop sebagai runtime container lokal.
+- Tidak perlu membuat database pada framework lain atau mengganti ERPNext/Frappe. P3 wajib diuji pada ERPNext v16 dengan MariaDB yang sesuai; PostgreSQL/Neon tidak menggantikan bukti native ERPNext.
+- GitHub tetap menjadi sumber kode dan jalur integrasi. PR #65 tetap satu-satunya integration lane sampai ditutup secara sah.
+- Integration lab harus disposable dan terisolasi dari produksi. Tidak boleh memakai kredensial, database, file, atau endpoint produksi.
+
+**Baseline repository yang harus dipertahankan**
+- README menetapkan Frappe v16.66.0, ERPNext v16.63.0, Python 3.14.x, dan Node.js 24.x sebagai baseline kompatibilitas CI yang telah diverifikasi. Pin image/dependency Docker harus konsisten dengan baseline ini; jangan mengambil tag `latest`.
+- Stack lokal harus menyediakan ERPNext/Frappe, MariaDB, Redis/Valkey, worker/scheduler dan site disposable melalui Docker Compose atau konfigurasi upstream Frappe Docker yang dipin.
+- Data uji hanya synthetic fixtures: Company, warehouse, item, supplier, PO, GRN, batch, serial, QC dan user-role.
+
+**Urutan implementasi lokal**
+1. Verifikasi Docker Desktop aktif, backend WSL2, kapasitas disk/RAM dan Git working tree laptop.
+2. Siapkan/pin konfigurasi Docker untuk baseline v16 di atas, volume database terpisah, health checks, named network dan port lokal yang tidak bentrok.
+3. Buat site disposable dan install ERPNext serta Lumivara; jalankan migrate dan seluruh app tests.
+4. Jalankan P3 native MariaDB proof: receipt, SLE/Bin, Batch/Serial lineage, quarantine/release, FEFO, cancellation/retry, concurrency dan pemeriksaan zero ERPNext GL untuk konfigurasi yang disetujui.
+5. Simpan log dan hasil tes yang telah disanitasi sebagai evidence; commit perubahan konfigurasi/test ke integration lane dan verifikasi ulang exact-head CI.
+6. Pertahankan P2/P4/P5/P6/P7 pada gate masing-masing; Docker lokal tidak menggantikan HTTPS staging, Odoo disposable, fixture Coretax resmi, backup/restore terisolasi atau dua siklus trial.
+
+**Batas kemampuan eksekusi**
+- Persetujuan pemindahan lingkungan telah diberikan, tetapi Docker Desktop dan filesystem laptop tidak dapat dikendalikan langsung dari sesi GitHub connector. Instalasi/start container harus dijalankan pada laptop melalui terminal lokal atau sesi desktop yang memiliki akses eksplisit.
+- Sampai stack benar-benar hidup dan tes native berhasil, P3 tetap CRITICAL/OPEN. Tidak ada production migration, posting stok/akuntansi, aktivasi global QC atau Coretax submission yang diizinkan oleh keputusan ini.
