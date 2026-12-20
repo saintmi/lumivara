@@ -776,3 +776,44 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 **Roadmap sequencing after P6:** resume remaining P3 operational proofs (integrated receiving → QC → FEFO → dispatch, recall drill, Odoo handoff transport, warehouse and legacy-batch evidence); then P4's 24 ERPNext↔Odoo posting-boundary scenarios; then P5's workflow-specific official Coretax file/template tests and authorized manual handoff. P7 migration rehearsal, backup/restore, security/performance and UAT remain gated behind the applicable P3–P6 engineering exits and explicit owner authorization.
 
 **Evidence discipline:** PR merge and exact-head green CI prove the submitted code builds/tests on the pinned clean site; they do not prove live concurrent behavior, user acceptance, owner policy approval or production readiness. Keep those claims separate.
+
+### 13.33 P6-C owner policy approval and implementation follow-up — 2026-12-20
+
+**Owner decision recorded**
+- The owner explicitly approved the P6-C policy defaults on 2026-12-20:
+  1. Warranty first-response SLA is measured in calendar hours from claim creation to first response.
+  2. Included PM entitlement is governed by `included_pm_visits`; 0 means no PM visits are included.
+  3. PM/calibration due-alert horizon is 30 days by default and remains configurable.
+  4. Warranty coverage follows the recorded warranty terms and is decided by Maintenance Manager; the system must not automatically classify coverage.
+- This approval closes the policy-decision blocker only. It does not itself prove the policy is implemented, tested or operationally accepted.
+
+**Implementation work and current CI**
+- PR #38 (`docs(p6): add controlled maintenance trial protocol`) merged to main as `cd376db58f5057d013fc4a4205904620ec33ff36`. It adds the non-production trial protocol and evidence register. The protocol is not evidence that a trial has been executed.
+- PR #36 latest head `63db5a0bd60cd6222bb72864a52d70f6f91f3a47`; exact-head CI run #50574230595: `package-and-static` PASS; `clean-site-install` was still running at this update. An earlier run failed because the Service Visit DocType declared `pm_schedule` and `service_contract` in `field_order` but omitted their actual field definitions; the latest head adds the missing link fields. Do not merge until the latest exact-head clean-site job passes.
+- PR #37 latest head `ea22b6d75b28c6b69520572f516a23edf08db68f`; exact-head CI run #50574241500: `package-and-static` PASS; `clean-site-install` was still running at this update. An earlier run exposed the same missing Service Visit fields and a test that mocked `frappe.db.sql` while the implementation called `frappe.get_all`; the latest head adds the schema fields and corrects the test boundary. Do not merge until the latest exact-head clean-site job passes.
+- PR #39 (`feat(p6c): enforce approved warranty SLA and PM allowance policies`) latest head at this update: `bdb7d2672571d37db9ba70fceb42b3a3c086201c`. It adds claim SLA timestamps/outcome, measures first response on transition to Under Review, and adds an explicit included-PM marker with a contract-row lock before entitlement counting. It preserves billable/non-included PM visits when the included allowance is zero. Its first static CI attempt #50574518240 failed only Ruff formatting; formatting was corrected in later commits. A successful exact-head CI result for the latest head is not yet recorded; do not merge until both CI jobs pass.
+- The existing due-alert generator already reads `lumivara_equipment_alert_days` from site configuration and falls back to 30 days. No hard-coded replacement of the configurable setting is required.
+- Existing warranty claim approval remains role-gated to Maintenance Manager/System Manager; no automated warranty-coverage classifier is added.
+
+**P6 exit status**
+- P6-A: merged Equipment 360 checklist correction; previous exact-head and post-merge evidence is recorded in §13.32.
+- P6-B: real MariaDB multi-connection concurrency proof is in PR #37; still pending latest exact-head CI and post-merge main CI.
+- P6-C: owner policy decision APPROVED; implementation PR #39 is open and not yet CI-green on its latest head.
+- P6-D: private attachment field-permission hardening is in PR #36; protocol PR #38 is merged. Role-based direct-download tests and the actual controlled non-production trial remain pending.
+- **P6 is not fully final.** Engineering exit still requires PR #36/#37/#39 exact-head CI, merge, and post-merge main CI green. Operational exit still requires actual role-based trial evidence and owner sign-off. No production deployment, production migration, live stock/accounting posting or tax submission is authorized.
+
+**Next actions**
+1. Finish latest exact-head clean-site CI for PR #36 and #37; inspect and fix actual test failures before merge.
+2. Finish PR #39 latest-head static and clean-site CI; fix actual failures and merge only after both pass.
+3. Merge validated PRs using exact expected head SHA and verify post-merge main CI on each resulting main SHA.
+4. Execute the controlled trial from `docs/P6-CONTROLLED-MAINTENANCE-TRIAL.md` on a disposable/non-production site using separate Maintenance User, Maintenance Manager and System Manager accounts; record evidence for installation/commissioning, warranty, PM, calibration, service visits and all three restricted private-file URLs.
+5. Update this roadmap with exact merge SHAs, CI run IDs, test counts and signed trial evidence. Until then, P6 remains open.
+
+### 13.34 P6 exact-head follow-up — schema corrections and CI reruns — 2026-12-20
+
+- **PR #36** advanced to head `5a0de01d41992c60627d2599e510992db6136c23`, run #50574865044. `package-and-static` PASS; `clean-site-install` is running. Run #50574230595 failed because Service Visit validation reads `labor_hours`, `labor_rate` and `travel_cost`, but those fields (and the service-parts table / calculated cost fields) were absent from the DocType JSON. The latest head now defines the full set of fields referenced by the controller. This is a schema correction, not a test bypass.
+- **PR #37** advanced to head `59094a232d8da5080526d68c9f2f6266714807ce`, run #50574868115 is queued/running. It now includes the same complete Service Visit schema correction. The prior run #50574241500 had reached the test step; its final result must be checked before merge.
+- **PR #39** advanced to head `7b3a8ef9466293021a1577624d5f75cfd9233deb`, run #50574810615. `package-and-static` PASS; `clean-site-install` is in progress. The intervening exact-head static failures were Ruff-format-only and were corrected; do not cite those failed runs as validation.
+- The PR #36 and PR #37 branches are independently mergeable at this checkpoint. They both touch the Service Visit DocType JSON; after the first merge, re-fetch the other PR's mergeability and exact head, and reconcile only if GitHub reports a conflict. Do not merge stale heads.
+- PR #40 is this roadmap update PR; run #50574663190 has `package-and-static` PASS and `clean-site-install` in progress. It must pass on the latest documentation head before merge.
+- No PR #36, #37 or #39 is considered merged or P6-complete by this checkpoint. Their post-merge main CI and the actual non-production trial remain required.
