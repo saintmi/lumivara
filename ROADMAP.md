@@ -1398,3 +1398,12 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Post-merge mainline run #50644505734 for PR #60 merge commit: `package-and-static` PASS; `clean-site-install` still running at Initialize pinned Frappe bench. This supersedes the earlier PR #59 mainline attempt #50644070991, whose clean-site job was cancelled during concurrency overlap.
 - PR #61 roadmap update head `05b876577d25c163ec5c1f8aedfa35afcc8058ed`, run #50644543292: static PASS; clean-site install was still running when this correction was prepared. This append creates a new PR head and requires fresh exact-head CI.
 - P2, P3, P4, P5, P6 and P7 remain OPEN at their operational acceptance gates. This section changes no production configuration and authorizes no production stock/accounting posting, deployment, migration, global QC activation or tax portal submission.
+
+
+### 13.57 P6 CI formatting correction and current exact heads — 2026-12-20
+
+- PR #62 exact-head run #50644741381 failed at `ruff format --check` in `lumivara/tests/test_p6_private_file_http_matrix.py`; Ruff lint and bootstrap checks passed. The failure was formatting only, not a behavioral test failure. The test file has been reformatted in commit `847d694a3dfd7ca62d9ea11d728eaf8536161c5e`. The resulting new PR head requires its own exact-head CI; do not reuse #50644741381 as a pass.
+- The substantive P6 redirect correction remains: custom no-redirect handler prevents urllib from forwarding an authenticated Cookie header to a redirect target; responses must contain both `private` and `no-store`. Unit tests cover handler refusal, strict cache headers and existing matrix validation.
+- PR #61 roadmap branch was updated with §13.56 exact ERPNext v16.63.0 source audit and this CI correction. The update creates a new head and supersedes its earlier in-progress exact-head run; fetch a fresh run for the current PR head and require both jobs PASS before merge.
+- PR #60 merge mainline run #50644505734: static PASS; clean-site install remained in progress at Initialize pinned Frappe bench at the last poll. Do not call main green until it completes.
+- No P3 posting implementation, P2 browser acceptance, P4 live Odoo reconciliation, P5 official exporter, P6 live HTTPS matrix, or P7 restore/release rehearsal is claimed complete. Production remains gated.
