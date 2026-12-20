@@ -108,3 +108,25 @@ Before merge:
 - roadmap records exact PR head and CI evidence.
 
 Until these gates pass, GRN remains non-posting staging and P3 remains OPEN.
+
+
+## 8. Accounting isolation — mandatory because Odoo owns the sole ledger
+
+The native ERPNext v16.63.0 Purchase Receipt lifecycle is not inherently a no-GL operation. Its `on_submit()` updates the Stock Ledger and then calls `make_gl_entries()`. In the pinned `StockController.make_gl_entries()` implementation, GL generation can be triggered by any of:
+- stock items while perpetual inventory is enabled for the company;
+- provisional accounting for non-stock items;
+- fixed-asset Purchase Receipt rows.
+
+This behavior is confirmed against the exact upstream tag `v16.63.0`:
+- `erpnext/stock/doctype/purchase_receipt/purchase_receipt.py` — source SHA `56df85bd21ec719c23d051609feb1ca0eab9a627`;
+- `erpnext/controllers/stock_controller.py` — source SHA `1399a4074fa6ce873652e3f312914e7c0b1ba9d2`.
+
+Therefore:
+
+1. The P3 stock-receipt conversion path must be stock-item-only unless a separately approved non-stock/fixed-asset accounting flow exists. Reject rows that could trigger provisional non-stock or fixed-asset GL posting.
+2. Do not silently change Company perpetual-inventory settings and do not monkey-patch global ERPNext posting behavior to bypass this boundary.
+3. On the disposable MariaDB site, submit a stock-only Purchase Receipt under the approved configuration and assert that native SLE/Bin/Batch/Serial effects exist while the count of ERPNext GL Entries for that Purchase Receipt is exactly zero.
+4. Add negative tests for perpetual inventory enabled, provisional non-stock accounting enabled, and fixed-asset rows. The conversion must fail closed and roll back the entire transaction if any ERPNext GL Entry is created.
+5. Verify cancellation/retry does not create GL reversals or duplicate stock movements. Odoo remains the sole GL/AR/AP system of record; ERPNext native stock valuation and Odoo accounting must be reconciled through the approved integration boundary, not parallel postings.
+
+A successful clean-site install or a mocked `make_gl_entries` call is not sufficient. This gate requires actual MariaDB records after native document submission and rollback assertions on failure.
