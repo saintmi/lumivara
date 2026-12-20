@@ -92,17 +92,21 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
             ).insert(ignore_permissions=True)
             frappe.clear_cache(user=email)
 
-        self.item = frappe.get_doc(
-            {
-                "doctype": "Item",
-                "item_code": f"P6-SEC-{suffix}",
-                "item_name": f"P6 Security {suffix}",
-                "item_group": "_Test Item Group",
-                "stock_uom": "_Test UOM",
-                "is_stock_item": 1,
-                "has_serial_no": 1,
-            }
-        ).insert(ignore_permissions=True).name
+        self.item = (
+            frappe.get_doc(
+                {
+                    "doctype": "Item",
+                    "item_code": f"P6-SEC-{suffix}",
+                    "item_name": f"P6 Security {suffix}",
+                    "item_group": "_Test Item Group",
+                    "stock_uom": "_Test UOM",
+                    "is_stock_item": 1,
+                    "has_serial_no": 1,
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
         serial = frappe.get_doc(
             {
                 "doctype": "Serial No",
