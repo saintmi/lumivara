@@ -60,7 +60,9 @@ class TestP6PrivateFileHttpMatrix(unittest.TestCase):
     def test_redirect_handler_never_follows_redirects(self):
         handler = _NoRedirectHandler()
         self.assertIsNone(
-            handler.redirect_request(None, None, 302, "Found", {}, "https://other.example.test/file")
+            handler.redirect_request(
+                None, None, 302, "Found", {}, "https://other.example.test/file"
+            )
         )
 
     def test_run_case_rejects_cross_origin_redirect(self):
@@ -88,10 +90,14 @@ class TestP6PrivateFileHttpMatrix(unittest.TestCase):
     def test_run_case_requires_both_private_and_no_store(self):
         case = self._case()
         for cache_control in ("private", "no-store"):
-            with self.subTest(cache_control=cache_control), patch(
-                "scripts.p6_private_file_http_matrix._read_response",
-                return_value=(404, case["url"], _Headers({"Cache-Control": cache_control})),
-            ), self.assertRaises(AssertionError):
+            with (
+                self.subTest(cache_control=cache_control),
+                patch(
+                    "scripts.p6_private_file_http_matrix._read_response",
+                    return_value=(404, case["url"], _Headers({"Cache-Control": cache_control})),
+                ),
+                self.assertRaises(AssertionError),
+            ):
                 run_case(case)
 
     def test_run_case_accepts_expected_denial_with_no_store(self):
