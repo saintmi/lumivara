@@ -5,32 +5,165 @@ import frappe
 
 def _columns():
     return [
-        {"label": frappe._("Equipment"), "fieldname": "equipment", "fieldtype": "Link", "options": "Lumivara Equipment Registry", "width": 140},
-        {"label": frappe._("Serial No"), "fieldname": "serial_no", "fieldtype": "Data", "width": 130},
-        {"label": frappe._("Item"), "fieldname": "item_code", "fieldtype": "Link", "options": "Item", "width": 130},
-        {"label": frappe._("Customer"), "fieldname": "customer", "fieldtype": "Link", "options": "Customer", "width": 150},
-        {"label": frappe._("Site"), "fieldname": "installation_site", "fieldtype": "Data", "width": 160},
-        {"label": frappe._("Status"), "fieldname": "equipment_status", "fieldtype": "Data", "width": 105},
-        {"label": frappe._("Commissioned"), "fieldname": "commissioned_on", "fieldtype": "Date", "width": 105},
-        {"label": frappe._("Handover"), "fieldname": "handover_status", "fieldtype": "Data", "width": 125},
-        {"label": frappe._("Required Checks"), "fieldname": "required_checklist_items", "fieldtype": "Int", "width": 95},
-        {"label": frappe._("Passed Checks"), "fieldname": "passed_checklist_items", "fieldtype": "Int", "width": 95},
-        {"label": frappe._("Warranty End"), "fieldname": "warranty_end", "fieldtype": "Date", "width": 105},
-        {"label": frappe._("Warranty Status"), "fieldname": "warranty_status", "fieldtype": "Data", "width": 110},
-        {"label": frappe._("Open Claims"), "fieldname": "open_claims", "fieldtype": "Int", "width": 85},
-        {"label": frappe._("Active Contract"), "fieldname": "active_contract", "fieldtype": "Data", "width": 130},
-        {"label": frappe._("SLA Hours"), "fieldname": "sla_response_hours", "fieldtype": "Float", "width": 80},
-        {"label": frappe._("Last Service"), "fieldname": "last_service_date", "fieldtype": "Date", "width": 105},
-        {"label": frappe._("Service Visits"), "fieldname": "service_visit_count", "fieldtype": "Int", "width": 85},
-        {"label": frappe._("Next PM"), "fieldname": "next_pm_date", "fieldtype": "Date", "width": 105},
-        {"label": frappe._("Active PM Schedules"), "fieldname": "active_pm_schedules", "fieldtype": "Int", "width": 100},
-        {"label": frappe._("Calibration Date"), "fieldname": "last_calibration_date", "fieldtype": "Date", "width": 110},
-        {"label": frappe._("Calibration Result"), "fieldname": "calibration_result", "fieldtype": "Data", "width": 105},
-        {"label": frappe._("Calibration Due"), "fieldname": "calibration_due_date", "fieldtype": "Date", "width": 110},
-        {"label": frappe._("Open Due Alerts"), "fieldname": "open_due_alerts", "fieldtype": "Int", "width": 95},
-        {"label": frappe._("Next Alert Due"), "fieldname": "next_alert_due", "fieldtype": "Date", "width": 105},
-        {"label": frappe._("Parts Cost"), "fieldname": "lifetime_parts_cost", "fieldtype": "Currency", "width": 110},
-        {"label": frappe._("Lifetime Service Cost"), "fieldname": "lifetime_service_cost", "fieldtype": "Currency", "width": 135},
+        {
+            "label": frappe._("Equipment"),
+            "fieldname": "equipment",
+            "fieldtype": "Link",
+            "options": "Lumivara Equipment Registry",
+            "width": 140,
+        },
+        {
+            "label": frappe._("Serial No"),
+            "fieldname": "serial_no",
+            "fieldtype": "Data",
+            "width": 130,
+        },
+        {
+            "label": frappe._("Item"),
+            "fieldname": "item_code",
+            "fieldtype": "Link",
+            "options": "Item",
+            "width": 130,
+        },
+        {
+            "label": frappe._("Customer"),
+            "fieldname": "customer",
+            "fieldtype": "Link",
+            "options": "Customer",
+            "width": 150,
+        },
+        {
+            "label": frappe._("Site"),
+            "fieldname": "installation_site",
+            "fieldtype": "Data",
+            "width": 160,
+        },
+        {
+            "label": frappe._("Status"),
+            "fieldname": "equipment_status",
+            "fieldtype": "Data",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Commissioned"),
+            "fieldname": "commissioned_on",
+            "fieldtype": "Date",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Handover"),
+            "fieldname": "handover_status",
+            "fieldtype": "Data",
+            "width": 125,
+        },
+        {
+            "label": frappe._("Required Checks"),
+            "fieldname": "required_checklist_items",
+            "fieldtype": "Int",
+            "width": 95,
+        },
+        {
+            "label": frappe._("Passed Checks"),
+            "fieldname": "passed_checklist_items",
+            "fieldtype": "Int",
+            "width": 95,
+        },
+        {
+            "label": frappe._("Warranty End"),
+            "fieldname": "warranty_end",
+            "fieldtype": "Date",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Warranty Status"),
+            "fieldname": "warranty_status",
+            "fieldtype": "Data",
+            "width": 110,
+        },
+        {
+            "label": frappe._("Open Claims"),
+            "fieldname": "open_claims",
+            "fieldtype": "Int",
+            "width": 85,
+        },
+        {
+            "label": frappe._("Active Contract"),
+            "fieldname": "active_contract",
+            "fieldtype": "Data",
+            "width": 130,
+        },
+        {
+            "label": frappe._("SLA Hours"),
+            "fieldname": "sla_response_hours",
+            "fieldtype": "Float",
+            "width": 80,
+        },
+        {
+            "label": frappe._("Last Service"),
+            "fieldname": "last_service_date",
+            "fieldtype": "Date",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Service Visits"),
+            "fieldname": "service_visit_count",
+            "fieldtype": "Int",
+            "width": 85,
+        },
+        {
+            "label": frappe._("Next PM"),
+            "fieldname": "next_pm_date",
+            "fieldtype": "Date",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Active PM Schedules"),
+            "fieldname": "active_pm_schedules",
+            "fieldtype": "Int",
+            "width": 100,
+        },
+        {
+            "label": frappe._("Calibration Date"),
+            "fieldname": "last_calibration_date",
+            "fieldtype": "Date",
+            "width": 110,
+        },
+        {
+            "label": frappe._("Calibration Result"),
+            "fieldname": "calibration_result",
+            "fieldtype": "Data",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Calibration Due"),
+            "fieldname": "calibration_due_date",
+            "fieldtype": "Date",
+            "width": 110,
+        },
+        {
+            "label": frappe._("Open Due Alerts"),
+            "fieldname": "open_due_alerts",
+            "fieldtype": "Int",
+            "width": 95,
+        },
+        {
+            "label": frappe._("Next Alert Due"),
+            "fieldname": "next_alert_due",
+            "fieldtype": "Date",
+            "width": 105,
+        },
+        {
+            "label": frappe._("Parts Cost"),
+            "fieldname": "lifetime_parts_cost",
+            "fieldtype": "Currency",
+            "width": 110,
+        },
+        {
+            "label": frappe._("Lifetime Service Cost"),
+            "fieldname": "lifetime_service_cost",
+            "fieldtype": "Currency",
+            "width": 135,
+        },
     ]
 
 
@@ -53,9 +186,16 @@ def execute(filters=None):
         "Lumivara Equipment Registry",
         filters=equipment_filters,
         fields=[
-            "name", "serial_no", "item_code", "customer", "installation_site",
-            "equipment_status", "commissioned_on", "warranty_until",
-            "next_pm_date", "calibration_due_date",
+            "name",
+            "serial_no",
+            "item_code",
+            "customer",
+            "installation_site",
+            "equipment_status",
+            "commissioned_on",
+            "warranty_until",
+            "next_pm_date",
+            "calibration_due_date",
         ],
         order_by="customer asc, installation_site asc, serial_no asc",
         limit=0,
@@ -87,7 +227,10 @@ def execute(filters=None):
     )
     claims = frappe.get_all(
         "Lumivara Warranty Claim",
-        filters={"equipment": ["in", equipment_names], "claim_status": ["in", ["Submitted", "Under Review", "Approved"]]},
+        filters={
+            "equipment": ["in", equipment_names],
+            "claim_status": ["in", ["Submitted", "Under Review", "Approved"]],
+        },
         fields=["equipment", "name", "claim_status"],
         limit=0,
     )
@@ -143,9 +286,11 @@ def execute(filters=None):
 
         active_warranty = next(
             (
-                row for row in equipment_warranties
+                row
+                for row in equipment_warranties
                 if row.warranty_status == "Active"
-                and row.warranty_start and row.warranty_end
+                and row.warranty_start
+                and row.warranty_end
                 and frappe.utils.getdate(row.warranty_start) <= today
                 and frappe.utils.getdate(row.warranty_end) >= today
             ),
@@ -153,8 +298,10 @@ def execute(filters=None):
         )
         active_contract = next(
             (
-                row for row in equipment_contracts
-                if row.start_date and row.end_date
+                row
+                for row in equipment_contracts
+                if row.start_date
+                and row.end_date
                 and frappe.utils.getdate(row.start_date) <= today
                 and frappe.utils.getdate(row.end_date) >= today
             ),
@@ -184,8 +331,12 @@ def execute(filters=None):
             "commissioned_on": (
                 latest_handover.commissioned_on if latest_handover else equipment.commissioned_on
             ),
-            "handover_status": latest_handover.handover_status if latest_handover else "Not Recorded",
-            "warranty_end": active_warranty.warranty_end if active_warranty else equipment.warranty_until,
+            "handover_status": latest_handover.handover_status
+            if latest_handover
+            else "Not Recorded",
+            "warranty_end": active_warranty.warranty_end
+            if active_warranty
+            else equipment.warranty_until,
             "warranty_status": active_warranty.warranty_status if active_warranty else "Not Active",
             "open_claims": len(claims_by.get(name, [])),
             "active_contract": active_contract.contract_reference if active_contract else "",
@@ -194,10 +345,14 @@ def execute(filters=None):
             "service_visit_count": len(equipment_visits),
             "next_pm_date": next_pm,
             "active_pm_schedules": len(equipment_schedules),
-            "last_calibration_date": latest_calibration.calibration_date if latest_calibration else None,
+            "last_calibration_date": latest_calibration.calibration_date
+            if latest_calibration
+            else None,
             "calibration_result": latest_calibration.result if latest_calibration else "",
             "calibration_due_date": (
-                latest_calibration.next_due_date if latest_calibration else equipment.calibration_due_date
+                latest_calibration.next_due_date
+                if latest_calibration
+                else equipment.calibration_due_date
             ),
             "open_due_alerts": len(equipment_alerts),
             "next_alert_due": next_alert,
@@ -206,7 +361,11 @@ def execute(filters=None):
         }
 
         if filters.get("due_only"):
-            due_values = [value for value in (next_pm, row["calibration_due_date"], next_alert) if value]
+            due_values = [
+                value
+                for value in (next_pm, row["calibration_due_date"], next_alert)
+                if value
+            ]
             if not any(frappe.utils.getdate(value) <= today for value in due_values):
                 continue
         data.append(row)
