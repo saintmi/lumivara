@@ -338,7 +338,7 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
             doc.service_contract = self.service_contract
             doc.pm_included = 1
             doc.result = "Completed"
-            doc.next_due_date = frappe.utils.add_days(today(), 365)
+            doc.next_due_date = frappe.utils.getdate(frappe.utils.add_days(today(), 365))
             try:
                 doc.save(ignore_permissions=True)
                 frappe.db.commit()
