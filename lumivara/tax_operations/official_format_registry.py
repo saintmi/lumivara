@@ -36,9 +36,8 @@ def _fail(message):
 def _is_official_source(url):
     parsed = urlparse(url or "")
     hostname = (parsed.hostname or "").lower()
-    return (
-        parsed.scheme == "https"
-        and any(hostname.endswith(suffix) for suffix in OFFICIAL_HOST_SUFFIXES)
+    return parsed.scheme == "https" and any(
+        hostname.endswith(suffix) for suffix in OFFICIAL_HOST_SUFFIXES
     )
 
 
@@ -69,15 +68,15 @@ def get_verified_official_format(workflow, schema_version):
     record = workflow_formats.get(schema_version)
 
     if not isinstance(record, dict) or not REQUIRED_FIELDS.issubset(record):
-        _fail(
-            "No complete official tax format is registered for this workflow and schema version."
-        )
+        _fail("No complete official tax format is registered for this workflow and schema version.")
 
     if record.get("schema_version") != schema_version:
         _fail("The registered tax fixture schema version does not match the requested version.")
 
     if not _is_official_source(record.get("source_url")):
-        _fail("The registered tax fixture must cite an HTTPS source on an official pajak.go.id domain.")
+        _fail(
+            "The registered tax fixture must cite an HTTPS source on an official pajak.go.id domain."
+        )
 
     if not record.get("practitioner_approved") or not str(record.get("approved_by") or "").strip():
         _fail("A tax practitioner must approve the official fixture before export is enabled.")
