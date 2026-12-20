@@ -1,8 +1,8 @@
 import os
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request
-from unittest.mock import patch
 
 from scripts.p6_private_file_http_matrix import (
     ROLE_EXPECTED_STATUS,
