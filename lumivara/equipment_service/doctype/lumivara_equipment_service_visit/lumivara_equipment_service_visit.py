@@ -79,7 +79,7 @@ class LumivaraEquipmentServiceVisit(Document):
                     frappe._("The included PM visit allowance for this contract has been used.")
                 )
 
-        self._validate_service_parts(self)
+        LumivaraEquipmentServiceVisit._validate_service_parts(self)
         if self.certificate_file:
             file_doc = frappe.get_doc("File", {"file_url": self.certificate_file})
             if not file_doc.is_private:
