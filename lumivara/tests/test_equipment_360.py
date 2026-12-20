@@ -58,7 +58,11 @@ class TestEquipment360Report(unittest.TestCase):
                 )
             ],
             "Lumivara Warranty Claim": [
-                frappe._dict(equipment="LEQ-00001", name="LEWC-1", claim_status="Under Review")
+                frappe._dict(
+                    equipment="LEQ-00001",
+                    name="LEWC-1",
+                    claim_status="Under Review",
+                )
             ],
             "Lumivara Service Contract": [
                 frappe._dict(
