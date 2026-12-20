@@ -1217,3 +1217,10 @@ This refresh supersedes any earlier in-session CI snapshot in §13.44 where a PR
 - This illustrates why the clean-site install gate is mandatory; do not merge based on static JSON parsing alone.
 - PR #57 P6 HTTP harness exact-head run #50640344856 was queued/in progress at latest observation; it has not executed against a live endpoint.
 - PR #56 roadmap head is updated to include this failure/repair evidence and requires its own exact-head CI run.
+
+
+### 13.48 P2/P6 CI repair follow-up — 2026-12-20
+
+- PR #52 P2 clean-site run #50639889324 failed because Workspace JSON lacked the required `name` field. All six files were corrected. Latest head remains `61fdd0c4acc2cab151aa658ef177ca55eef9af8d`; rerun #50640448028 was in progress at the latest poll, with static PASS and clean-site initialization running.
+- PR #57 P6 HTTP harness initial run #50640344856 failed only Ruff formatting. The script was reformatted; latest head is `97081ad37bc1fa7f0a687fd079f85c555cde6da1`; exact-head run #50640513268 was in progress at the latest poll. No HTTP request was made against a live endpoint.
+- Do not merge either PR until both exact-head CI jobs pass. The first failed runs are retained as diagnostic evidence and are not to be represented as successful validation.
