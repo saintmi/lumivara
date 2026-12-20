@@ -566,9 +566,7 @@ class TestWarrantyLifecycle(unittest.TestCase):
         self.assertEqual(doc.sla_started_on, "2026-12-20 10:00:00")
         self.assertEqual(doc.sla_due_on, "2026-12-20 14:00:00")
         self.assertEqual(doc.sla_response_status, "Pending")
-        add_to_date.assert_called_once_with(
-            "2026-12-20 10:00:00", hours=4.0, as_datetime=True
-        )
+        add_to_date.assert_called_once_with("2026-12-20 10:00:00", hours=4.0, as_datetime=True)
 
     def test_first_response_records_within_calendar_hour_sla(self):
         doc = frappe._dict(
@@ -664,8 +662,7 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
     def test_included_pm_visit_locks_contract_and_respects_allowance(self):
         sql = self._included_pm_visit(allowance=1, used=0)
         sql.assert_called_once_with(
-            "SELECT name FROM `tabLumivara Service Contract` "
-            "WHERE name = %s FOR UPDATE",
+            "SELECT name FROM `tabLumivara Service Contract` WHERE name = %s FOR UPDATE",
             ("SC-1",),
         )
 
