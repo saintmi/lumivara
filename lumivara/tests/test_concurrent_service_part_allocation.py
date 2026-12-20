@@ -200,9 +200,7 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
                         return
                     except frappe.ValidationError:
                         frappe.db.rollback()
-                    retry_remaining = frappe.get_doc(
-                        "Lumivara Equipment Service Visit", visit_name
-                    )
+                    retry_remaining = frappe.get_doc("Lumivara Equipment Service Visit", visit_name)
                     retry_remaining.append(
                         "service_parts",
                         {
