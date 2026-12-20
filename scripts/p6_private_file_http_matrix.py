@@ -65,7 +65,9 @@ def _validate_case(case):
         or parsed.password
         or parsed.fragment
     ):
-        raise ValueError("Every private-file URL must be HTTPS without embedded credentials or fragments.")
+        raise ValueError(
+            "Every private-file URL must be HTTPS without embedded credentials or fragments."
+        )
 
     expected = case["expected_status"]
     if not isinstance(expected, list) or set(expected) != ROLE_EXPECTED_STATUS[role]:
@@ -79,7 +81,9 @@ def _validate_case(case):
         if cookie_env:
             raise ValueError("Guest cases must not use an authenticated cookie.")
     else:
-        if not isinstance(cookie_env, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]{2,127}", cookie_env):
+        if not isinstance(cookie_env, str) or not re.fullmatch(
+            r"[A-Z][A-Z0-9_]{2,127}", cookie_env
+        ):
             raise ValueError(f"{role} must name a valid uppercase cookie_env variable.")
         if not os.environ.get(cookie_env):
             raise ValueError(f"Cookie environment variable {cookie_env} is missing.")
@@ -122,7 +126,9 @@ def run_case(case):
         Request(url, headers=headers, method="GET")
     )
     if _origin(final_url) != _origin(url):
-        raise AssertionError(f"{role}/{field}: redirect changed origin; refusing cross-origin private-file response.")
+        raise AssertionError(
+            f"{role}/{field}: redirect changed origin; refusing cross-origin private-file response."
+        )
     final_path = urlparse(final_url).path.lower()
     if "login" in final_path:
         raise AssertionError(f"{role}/{field}: request redirected to a login route.")
@@ -132,9 +138,13 @@ def run_case(case):
         )
 
     cache_control = (response_headers.get("Cache-Control") or "").lower()
-    directives = {part.strip().split("=", 1)[0] for part in cache_control.split(",") if part.strip()}
+    directives = {
+        part.strip().split("=", 1)[0] for part in cache_control.split(",") if part.strip()
+    }
     if "public" in directives or "s-maxage" in directives:
-        raise AssertionError(f"{role}/{field}: private attachment response permits shared/public caching.")
+        raise AssertionError(
+            f"{role}/{field}: private attachment response permits shared/public caching."
+        )
     if not ({"private", "no-store"} & directives):
         raise AssertionError(
             f"{role}/{field}: Cache-Control must explicitly include private or no-store."
@@ -145,7 +155,13 @@ def run_case(case):
         for name in CACHE_EVIDENCE_HEADERS
         if response_headers.get(name) is not None
     }
-    return {"role": role, "field": field, "status": status, "host": urlparse(final_url).hostname, "cache": cache_evidence}
+    return {
+        "role": role,
+        "field": field,
+        "status": status,
+        "host": urlparse(final_url).hostname,
+        "cache": cache_evidence,
+    }
 
 
 def main():
