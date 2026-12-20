@@ -6,6 +6,7 @@ from scripts.p6_private_file_http_matrix import (
     ROLE_EXPECTED_STATUS,
     _validate_case,
     run_case,
+    validate_matrix,
 )
 
 
@@ -86,6 +87,29 @@ class TestP6PrivateFileHttpMatrix(unittest.TestCase):
             result = run_case(case)
         self.assertEqual(result["status"], 404)
         self.assertEqual(result["cache"]["Cache-Control"], "private, no-store")
+
+    def test_matrix_preflight_rejects_duplicate_and_incomplete_cases(self):
+        cases = []
+        for role in ROLE_EXPECTED_STATUS:
+            for field in ("certificate_file", "handover_signature", "evidence_file"):
+                case = self._case(role)
+                case["field"] = field
+                if role != "Guest":
+                    case["cookie_env"] = "P6_COOKIE_" + role.upper().replace(" ", "_")
+                cases.append(case)
+        with patch.dict(
+            os.environ,
+            {
+                "P6_COOKIE_MAINTENANCE_USER": "x",
+                "P6_COOKIE_MAINTENANCE_MANAGER": "x",
+                "P6_COOKIE_SYSTEM_MANAGER": "x",
+            },
+        ):
+            self.assertTrue(validate_matrix(cases))
+            with self.assertRaises(ValueError):
+                validate_matrix(cases[:-1] + [cases[0]])
+            with self.assertRaises(ValueError):
+                validate_matrix(cases[:-1])
 
 
 if __name__ == "__main__":
