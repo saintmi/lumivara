@@ -901,3 +901,42 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 - PR #44 current roadmap head before this addendum `ed8fdd27d97f2714901979c25fd54e9ef29bd21f`; run #50608522463: static PASS; clean-site-install running. The updated roadmap head requires its own exact-head CI after this addendum.
 - Main combined post-merge run #50608313590 on PR #41 merge SHA `ae7162f23d33b500e82c912385de3d0b8209ae4c`: static PASS; clean-site-install still running. This is the current combined-main validation for the prior PR #37 and #41 merges; do not cite the cancelled immediate #37 push run #50607983650 as a pass.
 - No PR #42, #43 or #44 is merged at this checkpoint. The P6 controlled non-production trial, direct HTTP private-URL checks, and owner sign-off remain outstanding. P6 remains OPEN.
+
+
+### 13.39 Parallel delivery execution plan aligned to P0–P7 — 2026-12-20
+
+**Authority and sequencing**
+- This execution plan is subordinate to the phase scope and exit criteria in §6. It does not create new phases, mark any phase complete, or waive an existing safety, finance, tax, security, UAT or owner-approval gate.
+- Keep this repository's ROADMAP.md as the sole authoritative roadmap. saintmi/lumivara-erp remains a historical/supporting-document repository; do not maintain a second roadmap there.
+- Execute independent engineering and evidence tasks in parallel, but preserve dependency gates: P3 operational distribution/inventory proofs precede P4 posting-boundary activation; P4's accepted event/reconciliation contract precedes any P5 tax-to-GL activation; P6 engineering and controlled-trial gates remain independent but both required for P6 closure; P7 release/UAT gates remain after relevant P3–P6 exits.
+- P2 technical/design baseline is passed; final administrator business acceptance remains deferred until the usable application trial. P1 technical acceptance is passed. Do not reopen either phase absent new contrary evidence.
+
+**Parallel workstreams (same delivery window; separate file ownership)**
+1. **P3 operational proof and completion:** audit the already-merged P3 slices as one integrated application; prioritize GRN/PO reconciliation, receiving → QC quarantine/release → FEFO → delivery, batch/serial traceability, recall drill, company isolation, warehouse permissions, legacy-batch disposition and audit evidence. Implement only confirmed remaining gaps. Keep outbound QC enforcement opt-in until legacy stock is dispositioned and live transaction-path regression passes.
+2. **P4 finance/Odoo proof:** in parallel with P3 evidence preparation, complete Odoo edition/localization/license/security fit-gap, the 24 scenarios in docs/P4_ERPNext_ODOO_POSTING_BOUNDARY.md, native ERPNext GL suppression/control proof, idempotent event contract, retry/dead-letter, and reconciliation. This is design and disposable-site proof only until P3 dependencies and owner/finance approval pass; no live posting or duplicate ledger.
+3. **P5 tax evidence preparation:** in parallel, obtain current official workflow-specific DJP/Coretax XML and spreadsheet/converter fixtures, verify Odoo version/edition support, and test validation/export/import round trips for each supported workflow. Keep PPN/PPh decisions practitioner-reviewed and P5 tax-to-GL activation gated on P4. No API assumption, portal submission, or unsupported tax status.
+4. **P6 equipment lifecycle:** finish exact-head CI for PR #43 and PR #45, merge only validated heads, verify main CI after each merge, then run the private-URL role matrix and all five controlled maintenance scenarios on disposable non-production. P6 stays OPEN until engineering evidence, trial evidence and owner sign-off exist.
+5. **P2/UX and cross-cutting platform:** use the passed Hybrid Desk-first baseline to implement real role workspaces and workflow-specific pages against existing DocTypes; run accessibility, responsive, permission, audit and browser interaction checks. Do not build a separate SPA without a new ADR and measured failure of the hybrid approach.
+6. **P7 readiness preparation:** prepare deployment checklist, pinned build manifest, backup/restore rehearsal procedure, monitoring, security/performance test plan and UAT evidence capture in parallel. Do not deploy, migrate production or run live stock/accounting/tax operations; P7 release acceptance remains gated by relevant phase exits and explicit authorization.
+
+**Integration discipline**
+- Use one integrator and one main-line integration queue. Parallel work must have explicit file/DocType ownership; do not allow concurrent edits to the same controller, DocType JSON, hooks or shared tests.
+- Keep PRs small and domain-cohesive. Run static checks and targeted tests on each PR, then the pinned clean-site install/app suite. Merge one PR at a time with exact expected head SHA and verify post-merge main CI before merging the next overlapping change.
+- When two PRs touch the same files, serialize their merge and re-fetch head, mergeability and CI after the first merge. Rebase or reconcile the remaining branch before proceeding; never force-update a branch or merge a stale head to preserve throughput.
+- Do not mark a workflow complete from isolated unit tests. Require integrated transaction-path tests, role/permission evidence and realistic end-to-end fixtures appropriate to the phase.
+- Record every checkpoint with exact branch/head SHA, PR, CI run and job conclusions, test evidence, blockers and next owner/action. Pending, cancelled or failed CI is not PASS.
+
+**Current checkpoint (verified 2026-12-20)**
+- PR #43 (fix/p6-private-file-security-after-p6b) head 9ac78e1bbf0ee1dca70b2cc8530e6b708ca43e19: run #50616251295 both package-and-static and clean-site-install PASS. It remains open and mergeable; direct non-production private-URL role trial is still required.
+- PR #45 (fix/p6c-included-pm-current-read) head 95ddaa4734728e469de13bf003ab3cf1ec76a6bc: run #50616445064 static PASS, clean-site-install FAIL. Failure is in the real two-connection included-PM allowance test: MariaDB returned QueryDeadlockError (1213) to the contending transaction instead of the test's expected business rejection. The test is being corrected to roll back and retry the entire save in a fresh transaction, then assert the committed allowance still rejects over-allocation. Do not merge until a new exact-head clean-site run passes.
+- PR #44 is this roadmap update. Its new execution plan must receive its own exact-head CI after the update.
+- The main CI run #50615248574 on the checked main commit passed. This is not post-merge evidence for PR #43 or #45.
+- PR #43 and #45 both touch lumivara/tests/test_equipment_lifecycle.py; serialize their merge and reconcile the remaining PR against updated main. Do not assume parallel merge safety.
+- P3 implementation slices are substantially merged, but §13.24–§13.29 operational and integration gates remain open. P4 posting boundary remains OPEN/BLOCKING. P5 official-format and practitioner evidence remain open. P6 remains OPEN. P7 remains gated. No production deployment, production migration, live stock/accounting posting, global QC activation or tax submission is authorized.
+
+**Immediate execution order**
+1. Complete PR #45's deadlock-safe test correction and exact-head CI; preserve the assertion that only one included PM visit can commit.
+2. Merge PR #43 only after confirming its current head remains 9ac78e1bbf0ee1dca70b2cc8530e6b708ca43e19 and both CI jobs remain green; then run post-merge main CI.
+3. Reconcile PR #45 against the resulting main, re-run both CI jobs, and merge only with a green exact-head result; verify post-merge main CI.
+4. Complete P6 non-production direct-URL role matrix and controlled trial; do not close P6 before owner sign-off.
+5. Start P3 integrated workflow proof, P4 24-scenario finance proof, P5 official file fixture work, UX implementation and P7 readiness preparation in parallel under the dependencies above.
