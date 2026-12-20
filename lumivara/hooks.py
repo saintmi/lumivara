@@ -7,6 +7,8 @@ app_description = (
 app_email = "support@example.invalid"
 app_license = "gpl-3.0-or-later"
 
+override_doctype_class = {"File": "lumivara.equipment_service.file_permissions.LumivaraFile"}
+
 after_migrate = "lumivara.patches.ensure_all_constraints"
 
 scheduler_events = {
