@@ -1380,3 +1380,31 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Jalankan lane secara paralel hanya jika file/DocType/controller ownership tidak tumpang tindih. Perubahan shared hooks, metadata, integration contract dan ROADMAP diserialkan oleh integrator.
 - Tidak ada production migration/deployment, posting stok/akuntansi, aktivasi QC global atau submission Coretax. Acceptance akhir dilakukan pada aplikasi siap pakai melalui trial langsung, minimal dua siklus teacher/user sesuai protokol, bukan mock.
 - Status fase: P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. Kode/kontrak yang merged tidak otomatis menutup acceptance operasional.
+
+
+### 13.58 Audit kode lintas fase dan checkpoint eksekusi terbaru — 2026-12-21
+
+**Pembaruan bukti CI (menggantikan status sementara §13.57 bila berbeda)**
+- PR #65 head terbaru sebelum checkpoint ini: `24eef8122d0a4ec41f593db620507aca993fd51d`; compare terhadap main `b6170aad63b23d5665ac5057632ebf383aedac42` adalah `ahead` 5, `behind` 0. PR tetap OPEN dan belum boleh merge.
+- Run #50677366014 (run #417, head awal PR #65 `16580e6a527a732d09a177f575c9a860ae91fe1a`): `package-and-static` PASS; `clean-site-install` sudah melewati instalasi OS, service health, Bench, Frappe, ERPNext, site creation, install/migrate Lumivara dan sedang menjalankan Lumivara app tests pada pemeriksaan terakhir. Karena head berubah sesudahnya, hasil run ini bukan exact-head acceptance untuk SHA terbaru.
+- Run #50677865674 (run #418, exact head terbaru `24eef8122d0a4ec41f593db620507aca993fd51d`) masih `pending`/menunggu concurrency queue; belum ada job result. Tunggu kedua job selesai PASS pada SHA ini.
+- Mainline run #50677263405 pada merge SHA PR #63 `b6170aad63b23d5665ac5057632ebf383aedac42`: `package-and-static` PASS; `clean-site-install` sudah menyelesaikan install/migrate dan sedang menjalankan Lumivara app tests. Mainline belum PASS penuh.
+
+**P3 — hasil audit kode dan sumber ERPNext v16.63.0**
+- Controller `LumivaraGRNStaging.on_submit()` di main masih sengaja non-posting (`pass`); test `test_submit_hook_does_not_post_stock_or_finance` menegaskan tidak ada Purchase Receipt/SLE/GL/Odoo yang dibuat. P3 conversion masih belum diimplementasikan.
+- Validasi kuantitas saat ini menghitung `Purchase Order Item.received_qty` dan seluruh GRN staging submitted sebagai reservasi. Kontrak konversi harus mengecualikan staging berstatus Converted setelah native Purchase Receipt disubmit; jika tidak, kuantitas yang sama dihitung dua kali. Implementasi juga harus mengunci PO dan staging serta membaca ulang kuantitas di dalam transaksi untuk mencegah dua GRN bersamaan melampaui PO.
+- Pemeriksaan sumber upstream ERPNext tag `v16.63.0`: native `PurchaseReceipt.on_submit()` menjalankan `update_stock_ledger()` lalu `make_gl_entries()` dalam lifecycle submit. Jadi Purchase Receipt tidak otomatis “zero GL” hanya karena dokumen dibuat native. P3 harus membuktikan konfigurasi dan kondisi dokumen yang benar-benar menghasilkan nol ERPNext GL Entry, termasuk perpetual inventory, provisional non-stock accounting, tax rows dan fixed-asset/CWIP; kondisi berisiko wajib gagal dan rollback. Jangan override/skip GL secara spekulatif.
+- QC controller saat ini memvalidasi Batch, otorisasi dan alasan/status, tetapi belum membuat transfer stok native dari quarantine ke released warehouse. Status QC Released sendiri tidak membuktikan kuantitas sudah berada di gudang released. FEFO/outbound harus memeriksa warehouse dan QC state.
+- Berikutnya: implementasi lifecycle state/link/idempotency dan locking; resolver warehouse scoped company; Purchase Receipt native; Batch/Serial Bundle melalui API v16; QC release melalui Stock Entry native; kemudian 12 kelompok bukti MariaDB dari kontrak P3. Tidak ada posting produksi.
+
+**P2/P4/P5/P6/P7 — audit implementasi dan batas penerimaan**
+- P2: workspace definitions tersedia; penerimaan browser role-task-flow dan permission-negative masih belum dibuktikan pada run ini. Tetap OPEN.
+- P4: yang tersedia adalah handoff DocType/transport contract (canonical idempotency key, payload hash, retry state, acknowledgement); belum ada client transport version-pinned, read-back Odoo atau disposable ledger reconciliation. Versi/edisi/hosting Odoo masih perlu keputusan. Tetap OPEN.
+- P5: registry official-format memverifikasi host pajak resmi, versi, path privat, SHA-256 dan practitioner approval. Belum ada fixture resmi yang terpasang, exporter XML workflow-specific, golden round-trip atau review praktisi aktual. Registry unit test tidak menutup fase. Tetap OPEN.
+- P6: harness 12 role/field matrix dan hardening redirect/cache telah disiapkan di PR #65. Belum ada URL HTTPS disposable dan sesi role untuk live run. Equipment PM/SLA controller tersedia, tetapi trial lima skenario belum dilakukan. Tetap OPEN.
+- P7: release manifest/runbook tersedia; belum ada bukti backup/restore disposable, migration rehearsal, monitoring/rollback drill dan UAT. Tetap OPEN.
+
+**Kontrol eksekusi selanjutnya**
+- Jangan membuat PR tandingan atau branch integrasi kedua. Pertahankan satu integrator pada PR #65 sampai exact-head CI selesai; setelah merge, verifikasi push CI pada merge SHA main.
+- P3 tetap jalur kritis dan menjadi workstream implementasi pertama setelah PR #65. P2, P4, P5, P6 dan P7 dapat berjalan paralel hanya dengan kepemilikan file/DocType terpisah. ROADMAP dan shared hooks diserialkan.
+- Tidak ada produksi migration/deployment, stok/GL posting, aktivasi QC global, Odoo financial posting atau Coretax submission. Trial akhir dilakukan pada disposable/staging, minimal dua siklus teacher/user sesuai acceptance plan.
