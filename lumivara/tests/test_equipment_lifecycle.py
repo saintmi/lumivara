@@ -654,7 +654,10 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
             patch("frappe.get_doc", side_effect=[equipment, contract, schedule]),
             patch(
                 "frappe.db.sql",
-                side_effect=[None, [frappe._dict(name=f"USED-{i}") for i in range(used)]],
+                side_effect=[
+                    [frappe._dict(included_pm_visits=allowance)],
+                    [frappe._dict(name=f"USED-{i}") for i in range(used)],
+                ],
             ) as sql,
             patch.object(LumivaraEquipmentServiceVisit, "_validate_service_parts"),
         ):
@@ -665,8 +668,10 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
         sql = self._included_pm_visit(allowance=1, used=0)
         self.assertEqual(sql.call_count, 2)
         sql.assert_any_call(
-            "SELECT name FROM `tabLumivara Service Contract` WHERE name = %s FOR UPDATE",
+            "SELECT included_pm_visits FROM `tabLumivara Service Contract` "
+            "WHERE name = %s FOR UPDATE",
             ("SC-1",),
+            as_dict=True,
         )
         sql.assert_any_call(
             "SELECT name FROM `tabLumivara Equipment Service Visit` "
@@ -707,7 +712,10 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
         with (
             patch("frappe.db.exists", return_value=True),
             patch("frappe.get_doc", side_effect=[equipment, contract, schedule]),
-            patch("frappe.db.sql"),
+            patch(
+                "frappe.db.sql",
+                return_value=[frappe._dict(included_pm_visits=0)],
+            ),
             patch.object(LumivaraEquipmentServiceVisit, "_validate_service_parts"),
         ):
             with self.assertRaises(frappe.ValidationError):
