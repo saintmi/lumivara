@@ -1429,3 +1429,11 @@ Exact main-branch source audit confirms P3 has useful inventory-control foundati
 6. Add MariaDB tests for concurrency, duplicate retry, PO reservation double counting, batch/serial linkage, SLE/Bin effects, zero ERPNext GL, QC fail/release, expiry, recall, outbound block and cancellation/compensation.
 
 No P3 posting code or operational activation is claimed by this audit. P3 remains CRITICAL / OPEN.
+
+
+### 13.59 P6 redirect regression test strengthened — 2026-12-20
+
+- PR #62 branch advanced to `be5ed5bb505d3b4c54ff6e9b07839d36935533e4`. In addition to testing that the redirect handler returns no redirect request, the test now verifies `_read_response` actually constructs its opener with `_NoRedirectHandler`, receives a 302 response without following it, and performs only one HTTP request. This is the regression proof that authenticated cookies are not sent to a redirect destination by the client.
+- The latest test change is not yet validated by an exact-head CI run at this checkpoint. Require fresh PR #62 CI with both jobs PASS; the earlier #50644741381 Ruff-format failure and #50644848647 run for the previous head are not substitutes.
+- PR #61 roadmap branch includes the §13.58 P3 audit: GRN is still non-posting, QC/FEFO foundations are present but not tied to native receipt conversion/release, and company-scoped quarantine/released warehouse identity plus zero-ERPNext-GL proof remain required.
+- P3, P2 browser acceptance, P4 Odoo reconciliation, P5 official exporters, P6 live HTTPS trial and P7 release rehearsal remain OPEN. No production behavior or operational setting is changed.
