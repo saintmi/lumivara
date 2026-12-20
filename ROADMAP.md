@@ -1265,3 +1265,13 @@ This correction supersedes the mainline-verification wording in §13.49 after th
 - PR #58 roadmap exact-head run #50641037567: static PASS; clean-site-install at Install operating system dependencies at the latest poll. PR #58 is based on current main SHA `d2a695ac7ca32c7af3a62a33b4aadd2caa75a53f` and is mergeable, but it must pass both jobs before merge.
 
 Do not merge stale PR #52 or #57 as-is. Do not merge PR #58 until its own exact-head CI passes. After current main run #50640934839 completes, confirm both jobs are PASS before treating main as green.
+
+
+### 13.51 Follow-up marathon verification — 2026-12-20
+
+- P2 PR #52 exact-head run #50640448028 has now completed with `package-and-static` PASS and `clean-site-install` PASS. The branch is still based on the pre-P4/P5/P7 main SHA and GitHub reports it non-mergeable; do not merge until the PR is updated onto current main and the new exact-head CI passes.
+- P6 PR #57 exact-head run #50640513268 has now completed with both `package-and-static` and `clean-site-install` PASS. The branch is likewise stale/non-mergeable; update onto current main and rerun exact-head CI before merge. The HTTP matrix remains unexecuted until a disposable HTTPS environment and four role sessions are available.
+- Main push run #50640934839 (current main SHA `d2a695ac7ca32c7af3a62a33b4aadd2caa75a53f`) remains in progress at `Run Lumivara app tests`; static PASS. Main is not yet accepted as green until clean-site-install completes.
+- Roadmap PR #58 head `3df6ec82346d3adf5b9f1b27b6be59fb37d79224` run #50641208724: static PASS; clean-site-install remains in progress at `Create clean site and install ERPNext`. Merge only after both jobs PASS.
+
+No live staging HTTP trial, role-browser task-flow, Odoo endpoint test, official Coretax template validation, backup/restore rehearsal, or P3 native stock-posting proof was performed in this continuation. These remain explicit release gates, not implied by CI.
