@@ -77,14 +77,14 @@ def run_case(case):
         status = exc.code
         final_url = exc.geturl()
     except URLError as exc:
-        raise RuntimeError(f"HTTP request failed for role {role}, field {field}: {exc.reason}") from exc
+        raise RuntimeError(
+            f"HTTP request failed for role {role}, field {field}: {exc.reason}"
+        ) from exc
 
     if "login" in final_url.lower() and status == 200:
         raise AssertionError(f"{role}/{field}: redirected to login but returned HTTP 200.")
     if status not in expected:
-        raise AssertionError(
-            f"{role}/{field}: expected HTTP {expected}, received HTTP {status}."
-        )
+        raise AssertionError(f"{role}/{field}: expected HTTP {expected}, received HTTP {status}.")
     return status
 
 
