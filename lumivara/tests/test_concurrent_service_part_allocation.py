@@ -268,9 +268,14 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
             ],
         )
         lock_order = []
+
+        def fake_sql(query, values=None, as_dict=False):
+            if "tabStock Entry" in query:
+                lock_order.append(values[0])
+            return []
+
         with (
-            patch("frappe.db.sql", side_effect=lambda query, values: lock_order.append(values[0])),
-            patch("frappe.get_all", return_value=[]),
+            patch("frappe.db.sql", side_effect=fake_sql),
             patch("frappe.get_doc", return_value=stock_entry),
         ):
             LumivaraEquipmentServiceVisit._validate_service_parts(doc)
