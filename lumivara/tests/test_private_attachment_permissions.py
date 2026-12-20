@@ -9,7 +9,7 @@ from frappe.core.doctype.file.file import File
 from lumivara.equipment_service.file_permissions import LumivaraFile
 
 
-def _minimal_pdf():
+def _minimal_pdf(marker=""):
     """Return a valid one-page PDF for Frappe's attachment metadata parser."""
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
@@ -17,7 +17,7 @@ def _minimal_pdf():
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
         b"<< /Length 0 >>\nstream\n\nendstream",
     ]
-    chunks = [b"%PDF-1.4\n"]
+    chunks = [b"%PDF-1.4\n", f"% {marker}\n".encode()]
     offsets = [0]
     for number, body in enumerate(objects, start=1):
         offsets.append(sum(len(chunk) for chunk in chunks))
@@ -197,7 +197,7 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
                     "attached_to_doctype": "Lumivara Equipment Service Visit",
                     "attached_to_name": visit.name,
                     "attached_to_field": "certificate_file",
-                    "content": _minimal_pdf(),
+                    "content": _minimal_pdf(f"certificate-{suffix}"),
                 }
             ).insert(ignore_permissions=True),
             frappe.get_doc(
@@ -208,7 +208,7 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
                     "attached_to_doctype": "Lumivara Installation Handover",
                     "attached_to_name": handover.name,
                     "attached_to_field": "handover_signature",
-                    "content": _minimal_pdf(),
+                    "content": _minimal_pdf(f"handover-{suffix}"),
                 }
             ).insert(ignore_permissions=True),
             frappe.get_doc(
@@ -219,7 +219,7 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
                     "attached_to_doctype": "Lumivara Warranty Claim",
                     "attached_to_name": claim.name,
                     "attached_to_field": "evidence_file",
-                    "content": _minimal_pdf(),
+                    "content": _minimal_pdf(f"claim-{suffix}"),
                 }
             ).insert(ignore_permissions=True),
         ]
