@@ -587,7 +587,7 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
 
     def test_pm_schedule_clears_registry_date_when_no_active_schedules(self):
         with (
-            patch("frappe.db.sql", return_value=[]),
+            patch("frappe.get_all", return_value=[]),
             patch("frappe.db.set_value") as set_value,
         ):
             self.assertIsNone(sync_equipment_next_pm_date("EQ-1"))
