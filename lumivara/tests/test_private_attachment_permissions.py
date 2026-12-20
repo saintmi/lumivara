@@ -9,6 +9,30 @@ from frappe.core.doctype.file.file import File
 from lumivara.equipment_service.file_permissions import LumivaraFile
 
 
+def _minimal_pdf():
+    """Return a valid one-page PDF for Frappe's attachment metadata parser."""
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        b"<< /Length 0 >>\\nstream\\n\\nendstream",
+    ]
+    chunks = [b"%PDF-1.4\\n"]
+    offsets = [0]
+    for number, body in enumerate(objects, start=1):
+        offsets.append(sum(len(chunk) for chunk in chunks))
+        chunks.append(f"{number} 0 obj\\n".encode() + body + b"\\nendobj\\n")
+    xref_offset = sum(len(chunk) for chunk in chunks)
+    chunks.append(f"xref\\n0 {len(offsets)}\\n".encode())
+    chunks.append(b"0000000000 65535 f \\n")
+    for offset in offsets[1:]:
+        chunks.append(f"{offset:010d} 00000 n \\n".encode())
+    chunks.append(
+        f"trailer\\n<< /Size {len(offsets)} /Root 1 0 R >>\\nstartxref\\n{xref_offset}\\n%%EOF\\n".encode()
+    )
+    return b"".join(chunks)
+
+
 class TestPrivateAttachmentFieldPermissions(unittest.TestCase):
     def _file(self, **overrides):
         values = {
@@ -173,7 +197,7 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
                     "attached_to_doctype": "Lumivara Equipment Service Visit",
                     "attached_to_name": visit.name,
                     "attached_to_field": "certificate_file",
-                    "content": b"P6 private certificate test",
+                    "content": _minimal_pdf(),
                 }
             ).insert(ignore_permissions=True),
             frappe.get_doc(
@@ -184,7 +208,7 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
                     "attached_to_doctype": "Lumivara Installation Handover",
                     "attached_to_name": handover.name,
                     "attached_to_field": "handover_signature",
-                    "content": b"P6 private handover test",
+                    "content": _minimal_pdf(),
                 }
             ).insert(ignore_permissions=True),
             frappe.get_doc(
@@ -195,7 +219,7 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
                     "attached_to_doctype": "Lumivara Warranty Claim",
                     "attached_to_name": claim.name,
                     "attached_to_field": "evidence_file",
-                    "content": b"P6 private claim test",
+                    "content": _minimal_pdf(),
                 }
             ).insert(ignore_permissions=True),
         ]
