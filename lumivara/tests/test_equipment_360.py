@@ -25,7 +25,7 @@ class TestEquipment360Report(unittest.TestCase):
                              service_cost_total=300, parts_cost_total=100),
             ],
             "Lumivara Installation Handover": [
-                frappe._dict(equipment="LEQ-00001", installed_on="2025-12-30",
+                frappe._dict(name="LEIH-00001", equipment="LEQ-00001", installed_on="2025-12-30",
                              commissioned_on="2026-01-01", handover_status="Handed Over")
             ],
             "Lumivara Warranty Registration": [
