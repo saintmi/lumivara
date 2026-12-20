@@ -1408,3 +1408,44 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Jangan membuat PR tandingan atau branch integrasi kedua. Pertahankan satu integrator pada PR #65 sampai exact-head CI selesai; setelah merge, verifikasi push CI pada merge SHA main.
 - P3 tetap jalur kritis dan menjadi workstream implementasi pertama setelah PR #65. P2, P4, P5, P6 dan P7 dapat berjalan paralel hanya dengan kepemilikan file/DocType terpisah. ROADMAP dan shared hooks diserialkan.
 - Tidak ada produksi migration/deployment, stok/GL posting, aktivasi QC global, Odoo financial posting atau Coretax submission. Trial akhir dilakukan pada disposable/staging, minimal dua siklus teacher/user sesuai acceptance plan.
+
+
+
+### 13.59 P6 redirect regression evidence consolidated — 2026-12-21
+
+- Consolidated the unique P6 regression note previously isolated on the superseded roadmap branch: the HTTP harness must construct its opener with `_NoRedirectHandler`, receive a redirect response without following it, and issue only one HTTP request. This is the client-side proof that an authenticated Cookie header is not forwarded to a redirect destination.
+- The current integration PR includes the implementation and unit regression test in `scripts/p6_private_file_http_matrix.py` and `lumivara/tests/test_p6_private_file_http_matrix.py`. The test harness is not a substitute for the live 12-case disposable HTTPS matrix.
+- PR #62 (P6-only duplicate) and PR #64 (P3-contract-only duplicate) were closed as superseded by the single integration PR #65. No changes were merged from those duplicate PRs; their content is represented in PR #65.
+- PR #61 remains open only until its remaining roadmap note is consolidated here; do not merge it separately.
+
+### 13.60 Marathon execution checkpoint and current gates — 2026-12-21
+
+**Verified CI state**
+- Mainline push run #50677263405 for merge SHA `b6170aad63b23d5665ac5057632ebf383aedac42` completed both `package-and-static` and `clean-site-install` with SUCCESS. The clean-site job completed Lumivara app tests and installed-app boundary verification. This is a green mainline checkpoint for that merge SHA.
+- PR #65 head before this roadmap consolidation was `6129d235d9170e452a5f489a3fd767d916bc77f2`. Exact-head run #50678002030 had `package-and-static` PASS while `clean-site-install` was still initializing the pinned Frappe bench. This run is superseded by the roadmap commit that follows; it is not acceptance evidence for the new head.
+- The roadmap commit creates a new PR #65 head. Fetch its new exact-head workflow and require both jobs PASS. Do not merge based on the preceding SHA's partial result.
+
+**Single integration lane**
+- PR #65 remains the only integration lane for P3 zero-GL contract, P6 HTTP hardening and the consolidated roadmap. Keep PR #61 open only until the consolidation commit is verified; then close it as superseded. Do not create a competing integration branch.
+- PR #62 and #64 are closed as superseded; their source changes are included in PR #65.
+- Mainline is green on the recorded merge SHA, but PR #65 remains OPEN until its own exact-head CI is fully green. After merge, run and verify both mainline jobs on the new merge SHA.
+
+**Execution order and parallel ownership**
+1. P3 CRITICAL: implement GRN conversion lifecycle, PO/staging row locking, deterministic idempotency, company-scoped quarantine/released warehouse resolution, native Purchase Receipt/Batch/Serial Bundle creation, native QC Stock Entry transfer, and FEFO/outbound warehouse identity checks. Prove actual SLE/Bin/Batch/Serial records and exactly zero ERPNext GL Entries on disposable MariaDB; negative accounting configurations must fail and roll back. No speculative GL suppression.
+2. P2: browser task-flow and permission-negative acceptance for the six workspaces, using separate browser/staging ownership.
+3. P4: confirm Odoo edition/version/hosting, then implement a version-pinned adapter and disposable write/read-back/reconciliation tests. Odoo remains sole ledger.
+4. P5: acquire official workflow-specific Coretax fixtures and checksums, implement XML exporters and golden round-trip, and obtain practitioner review. No portal submission.
+5. P6: run the existing 12 role/field cases against disposable HTTPS with four real role sessions; archive response and cache headers; execute the five maintenance SLA/PM trial scenarios.
+6. P7: complete exact release manifest, isolated backup/restore, migration rehearsal, monitoring/rollback drill, and UAT evidence.
+
+**External blockers — still required**
+- P3: disposable MariaDB ERPNext v16 site, configured test Company and quarantine/released warehouses, and synthetic PO/Item/Batch/Serial fixtures.
+- P2/P6: non-production HTTPS staging URL, browser access and role sessions held as secrets; no credentials in chat, source, PR, or logs.
+- P4: approved Odoo edition, version, hosting and disposable credentials.
+- P5: official Coretax templates/converters per workflow with release/checksum evidence and tax-practitioner reviewer.
+- P7: isolated restore target and backup storage with measured RPO/RTO.
+
+**Phase status**
+- P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN.
+- No production migration/deployment, stock or financial posting, global QC activation, Odoo financial posting, or Coretax submission is authorized by this checkpoint.
+- Operational completion still requires at least two direct teacher/user trial cycles on the ready application, plus the phase-specific evidence above.
