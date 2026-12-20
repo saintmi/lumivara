@@ -1194,3 +1194,6 @@ This refresh supersedes any earlier in-session CI snapshot in §13.44 where a PR
 - PR #50 is merged as `e9be7c407143a88163c1787cff493866b1a7ebaa`; exact-head run #50638684016 passed both CI jobs. PR #51 was closed as stale-base/superseded by PR #56.
 
 **Integration rule:** all PRs #52–#56 remain open until their current exact head passes both CI jobs and the PR is mergeable. Merge in a controlled sequence and verify post-merge main CI. No phase gate is closed by these PRs alone.
+
+
+- Post-merge main CI for PR #50 merge commit `e9be7c407143a88163c1787cff493866b1a7ebaa`: run #50639685411 was in progress at the latest poll. Record both job conclusions after completion before using this commit as a green mainline baseline.
