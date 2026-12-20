@@ -11,6 +11,7 @@
     "service_type",
     "pm_schedule",
     "service_contract",
+    "pm_included",
     "technician",
     "result",
     "next_due_date",
@@ -59,6 +60,13 @@
       "fieldtype": "Link",
       "label": "Service Contract",
       "options": "Lumivara Service Contract"
+    },
+    {
+      "fieldname": "pm_included",
+      "fieldtype": "Check",
+      "label": "Included PM Visit",
+      "default": "0",
+      "depends_on": "eval:doc.service_type === 'Preventive Maintenance'"
     },
     {
       "fieldname": "technician",
