@@ -75,10 +75,13 @@ class TestEquipmentLifecycle(unittest.TestCase):
         meta = frappe.get_meta("Lumivara Equipment Service Visit")
         certificate = meta.get_field("certificate_file")
         self.assertEqual(certificate.permlevel, 1)
-        permissions = {row.role: row.permlevel for row in meta.permissions}
-        self.assertEqual(permissions["Maintenance User"], 0)
-        self.assertEqual(permissions["Maintenance Manager"], 1)
-        self.assertEqual(permissions["System Manager"], 1)
+        permissions = {
+            role: {row.permlevel for row in meta.permissions if row.role == role and row.read}
+            for role in ("Maintenance User", "Maintenance Manager", "System Manager")
+        }
+        self.assertEqual(permissions["Maintenance User"], {0})
+        self.assertEqual(permissions["Maintenance Manager"], {0, 1})
+        self.assertEqual(permissions["System Manager"], {0, 1})
 
     def test_uploaded_service_certificate_is_made_private(self):
         file_doc = frappe._dict(is_private=0)
