@@ -808,3 +808,12 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 3. Merge validated PRs using exact expected head SHA and verify post-merge main CI on each resulting main SHA.
 4. Execute the controlled trial from `docs/P6-CONTROLLED-MAINTENANCE-TRIAL.md` on a disposable/non-production site using separate Maintenance User, Maintenance Manager and System Manager accounts; record evidence for installation/commissioning, warranty, PM, calibration, service visits and all three restricted private-file URLs.
 5. Update this roadmap with exact merge SHAs, CI run IDs, test counts and signed trial evidence. Until then, P6 remains open.
+
+### 13.34 P6 exact-head follow-up — schema corrections and CI reruns — 2026-12-20
+
+- **PR #36** advanced to head `5a0de01d41992c60627d2599e510992db6136c23`, run #50574865044. `package-and-static` PASS; `clean-site-install` is running. Run #50574230595 failed because Service Visit validation reads `labor_hours`, `labor_rate` and `travel_cost`, but those fields (and the service-parts table / calculated cost fields) were absent from the DocType JSON. The latest head now defines the full set of fields referenced by the controller. This is a schema correction, not a test bypass.
+- **PR #37** advanced to head `59094a232d8da5080526d68c9f2f6266714807ce`, run #50574868115 is queued/running. It now includes the same complete Service Visit schema correction. The prior run #50574241500 had reached the test step; its final result must be checked before merge.
+- **PR #39** advanced to head `7b3a8ef9466293021a1577624d5f75cfd9233deb`, run #50574810615. `package-and-static` PASS; `clean-site-install` is in progress. The intervening exact-head static failures were Ruff-format-only and were corrected; do not cite those failed runs as validation.
+- The PR #36 and PR #37 branches are independently mergeable at this checkpoint. They both touch the Service Visit DocType JSON; after the first merge, re-fetch the other PR's mergeability and exact head, and reconcile only if GitHub reports a conflict. Do not merge stale heads.
+- PR #40 is this roadmap update PR; run #50574663190 has `package-and-static` PASS and `clean-site-install` in progress. It must pass on the latest documentation head before merge.
+- No PR #36, #37 or #39 is considered merged or P6-complete by this checkpoint. Their post-merge main CI and the actual non-production trial remain required.
