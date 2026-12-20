@@ -664,7 +664,8 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
     def test_included_pm_visit_locks_contract_and_respects_allowance(self):
         sql = self._included_pm_visit(allowance=1, used=0)
         sql.assert_called_once_with(
-            "SELECT name FROM `tabLumivara Service Contract` WHERE name = %s FOR UPDATE",
+            "SELECT name FROM `tabLumivara Service Contract` "
+            "WHERE name = %s FOR UPDATE",
             ("SC-1",),
         )
 
