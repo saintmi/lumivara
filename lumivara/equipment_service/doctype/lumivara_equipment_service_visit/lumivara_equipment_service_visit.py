@@ -48,11 +48,13 @@ class LumivaraEquipmentServiceVisit(Document):
                     frappe._("An included PM visit must be linked to an active service contract.")
                 )
             # Serialize consumption of the contract's included PM allowance.
-            frappe.db.sql(
-                "SELECT name FROM `tabLumivara Service Contract` WHERE name = %s FOR UPDATE",
+            locked_contract = frappe.db.sql(
+                "SELECT included_pm_visits FROM `tabLumivara Service Contract` "
+                "WHERE name = %s FOR UPDATE",
                 (self.service_contract,),
+                as_dict=True,
             )
-            allowance = int(contract.included_pm_visits or 0)
+            allowance = int(locked_contract[0].included_pm_visits or 0)
             if allowance <= 0:
                 frappe.throw(frappe._("This service contract includes no PM visits."))
             # Use a locking/current read after acquiring the contract lock.
