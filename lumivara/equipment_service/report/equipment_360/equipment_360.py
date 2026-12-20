@@ -225,12 +225,16 @@ def execute(filters=None):
         limit=0,
     )
     handover_names = [row.name for row in handovers]
-    checklist_items = frappe.get_all(
-        "Lumivara Commissioning Checklist Item",
-        filters={"parent": ["in", handover_names]},
-        fields=["parent", "is_required", "result"],
-        limit=0,
-    ) if handover_names else []
+    checklist_items = (
+        frappe.get_all(
+            "Lumivara Commissioning Checklist Item",
+            filters={"parent": ["in", handover_names]},
+            fields=["parent", "is_required", "result"],
+            limit=0,
+        )
+        if handover_names
+        else []
+    )
     warranties = frappe.get_all(
         "Lumivara Warranty Registration",
         filters={"equipment": ["in", equipment_names]},
