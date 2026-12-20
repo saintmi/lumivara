@@ -24,6 +24,7 @@ class LumivaraEquipmentServiceVisit(Document):
             frappe.throw(frappe._("Service visits cannot be added to retired equipment."))
         if self.next_due_date and self.service_date and self.next_due_date < self.service_date:
             frappe.throw(frappe._("Next due date cannot precede the service date."))
+        contract = None
         if self.service_contract:
             contract = frappe.get_doc("Lumivara Service Contract", self.service_contract)
             if contract.equipment != self.equipment or contract.contract_status != "Active":
@@ -36,7 +37,6 @@ class LumivaraEquipmentServiceVisit(Document):
                 <= frappe.utils.getdate(contract.end_date)
             ):
                 frappe.throw(frappe._("Service date is outside the active contract period."))
-        LumivaraEquipmentServiceVisit._validate_service_parts(self)
         if self.service_type == "Preventive Maintenance":
             if not self.pm_schedule:
                 frappe.throw(frappe._("Link the PM schedule for a preventive maintenance visit."))
@@ -47,6 +47,33 @@ class LumivaraEquipmentServiceVisit(Document):
                 )
             if self.result == "Completed" and not self.next_due_date:
                 frappe.throw(frappe._("A completed PM visit requires the next due date."))
+        elif self.pm_included:
+            frappe.throw(frappe._("Only preventive maintenance visits can consume included PM visits."))
+
+        if self.pm_included:
+            if not contract:
+                frappe.throw(frappe._("An included PM visit must be linked to an active service contract."))
+            # Serialize consumption of the contract's included PM allowance.
+            frappe.db.sql(
+                "SELECT name FROM `tabLumivara Service Contract` WHERE name = %s FOR UPDATE",
+                (self.service_contract,),
+            )
+            allowance = int(contract.included_pm_visits or 0)
+            if allowance <= 0:
+                frappe.throw(frappe._("This service contract includes no PM visits."))
+            filters = {
+                "service_contract": self.service_contract,
+                "service_type": "Preventive Maintenance",
+                "pm_included": 1,
+                "result": "Completed",
+            }
+            if self.name:
+                filters["name"] = ["!=", self.name]
+            used = frappe.db.count("Lumivara Equipment Service Visit", filters=filters)
+            if used >= allowance:
+                frappe.throw(frappe._("The included PM visit allowance for this contract has been used."))
+
+        self._validate_service_parts(self)
         if self.certificate_file:
             file_doc = frappe.get_doc("File", {"file_url": self.certificate_file})
             if not file_doc.is_private:
