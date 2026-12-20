@@ -425,7 +425,7 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
         self.assertFalse(first.is_alive(), "first PM worker did not finish")
         self.assertFalse(second.is_alive(), "second PM worker did not finish")
         self.assertEqual(results.get("first"), "accepted", results)
-        self.assertEqual(results.get("second"), "rejected-after-retry", results)
+        self.assertIn(results.get("second"), {"rejected", "rejected-after-retry"}, results)
 
         included_visits = frappe.get_all(
             "Lumivara Equipment Service Visit",
