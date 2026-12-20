@@ -15,6 +15,13 @@
     {"fieldname":"technician","fieldtype":"Link","label":"Technician","options":"User"},
     {"fieldname":"result","fieldtype":"Select","label":"Result","options":"Completed\nFollow-up Required\nUnable to Complete","reqd":1},
     {"fieldname":"next_due_date","fieldtype":"Date","label":"Next Due Date"},
+    {"fieldname":"service_parts","fieldtype":"Table","label":"Service Parts","options":"Lumivara Service Part Consumption"},
+    {"fieldname":"labor_hours","fieldtype":"Float","label":"Labor Hours"},
+    {"fieldname":"labor_rate","fieldtype":"Currency","label":"Labor Rate"},
+    {"fieldname":"travel_cost","fieldtype":"Currency","label":"Travel Cost"},
+    {"fieldname":"parts_cost_total","fieldtype":"Currency","label":"Parts Cost Total","read_only":1},
+    {"fieldname":"labor_cost_total","fieldtype":"Currency","label":"Labor Cost Total","read_only":1},
+    {"fieldname":"service_cost_total","fieldtype":"Currency","label":"Service Cost Total","read_only":1},
     {"fieldname":"certificate_file","fieldtype":"Attach","label":"Service / Calibration Certificate","permlevel":1},
     {"fieldname":"notes","fieldtype":"Small Text","label":"Work Notes"}
   ],
