@@ -164,17 +164,35 @@ def run_case(case):
     }
 
 
+def validate_matrix(cases):
+    """Validate the entire matrix before sending the first network request."""
+    if not isinstance(cases, list) or len(cases) != 12:
+        raise ValueError("The HTTP matrix must contain exactly 12 cases.")
+    observed = set()
+    for case in cases:
+        role, field, _url, _cookie_env = _validate_case(case)
+        key = (role, field)
+        if key in observed:
+            raise ValueError(f"Duplicate role/field case: {role} / {field}")
+        observed.add(key)
+    expected = {(role, field) for role in REQUIRED_ROLES for field in RESTRICTED_FIELDS}
+    if observed != expected:
+        raise ValueError(f"Matrix coverage mismatch; missing={sorted(expected - observed)}")
+    return True
+
+
 def main():
     cases = load_cases()
-    observed = set()
+    try:
+        validate_matrix(cases)
+    except ValueError as exc:
+        print(f"P6 HTTP matrix configuration error: {exc}")
+        return 2
+
     failures = []
     for index, case in enumerate(cases, start=1):
         try:
             result = run_case(case)
-            key = (result["role"], result["field"])
-            if key in observed:
-                raise ValueError(f"Duplicate role/field case: {key[0]} / {key[1]}")
-            observed.add(key)
             print(
                 f"PASS case {index}: {result['role']} / {result['field']} "
                 f"-> HTTP {result['status']} on {result['host']}; "
@@ -184,10 +202,6 @@ def main():
             failures.append((index, str(exc)))
             print(f"FAIL case {index}: {exc}")
 
-    expected = {(role, field) for role in REQUIRED_ROLES for field in RESTRICTED_FIELDS}
-    missing = sorted(expected - observed)
-    if missing:
-        failures.append(("coverage", f"Missing role/field cases: {missing}"))
     if failures:
         print(f"P6 HTTP matrix: FAIL ({len(failures)} failure(s))")
         return 1
