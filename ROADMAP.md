@@ -1621,3 +1621,40 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 **Batas kemampuan eksekusi**
 - Persetujuan pemindahan lingkungan telah diberikan, tetapi Docker Desktop dan filesystem laptop tidak dapat dikendalikan langsung dari sesi GitHub connector. Instalasi/start container harus dijalankan pada laptop melalui terminal lokal atau sesi desktop yang memiliki akses eksplisit.
 - Sampai stack benar-benar hidup dan tes native berhasil, P3 tetap CRITICAL/OPEN. Tidak ada production migration, posting stok/akuntansi, aktivasi global QC atau Coretax submission yang diizinkan oleh keputusan ini.
+
+### 13.67 Checkpoint eksekusi paralel dan status CI exact-head — 2026-12-21
+
+**Snapshot GitHub terverifikasi**
+- PR #65 masih OPEN, belum merged, mergeable=true; base `main` pada `b6170aad63b23d5665ac5057632ebf383aedac42`; branch integrasi tunggal `integration/p3-p6-hardening-2026-12-21`; head saat audit `4e2d5fe8e2abde3e1f7feb0d87ffd85afe754807`; 13 commits ahead dan 0 behind.
+- Workflow PR run #425 / ID `50687949227` untuk SHA sebelumnya `b8c088a4df21f9add1884f673903855d6db3254b` berakhir `cancelled`, tanpa job yang dapat dijadikan bukti PASS.
+- Workflow PR run #426 / ID `50688227389` terikat pada head `4e2d5fe8e2abde3e1f7feb0d87ffd85afe754807`; status terakhir `pending` dan jobs belum tersedia. Exact-head CI tetap NOT PASS/WAIT. Jangan menggunakan run #423/#424/#425 sebagai bukti untuk SHA ini.
+- Perbandingan branch menunjukkan 13 commits ahead, 0 behind, empat file berubah: ROADMAP, kontrak P3, test harness P6, dan script harness P6. Tidak ada implementasi P3 native receipt baru yang dapat dibuktikan dari file-file ini.
+
+**Konfirmasi ulang source P3 pada branch integrasi**
+- `LumivaraGRNStaging.on_submit()` masih no-op; tidak ada native Purchase Receipt conversion atau receipt-link/state dalam implementation yang diaudit.
+- Validasi reservasi PO masih membaca submitted staging records tanpa lock transaksi dan belum mengecualikan record yang telah dikonversi melalui lifecycle state.
+- QC DocType memvalidasi role/reason/review note dan reviewer metadata, tetapi belum mengeksekusi native Stock Entry transfer quarantine → released warehouse.
+- FEFO helper menerima warehouse dari caller; belum memverifikasi identitas warehouse released yang terkonfigurasi untuk Company. Outbound guard memeriksa QC status, bukan bukti lokasi stock di released warehouse.
+- Kesimpulan: P3 tetap CRITICAL/OPEN. Kontrak desain tidak sama dengan implementasi. Jangan menambah bypass GL; perlu disposable ERPNext v16/MariaDB native proof.
+
+**Konfirmasi ulang P6**
+- Harness mengunci cakupan 12 kasus (4 roles × 3 private fields), validasi policy status, HTTPS URL, authenticated cookie env, no-redirect, origin, dan private/no-store cache directives.
+- Harness belum dijalankan pada staging HTTPS dengan empat sesi role nyata. Unit test dan preflight bukan live acceptance. Lima maintenance SLA/PM trial juga belum dibuktikan.
+
+**Rencana maraton/paralel — batasan dan urutan**
+1. **Integrator / GitHub:** menunggu #426; setelah status terminal, ambil jobs dan logs pada SHA yang sama. Jika gagal, isolasi kegagalan dan perbaiki pada branch integrasi tunggal; setiap commit baru wajib CI exact-head baru. Jangan merge tanpa otorisasi dan seluruh required checks.
+2. **P3 / local Docker lab:** jalankan di laptop owner (Docker Desktop + WSL2) karena sesi GitHub tidak memiliki akses filesystem/runtime laptop. Pin Frappe 16.66.0, ERPNext 16.63.0, Python 3.14.x, Node 24.x; buat site disposable MariaDB; implementasikan controller/service conversion, PO+GRN locks, idempotency, QC native transfer, released warehouse identity dan integration tests. Buktikan SLE/Bin/Batch/Serial nyata, zero ERPNext GL pada konfigurasi yang disetujui, negative rollback, retry/cancel/concurrency. Jangan memakai production credentials/data.
+3. **P2:** siapkan browser-role fixtures dan automated task + denied direct URL/API evidence secara terpisah dari P3.
+4. **P4:** lanjut setelah owner menetapkan Odoo edition/version/hosting dan menyediakan disposable endpoint; tes write/read-back, idempotency, retry/dead-letter dan reconciliation. Odoo tetap sole accounting ledger.
+5. **P5:** lanjut setelah file template/converter/schema resmi per workflow tersedia; pin versi/checksum, golden round-trip dan practitioner review. Jangan mengarang format atau submit Coretax.
+6. **P6:** siapkan HTTPS staging, empat sesi role dan synthetic attachments; jalankan 12-case harness dan simpan redacted evidence; lanjutkan lima maintenance trial.
+7. **P7:** siapkan isolated restore target dan RPO/RTO yang disetujui; lakukan backup DB+files, restore, migration rehearsal, monitoring/alert dan rollback drill.
+8. **Final UAT:** setelah phase gates lulus dan aplikasi siap, lakukan minimal dua siklus trial langsung dengan role pengguna/teacher sebelum release.
+
+**Blocker yang tidak dapat diselesaikan hanya dengan GitHub connector**
+- Runtime Docker Desktop/WSL2 dan filesystem laptop owner.
+- Disposable ERPNext/MariaDB fixtures serta akses shell/site untuk native posting proof.
+- HTTPS staging + empat role sessions untuk P6; Odoo disposable target untuk P4; official Coretax workflow files + reviewer untuk P5; isolated backup/restore target + RPO/RTO untuk P7.
+- Tidak ada perubahan produksi, posting stok/keuangan, migrasi produksi, aktivasi QC global, Odoo financial posting, atau Coretax submission yang dilakukan/diotorisasi.
+
+**Status:** PR #65 OPEN; exact-head CI WAIT; P3 CRITICAL/OPEN; P2/P4/P5/P6/P7 OPEN. Roadmap ini menjadi checkpoint baru; setelah commit, CI pada SHA commit roadmap baru wajib diperiksa lagi.
