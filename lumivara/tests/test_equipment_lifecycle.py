@@ -538,7 +538,6 @@ class TestWarrantyLifecycle(unittest.TestCase):
         self.assertEqual(file_doc.is_private, 1)
         file_doc.save.assert_called_once_with(ignore_permissions=True)
 
-
     def test_new_claim_starts_calendar_hour_sla_from_creation(self):
         doc = frappe._dict(
             warranty_registration="WR-1",
@@ -623,7 +622,6 @@ class TestWarrantyLifecycle(unittest.TestCase):
         ):
             LumivaraWarrantyClaim.validate(doc)
         self.assertEqual(doc.sla_response_status, "Breached")
-
 
 
 class TestPMAndCalibrationLifecycle(unittest.TestCase):
