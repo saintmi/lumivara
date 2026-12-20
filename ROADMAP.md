@@ -1251,3 +1251,17 @@ This section records only evidence observed during the current continuation. It 
 - P7: readiness pack MERGED, release NOT COMPLETE — pin exact SHAs/image digests, perform disposable backup/restore and migration rehearsals, validate monitoring/rollback, complete UAT and approvals. No production deployment is authorized.
 
 **Integration discipline:** continue one-at-a-time merges only after current exact-head static + clean-site CI pass. After each merge, trigger and verify mainline CI. Keep shared ROADMAP.md writes serialized; no parallel writes to this file. Never infer green status from a previous SHA or from static checks alone.
+
+
+### 13.50 Mainline CI and stale-branch correction — 2026-12-20
+
+This correction supersedes the mainline-verification wording in §13.49 after the push-event workflow runs became visible.
+
+- PR #53 merge SHA `59c6277d6f72383fc72a52b90035c4f3b13778ca`: push CI run #50640850569 was created and then CANCELLED.
+- PR #55 merge SHA `4d2d1aa4deeabd6f457b6c1ba1554f36d9e294e1`: push CI run #50640879563 was created and then CANCELLED.
+- PR #54 merge SHA / current main `d2a695ac7ca32c7af3a62a33b4aadd2caa75a53f`: push CI run #50640934839 was still IN PROGRESS at the latest poll; static job PASS, clean-site-install at Initialize pinned Frappe bench. This is the current mainline validation run. The two earlier cancellations are consistent with the workflow's `concurrency.cancel-in-progress: true` policy; they are not passes.
+- PR #52 exact-head run #50640448028: static PASS; clean-site-install at Run Lumivara app tests at the latest poll. PR #52 branch base SHA is the earlier main `e9be7c407143a88163c1787cff493866b1a7ebaa`, while current main is `d2a695ac7ca32c7af3a62a33b4aadd2caa75a53f`; branch is behind main and currently reports non-mergeable. It must be rebased/updated before merge even if CI passes.
+- PR #57 exact-head run #50640513268: static PASS; clean-site-install at Create clean site and install ERPNext at the latest poll. PR #57 has the same stale base SHA `e9be7c407143a88163c1787cff493866b1a7ebaa` and currently reports non-mergeable; it must be rebased/updated before merge. No external HTTP test has been run.
+- PR #58 roadmap exact-head run #50641037567: static PASS; clean-site-install at Install operating system dependencies at the latest poll. PR #58 is based on current main SHA `d2a695ac7ca32c7af3a62a33b4aadd2caa75a53f` and is mergeable, but it must pass both jobs before merge.
+
+Do not merge stale PR #52 or #57 as-is. Do not merge PR #58 until its own exact-head CI passes. After current main run #50640934839 completes, confirm both jobs are PASS before treating main as green.
