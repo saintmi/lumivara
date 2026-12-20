@@ -12,7 +12,7 @@ import re
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 RESTRICTED_FIELDS = {
     "certificate_file",
@@ -103,9 +103,17 @@ def load_cases():
     return cases
 
 
+class _NoRedirectHandler(HTTPRedirectHandler):
+    """Never follow redirects: authenticated cookies must not reach a redirect target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def _read_response(request):
     try:
-        with urlopen(request, timeout=20) as response:
+        opener = build_opener(_NoRedirectHandler)
+        with opener.open(request, timeout=20) as response:
             return response.status, response.geturl(), response.headers
     except HTTPError as exc:
         try:
@@ -145,9 +153,9 @@ def run_case(case):
         raise AssertionError(
             f"{role}/{field}: private attachment response permits shared/public caching."
         )
-    if not ({"private", "no-store"} & directives):
+    if not {"private", "no-store"}.issubset(directives):
         raise AssertionError(
-            f"{role}/{field}: Cache-Control must explicitly include private or no-store."
+            f"{role}/{field}: Cache-Control must include both private and no-store."
         )
 
     cache_evidence = {
