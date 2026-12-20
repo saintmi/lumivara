@@ -1373,3 +1373,28 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 
 - PR #62 is the P6 HTTP harness hardening proposal: strict role-derived expected statuses, exact 12-case preflight, duplicate rejection before any request, HTTPS URL checks, same-origin redirect enforcement and private/no-store cache policy evidence. Its first CI run #50644325412 failed only Ruff format check; the formatting and preflight fixes were committed afterward. The updated head still requires a new exact-head CI run and live disposable HTTPS execution; do not count the first failed run as validation.
 - Post-merge mainline run #50644070991 for PR #59 merge commit remains in progress at the latest poll; package/static passed and clean-site install is executing. Require its final PASS result before recording a green mainline checkpoint.
+
+
+### 13.56 Exact ERPNext v16.63.0 API audit and P6 redirect credential-safety correction — 2026-12-20
+
+**P3 source-level audit (exact pinned tag)**
+- Inspected upstream ERPNext tag `v16.63.0`, not a moving branch. Relevant source identities:
+  - `erpnext/stock/doctype/purchase_receipt/purchase_receipt.py`: `56df85bd21ec719c23d051609feb1ca0eab9a627`.
+  - `erpnext/controllers/stock_controller.py`: `1399a4074fa6ce873652e3f312914e7c0b1ba9d2`.
+  - `erpnext/stock/serial_batch_bundle.py`: `1edf61b681df78442a3b15b714685acc4c75d8fb`.
+  - `erpnext/buying/doctype/purchase_order/purchase_order.py`: `ec04950ce3e242f87f932e2c5fd016248df4958c`.
+- The native Purchase Order mapper `make_purchase_receipt` maps PO/PO Item fields and computes pending quantity from native received quantity and mapped quantity. The receipt submission path creates serial/batch bundles, updates stock ledger, invokes `make_gl_entries()`, then reposts future SLE/GLE.
+- In the pinned StockController implementation, GL creation is conditional on perpetual inventory for stock items, provisional accounting for non-stock items, or fixed-asset receipt rows. Therefore native Purchase Receipt is not automatically a no-GL operation. This matters because Odoo is the sole GL/AR/AP system of record.
+- P3 implementation must explicitly enforce the accounting boundary: on the disposable MariaDB site, prove the intended stock-only receipt creates native SLE/Bin/Batch/Serial records but zero ERPNext GL Entries; reject or route non-stock/provisional-accounting/fixed-asset receipt rows through a separately approved flow. Never silently disable company accounting settings or assume the default configuration. Add a rollback-safe post-submit assertion and tests for perpetual-inventory enabled, non-stock provisional accounting and fixed-asset cases. If the pinned app cannot guarantee zero ERPNext GL side effects, stop before enabling native receipt conversion and resolve the architecture first.
+- ERPNext v16 docs confirm each stock transaction needs its own Serial and Batch Bundle and that Purchase Receipt submission can auto-create inward bundles when Item/Stock Settings are configured. This must be tested on the exact pinned site, not inferred from UI docs alone.
+
+**P6 harness security correction**
+- Review found that checking a final redirect URL after `urllib.request.urlopen` follows redirects is too late to prove authenticated cookies were not forwarded to a cross-origin redirect target.
+- PR #62 was hardened on branch `test/p6-private-file-matrix-hardening` to use a custom `HTTPRedirectHandler` that refuses all redirects before a second request can be sent. It now requires both `private` and `no-store` cache directives, in addition to strict 12-case preflight, fixed role expectations and same-origin validation.
+- Added unit coverage for redirect blocking and the combined cache policy. Latest head: `8bd4d47fa586591b9c0366697b5374b531dee374`; exact-head CI run #50644741381 is in progress at this checkpoint. Do not merge until both CI jobs pass. The actual staging HTTP matrix and five-scenario trial remain unrun.
+
+**Current CI evidence**
+- PR #60 P3 contract merged as `faf8578b8d42865dde6ef2e125019c65adf22a34`; exact-head CI #50643746708 passed both jobs.
+- Post-merge mainline run #50644505734 for PR #60 merge commit: `package-and-static` PASS; `clean-site-install` still running at Initialize pinned Frappe bench. This supersedes the earlier PR #59 mainline attempt #50644070991, whose clean-site job was cancelled during concurrency overlap.
+- PR #61 roadmap update head `05b876577d25c163ec5c1f8aedfa35afcc8058ed`, run #50644543292: static PASS; clean-site install was still running when this correction was prepared. This append creates a new PR head and requires fresh exact-head CI.
+- P2, P3, P4, P5, P6 and P7 remain OPEN at their operational acceptance gates. This section changes no production configuration and authorizes no production stock/accounting posting, deployment, migration, global QC activation or tax portal submission.
