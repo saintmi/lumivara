@@ -33,20 +33,24 @@ class TestPrivateAttachmentFieldPermissions(unittest.TestCase):
     def test_private_restricted_attachment_denied_to_base_role(self):
         doc = self._file()
         parent = self._parent(accessible_levels=[0])
+        previous_user = frappe.session.user
+        frappe.set_user("maintenance.user@example.test")
+        self.addCleanup(frappe.set_user, previous_user)
         with (
             patch.object(File, "is_downloadable", return_value=True),
             patch("frappe.get_lazy_doc", return_value=parent),
-            patch("frappe.session.user", "maintenance.user@example.test"),
         ):
             self.assertFalse(doc.is_downloadable())
 
     def test_private_restricted_attachment_allowed_to_manager_level(self):
         doc = self._file()
         parent = self._parent(accessible_levels=[0, 1])
+        previous_user = frappe.session.user
+        frappe.set_user("maintenance.manager@example.test")
+        self.addCleanup(frappe.set_user, previous_user)
         with (
             patch.object(File, "is_downloadable", return_value=True),
             patch("frappe.get_lazy_doc", return_value=parent),
-            patch("frappe.session.user", "maintenance.manager@example.test"),
         ):
             self.assertTrue(doc.is_downloadable())
 
