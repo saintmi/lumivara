@@ -15,20 +15,20 @@ def _minimal_pdf():
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
-        b"<< /Length 0 >>\\nstream\\n\\nendstream",
+        b"<< /Length 0 >>\nstream\n\nendstream",
     ]
-    chunks = [b"%PDF-1.4\\n"]
+    chunks = [b"%PDF-1.4\n"]
     offsets = [0]
     for number, body in enumerate(objects, start=1):
         offsets.append(sum(len(chunk) for chunk in chunks))
-        chunks.append(f"{number} 0 obj\\n".encode() + body + b"\\nendobj\\n")
+        chunks.append(f"{number} 0 obj\n".encode() + body + b"\nendobj\n")
     xref_offset = sum(len(chunk) for chunk in chunks)
-    chunks.append(f"xref\\n0 {len(offsets)}\\n".encode())
-    chunks.append(b"0000000000 65535 f \\n")
+    chunks.append(f"xref\n0 {len(offsets)}\n".encode())
+    chunks.append(b"0000000000 65535 f \n")
     for offset in offsets[1:]:
-        chunks.append(f"{offset:010d} 00000 n \\n".encode())
+        chunks.append(f"{offset:010d} 00000 n \n".encode())
     chunks.append(
-        f"trailer\\n<< /Size {len(offsets)} /Root 1 0 R >>\\nstartxref\\n{xref_offset}\\n%%EOF\\n".encode()
+        f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n".encode()
     )
     return b"".join(chunks)
 
