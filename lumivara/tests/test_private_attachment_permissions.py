@@ -68,5 +68,109 @@ class TestPrivateAttachmentFieldPermissions(unittest.TestCase):
             self.assertTrue(doc.is_downloadable())
 
 
+class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
+    """Exercise the same File lookup used by Frappe's private download route."""
+
+    def setUp(self):
+        from frappe.utils import today
+
+        suffix = frappe.generate_hash(length=8)
+        self.users = {
+            "Maintenance User": f"p6.maintenance.user.{suffix}@example.test",
+            "Maintenance Manager": f"p6.maintenance.manager.{suffix}@example.test",
+            "System Manager": f"p6.system.manager.{suffix}@example.test",
+        }
+        for role, email in self.users.items():
+            frappe.get_doc(
+                {
+                    "doctype": "User",
+                    "email": email,
+                    "first_name": f"P6 {role}",
+                    "user_type": "System User",
+                    "roles": [{"role": role}],
+                }
+            ).insert(ignore_permissions=True)
+            frappe.clear_cache(user=email)
+
+        self.item = frappe.get_doc(
+            {
+                "doctype": "Item",
+                "item_code": f"P6-SEC-{suffix}",
+                "item_name": f"P6 Security {suffix}",
+                "item_group": "_Test Item Group",
+                "stock_uom": "_Test UOM",
+                "is_stock_item": 1,
+                "has_serial_no": 1,
+            }
+        ).insert(ignore_permissions=True).name
+        serial = frappe.get_doc(
+            {
+                "doctype": "Serial No",
+                "serial_no": f"P6-SEC-SN-{suffix}",
+                "item_code": self.item,
+                "company": "_Test Company",
+            }
+        ).insert(ignore_permissions=True)
+        equipment = frappe.get_doc(
+            {
+                "doctype": "Lumivara Equipment Registry",
+                "serial_no": serial.name,
+                "customer": "_Test Customer",
+                "installation_site": "P6 private-file CI fixture",
+                "equipment_status": "In Service",
+            }
+        ).insert(ignore_permissions=True)
+        visit = frappe.get_doc(
+            {
+                "doctype": "Lumivara Equipment Service Visit",
+                "equipment": equipment.name,
+                "service_date": today(),
+                "service_type": "Inspection",
+                "result": "Completed",
+            }
+        ).insert(ignore_permissions=True)
+        self.file = frappe.get_doc(
+            {
+                "doctype": "File",
+                "file_name": f"p6-private-certificate-{suffix}.pdf",
+                "is_private": 1,
+                "attached_to_doctype": "Lumivara Equipment Service Visit",
+                "attached_to_name": visit.name,
+                "attached_to_field": "certificate_file",
+                "content": b"P6 private certificate test",
+            }
+        ).insert(ignore_permissions=True)
+        frappe.db.commit()
+
+    def tearDown(self):
+        frappe.set_user("Administrator")
+        frappe.db.rollback()
+        for email in self.users.values():
+            frappe.clear_cache(user=email)
+
+    def test_private_certificate_download_obeys_attachment_field_permlevel(self):
+        from frappe.core.doctype.file.utils import find_file_by_url
+
+        for role in ("Maintenance User", "Maintenance Manager", "System Manager"):
+            user = self.users[role]
+            frappe.set_user(user)
+            file_doc = find_file_by_url(self.file.file_url)
+            if role == "Maintenance User":
+                self.assertIsNone(
+                    file_doc,
+                    "Maintenance User must not download a permlevel-1 certificate by direct URL",
+                )
+            else:
+                self.assertIsNotNone(file_doc, f"{role} should retain certificate download access")
+                self.assertEqual(file_doc.name, self.file.name)
+
+        frappe.set_user("Guest")
+        self.assertIsNone(
+            find_file_by_url(self.file.file_url),
+            "Guest must not download a private equipment certificate",
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
