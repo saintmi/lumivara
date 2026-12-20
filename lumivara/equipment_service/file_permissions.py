@@ -14,8 +14,14 @@ class LumivaraFile(File):
     """
 
     def is_downloadable(self):
+        # Preserve Frappe's native File authorization first. System Manager
+        # is a privileged administrative role and must retain access to
+        # restricted attachment fields after the native check succeeds.
         if not super().is_downloadable():
             return False
+
+        if "System Manager" in frappe.get_roles():
+            return True
 
         if not self.is_private or not self.attached_to_field:
             return True
