@@ -54,7 +54,9 @@ class LumivaraEquipmentServiceVisit(Document):
 
         if self.pm_included:
             if not contract:
-                frappe.throw(frappe._("An included PM visit must be linked to an active service contract."))
+                frappe.throw(
+                    frappe._("An included PM visit must be linked to an active service contract.")
+                )
             # Serialize consumption of the contract's included PM allowance.
             frappe.db.sql(
                 "SELECT name FROM `tabLumivara Service Contract` WHERE name = %s FOR UPDATE",
