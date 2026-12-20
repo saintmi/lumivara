@@ -174,7 +174,5 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
             "Guest must not download a private equipment certificate",
         )
 
-
-
 if __name__ == "__main__":
     unittest.main()
