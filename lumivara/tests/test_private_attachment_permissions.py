@@ -133,17 +133,71 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
                 "result": "Completed",
             }
         ).insert(ignore_permissions=True)
-        self.file = frappe.get_doc(
+        handover = frappe.get_doc(
             {
-                "doctype": "File",
-                "file_name": f"p6-private-certificate-{suffix}.pdf",
-                "is_private": 1,
-                "attached_to_doctype": "Lumivara Equipment Service Visit",
-                "attached_to_name": visit.name,
-                "attached_to_field": "certificate_file",
-                "content": b"P6 private certificate test",
+                "doctype": "Lumivara Installation Handover",
+                "equipment": equipment.name,
+                "installed_on": today(),
+                "commissioned_on": today(),
+                "technician": "Administrator",
+                "handover_status": "Draft",
             }
-        ).insert(ignore_permissions=True)
+        )
+        handover.flags.ignore_validate = True
+        handover.flags.ignore_mandatory = True
+        handover.flags.ignore_links = True
+        handover.insert(ignore_permissions=True)
+
+        claim = frappe.get_doc(
+            {
+                "doctype": "Lumivara Warranty Claim",
+                "warranty_registration": "P6-TEST-WARRANTY",
+                "claim_date": today(),
+                "issue_description": "P6 private attachment CI fixture",
+                "priority": "Normal",
+                "claim_status": "Draft",
+            }
+        )
+        claim.flags.ignore_validate = True
+        claim.flags.ignore_mandatory = True
+        claim.flags.ignore_links = True
+        claim.insert(ignore_permissions=True)
+
+        self.files = [
+            frappe.get_doc(
+                {
+                    "doctype": "File",
+                    "file_name": f"p6-private-certificate-{suffix}.pdf",
+                    "is_private": 1,
+                    "attached_to_doctype": "Lumivara Equipment Service Visit",
+                    "attached_to_name": visit.name,
+                    "attached_to_field": "certificate_file",
+                    "content": b"P6 private certificate test",
+                }
+            ).insert(ignore_permissions=True),
+            frappe.get_doc(
+                {
+                    "doctype": "File",
+                    "file_name": f"p6-private-handover-{suffix}.pdf",
+                    "is_private": 1,
+                    "attached_to_doctype": "Lumivara Installation Handover",
+                    "attached_to_name": handover.name,
+                    "attached_to_field": "handover_signature",
+                    "content": b"P6 private handover test",
+                }
+            ).insert(ignore_permissions=True),
+            frappe.get_doc(
+                {
+                    "doctype": "File",
+                    "file_name": f"p6-private-claim-{suffix}.pdf",
+                    "is_private": 1,
+                    "attached_to_doctype": "Lumivara Warranty Claim",
+                    "attached_to_name": claim.name,
+                    "attached_to_field": "evidence_file",
+                    "content": b"P6 private claim test",
+                }
+            ).insert(ignore_permissions=True),
+        ]
         frappe.db.commit()
 
     def tearDown(self):
@@ -156,23 +210,26 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
         from frappe.core.doctype.file.utils import find_file_by_url
 
         for role in ("Maintenance User", "Maintenance Manager", "System Manager"):
-            user = self.users[role]
-            frappe.set_user(user)
-            file_doc = find_file_by_url(self.file.file_url)
-            if role == "Maintenance User":
-                self.assertIsNone(
-                    file_doc,
-                    "Maintenance User must not download a permlevel-1 certificate by direct URL",
-                )
-            else:
-                self.assertIsNotNone(file_doc, f"{role} should retain certificate download access")
-                self.assertEqual(file_doc.name, self.file.name)
+            frappe.set_user(self.users[role])
+            for file_doc in self.files:
+                downloadable = find_file_by_url(file_doc.file_url)
+                if role == "Maintenance User":
+                    self.assertIsNone(
+                        downloadable,
+                        f"Maintenance User must not download restricted file {file_doc.name}",
+                    )
+                else:
+                    self.assertIsNotNone(
+                        downloadable, f"{role} should retain access to {file_doc.name}"
+                    )
+                    self.assertEqual(downloadable.name, file_doc.name)
 
         frappe.set_user("Guest")
-        self.assertIsNone(
-            find_file_by_url(self.file.file_url),
-            "Guest must not download a private equipment certificate",
-        )
+        for file_doc in self.files:
+            self.assertIsNone(
+                find_file_by_url(file_doc.file_url),
+                f"Guest must not download private equipment file {file_doc.name}",
+            )
 
 
 if __name__ == "__main__":
