@@ -111,30 +111,38 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
         ).insert(ignore_permissions=True)
         self.equipment = equipment.name
 
-        self.service_contract = frappe.get_doc(
-            {
-                "doctype": "Lumivara Service Contract",
-                "equipment": self.equipment,
-                "contract_reference": f"P6-PM-{suffix}",
-                "start_date": today(),
-                "end_date": frappe.utils.add_days(today(), 365),
-                "sla_response_hours": 24,
-                "coverage": "Parts and Labor",
-                "included_pm_visits": 1,
-                "contract_status": "Active",
-                "terms": "Synthetic P6 included-PM concurrency fixture",
-            }
-        ).insert(ignore_permissions=True).name
-        self.pm_schedule = frappe.get_doc(
-            {
-                "doctype": "Lumivara PM Schedule",
-                "equipment": self.equipment,
-                "schedule_name": f"P6 PM {suffix}",
-                "frequency_days": 365,
-                "next_due_date": frappe.utils.add_days(today(), 365),
-                "is_active": 1,
-            }
-        ).insert(ignore_permissions=True).name
+        self.service_contract = (
+            frappe.get_doc(
+                {
+                    "doctype": "Lumivara Service Contract",
+                    "equipment": self.equipment,
+                    "contract_reference": f"P6-PM-{suffix}",
+                    "start_date": today(),
+                    "end_date": frappe.utils.add_days(today(), 365),
+                    "sla_response_hours": 24,
+                    "coverage": "Parts and Labor",
+                    "included_pm_visits": 1,
+                    "contract_status": "Active",
+                    "terms": "Synthetic P6 included-PM concurrency fixture",
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
+        self.pm_schedule = (
+            frappe.get_doc(
+                {
+                    "doctype": "Lumivara PM Schedule",
+                    "equipment": self.equipment,
+                    "schedule_name": f"P6 PM {suffix}",
+                    "frequency_days": 365,
+                    "next_due_date": frappe.utils.add_days(today(), 365),
+                    "is_active": 1,
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
 
         self.visits = []
         for _ in range(2):
@@ -299,7 +307,9 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
         )
         self.assertEqual(sum(row.qty for row in allocations), 5)
 
-    def _pm_worker(self, visit_name, worker_id, first_locked, second_attempting, release_first, results):
+    def _pm_worker(
+        self, visit_name, worker_id, first_locked, second_attempting, release_first, results
+    ):
         frappe.init(site=self.site)
         frappe.connect()
         try:
@@ -354,7 +364,14 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
         )
         second = threading.Thread(
             target=self._pm_worker,
-            args=(self.visits[1], "second", first_locked, second_attempting, release_first, results),
+            args=(
+                self.visits[1],
+                "second",
+                first_locked,
+                second_attempting,
+                release_first,
+                results,
+            ),
         )
         first.start()
         self.assertTrue(first_locked.wait(15), "first connection did not lock the service contract")
