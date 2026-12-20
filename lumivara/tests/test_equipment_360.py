@@ -47,9 +47,6 @@ class TestEquipment360Report(unittest.TestCase):
                 )
             ],
             "Lumivara Commissioning Checklist Item": [
-                frappe._dict(parent="LEIH-00001", is_required=1, result="Pass")
-            ],
-            "Lumivara Commissioning Checklist Item": [
                 frappe._dict(parent="LEIH-00001", is_required=1, result="Pass"),
                 frappe._dict(parent="LEIH-00001", is_required=1, result="Fail"),
                 frappe._dict(parent="LEIH-00001", is_required=0, result="Pass"),
