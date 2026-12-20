@@ -74,7 +74,7 @@ class TestEquipment360Report(unittest.TestCase):
                 )
             ],
             "Lumivara PM Schedule": [
-                frappe._dict(equipment="LEQ-00001", next_due_date="2026-12-25")
+                frappe._dict(equipment="LEQ-00001", next_due_date="2026-12-19")
             ],
             "Lumivara Calibration Record": [
                 frappe._dict(
@@ -89,7 +89,7 @@ class TestEquipment360Report(unittest.TestCase):
                 frappe._dict(
                     equipment="LEQ-00001",
                     due_type="Preventive Maintenance",
-                    due_date="2026-12-25",
+                    due_date="2026-12-19",
                 )
             ],
         }
