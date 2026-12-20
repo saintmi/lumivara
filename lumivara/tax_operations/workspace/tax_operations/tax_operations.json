@@ -1,0 +1,56 @@
+{
+  "app": "lumivara",
+  "doctype": "Workspace",
+  "label": "Tax Operations",
+  "title": "Tax Operations",
+  "module": "Tax Operations",
+  "icon": "file-text",
+  "public": 0,
+  "is_hidden": 0,
+  "hide_custom": 0,
+  "for_user": "",
+  "content": "[]",
+  "roles": [
+    {
+      "role": "Accounts User"
+    },
+    {
+      "role": "Accounts Manager"
+    },
+    {
+      "role": "System Manager"
+    }
+  ],
+  "links": [
+    {
+      "type": "Link",
+      "label": "Lumivara Tax Artifact Queue",
+      "link_type": "DocType",
+      "link_to": "Lumivara Tax Artifact Queue",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Sales Invoice",
+      "link_type": "DocType",
+      "link_to": "Sales Invoice",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Purchase Invoice",
+      "link_type": "DocType",
+      "link_to": "Purchase Invoice",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    }
+  ]
+}
