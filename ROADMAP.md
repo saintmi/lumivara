@@ -1534,3 +1534,19 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 6. Run P7 restore/migration/monitoring/rollback rehearsals after a pinned release candidate is available; finish with at least two direct teacher/user trial cycles on the ready app.
 - External blockers remain: disposable ERPNext v16 MariaDB site and synthetic stock fixtures; non-production HTTPS staging and four role sessions; approved Odoo edition/version/hosting and disposable credentials; official Coretax workflow fixtures/converters plus practitioner reviewer; isolated backup/restore target and owner-approved RPO/RTO.
 - Phase status remains P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. No production migration/deployment, stock or financial posting, global QC activation, Odoo financial posting, or Coretax submission is authorized.
+
+
+### 13.64 Exact-head CI PASS dan koreksi status PR #65 — 2026-12-21
+
+**Bukti CI terbaru**
+- PR #65 pada pemeriksaan sebelum pembaruan bagian ini berstatus OPEN, base `main`, head `8505b42e3cfbf64a5cfeb6ce943c7865eec24333`, mergeable=true, 10 commits ahead dan 0 behind.
+- Workflow pull_request #50678667421 (run #423) terikat pada head SHA tersebut dan selesai dengan conclusion SUCCESS.
+- Kedua job wajib pada run #423 berhasil pada SHA yang sama: `package-and-static` SUCCESS; `clean-site-install` SUCCESS. Job clean-site menyelesaikan pembuatan clean site, instalasi ERPNext, instalasi dan migrasi Lumivara, seluruh app tests, serta installed-app boundary verification.
+- Ini menggantikan status pending/zero-job pada §13.63 untuk SHA yang sama. Run #423 tidak berlaku untuk commit baru yang dibuat setelah pembaruan roadmap ini; fetch dan verifikasi ulang exact-head CI setelah commit ini.
+- Tidak ada review submission atau inline review thread yang tercatat saat pemeriksaan. PR tetap OPEN; status CI hijau tidak dengan sendirinya mengizinkan merge atau menutup acceptance operasional P3–P7.
+
+**Keputusan gate**
+- Exact-head CI gate untuk SHA `8505b42e3cfbf64a5cfeb6ce943c7865eec24333` = PASS.
+- Mainline post-merge gate belum berlaku karena PR #65 belum merged. Setelah merge yang sah, kedua job push wajib PASS pada merge SHA baru.
+- Status fase tidak berubah: P3 CRITICAL/OPEN; P2/P4/P5/P6/P7 OPEN. P3 native MariaDB proof, P2 browser acceptance, P4 Odoo disposable reconciliation, P5 official fixture/exporter round-trip, P6 live HTTPS 12-case run, P7 backup/restore rehearsal dan dua siklus trial langsung masih wajib.
+- Tidak ada produksi migration/deployment, posting stok/akuntansi, aktivasi QC global, Odoo financial posting, atau Coretax submission yang dilakukan/diizinkan.
