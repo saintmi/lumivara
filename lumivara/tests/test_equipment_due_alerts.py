@@ -34,9 +34,7 @@ class TestEquipmentDueAlertGeneration(unittest.TestCase):
             patch("frappe.get_doc", side_effect=fake_get_doc),
             patch("frappe.utils.getdate", side_effect=as_date),
         ):
-            created = generate_equipment_due_alerts(
-                as_of_date="2026-12-20", alert_days=30
-            )
+            created = generate_equipment_due_alerts(as_of_date="2026-12-20", alert_days=30)
 
         self.assertEqual(created, ["LEDA-1", "LEDA-2"])
         self.assertEqual(
@@ -58,9 +56,9 @@ class TestEquipmentDueAlertGeneration(unittest.TestCase):
             patch("frappe.get_doc") as get_doc,
             patch(
                 "frappe.utils.getdate",
-                side_effect=lambda value=None: date.fromisoformat(value)
-                if value
-                else date(2026, 12, 20),
+                side_effect=lambda value=None: (
+                    date.fromisoformat(value) if value else date(2026, 12, 20)
+                ),
             ),
         ):
             created = generate_equipment_due_alerts(
