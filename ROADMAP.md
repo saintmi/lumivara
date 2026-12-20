@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-20 (P6 re-audit)
+Last updated: 2026-12-21 (P3/P6 integration checkpoint; exact-head CI queued)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consumables distributor
@@ -1449,3 +1449,37 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN.
 - No production migration/deployment, stock or financial posting, global QC activation, Odoo financial posting, or Coretax submission is authorized by this checkpoint.
 - Operational completion still requires at least two direct teacher/user trial cycles on the ready application, plus the phase-specific evidence above.
+
+
+### 13.61 Reconciliation roadmap and integration state — 2026-12-21
+
+**Correction and current repository facts**
+- PR #61 is now CLOSED (not merged), superseded by PR #65. PR #62 and #64 are also CLOSED as superseded. PR #63 is merged to main. PR #65 is the only active integration PR.
+- PR #65 current head is `c32bc5ebb19e82884ccb54f720c33c88b78a08d2`, base main SHA `b6170aad63b23d5665ac5057632ebf383aedac42`, state OPEN and mergeable=true at the latest repository read.
+- Exact-head workflow run #50678367705 (run #420) for the current PR #65 SHA is PENDING in the CI concurrency queue; GitHub has not published job results yet. Earlier run #50678002030 belongs to the previous head and must not be used as exact-head evidence.
+- Mainline push run #50677263405 for main SHA `b6170aad63b23d5665ac5057632ebf383aedac42` completed both `package-and-static` and `clean-site-install` successfully, including Lumivara app tests and installed-app boundary verification.
+
+**Current integration gate**
+- Do not merge PR #65 until both required jobs PASS on exact head `c32bc5ebb19e82884ccb54f720c33c88b78a08d2`. If this roadmap update creates a new head, repeat the exact-head check for that new SHA.
+- After merge, verify both push jobs on the resulting main merge SHA. A green mainline run from an earlier commit does not prove the later merge.
+- The PR contains the P3 zero-GL contract, P6 HTTP hardening and regression tests, and roadmap consolidation. It does not implement native GRN conversion or live role/attachment acceptance.
+
+**Parallel workstream plan — controlled ownership**
+- P3 CRITICAL: implement the native GRN conversion lifecycle, linked Purchase Receipt, idempotency, PO/staging locking, company-scoped quarantine/released warehouse resolution, Batch/Serial lineage, QC native stock transfer, and FEFO/outbound checks. Acceptance requires disposable MariaDB native records (SLE/Bin/Batch/Serial), exactly zero ERPNext GL Entries, negative configuration rollback, cancellation/retry and concurrency tests.
+- P2: browser-based end-to-end task flows and DocType permission-negative acceptance for the six workspaces.
+- P4: decide Odoo edition/version/hosting, then build a pinned adapter with disposable write/read-back, idempotent retry and reconciliation. Odoo remains sole accounting ledger.
+- P5: acquire current official Coretax fixtures/converters per workflow, pin version/checksum, implement workflow-specific exporters, golden round-trip and practitioner review.
+- P6: execute the 12-case role/field HTTP matrix against disposable HTTPS using four real role sessions; retain response/cache evidence and complete five PM/SLA trial scenarios.
+- P7: complete pinned release manifest, isolated backup/restore, migration rehearsal, monitoring, rollback drill and UAT.
+
+**External dependencies — do not replace with mocks**
+- P3: disposable MariaDB ERPNext v16 site, test Company and approved quarantine/released warehouse setup, synthetic PO/item/batch/serial fixtures.
+- P2/P6: non-production HTTPS staging URL, browser access and role sessions held in secrets.
+- P4: approved Odoo edition/version/hosting and disposable credentials.
+- P5: official workflow-specific Coretax template/converter/schema files and a tax-practitioner reviewer.
+- P7: isolated restore target, backup storage and agreed RPO/RTO.
+
+**Phase status and release boundary**
+- P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. Documentation, contracts, unit tests and clean installation do not close operational acceptance.
+- Final app acceptance still requires at least two direct user/role trial cycles after the application is ready.
+- No production migration/deployment, production stock or financial posting, global QC activation, Odoo financial posting, or Coretax submission is authorized.
