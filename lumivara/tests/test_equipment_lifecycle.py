@@ -655,19 +655,38 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
         with (
             patch("frappe.db.exists", return_value=True),
             patch("frappe.get_doc", side_effect=[equipment, contract, schedule]),
-            patch("frappe.db.sql") as sql,
-            patch("frappe.db.count", return_value=used),
+            patch(
+                "frappe.db.sql",
+                side_effect=[
+                    [frappe._dict(included_pm_visits=allowance)],
+                    [frappe._dict(name=f"USED-{i}") for i in range(used)],
+                ],
+            ) as sql,
             patch.object(LumivaraEquipmentServiceVisit, "_validate_service_parts"),
         ):
             LumivaraEquipmentServiceVisit.validate(doc)
         return sql
 
-    def test_included_pm_visit_locks_contract_and_respects_allowance(self):
+    def test_included_pm_visit_uses_current_read_after_contract_lock(self):
         sql = self._included_pm_visit(allowance=1, used=0)
-        sql.assert_called_once_with(
-            "SELECT name FROM `tabLumivara Service Contract` WHERE name = %s FOR UPDATE",
+        self.assertEqual(sql.call_count, 2)
+        sql.assert_any_call(
+            "SELECT included_pm_visits FROM `tabLumivara Service Contract` "
+            "WHERE name = %s FOR UPDATE",
             ("SC-1",),
+            as_dict=True,
         )
+        sql.assert_any_call(
+            "SELECT name FROM `tabLumivara Equipment Service Visit` "
+            "WHERE service_contract = %s "
+            "AND service_type = %s AND pm_included = 1 AND result = %s FOR UPDATE",
+            ("SC-1", "Preventive Maintenance", "Completed"),
+            as_dict=True,
+        )
+
+    def test_included_pm_visit_rejects_when_current_read_reaches_allowance(self):
+        with self.assertRaises(frappe.ValidationError):
+            self._included_pm_visit(allowance=1, used=1)
 
     def test_zero_included_pm_allowance_rejects_included_visit(self):
         doc = frappe._dict(
@@ -696,7 +715,10 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
         with (
             patch("frappe.db.exists", return_value=True),
             patch("frappe.get_doc", side_effect=[equipment, contract, schedule]),
-            patch("frappe.db.sql"),
+            patch(
+                "frappe.db.sql",
+                return_value=[frappe._dict(included_pm_visits=0)],
+            ),
             patch.object(LumivaraEquipmentServiceVisit, "_validate_service_parts"),
         ):
             with self.assertRaises(frappe.ValidationError):
