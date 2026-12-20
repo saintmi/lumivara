@@ -94,6 +94,7 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
                 "serial_no": serial.name,
                 "customer": self.customer,
                 "installation_site": "P6 concurrency CI fixture",
+                "commissioned_on": today(),
                 "equipment_status": "In Service",
             }
         ).insert(ignore_permissions=True)
