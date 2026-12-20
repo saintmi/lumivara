@@ -36,8 +36,9 @@ def _fail(message):
 def _is_official_source(url):
     parsed = urlparse(url or "")
     hostname = (parsed.hostname or "").lower()
-    return parsed.scheme == "https" and any(
-        hostname.endswith(suffix) for suffix in OFFICIAL_HOST_SUFFIXES
+    return parsed.scheme == "https" and (
+        hostname == "pajak.go.id"
+        or any(hostname.endswith(suffix) for suffix in OFFICIAL_HOST_SUFFIXES)
     )
 
 
@@ -51,7 +52,7 @@ def get_verified_official_format(workflow, schema_version):
             "source_url": "https://...pajak.go.id/...",
             "retrieved_on": "2026-12-20",
             "schema_version": "2026.12",
-            "fixture_path": "private/files/official-fixture.xlsx",
+            "fixture_path": "official-fixture.xlsx",
             "sha256": "<64 lowercase hex chars>",
             "approved_by": "tax.practitioner@example.test",
             "practitioner_approved": True
