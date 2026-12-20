@@ -48,23 +48,37 @@ class LumivaraEquipmentServiceVisit(Document):
                     frappe._("An included PM visit must be linked to an active service contract.")
                 )
             # Serialize consumption of the contract's included PM allowance.
-            frappe.db.sql(
-                "SELECT name FROM `tabLumivara Service Contract` WHERE name = %s FOR UPDATE",
+            locked_contract = frappe.db.sql(
+                "SELECT included_pm_visits FROM `tabLumivara Service Contract` "
+                "WHERE name = %s FOR UPDATE",
                 (self.service_contract,),
+                as_dict=True,
             )
-            allowance = int(contract.included_pm_visits or 0)
+            allowance = int(locked_contract[0].included_pm_visits or 0)
             if allowance <= 0:
                 frappe.throw(frappe._("This service contract includes no PM visits."))
-            filters = {
-                "service_contract": self.service_contract,
-                "service_type": "Preventive Maintenance",
-                "pm_included": 1,
-                "result": "Completed",
-            }
+            # Use a locking/current read after acquiring the contract lock.
+            # A normal COUNT uses the transaction snapshot under REPEATABLE READ
+            # and can miss a visit committed while this transaction waited.
+            allocation_query = (
+                "SELECT name FROM `tabLumivara Equipment Service Visit` "
+                "WHERE service_contract = %s "
+                "AND service_type = %s AND pm_included = 1 AND result = %s"
+            )
+            allocation_values = [
+                self.service_contract,
+                "Preventive Maintenance",
+                "Completed",
+            ]
             if self.name:
-                filters["name"] = ["!=", self.name]
-            used = frappe.db.count("Lumivara Equipment Service Visit", filters=filters)
-            if used >= allowance:
+                allocation_query += " AND name != %s"
+                allocation_values.append(self.name)
+            used_rows = frappe.db.sql(
+                allocation_query + " FOR UPDATE",
+                tuple(allocation_values),
+                as_dict=True,
+            )
+            if len(used_rows) >= allowance:
                 frappe.throw(
                     frappe._("The included PM visit allowance for this contract has been used.")
                 )
