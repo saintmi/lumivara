@@ -209,10 +209,7 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
                                 raise
                             except Exception as retry_exc:
                                 frappe.db.rollback()
-                                if (
-                                    type(retry_exc).__name__ != "QueryDeadlockError"
-                                    or attempt == 3
-                                ):
+                                if type(retry_exc).__name__ != "QueryDeadlockError" or attempt == 3:
                                     raise
                         raise AssertionError("Allocation retry loop exhausted")
 
