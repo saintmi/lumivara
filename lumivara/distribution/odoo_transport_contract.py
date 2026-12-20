@@ -79,5 +79,7 @@ def require_transport_configuration(config):
     if not str(config["odoo_url"]).startswith("https://"):
         raise OdooTransportNotConfigured("Odoo transport requires an HTTPS endpoint.")
     if not (config or {}).get("odoo_api_secret"):
-        raise OdooTransportNotConfigured("Odoo API credentials must be provided through secret configuration.")
+        raise OdooTransportNotConfigured(
+            "Odoo API credentials must be provided through secret configuration."
+        )
     return True
