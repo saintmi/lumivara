@@ -169,11 +169,41 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
                 doc.save(ignore_permissions=True)
                 frappe.db.commit()
                 results[worker_id] = "accepted"
-            except frappe.ValidationError:
+            except Exception as exc:
+                is_business_rejection = isinstance(exc, frappe.ValidationError)
+                is_transient_deadlock = type(exc).__name__ == "QueryDeadlockError"
+                if not (is_business_rejection or is_transient_deadlock):
+                    raise
                 frappe.db.rollback()
                 if worker_id == "second":
-                    retry = frappe.get_doc("Lumivara Equipment Service Visit", visit_name)
-                    retry.append(
+                    # A deadlock is a valid transaction abort under contention. Retry
+                    # the original over-limit request in a fresh transaction; it must
+                    # now reach the business validator and be rejected, then retry
+                    # only the remaining quantity.
+                    retry_over_limit = frappe.get_doc(
+                        "Lumivara Equipment Service Visit", visit_name
+                    )
+                    retry_over_limit.append(
+                        "service_parts",
+                        {
+                            "stock_entry": self.stock_entry,
+                            "stock_entry_detail": self.stock_entry_detail,
+                            "item_code": self.item,
+                            "warehouse": self.warehouse,
+                            "qty": 4,
+                        },
+                    )
+                    try:
+                        retry_over_limit.save(ignore_permissions=True)
+                        frappe.db.commit()
+                        results[worker_id] = "unexpectedly-accepted-over-limit-retry"
+                        return
+                    except frappe.ValidationError:
+                        frappe.db.rollback()
+                    retry_remaining = frappe.get_doc(
+                        "Lumivara Equipment Service Visit", visit_name
+                    )
+                    retry_remaining.append(
                         "service_parts",
                         {
                             "stock_entry": self.stock_entry,
@@ -183,7 +213,7 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
                             "qty": 1,
                         },
                     )
-                    retry.save(ignore_permissions=True)
+                    retry_remaining.save(ignore_permissions=True)
                     frappe.db.commit()
                     results[worker_id] = "rejected-then-retried"
                 else:
