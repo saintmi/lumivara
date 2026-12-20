@@ -890,3 +890,14 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 - P6 remains OPEN until all engineering, operational trial and owner sign-off gates are evidenced. No production deployment, production migration, live stock/accounting posting, global QC activation or tax submission is authorized.
 
 **Evidence boundary:** this section records verified merge and CI state at the time of writing. Pending jobs are not passes, and the trial protocol is not proof that the trial was executed.
+
+
+### 13.38 P6-D role-matrix finding and correction — 2026-12-20
+
+- The first rebased private-file CI run on PR #43 head `2a7a6155f4c2d0a61939e3110636b5dd253a85a3`, run #50608301390, was cancelled when a correction was pushed. The preceding original-branch run #50607938440 finished with static PASS / clean-site FAIL.
+- The failure was substantive: the Maintenance Manager could not read the Service Visit parent record, so native `File.is_downloadable()` correctly denied the file before the field-level permission check. Service Visit had a Maintenance Manager permission row only at permlevel 1; it lacked the separate permlevel-0 parent-record permission already present in Installation Handover and Warranty Claim.
+- PR #43 now adds an explicit Maintenance Manager permlevel-0 permission row for Service Visit while retaining the permlevel-1 row. Current head `144028d3922b34387c045a4d24a347c74a982e18`; exact-head run #50608582798: static PASS; clean-site-install running. This is the required least-privilege correction, not a bypass of native permission checks.
+- PR #42 current head `47a2a8222b0c89c2a9a7e8f65d308aa74355ecec`; exact-head run #50608373018: static PASS; clean-site-install running.
+- PR #44 current roadmap head before this addendum `ed8fdd27d97f2714901979c25fd54e9ef29bd21f`; run #50608522463: static PASS; clean-site-install running. The updated roadmap head requires its own exact-head CI after this addendum.
+- Main combined post-merge run #50608313590 on PR #41 merge SHA `ae7162f23d33b500e82c912385de3d0b8209ae4c`: static PASS; clean-site-install still running. This is the current combined-main validation for the prior PR #37 and #41 merges; do not cite the cancelled immediate #37 push run #50607983650 as a pass.
+- No PR #42, #43 or #44 is merged at this checkpoint. The P6 controlled non-production trial, direct HTTP private-URL checks, and owner sign-off remain outstanding. P6 remains OPEN.
