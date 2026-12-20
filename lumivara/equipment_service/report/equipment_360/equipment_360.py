@@ -224,6 +224,13 @@ def execute(filters=None):
         order_by="modified desc",
         limit=0,
     )
+    handover_names = [row.name for row in handovers]
+    checklist_items = frappe.get_all(
+        "Lumivara Commissioning Checklist Item",
+        filters={"parent": ["in", handover_names]},
+        fields=["parent", "is_required", "result"],
+        limit=0,
+    ) if handover_names else []
     warranties = frappe.get_all(
         "Lumivara Warranty Registration",
         filters={"equipment": ["in", equipment_names]},
@@ -283,6 +290,7 @@ def execute(filters=None):
 
     visits_by = _group(visits, "equipment")
     handovers_by = _group(handovers, "equipment")
+    checklist_by_handover = _group(checklist_items, "parent")
     warranties_by = _group(warranties, "equipment")
     claims_by = _group(claims, "equipment")
     contracts_by = _group(contracts, "equipment")
@@ -327,6 +335,10 @@ def execute(filters=None):
             None,
         )
         latest_handover = equipment_handovers[0] if equipment_handovers else None
+        handover_checklist = (
+            checklist_by_handover.get(latest_handover.name, []) if latest_handover else []
+        )
+        required_checks = [item for item in handover_checklist if item.is_required]
         latest_calibration = equipment_calibrations[0] if equipment_calibrations else None
         latest_service = equipment_visits[0] if equipment_visits else None
         next_pm = min(
@@ -353,6 +365,8 @@ def execute(filters=None):
             "handover_status": latest_handover.handover_status
             if latest_handover
             else "Not Recorded",
+            "required_checklist_items": len(required_checks),
+            "passed_checklist_items": sum(1 for item in required_checks if item.result == "Pass"),
             "warranty_end": active_warranty.warranty_end
             if active_warranty
             else latest_warranty.warranty_end
