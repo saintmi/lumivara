@@ -1,0 +1,29 @@
+{
+  "doctype": "DocType",
+  "name": "Lumivara Warranty Registration",
+  "module": "Equipment Service",
+  "autoname": "format:LEWR-{#####}",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "field_order": ["equipment", "serial_no", "item_code", "customer", "source_delivery_note", "warranty_start", "warranty_end", "warranty_provider", "coverage_terms", "warranty_status", "notes"],
+  "fields": [
+    {"fieldname":"equipment","fieldtype":"Link","label":"Equipment Registry","options":"Lumivara Equipment Registry","reqd":1,"in_list_view":1},
+    {"fieldname":"serial_no","fieldtype":"Data","label":"Serial Number","read_only":1,"fetch_from":"equipment.serial_no","in_list_view":1},
+    {"fieldname":"item_code","fieldtype":"Link","label":"Item","options":"Item","read_only":1,"fetch_from":"equipment.item_code"},
+    {"fieldname":"customer","fieldtype":"Link","label":"Customer","options":"Customer","read_only":1,"fetch_from":"equipment.customer","in_list_view":1},
+    {"fieldname":"source_delivery_note","fieldtype":"Link","label":"Submitted Delivery Note","options":"Delivery Note","reqd":1},
+    {"fieldname":"warranty_start","fieldtype":"Date","label":"Warranty Start","reqd":1},
+    {"fieldname":"warranty_end","fieldtype":"Date","label":"Warranty End","reqd":1,"in_list_view":1},
+    {"fieldname":"warranty_provider","fieldtype":"Data","label":"Warranty Provider","reqd":1},
+    {"fieldname":"coverage_terms","fieldtype":"Small Text","label":"Coverage Terms","reqd":1},
+    {"fieldname":"warranty_status","fieldtype":"Select","label":"Warranty Status","options":"Active\nExpired\nVoided","default":"Active","reqd":1,"in_list_view":1},
+    {"fieldname":"notes","fieldtype":"Small Text","label":"Notes"}
+  ],
+  "permissions": [
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Maintenance User","read":1,"write":1,"create":1},
+    {"role":"Maintenance Manager","read":1,"write":1,"create":1,"delete":1}
+  ],
+  "sort_field":"warranty_end",
+  "sort_order":"ASC"
+}

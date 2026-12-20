@@ -1,0 +1,13 @@
+{
+  "doctype":"DocType","name":"Lumivara Service Part Consumption","module":"Equipment Service","istable":1,"editable_grid":1,
+  "field_order":["stock_entry","stock_entry_detail","item_code","warehouse","qty","basic_rate","line_cost"],
+  "fields":[
+    {"fieldname":"stock_entry","fieldtype":"Link","label":"Submitted Material Issue","options":"Stock Entry","reqd":1,"in_list_view":1},
+    {"fieldname":"stock_entry_detail","fieldtype":"Data","label":"Stock Entry Detail Row","reqd":1},
+    {"fieldname":"item_code","fieldtype":"Link","label":"Item","options":"Item","reqd":1,"in_list_view":1},
+    {"fieldname":"warehouse","fieldtype":"Link","label":"Source Warehouse","options":"Warehouse","reqd":1},
+    {"fieldname":"qty","fieldtype":"Float","label":"Consumed Quantity","reqd":1},
+    {"fieldname":"basic_rate","fieldtype":"Currency","label":"Stock Issue Rate","read_only":1},
+    {"fieldname":"line_cost","fieldtype":"Currency","label":"Consumed Part Cost","read_only":1}
+  ]
+}

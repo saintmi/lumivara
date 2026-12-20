@@ -1,0 +1,14 @@
+{
+  "doctype": "DocType",
+  "name": "Lumivara Commissioning Checklist Item",
+  "module": "Equipment Service",
+  "istable": 1,
+  "editable_grid": 1,
+  "field_order": ["checklist_item", "is_required", "result", "notes"],
+  "fields": [
+    {"fieldname": "checklist_item", "fieldtype": "Data", "label": "Commissioning Check", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "is_required", "fieldtype": "Check", "label": "Required", "default": "1", "in_list_view": 1},
+    {"fieldname": "result", "fieldtype": "Select", "label": "Result", "options": "Pending\nPass\nFail\nNot Applicable", "default": "Pending", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "notes", "fieldtype": "Small Text", "label": "Notes"}
+  ]
+}

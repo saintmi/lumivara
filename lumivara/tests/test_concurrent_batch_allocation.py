@@ -22,7 +22,6 @@ warehouse or customer.
 """
 
 import unittest
-from datetime import date
 
 import frappe
 from frappe.utils import add_days, flt, today
@@ -111,7 +110,8 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         )
 
     def test_stage_1b_fefo_sees_released_batch(self):
-        result = get_fefo_batches(self.item, self.warehouse, date.today())
+        # Use Frappe's site-local date, matching the posting date of the Stock Entry fixture.
+        result = get_fefo_batches(self.item, self.warehouse, today())
         self.assertEqual([row["batch_no"] for row in result], [self.batch.name])
         self.assertEqual(flt(result[0]["available_qty"]), 10)
 
@@ -132,7 +132,7 @@ class TestConcurrentBatchAllocation(unittest.TestCase):
         self.assertEqual(self._native_batch_qty(), 4)
 
         self._reserve_batch(so_second, self.batch.name, 4)
-        self.assertEqual(get_fefo_batches(self.item, self.warehouse, date.today()), [])
+        self.assertEqual(get_fefo_batches(self.item, self.warehouse, today()), [])
 
     def test_stage_4_delivery_guard_blocks_other_order(self):
         # Same shape as the pinned ERPNext regression: the batch is fully
