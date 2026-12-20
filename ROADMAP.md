@@ -1494,3 +1494,43 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - This roadmap commit itself will create a new PR head and require a new exact-head CI run. Verify that new run and do not use #50678513288 as acceptance evidence for the new SHA.
 - Phase status is unchanged: P3 CRITICAL/OPEN; P2/P4/P5/P6/P7 OPEN. Native GRN conversion, browser/live role acceptance, Odoo live reconciliation, official Coretax exporter round-trip, live HTTPS matrix, and backup/restore rehearsal remain outstanding.
 - No production migration/deployment, stock/GL or Odoo financial posting, global QC activation, or Coretax submission is authorized.
+
+
+### 13.63 Marathon audit, parallel execution lanes, and exact-head checkpoint — 2026-12-21
+
+**Repository/CI facts revalidated for this checkpoint**
+- PR #65 is the sole active integration lane, OPEN and mergeable, branch `integration/p3-p6-hardening-2026-12-21`, base `main` at `b6170aad63b23d5665ac5057632ebf383aedac42`.
+- Current PR head at audit time: `5e25c8004f36b0d5ab30f7ed8675d67c671a7221`; compare is ahead 9 / behind 0. Do not cite prior heads `a923ab0e...`, `c32bc5eb...` or their runs as evidence for this head.
+- Exact-head pull_request workflow run #50678563970 (run #422) points to SHA `5e25c8004f36b0d5ab30f7ed8675d67c671a7221`, status PENDING, conclusion null. Jobs endpoint returned zero jobs at the audit timestamp. Therefore neither required job has a published result; exact-head CI is NOT PASS and PR must not merge.
+- Mainline baseline run #50677263405 for merge SHA `b6170aad63b23d5665ac5057632ebf383aedac42` was independently rechecked: `package-and-static` SUCCESS and `clean-site-install` SUCCESS. The clean-site job completed Lumivara app tests and installed-app boundary verification. This is valid evidence for that baseline SHA only, not for PR #65's head.
+- The prior PR #65 exact-head monitoring task must continue to require both job conclusions SUCCESS on the latest fetched head SHA; if head changes, restart the evidence check on that new SHA. No merge or repository mutation is authorized by a pending workflow.
+
+**Fresh code audit — verified on main**
+- P3 GRN staging controller still has a deliberately non-posting `on_submit()`; it creates no Purchase Receipt, SLE, Batch, Serial No, Purchase Invoice, GL Entry or Odoo document. The GRN DocType currently has no converted-receipt link/state or native conversion action. P3 implementation is therefore still OPEN.
+- GRN validation reserves quantities from all submitted staging docs and Purchase Order Item.received_qty, but there is no converted-state exclusion, PO/staging row lock, transactional re-read, deterministic conversion idempotency or concurrent conversion proof. These are required before conversion is safe.
+- Batch QC controller validates role, reason and review note, but it only changes QC status. It does not perform the required native quarantine-to-released Stock Entry. QC Released cannot be treated as proof that stock physically exists in the released warehouse.
+- FEFO helper uses ERPNext batch availability/reservations, warehouse matching, expiry, disabled flag and Released QC status. It does not itself prove the candidate warehouse is the company's configured released warehouse; outbound guard is feature-flagged and checks QC state but does not prove quarantine-to-release transfer. Keep feature flag disabled until legacy stock disposition and full trial are approved.
+- P4 currently has a version-neutral transport contract and handoff DocType/tests, not an approved version-specific Odoo client or live write/read-back/reconciliation. Transport remains fail-closed until edition/version/hosting and disposable endpoint are approved.
+- P5 official format registry verifies official source provenance, schema version, private fixture path, SHA-256 and practitioner approval. It intentionally contains no workflow exporter or real official fixture/golden round-trip. No export workflow is enabled by registry-only evidence.
+- P6 contains private attachment field permission tests and the HTTP matrix harness/trial instructions. The twelve-case live HTTPS run still requires disposable base URL, synthetic files and four real role sessions; five maintenance SLA/PM scenarios and owner sign-off remain open.
+- P2 has six private role-scoped workspaces present (Sales Operations, Purchasing, Warehouse & Quality, Maintenance, Finance & Collections, Tax Operations). Workspace metadata is not browser acceptance: role-by-role task flows and direct URL/DocType permission-negative tests remain open.
+- P7 release readiness runbook is preparation-only. No disposable database+file backup/restore, migration rehearsal, measured RPO/RTO, monitoring alert test, rollback drill or signed UAT evidence was supplied in this audit.
+
+**Parallel workstream ownership and deliverables**
+- Integrator (single lane): own PR #65 and exact-head CI; serialize ROADMAP, shared hooks, shared DocType metadata and cross-module contracts. No second integration branch or duplicate PR.
+- P3 critical lane: exclusively own GRN staging/conversion controller, conversion service, GRN/receipt metadata, QC transfer service, FEFO/outbound integration and P3 integration tests. Deliver native Purchase Receipt, transactional locks/re-read, idempotent linked receipt, company-scoped quarantine/released warehouse, Batch/Serial lineage, native QC Stock Entry, cancellation/retry/concurrency tests, and disposable MariaDB proof of real SLE/Bin/Batch/Serial with exactly zero ERPNext GL Entry. Negative GL-producing configurations must fail closed and rollback; never suppress ERPNext GL hooks speculatively.
+- P2 lane: own browser automation/fixtures for the six existing workspaces and role/permission matrix; do not edit shared workspace metadata without integrator review. Deliver screenshot/log evidence for allowed task completion and denied direct URL/API actions.
+- P4 lane: own Odoo transport adapter and isolated adapter tests only after owner supplies approved edition/version/hosting and disposable credentials. Deliver idempotent write, external ID/payload-hash read-back, retry/dead-letter and reconciliation; Odoo remains the sole accounting/tax ledger.
+- P5 lane: own workflow-specific exporter and fixture tests only after official template/converter/schema files are supplied. Pin official source/version/checksum; deliver golden round-trip and practitioner sign-off. Do not invent Coretax formats or submit to the portal.
+- P6 lane: own disposable HTTPS setup and trial evidence only; run all 12 role/field cases through the supported reverse proxy, archive redacted response/cache headers and test five maintenance SLA/PM scenarios. Keep secrets outside chat, source, PR and logs.
+- P7 lane: own release manifest, pinned images/dependencies, disposable backup+file restore, migration rehearsal, monitoring/alert checks, rollback drill and UAT evidence. Do not schedule production deployment.
+
+**Execution gates / blockers / release order**
+1. Keep PR #65 in CI wait state until both required exact-head jobs are SUCCESS on the same latest SHA. After merge (only when authorized), verify both push jobs on the new merge SHA.
+2. Start P3 immediately in a disposable ERPNext v16 MariaDB site; block business posting acceptance until native stock/Batch/Serial and zero-GL evidence plus negative rollback cases pass.
+3. Run P2 browser acceptance independently using separate browser fixtures/users while P3 work proceeds.
+4. Resolve the Odoo target decision and Coretax official fixture acquisition in parallel; these are external input blockers, not tasks to fake with mocks.
+5. Run P6 live HTTPS and five maintenance trials when the disposable staging endpoint and four role sessions exist.
+6. Run P7 restore/migration/monitoring/rollback rehearsals after a pinned release candidate is available; finish with at least two direct teacher/user trial cycles on the ready app.
+- External blockers remain: disposable ERPNext v16 MariaDB site and synthetic stock fixtures; non-production HTTPS staging and four role sessions; approved Odoo edition/version/hosting and disposable credentials; official Coretax workflow fixtures/converters plus practitioner reviewer; isolated backup/restore target and owner-approved RPO/RTO.
+- Phase status remains P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. No production migration/deployment, stock or financial posting, global QC activation, Odoo financial posting, or Coretax submission is authorized.
