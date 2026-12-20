@@ -28,7 +28,10 @@ class TestEquipment360Report(unittest.TestCase):
                 frappe._dict(name="LEIH-00001", equipment="LEQ-00001", installed_on="2025-12-30",
                              commissioned_on="2026-01-01", handover_status="Handed Over")
             ],
-            "Lumivara Commissioning Checklist Item": [\n                frappe._dict(parent="LEIH-00001", is_required=1, result="Pass")\n            ],\n            "Lumivara Warranty Registration": [
+            "Lumivara Commissioning Checklist Item": [
+                frappe._dict(parent="LEIH-00001", is_required=1, result="Pass")
+            ],
+            "Lumivara Warranty Registration": [
                 frappe._dict(equipment="LEQ-00001", warranty_start="2026-01-01",
                              warranty_end="2027-01-01", warranty_status="Active")
             ],
