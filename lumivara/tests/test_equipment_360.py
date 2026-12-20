@@ -54,7 +54,7 @@ class TestEquipment360Report(unittest.TestCase):
 
         def fake_get_all(doctype, filters=None, fields=None, **kwargs):
             if doctype == "Lumivara Equipment Service Visit":
-                self.assertEqual(filters["docstatus"], 1)
+                self.assertEqual(filters["result"], "Completed")
             return records.get(doctype, [])
 
         with patch("frappe.get_all", side_effect=fake_get_all), patch(
