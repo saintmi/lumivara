@@ -1,10 +1,13 @@
 import os
 import unittest
+from urllib.error import HTTPError
+from urllib.request import Request
 from unittest.mock import patch
 
 from scripts.p6_private_file_http_matrix import (
     ROLE_EXPECTED_STATUS,
     _NoRedirectHandler,
+    _read_response,
     _validate_case,
     run_case,
     validate_matrix,
@@ -56,6 +59,19 @@ class TestP6PrivateFileHttpMatrix(unittest.TestCase):
             case["url"] = url
             with self.subTest(url=url), self.assertRaises(ValueError):
                 _validate_case(case)
+
+    def test_read_response_uses_no_redirect_opener(self):
+        url = "https://staging.example.test/private/files/certificate.pdf"
+        with patch("scripts.p6_private_file_http_matrix.build_opener") as build_opener:
+            opener = build_opener.return_value
+            opener.open.side_effect = HTTPError(
+                url, 302, "Found", _Headers({"Location": "https://other.example.test/file"}), None
+            )
+            status, final_url, _headers = _read_response(Request(url))
+        build_opener.assert_called_once_with(_NoRedirectHandler)
+        opener.open.assert_called_once()
+        self.assertEqual(status, 302)
+        self.assertEqual(final_url, url)
 
     def test_redirect_handler_never_follows_redirects(self):
         handler = _NoRedirectHandler()
