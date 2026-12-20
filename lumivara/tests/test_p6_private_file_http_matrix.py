@@ -1,0 +1,86 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from scripts.p6_private_file_http_matrix import (
+    ROLE_EXPECTED_STATUS,
+    _validate_case,
+    run_case,
+)
+
+
+class _Headers(dict):
+    def get(self, key, default=None):
+        return super().get(key, default)
+
+
+class TestP6PrivateFileHttpMatrix(unittest.TestCase):
+    def _case(self, role="Guest", expected=None):
+        return {
+            "role": role,
+            "field": "certificate_file",
+            "url": "https://staging.example.test/private/files/certificate.pdf",
+            "expected_status": expected if expected is not None else sorted(ROLE_EXPECTED_STATUS[role]),
+        }
+
+    def test_role_policy_cannot_be_weakened(self):
+        with self.assertRaises(ValueError):
+            _validate_case(self._case("Guest", [200]))
+        with self.assertRaises(ValueError):
+            _validate_case(self._case("Maintenance Manager", [403, 404]))
+
+    def test_guest_cannot_supply_cookie(self):
+        case = self._case()
+        case["cookie_env"] = "P6_COOKIE_GUEST"
+        with self.assertRaises(ValueError):
+            _validate_case(case)
+
+    def test_authenticated_role_requires_cookie_environment_variable(self):
+        case = self._case("Maintenance User")
+        case["cookie_env"] = "P6_COOKIE_MAINTENANCE_USER"
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(ValueError):
+                _validate_case(case)
+
+    def test_url_rejects_http_embedded_credentials_and_fragments(self):
+        for url in (
+            "http://staging.example.test/private/file",
+            "https://user:secret@staging.example.test/private/file",
+            "https://staging.example.test/private/file#fragment",
+        ):
+            case = self._case()
+            case["url"] = url
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                _validate_case(case)
+
+    def test_run_case_rejects_cross_origin_redirect(self):
+        case = self._case()
+        with patch(
+            "scripts.p6_private_file_http_matrix._read_response",
+            return_value=(404, "https://other.example.test/private/file", _Headers({"Cache-Control": "private, no-store"})),
+        ):
+            with self.assertRaises(AssertionError):
+                run_case(case)
+
+    def test_run_case_requires_private_cache_policy(self):
+        case = self._case()
+        with patch(
+            "scripts.p6_private_file_http_matrix._read_response",
+            return_value=(404, case["url"], _Headers({"Cache-Control": "public, max-age=600"})),
+        ):
+            with self.assertRaises(AssertionError):
+                run_case(case)
+
+    def test_run_case_accepts_expected_denial_with_no_store(self):
+        case = self._case()
+        with patch(
+            "scripts.p6_private_file_http_matrix._read_response",
+            return_value=(404, case["url"], _Headers({"Cache-Control": "private, no-store"})),
+        ):
+            result = run_case(case)
+        self.assertEqual(result["status"], 404)
+        self.assertEqual(result["cache"]["Cache-Control"], "private, no-store")
+
+
+if __name__ == "__main__":
+    unittest.main()
