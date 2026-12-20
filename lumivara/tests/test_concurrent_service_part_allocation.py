@@ -111,6 +111,39 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
         ).insert(ignore_permissions=True)
         self.equipment = equipment.name
 
+        self.service_contract = (
+            frappe.get_doc(
+                {
+                    "doctype": "Lumivara Service Contract",
+                    "equipment": self.equipment,
+                    "contract_reference": f"P6-PM-{suffix}",
+                    "start_date": today(),
+                    "end_date": frappe.utils.add_days(today(), 365),
+                    "sla_response_hours": 24,
+                    "coverage": "Parts and Labor",
+                    "included_pm_visits": 1,
+                    "contract_status": "Active",
+                    "terms": "Synthetic P6 included-PM concurrency fixture",
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
+        self.pm_schedule = (
+            frappe.get_doc(
+                {
+                    "doctype": "Lumivara PM Schedule",
+                    "equipment": self.equipment,
+                    "schedule_name": f"P6 PM {suffix}",
+                    "frequency_days": 365,
+                    "next_due_date": frappe.utils.add_days(today(), 365),
+                    "is_active": 1,
+                }
+            )
+            .insert(ignore_permissions=True)
+            .name
+        )
+
         self.visits = []
         for _ in range(2):
             visit = frappe.get_doc(
@@ -273,6 +306,138 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
             limit=0,
         )
         self.assertEqual(sum(row.qty for row in allocations), 5)
+
+    def _pm_worker(
+        self, visit_name, worker_id, first_locked, second_attempting, release_first, results
+    ):
+        frappe.init(site=self.site)
+        frappe.connect()
+        try:
+            db = frappe.db
+            original_sql = db.sql
+
+            def controlled_sql(query, *args, **kwargs):
+                is_contract_lock = (
+                    isinstance(query, str)
+                    and "tabLumivara Service Contract" in query
+                    and "FOR UPDATE" in query
+                )
+                if is_contract_lock and worker_id == "second":
+                    second_attempting.set()
+                result = original_sql(query, *args, **kwargs)
+                if is_contract_lock and worker_id == "first":
+                    first_locked.set()
+                    if not release_first.wait(15):
+                        raise TimeoutError("test did not release the first PM allowance lock")
+                return result
+
+            db.sql = controlled_sql
+            doc = frappe.get_doc("Lumivara Equipment Service Visit", visit_name)
+            doc.service_type = "Preventive Maintenance"
+            doc.pm_schedule = self.pm_schedule
+            doc.service_contract = self.service_contract
+            doc.pm_included = 1
+            doc.result = "Completed"
+            doc.next_due_date = frappe.utils.getdate(frappe.utils.add_days(today(), 365))
+            try:
+                doc.save(ignore_permissions=True)
+                frappe.db.commit()
+                results[worker_id] = "accepted"
+            except Exception as exc:
+                is_business_rejection = isinstance(exc, frappe.ValidationError)
+                is_transient_deadlock = type(exc).__name__ == "QueryDeadlockError"
+                if is_business_rejection:
+                    frappe.db.rollback()
+                    results[worker_id] = "rejected"
+                elif is_transient_deadlock and worker_id == "second":
+                    # MariaDB may abort the contending transaction while the
+                    # contract/visit locks are being acquired. Roll back the
+                    # entire transaction and retry the full save with a fresh
+                    # document and transaction; never reuse an aborted snapshot.
+                    frappe.db.rollback()
+                    for attempt in range(4):
+                        retry_doc = frappe.get_doc("Lumivara Equipment Service Visit", visit_name)
+                        retry_doc.service_type = "Preventive Maintenance"
+                        retry_doc.pm_schedule = self.pm_schedule
+                        retry_doc.service_contract = self.service_contract
+                        retry_doc.pm_included = 1
+                        retry_doc.result = "Completed"
+                        retry_doc.next_due_date = frappe.utils.getdate(
+                            frappe.utils.add_days(today(), 365)
+                        )
+                        try:
+                            retry_doc.save(ignore_permissions=True)
+                            frappe.db.commit()
+                            raise AssertionError(
+                                "Included PM over-allocation was accepted after retry"
+                            )
+                        except frappe.ValidationError:
+                            frappe.db.rollback()
+                            results[worker_id] = "rejected-after-retry"
+                            break
+                        except Exception as retry_exc:
+                            frappe.db.rollback()
+                            if type(retry_exc).__name__ != "QueryDeadlockError" or attempt == 3:
+                                raise
+                    else:
+                        raise AssertionError("Included PM allowance retry loop exhausted")
+                else:
+                    raise
+        except Exception as exc:
+            results[worker_id] = f"error:{type(exc).__name__}:{exc}"
+            frappe.db.rollback()
+        finally:
+            frappe.destroy()
+
+    def test_two_connections_cannot_exceed_included_pm_allowance(self):
+        first_locked = threading.Event()
+        second_attempting = threading.Event()
+        release_first = threading.Event()
+        results = {}
+
+        first = threading.Thread(
+            target=self._pm_worker,
+            args=(self.visits[0], "first", first_locked, second_attempting, release_first, results),
+        )
+        second = threading.Thread(
+            target=self._pm_worker,
+            args=(
+                self.visits[1],
+                "second",
+                first_locked,
+                second_attempting,
+                release_first,
+                results,
+            ),
+        )
+        first.start()
+        self.assertTrue(first_locked.wait(15), "first connection did not lock the service contract")
+        second.start()
+        self.assertTrue(
+            second_attempting.wait(15),
+            "second connection did not attempt the same service-contract lock",
+        )
+        time.sleep(0.1)
+        release_first.set()
+        first.join(30)
+        second.join(30)
+
+        self.assertFalse(first.is_alive(), "first PM worker did not finish")
+        self.assertFalse(second.is_alive(), "second PM worker did not finish")
+        self.assertEqual(results.get("first"), "accepted", results)
+        self.assertEqual(results.get("second"), "rejected-after-retry", results)
+
+        included_visits = frappe.get_all(
+            "Lumivara Equipment Service Visit",
+            filters={
+                "service_contract": self.service_contract,
+                "service_type": "Preventive Maintenance",
+                "pm_included": 1,
+                "result": "Completed",
+            },
+            fields=["name"],
+        )
+        self.assertEqual(len(included_visits), 1)
 
     def test_multiple_source_locks_are_acquired_in_sorted_order(self):
         from unittest.mock import patch
