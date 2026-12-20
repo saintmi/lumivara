@@ -119,7 +119,9 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
         frappe.set_user("Administrator")
         frappe.db.rollback()
 
-    def _worker(\n        self, visit_name, worker_id, first_locked, second_attempting, release_first, results\n    ):
+    def _worker(
+        self, visit_name, worker_id, first_locked, second_attempting, release_first, results
+    ):
         frappe.init(site=self.site)
         frappe.connect()
         try:
@@ -127,7 +129,9 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
             original_sql = db.sql
 
             def controlled_sql(query, *args, **kwargs):
-                is_lock = (\n                    isinstance(query, str) and "tabStock Entry" in query and "FOR UPDATE" in query\n                )
+                is_lock = (
+                    isinstance(query, str) and "tabStock Entry" in query and "FOR UPDATE" in query
+                )
                 if is_lock and worker_id == "second":
                     second_attempting.set()
                 result = original_sql(query, *args, **kwargs)
@@ -190,12 +194,23 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
         )
         second = threading.Thread(
             target=self._worker,
-            args=(\n                self.visits[1],\n                "second",\n                first_locked,\n                second_attempting,\n                release_first,\n                results,\n            ),
+            args=(
+                self.visits[1],
+                "second",
+                first_locked,
+                second_attempting,
+                release_first,
+                results,
+            ),
         )
         first.start()
-        self.assertTrue(\n            first_locked.wait(15), "first connection did not acquire the Material Issue lock"\n        )
+        self.assertTrue(
+            first_locked.wait(15), "first connection did not acquire the Material Issue lock"
+        )
         second.start()
-        self.assertTrue(\n            second_attempting.wait(15), "second connection did not attempt the same lock"\n        )
+        self.assertTrue(
+            second_attempting.wait(15), "second connection did not attempt the same lock"
+        )
         time.sleep(0.1)
         release_first.set()
         first.join(30)
