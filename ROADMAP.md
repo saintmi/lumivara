@@ -1297,3 +1297,21 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Current merged-code facts: PR #52 (P2 workspaces) merged as 31d758c3ac78e453358ebff3f90f367146e81970 after exact-head run #50640448028 passed both jobs; PR #57 (P6 HTTP matrix harness) merged as 6c77f0860c787bfdd5db90497eec74460f0e462e after exact-head run #50640513268 passed both jobs. These are code/installation gates only; P2 browser acceptance and P6 live HTTP/trial acceptance remain open.
 - CI runs #50640934839 (main at earlier SHA d2a695ac7ca32c7af3a62a33b4aadd2caa75a53f) and #50641208724 (superseded roadmap head) were cancelled during concurrency overlap. Neither is a green post-merge mainline result. Trigger and verify a fresh mainline run after the current roadmap PR merges; require both package-and-static and clean-site-install PASS.
 - P3 remains OPEN pending integrated proof; P2 remains OPEN pending role task-flow; P4 remains OPEN pending exact Odoo target and live disposable reconciliation; P5 remains OPEN pending official fixtures/exporter/practitioner review; P6 remains OPEN pending live HTTP/trial evidence; P7 remains OPEN pending backup/restore, monitoring, rollback and UAT. No production deployment, migration, stock/accounting posting or tax submission is authorized by this checkpoint.
+
+
+### 13.54 P5 official Coretax format verification and mainline CI checkpoint — 2026-12-20
+
+**Official source verification**
+- The official DJP page “Template XML dan Konverter Excel ke XML” states that Coretax import data uses XML, and was updated 20 November 2026: https://pajak.go.id/id/kenali-coretax/spt-tahunan/template-xml.
+- The official page distinguishes CSV-to-XML inputs (including withholding slips, invoices and selected corporate SPT attachments) from PDF-to-XML inputs (including selected promotion, entertainment and bad-debt schedules). The actual input and output path is document-specific; do not assume every workflow starts from Excel or accepts an uploaded XLSX.
+- The page lists separate categories for PPh 21/26 withholding, unified withholding, invoices/returns, annual corporate and individual SPT attachments, VAT-period attachments, PBB, stamp duty and financial institutions. Template/converter update dates differ by document. Each supported exporter must pin its own official template, converter/schema version, retrieval date and checksum.
+- DJP's Coretaxpedia says XML is the import format for bukti potong, faktur pajak and SPT attachments: https://www.pajak.go.id/id/coretaxpedia/templat-impor-data-ke-coretax-djp. The current step-by-step invoice guidance describes filling an official Excel sample and converting it to XML before import: https://pajak.go.id/id/coretaxpedia/step-by-step-xml.
+
+**Implementation consequence**
+- P5 must produce workflow-specific XML from validated Lumivara/Odoo accounting data, with optional XLSX/CSV source templates only where the official workflow prescribes them. Do not describe “Excel export” as the Coretax deliverable and do not build one universal XML schema.
+- Validation must cover NPWP, NITKU, official reference/object codes, rates and document-specific elements before generating an artifact. Preserve source transaction IDs, payload hash, schema/template version, artifact checksum, preparer/reviewer approvals and manual-upload reconciliation evidence.
+- This is official-format discovery only. No official files have yet been downloaded, checksummed or used as golden fixtures; no exporter, XML round-trip or practitioner approval has been completed. P5 remains OPEN. No portal submission or tax filing is authorized.
+
+**CI checkpoint**
+- Post-P2/P6 mainline run #50641901045 on main SHA `6c77f0860c787bfdd5db90497eec74460f0e462e` completed with both `package-and-static` and `clean-site-install` PASS.
+- Roadmap PR #59 head `7c8f8fc62c36e7c63c584c8ad520925e4a4845aa`, run #50642303100: `package-and-static` PASS; `clean-site-install` still executing Lumivara app tests at the time of this update. Require a fresh exact-head CI after this section is committed; do not merge while either job is pending.
