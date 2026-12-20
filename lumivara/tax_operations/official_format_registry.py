@@ -87,7 +87,9 @@ def get_verified_official_format(workflow, schema_version):
 
     relative_path = Path(str(record.get("fixture_path") or ""))
     if relative_path.is_absolute() or ".." in relative_path.parts:
-        _fail("The official tax fixture path must be relative to the site's private files directory.")
+        _fail(
+            "The official tax fixture path must be relative to the site's private files directory."
+        )
 
     private_root = Path(frappe.get_site_path("private", "files")).resolve()
     fixture_path = (private_root / relative_path).resolve()
