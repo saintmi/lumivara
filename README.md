@@ -31,7 +31,7 @@ bench --site <site-name> run-tests --app lumivara
 
 ## Current scope
 
-This bootstrap contains package metadata, module navigation, an authenticated non-sensitive health API and tests. It does not yet implement distribution DocTypes or business workflows.
+The application now contains merged Lumivara-owned distribution/inventory implementation slices and equipment-lifecycle foundations. Their merged status is not operational acceptance: integrated workflow proofs, role/permission trials and owner acceptance remain governed by the authoritative roadmap. P4 accounting integration and P5 Indonesian tax workflows remain gated and must not be treated as enabled production posting or submission.
 
 The app license is provisionally set to GPL-3.0-or-later for compatibility review against the ERPNext GPL-3.0 dependency. Final legal review and distribution policy remain open.
 
