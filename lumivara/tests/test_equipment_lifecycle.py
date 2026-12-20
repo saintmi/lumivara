@@ -587,7 +587,7 @@ class TestPMAndCalibrationLifecycle(unittest.TestCase):
 
     def test_pm_schedule_clears_registry_date_when_no_active_schedules(self):
         with (
-            patch("frappe.get_all", return_value=[]),
+            patch("frappe.db.sql", return_value=[]),
             patch("frappe.db.set_value") as set_value,
         ):
             self.assertIsNone(sync_equipment_next_pm_date("EQ-1"))
@@ -822,7 +822,7 @@ class TestServiceContractsAndCosting(unittest.TestCase):
             ],
         )
         with (
-            patch("frappe.get_all", return_value=[frappe._dict(qty=2)]),
+            patch("frappe.db.sql", return_value=[frappe._dict(qty=2)]),
             patch("frappe.get_doc", return_value=stock_entry),
         ):
             LumivaraEquipmentServiceVisit._validate_service_parts(doc)
@@ -925,7 +925,10 @@ class TestServiceContractsAndCosting(unittest.TestCase):
         ):
             LumivaraEquipmentServiceVisit._validate_service_parts(doc)
 
-        lock_row.assert_called_once_with(
+        self.assertEqual(len(lock_row.call_args_list), 2)
+        self.assertIn("FOR UPDATE", lock_row.call_args_list[0].args[0])
+        self.assertIn("tabLumivara Service Part Consumption", lock_row.call_args_list[1].args[0])
+        lock_row.assert_any_call(
             "SELECT name FROM `tabStock Entry` WHERE name = %s FOR UPDATE",
             ("MAT-ISSUE-LOCK",),
         )
