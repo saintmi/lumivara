@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-20 (repository-authority correction)
+Last updated: 2026-12-20 (P6 re-audit)n)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consumables distributor
@@ -749,3 +749,30 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 - A live read of the complete 746-line `saintmi/lumivara/ROADMAP.md` on main (blob `3be40d5252634b6f62e8c7cea1356ebec7566eed`) confirmed a real internal contradiction: the header and §5.2 assigned roadmap authority to `saintmi/lumivara-erp`, and §13.26 repeated that claim, while subsequent P0/P3 status updates and implementation evidence were maintained in `saintmi/lumivara`. This was present in the current file on 2026-12-20; it was not a stale or already-resolved finding.
 - The authority is corrected: `saintmi/lumivara` is the implementation repository and sole authoritative roadmap/control plane. `saintmi/lumivara-erp` remains a historical supporting-document repository for architecture, fit-gap, ADR, issue-tracker and P1/P2-era CI evidence cited by earlier entries. It is not a parallel roadmap and must not receive further project-status updates.
 - The correction preserves historical references and changes documentation only. PR #26 (`docs(roadmap): fix repository-authority contradiction`) carries the change; verify its exact-head and post-merge state before treating this gate as closed. No application code, production deployment, migration, data mutation or accounting posting is included.
+
+### 13.32 P6 re-audit after Equipment 360 correction — 2026-12-20
+
+**Verified changes and CI evidence**
+- PR #29 post-merge main CI run #50566567720 completed successfully: both `package-and-static` and `clean-site-install` passed on merge SHA `8a0c6de841adb7b8eac7f234e588874696d15eb4`. This closes the previously pending post-merge check for the initial Equipment 360 report.
+- PR #33 (`fix(p6): complete Equipment 360 checklist and serialize part allocation`) was squash-merged to main as `569dfcdc80f4f8dfb27993a5302c1cf8fcdc9582`. Exact-head CI run #50566758271 completed successfully: `package-and-static` PASS and `clean-site-install` PASS. The correction queries checklist child rows for the latest handover and populates required-check and passed-check counts; its regression fixture asserts two required rows and one pass while excluding an optional pass from the required count.
+- The merged PR #33 also adds a `SELECT ... FOR UPDATE` lock on each parent Material Issue Stock Entry before reading existing service-part allocations. Its regression test asserts the SQL lock call using a mocked DB method. This is **not** a true two-connection concurrency proof; do not claim race-safety yet.
+- Post-merge main CI for PR #33 is run #50567421857 on exact SHA `569dfcdc80f4f8dfb27993a5302c1cf8fcdc9582`; at this roadmap update checkpoint it is still in progress. P6-A is merged and exact-head green, but post-merge gate remains pending until both jobs pass.
+- PR #34 was based on the previous main SHA and became non-mergeable after PR #33 merged. Its content is superseded by this refreshed roadmap update; do not merge the stale PR.
+
+**P6 exit status — separate engineering and operational gates**
+- **P6-A Equipment 360 report correction:** implementation merged; exact-head CI green; post-merge main CI pending as noted above. Checklist required/pass aggregation is now present in main.
+- **P6-B service-part allocation concurrency:** NOT COMPLETE. Add and pass a real multi-connection or multi-process MariaDB/Frappe test. Two competing service visits must attempt to consume the same remaining submitted Material Issue detail quantity. Assert the serialized result never exceeds issued quantity, and cover rollback/retry and deterministic lock ordering for multiple Stock Entries. The existing mocked lock test is not sufficient.
+- **P6-C service contract/warranty operational lifecycle:** PARTIAL. Existing validation and records do not prove actual SLA response measurement/breach reporting or consumption/enforcement of included PM entitlements. Implement only after owner-approved SLA, warranty coverage and PM entitlement rules are recorded. Until then, keep those business policy gates explicit and do not fabricate defaults.
+- **P6-D security and trial:** NOT COMPLETE. Add role-based integration tests for Maintenance User, Maintenance Manager and System Manager, including direct URL access to handover signatures, calibration certificates and claim attachments. Run a controlled non-production maintenance trial and capture installation/commissioning, warranty claim, PM, calibration and service visit evidence. No such trial evidence is currently recorded.
+- **P6 engineering exit** requires post-merge main CI green, true allocation concurrency proof, report correctness, role/file-access regression and no unresolved safety-critical defect. **P6 operational exit** additionally requires owner policy decisions and a recorded role-based trial. P6 must not be called fully complete until both are satisfied.
+
+**Next execution order**
+1. Verify run #50567421857 completes both jobs successfully on the exact main SHA. If it fails, fix the observed cause and repeat exact-head plus post-merge validation.
+2. Implement P6-B real concurrent-transaction regression on the pinned MariaDB/Frappe CI site; do not substitute a mocked lock assertion.
+3. Complete P6-D role/file-access integration tests and controlled non-production trial evidence.
+4. Resolve P6-C owner decisions (SLA response target, warranty coverage, included PM entitlement and alert horizon), then implement the corresponding lifecycle measurement/enforcement and tests.
+5. Only after the engineering and operational exit criteria above pass, mark P6 closed. There is no production deployment, production migration, live stock/accounting posting, global QC guard activation or tax submission authorization in this update.
+
+**Roadmap sequencing after P6:** resume remaining P3 operational proofs (integrated receiving → QC → FEFO → dispatch, recall drill, Odoo handoff transport, warehouse and legacy-batch evidence); then P4's 24 ERPNext↔Odoo posting-boundary scenarios; then P5's workflow-specific official Coretax file/template tests and authorized manual handoff. P7 migration rehearsal, backup/restore, security/performance and UAT remain gated behind the applicable P3–P6 engineering exits and explicit owner authorization.
+
+**Evidence discipline:** PR merge and exact-head green CI prove the submitted code builds/tests on the pinned clean site; they do not prove live concurrent behavior, user acceptance, owner policy approval or production readiness. Keep those claims separate.
