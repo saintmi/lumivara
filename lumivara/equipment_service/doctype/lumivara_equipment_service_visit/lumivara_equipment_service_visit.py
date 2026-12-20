@@ -75,7 +75,9 @@ class LumivaraEquipmentServiceVisit(Document):
                 filters["name"] = ["!=", self.name]
             used = frappe.db.count("Lumivara Equipment Service Visit", filters=filters)
             if used >= allowance:
-                frappe.throw(frappe._("The included PM visit allowance for this contract has been used."))
+                frappe.throw(
+                    frappe._("The included PM visit allowance for this contract has been used.")
+                )
 
         self._validate_service_parts(self)
         if self.certificate_file:
