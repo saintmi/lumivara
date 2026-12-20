@@ -176,43 +176,51 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
                     raise
                 frappe.db.rollback()
                 if worker_id == "second":
-                    # A deadlock is a valid transaction abort under contention. Retry
-                    # the original over-limit request in a fresh transaction; it must
-                    # now reach the business validator and be rejected, then retry
-                    # only the remaining quantity.
-                    retry_over_limit = frappe.get_doc(
-                        "Lumivara Equipment Service Visit", visit_name
-                    )
-                    retry_over_limit.append(
-                        "service_parts",
-                        {
-                            "stock_entry": self.stock_entry,
-                            "stock_entry_detail": self.stock_entry_detail,
-                            "item_code": self.item,
-                            "warehouse": self.warehouse,
-                            "qty": 4,
-                        },
-                    )
-                    try:
-                        retry_over_limit.save(ignore_permissions=True)
-                        frappe.db.commit()
-                        results[worker_id] = "unexpectedly-accepted-over-limit-retry"
-                        return
-                    except frappe.ValidationError:
-                        frappe.db.rollback()
-                    retry_remaining = frappe.get_doc("Lumivara Equipment Service Visit", visit_name)
-                    retry_remaining.append(
-                        "service_parts",
-                        {
-                            "stock_entry": self.stock_entry,
-                            "stock_entry_detail": self.stock_entry_detail,
-                            "item_code": self.item,
-                            "warehouse": self.warehouse,
-                            "qty": 1,
-                        },
-                    )
-                    retry_remaining.save(ignore_permissions=True)
-                    frappe.db.commit()
+                    # MariaDB may abort a contending transaction with either a
+                    # deadlock or error 1020. Retry the complete document save in
+                    # a fresh transaction; never continue using an aborted snapshot.
+                    def retry_save(quantity, expect_rejection=False):
+                        for attempt in range(4):
+                            retry_doc = frappe.get_doc(
+                                "Lumivara Equipment Service Visit", visit_name
+                            )
+                            retry_doc.append(
+                                "service_parts",
+                                {
+                                    "stock_entry": self.stock_entry,
+                                    "stock_entry_detail": self.stock_entry_detail,
+                                    "item_code": self.item,
+                                    "warehouse": self.warehouse,
+                                    "qty": quantity,
+                                },
+                            )
+                            try:
+                                retry_doc.save(ignore_permissions=True)
+                                frappe.db.commit()
+                                if expect_rejection:
+                                    raise AssertionError(
+                                        "Over-limit allocation was accepted after retry"
+                                    )
+                                return
+                            except frappe.ValidationError:
+                                frappe.db.rollback()
+                                if expect_rejection:
+                                    return
+                                raise
+                            except Exception as retry_exc:
+                                frappe.db.rollback()
+                                if (
+                                    type(retry_exc).__name__ != "QueryDeadlockError"
+                                    or attempt == 3
+                                ):
+                                    raise
+                        raise AssertionError("Allocation retry loop exhausted")
+
+                    # The first transaction has committed 4 units. A fresh
+                    # over-limit request must be rejected, then 1 remaining unit
+                    # must be accepted without exceeding the source quantity.
+                    retry_save(4, expect_rejection=True)
+                    retry_save(1)
                     results[worker_id] = "rejected-then-retried"
                 else:
                     raise
