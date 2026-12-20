@@ -25,7 +25,9 @@ class TestOdooTransportContract(unittest.TestCase):
         self.assertNotEqual(original.idempotency_key(), correction.idempotency_key())
 
     def test_payload_hash_uses_canonical_json(self):
-        self.assertEqual(canonical_payload_hash({"a": 1, "b": 2}), canonical_payload_hash({"b": 2, "a": 1}))
+        self.assertEqual(
+            canonical_payload_hash({"a": 1, "b": 2}), canonical_payload_hash({"b": 2, "a": 1})
+        )
 
     def test_non_json_numeric_payload_is_rejected(self):
         with self.assertRaises(ValueError):
