@@ -1,0 +1,87 @@
+{
+  "app": "lumivara",
+  "doctype": "Workspace",
+  "label": "Warehouse & Quality",
+  "title": "Warehouse & Quality",
+  "module": "Inventory Control",
+  "icon": "package",
+  "public": 0,
+  "is_hidden": 0,
+  "hide_custom": 0,
+  "for_user": "",
+  "content": "[]",
+  "roles": [
+    {
+      "role": "Stock User"
+    },
+    {
+      "role": "Stock Manager"
+    },
+    {
+      "role": "System Manager"
+    }
+  ],
+  "links": [
+    {
+      "type": "Link",
+      "label": "Lumivara GRN Staging",
+      "link_type": "DocType",
+      "link_to": "Lumivara GRN Staging",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Lumivara Batch Quality Control",
+      "link_type": "DocType",
+      "link_to": "Lumivara Batch Quality Control",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Stock Entry",
+      "link_type": "DocType",
+      "link_to": "Stock Entry",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Stock Reconciliation",
+      "link_type": "DocType",
+      "link_to": "Stock Reconciliation",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Batch",
+      "link_type": "DocType",
+      "link_to": "Batch",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Serial No",
+      "link_type": "DocType",
+      "link_to": "Serial No",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    }
+  ],
+  "name": "Warehouse & Quality"
+}

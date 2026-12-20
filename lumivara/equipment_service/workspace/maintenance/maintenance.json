@@ -1,0 +1,77 @@
+{
+  "app": "lumivara",
+  "doctype": "Workspace",
+  "label": "Maintenance",
+  "title": "Maintenance",
+  "module": "Equipment Service",
+  "icon": "wrench",
+  "public": 0,
+  "is_hidden": 0,
+  "hide_custom": 0,
+  "for_user": "",
+  "content": "[]",
+  "roles": [
+    {
+      "role": "Maintenance User"
+    },
+    {
+      "role": "Maintenance Manager"
+    },
+    {
+      "role": "System Manager"
+    }
+  ],
+  "links": [
+    {
+      "type": "Link",
+      "label": "Lumivara Equipment Registry",
+      "link_type": "DocType",
+      "link_to": "Lumivara Equipment Registry",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Lumivara Equipment Service Visit",
+      "link_type": "DocType",
+      "link_to": "Lumivara Equipment Service Visit",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Lumivara PM Schedule",
+      "link_type": "DocType",
+      "link_to": "Lumivara PM Schedule",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Lumivara Calibration Record",
+      "link_type": "DocType",
+      "link_to": "Lumivara Calibration Record",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    },
+    {
+      "type": "Link",
+      "label": "Lumivara Service Contract",
+      "link_type": "DocType",
+      "link_to": "Lumivara Service Contract",
+      "hidden": 0,
+      "link_count": 0,
+      "onboard": 0,
+      "is_query_report": 0
+    }
+  ],
+  "name": "Maintenance"
+}
