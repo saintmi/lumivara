@@ -1349,3 +1349,34 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - P3 zero-GL contract yang dipertahankan: Purchase Receipt native wajib menghasilkan efek stok/SLE dan Batch/Serial lineage yang benar, tetapi tidak boleh menghasilkan ERPNext GL Entry karena Odoo adalah satu-satunya ledger. Konfigurasi perpetual inventory, provisional non-stock accounting dan fixed-asset rows harus diuji; kondisi yang dapat menghasilkan GL harus gagal tertutup dan rollback. Ini masih kontrak/persyaratan, bukan implementasi posting GRN.
 - Status fase tidak berubah: P3 CRITICAL/OPEN; P2 OPEN untuk browser role-flow dan permission-negative acceptance; P4 OPEN untuk versi/edisi Odoo dan uji disposable; P5 OPEN untuk official golden fixtures, exporter round-trip dan review praktisi; P6 OPEN untuk live HTTPS matrix dan trial; P7 OPEN untuk backup/restore, monitoring, rollback dan UAT.
 - Tidak ada produksi deployment/migrasi, posting stok/akuntansi, aktivasi QC global, atau submission Coretax yang dilakukan. Main tetap satu-satunya jalur integrasi; setiap PR baru harus lulus kedua job exact-head dan diikuti verifikasi mainline.
+
+
+### 13.57 Eksekusi maraton paralel dan checkpoint CI terbaru — 2026-12-21
+
+**Checkpoint terverifikasi pada sesi ini**
+- PR #65 masih OPEN, base `main`, head `integration/p3-p6-hardening-2026-12-21`, head SHA `16580e6a527a732d09a177f575c9a860ae91fe1a`, mergeable=true pada saat diperiksa. Perubahan yang diperiksa mencakup kontrak zero-GL P3, harness HTTP P6, unit test dan roadmap. Ini belum merupakan implementasi native GRN/Purchase Receipt.
+- PR #65 exact-head workflow belum selesai: `package-and-static` PASS; `clean-site-install` masih berjalan dan sedang pada tahap `Create clean site and install ERPNext`. Jangan merge sampai kedua job selesai PASS pada head yang sama.
+- Mainline push run #50677263405 pada merge commit PR #63 `b6170aad63b23d5665ac5057632ebf383aedac42` juga masih berjalan pada pemeriksaan terakhir; static PASS dan clean-site-install masih berjalan. Ini bukan bukti mainline PASS penuh.
+- Tidak ditemukan hasil baru yang membuktikan P3 posting native, P2 browser acceptance, P4 Odoo live reconciliation, P5 official fixture round-trip, P6 live HTTPS role matrix, atau P7 restore rehearsal. Semua status tersebut tetap OPEN.
+
+**Eksekusi paralel — batas kepemilikan dan deliverable**
+- Integrator tunggal: menjaga branch integrasi PR #65, memantau exact-head CI, menyerialkan perubahan ROADMAP dan menggabungkan hanya setelah acceptance CI. Jangan membuat branch integrasi tandingan.
+- P3 (CRITICAL): pemilik lane GRN staging/conversion, native Purchase Receipt stock-only, quarantine/released warehouse configuration, Batch/Serial lineage, QC release/reject, FEFO, recall/disposal, idempotency dan concurrency. Deliverable: MariaDB-backed disposable-site proof dengan SLE/Bin/Batch/Serial nyata dan nol ERPNext GL Entry; negative tests perpetual inventory, provisional non-stock dan fixed asset harus rollback.
+- P2: pemilik lane browser task-flow per role untuk enam workspace, DocType permission-negative matrix dan bukti UI; workspace merged/clean install tidak dihitung sebagai browser acceptance.
+- P4: pemilik lane discovery versi/edisi/hosting Odoo dan adapter version-pinned. Uji disposable harus membuktikan idempotent write/read-back dan rekonsiliasi; tidak ada posting finansial sebelum target dan skenario disahkan.
+- P5: pemilik lane per-workflow official Coretax template/converter/schema acquisition, checksum/version pin, exporter XML spesifik workflow dan golden round-trip. Registry saja bukan bukti exporter; tidak ada klaim Excel sebagai format final universal.
+- P6: pemilik lane konfigurasi disposable HTTPS endpoint dan empat role session untuk 12 kombinasi role/field; jalankan harness yang sudah ada, arsipkan response/cache headers, lalu lima skenario trial maintenance. Jangan mengarang URL atau cookie.
+- P7: pemilik lane exact release manifest, image/commit pinning, disposable backup/restore, migration rehearsal, monitoring, rollback drill dan UAT checklist.
+
+**Dependensi eksternal yang harus dibuka sebagai blocker, bukan diasumsikan**
+- P3 membutuhkan disposable MariaDB ERPNext v16 yang dapat menjalankan transaksi native; konfigurasi company/warehouse/item dan fixture batch/serial.
+- P4 membutuhkan keputusan eksplisit Odoo edition, versi, hosting dan kredensial disposable yang aman.
+- P5 membutuhkan file template/converter resmi per workflow beserta tanggal rilis/checksum dan reviewer pajak.
+- P6 membutuhkan base URL staging HTTPS non-produksi dan cookie sesi per role yang disimpan sebagai secret environment, bukan di issue/PR/log.
+- P7 membutuhkan target backup storage dan lingkungan restore terisolasi.
+
+**Aturan gate dan larangan**
+- Setiap code PR: kedua job exact-head PASS; sesudah merge, push CI mainline pada merge SHA harus PASS keduanya. Jangan gunakan status dari SHA lain.
+- Jalankan lane secara paralel hanya jika file/DocType/controller ownership tidak tumpang tindih. Perubahan shared hooks, metadata, integration contract dan ROADMAP diserialkan oleh integrator.
+- Tidak ada production migration/deployment, posting stok/akuntansi, aktivasi QC global atau submission Coretax. Acceptance akhir dilakukan pada aplikasi siap pakai melalui trial langsung, minimal dua siklus teacher/user sesuai protokol, bukan mock.
+- Status fase: P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. Kode/kontrak yang merged tidak otomatis menutup acceptance operasional.
