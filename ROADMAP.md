@@ -1,8 +1,8 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-18 (post-merge audit)
+Last updated: 2026-12-20 (repository-authority correction)
 Status: **Authoritative project control document**  
-Repository: `saintmi/lumivara-erp`  
+Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consumables distributor
 
 > **Document authority:** This file is the single source of truth for product scope, delivery phases, priorities, architecture decisions, UX direction, dependencies, acceptance gates and project status. Supporting documents provide detailed specifications and evidence; if they conflict with this roadmap, this roadmap governs until an explicit decision is recorded here and the supporting documents are reconciled.
@@ -164,8 +164,9 @@ Frappe Framework + ERPNext v16 remains the selected operational ERP platform, su
 Indonesia accounting/tax strategy: use Odoo for accounting, Indonesian localization/tax capabilities and statutory preparation, subject to version/license/localization/security and real workflow verification. ERPNext remains operational; Lumivara owns the cross-system integration, reconciliation and operational UX. Coretax exchange remains workflow-specific and evidence-led: use XML, official Excel/converter or another prescribed format only when current official DJP/Coretax instructions confirm it. An authorized user performs final portal steps unless a supported official integration is independently verified; do not assume a DJP/Coretax API or automatic submission. EIL remains optional reference code and is not required for ERPNext core CI.
 
 ### 5.2 Repository boundaries
-- saintmi/lumivara-erp: project control plane, roadmap, architecture, fit-gap, UX references, ADRs, test plans and deployment/rehearsal configuration.
-- Dedicated Lumivara Frappe app repository: owned DocTypes, hooks, workspaces, pages, operational controls, ERPNext↔Odoo integration adapters, reconciliation queues and tests. Odoo configuration/custom modules and deployment are governed separately; do not embed Odoo as an ERPNext app.
+- saintmi/lumivara: implementation repository and sole authoritative project roadmap/control plane. `ROADMAP.md` here governs current scope, priorities, decisions, status and delivery evidence.
+- saintmi/lumivara-erp: historical supporting-document repository containing architecture, fit-gap, ADR, issue-tracker and P1/P2-era CI records cited by earlier roadmap entries. Preserve those historical references as evidence; this repository is not a parallel roadmap and must not receive further project-status updates.
+- Odoo configuration/custom modules and deployment are governed separately; do not embed Odoo as an ERPNext app.
 - Upstream Frappe/ERPNext remain pinned dependencies; do not copy full upstream source into the control-plane repository.
 - EIL is not a required dependency. Any reused code must be copied/adapted only after license and provenance review, with notices and obligations preserved.
 - Fork upstream only when a documented blocker cannot be solved via supported extension points.
@@ -661,7 +662,7 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 ### 13.26 Post-merge audit and next execution baseline — 2026-12-18
 
 **Repository truth and exact CI evidence (audited 2026-12-18):**
-- Code repository is `saintmi/lumivara`; authoritative roadmap repository is `saintmi/lumivara-erp`. Keep implementation and control-document changes in their respective repositories.
+- `saintmi/lumivara` is both the implementation repository and the sole authoritative roadmap repository. `saintmi/lumivara-erp` remains a historical supporting-document repository for architecture, fit-gap, ADR, issue-tracker and P1/P2-era CI evidence; it is not a parallel roadmap and receives no further status updates.
 - Current `saintmi/lumivara/main` HEAD remains `ddc9212a235832660fb0eae1aa91565d4a492004` (PR #12 squash merge). No later commit is present on main at audit time.
 - PR #12 is merged. Its exact-head clean-site CI run `50269611720` passed and ran 153 tests. This validates the merge candidate at that SHA, but does not override the post-merge main failure below.
 - Post-merge main run #189 (`50274173410`) is **FAILED**: `package-and-static` PASS; clean-site install and migrate PASS; test suite ran 153 tests and failed with one error:
