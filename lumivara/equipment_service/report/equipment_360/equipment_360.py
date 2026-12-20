@@ -13,6 +13,8 @@ def _columns():
         {"label": frappe._("Status"), "fieldname": "equipment_status", "fieldtype": "Data", "width": 105},
         {"label": frappe._("Commissioned"), "fieldname": "commissioned_on", "fieldtype": "Date", "width": 105},
         {"label": frappe._("Handover"), "fieldname": "handover_status", "fieldtype": "Data", "width": 125},
+        {"label": frappe._("Required Checks"), "fieldname": "required_checklist_items", "fieldtype": "Int", "width": 95},
+        {"label": frappe._("Passed Checks"), "fieldname": "passed_checklist_items", "fieldtype": "Int", "width": 95},
         {"label": frappe._("Warranty End"), "fieldname": "warranty_end", "fieldtype": "Date", "width": 105},
         {"label": frappe._("Warranty Status"), "fieldname": "warranty_status", "fieldtype": "Data", "width": 110},
         {"label": frappe._("Open Claims"), "fieldname": "open_claims", "fieldtype": "Int", "width": 85},
@@ -72,7 +74,7 @@ def execute(filters=None):
     handovers = frappe.get_all(
         "Lumivara Installation Handover",
         filters={"equipment": ["in", equipment_names]},
-        fields=["equipment", "installed_on", "commissioned_on", "handover_status"],
+        fields=["name", "equipment", "installed_on", "commissioned_on", "handover_status"],
         order_by="modified desc",
         limit=0,
     )
@@ -85,7 +87,7 @@ def execute(filters=None):
     )
     claims = frappe.get_all(
         "Lumivara Warranty Claim",
-        filters={"equipment": ["in", equipment_names], "claim_status": ["not in", ["Rejected", "Completed"]]},
+        filters={"equipment": ["in", equipment_names], "claim_status": ["in", ["Submitted", "Under Review", "Approved"]]},
         fields=["equipment", "name", "claim_status"],
         limit=0,
     )
