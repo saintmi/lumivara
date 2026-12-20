@@ -314,6 +314,7 @@ def execute(filters=None):
             ),
             None,
         )
+        latest_warranty = equipment_warranties[0] if equipment_warranties else None
         active_contract = next(
             (
                 row
@@ -354,8 +355,14 @@ def execute(filters=None):
             else "Not Recorded",
             "warranty_end": active_warranty.warranty_end
             if active_warranty
+            else latest_warranty.warranty_end
+            if latest_warranty
             else equipment.warranty_until,
-            "warranty_status": active_warranty.warranty_status if active_warranty else "Not Active",
+            "warranty_status": active_warranty.warranty_status
+            if active_warranty
+            else latest_warranty.warranty_status
+            if latest_warranty
+            else "Not Registered",
             "open_claims": len(claims_by.get(name, [])),
             "active_contract": active_contract.contract_reference if active_contract else "",
             "sla_response_hours": active_contract.sla_response_hours if active_contract else None,
