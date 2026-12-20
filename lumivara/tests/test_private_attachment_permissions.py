@@ -121,6 +121,7 @@ class TestPrivateEquipmentFileHTTPAuthorization(unittest.TestCase):
                 "serial_no": serial.name,
                 "customer": "_Test Customer",
                 "installation_site": "P6 private-file CI fixture",
+                "commissioned_on": today(),
                 "equipment_status": "In Service",
             }
         ).insert(ignore_permissions=True)
