@@ -42,7 +42,7 @@ def _group(rows, fieldname):
 
 
 def execute(filters=None):
-    """Read-only Equipment 360 summary; only submitted service visits affect cost totals."""
+    """Read-only Equipment 360 summary; only completed service visits affect cost totals."""
     filters = frappe._dict(filters or {})
     equipment_filters = {}
     for field in ("customer", "equipment_status", "installation_site"):
@@ -66,7 +66,7 @@ def execute(filters=None):
     equipment_names = [row.name for row in equipment_rows]
     visits = frappe.get_all(
         "Lumivara Equipment Service Visit",
-        filters={"equipment": ["in", equipment_names], "docstatus": 1},
+        filters={"equipment": ["in", equipment_names], "result": "Completed"},
         fields=["equipment", "service_date", "service_cost_total", "parts_cost_total"],
         order_by="service_date desc",
         limit=0,
