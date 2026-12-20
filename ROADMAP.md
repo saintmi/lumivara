@@ -865,3 +865,28 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 - No production deployment, production migration, live stock/accounting posting, global QC activation or tax submission is authorized by this session.
 
 **Evidence boundary:** PR #36 clean-site and PR #37 exact-head CI were pending at the time of this entry. Their results must be checked before any merge decision.
+
+### 13.37 P6 execution reconciliation after P6-B merge — 2026-12-20
+
+**Verified merges**
+- PR #37 (real MariaDB service-part concurrency test and allocation locking) merged to main as `6b0b2e04ca6748aadb5c2925ef489338286bc6aa`. Its PR-head CI run #50581337266 had both `package-and-static` and `clean-site-install` PASS. The immediate post-merge push run #50607983650 was cancelled during subsequent main updates; the latest main CI must be used as the post-merge validation for the combined main state.
+- PR #41 (P6 repair-session roadmap update) merged to main as `ae7162f23d33b500e82c912385de3d0b8209ae4c`. Post-merge main run #50608313590 is in progress; static job PASS, clean-site-install pending at this entry.
+
+**Rebased engineering work**
+- PR #36 original branch is now behind main and not mergeable. A corrected follow-on PR #43 (`fix/p6-private-file-security-after-p6b`) carries the private File controller, hooks registration and role/field permission tests on top of main. The PDF fixtures now have distinct valid content markers because Frappe deduplicates identical content hashes and can point multiple File records to one URL. Head `2a7a6155f4c2d0a61939e3110636b5dd253a85a3`; run #50608301390: static PASS; clean-site-install pending.
+- PR #39 original branch is not mergeable after PR #37 changed the same Service Visit controller. A rebased follow-on PR #42 (`feat/p6c-policy-after-concurrency`) reapplies the owner-approved SLA and included-PM policies on top of current main while retaining P6-B's sorted parent locks and locking/current reads. Head `47a2a8222b0c89c2a9a7e8f65d308aa74355ecec`; run #50608373018: static PASS; clean-site-install pending. An earlier run #50608183185 failed only Ruff formatting in the inserted SLA tests; formatting was corrected in the current head and a new exact-head run is required.
+- PR #36 and PR #39 are superseded by PR #43 and PR #42 respectively; do not merge the stale branches.
+
+**Other current validation**
+- PR #36 corrected fixture head `34ba1fc198cacb8e3c473939f646ef32d5bc518d`, run #50607938440: static PASS; clean-site-install is still running the Lumivara app tests. The rebased PR #43 is the intended merge candidate.
+- PR #37's merged concurrency implementation still needs post-merge main CI on a current main SHA; run #50608313590 is the combined main validation after PR #41 and must finish green.
+- All current exact-head clean-site jobs are pending at this entry. No merge is authorized based on static-only success.
+
+**P6 exit gates**
+- Engineering: PR #42 and #43 exact-head CI both jobs PASS; merge one at a time using exact expected head SHA; verify post-merge main CI after each merge; close superseded PRs #36 and #39 after replacements are merged.
+- Security operation: execute the direct private-URL role matrix on a disposable non-production site for Maintenance User, Maintenance Manager, System Manager and Guest across Service Visit certificate, Installation Handover signature and Warranty Claim evidence. CI tests alone do not prove deployment/proxy behavior.
+- Functional operation: execute all five scenarios in `docs/P6-CONTROLLED-MAINTENANCE-TRIAL.md` and record environment SHA, roles, record IDs, expected/actual outcomes and evidence references. Obtain owner sign-off.
+- Re-review concurrency retry frequency and user-facing behavior; a bounded test retry does not prove deadlocks cannot occur in production.
+- P6 remains OPEN until all engineering, operational trial and owner sign-off gates are evidenced. No production deployment, production migration, live stock/accounting posting, global QC activation or tax submission is authorized.
+
+**Evidence boundary:** this section records verified merge and CI state at the time of writing. Pending jobs are not passes, and the trial protocol is not proof that the trial was executed.
