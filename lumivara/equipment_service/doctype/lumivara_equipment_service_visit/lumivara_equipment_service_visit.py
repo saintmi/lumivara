@@ -110,14 +110,20 @@ class LumivaraEquipmentServiceVisit(Document):
                 )
 
             if detail.name not in existing_allocations:
-                filters = {"stock_entry_detail": detail.name}
+                allocation_query = (
+                    "SELECT qty FROM `tabLumivara Service Part Consumption` "
+                    "WHERE stock_entry_detail = %s"
+                )
+                allocation_values = [detail.name]
                 if doc.name:
-                    filters["parent"] = ["!=", doc.name]
-                allocated_rows = frappe.get_all(
-                    "Lumivara Service Part Consumption",
-                    filters=filters,
-                    fields=["qty"],
-                    limit=0,
+                    allocation_query += " AND parent != %s"
+                    allocation_values.append(doc.name)
+                # Locking reads use the latest committed state under MariaDB
+                # REPEATABLE READ, unlike a normal snapshot-based get_all().
+                allocated_rows = frappe.db.sql(
+                    allocation_query + " FOR UPDATE",
+                    tuple(allocation_values),
+                    as_dict=True,
                 )
                 existing_allocations[detail.name] = sum(flt(row.qty) for row in allocated_rows)
                 current_allocations[detail.name] = 0
