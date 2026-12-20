@@ -343,9 +343,51 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
                 doc.save(ignore_permissions=True)
                 frappe.db.commit()
                 results[worker_id] = "accepted"
-            except frappe.ValidationError:
-                frappe.db.rollback()
-                results[worker_id] = "rejected"
+            except Exception as exc:
+                is_business_rejection = isinstance(exc, frappe.ValidationError)
+                is_transient_deadlock = type(exc).__name__ == "QueryDeadlockError"
+                if is_business_rejection:
+                    frappe.db.rollback()
+                    results[worker_id] = "rejected"
+                elif is_transient_deadlock and worker_id == "second":
+                    # MariaDB may abort the contending transaction while the
+                    # contract/visit locks are being acquired. Roll back the
+                    # entire transaction and retry the full save with a fresh
+                    # document and transaction; never reuse an aborted snapshot.
+                    frappe.db.rollback()
+                    for attempt in range(4):
+                        retry_doc = frappe.get_doc(
+                            "Lumivara Equipment Service Visit", visit_name
+                        )
+                        retry_doc.service_type = "Preventive Maintenance"
+                        retry_doc.pm_schedule = self.pm_schedule
+                        retry_doc.service_contract = self.service_contract
+                        retry_doc.pm_included = 1
+                        retry_doc.result = "Completed"
+                        retry_doc.next_due_date = frappe.utils.getdate(
+                            frappe.utils.add_days(today(), 365)
+                        )
+                        try:
+                            retry_doc.save(ignore_permissions=True)
+                            frappe.db.commit()
+                            raise AssertionError(
+                                "Included PM over-allocation was accepted after retry"
+                            )
+                        except frappe.ValidationError:
+                            frappe.db.rollback()
+                            results[worker_id] = "rejected-after-retry"
+                            break
+                        except Exception as retry_exc:
+                            frappe.db.rollback()
+                            if (
+                                type(retry_exc).__name__ != "QueryDeadlockError"
+                                or attempt == 3
+                            ):
+                                raise
+                    else:
+                        raise AssertionError("Included PM allowance retry loop exhausted")
+                else:
+                    raise
         except Exception as exc:
             results[worker_id] = f"error:{type(exc).__name__}:{exc}"
             frappe.db.rollback()
