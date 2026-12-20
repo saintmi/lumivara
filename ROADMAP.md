@@ -1043,3 +1043,74 @@ This checkpoint records work actually performed during the six-lane execution se
 7. At the end of each execution session, update this ROADMAP.md with exact heads, run IDs, test outcomes and unresolved blockers.
 
 **Evidence boundary:** source inspection and CI states above are observed repository evidence. No live Odoo posting, official tax-file roundtrip, real P3 receipt-to-dispatch acceptance, private-URL deployment role trial, backup/restore rehearsal or production release is claimed by this checkpoint.
+
+
+
+### 13.43 Six-lane implementation marathon — dependency and execution gate update — 2026-12-20
+
+This update distinguishes work that can safely be implemented immediately from work that requires an external contract, approved business policy or realistic disposable integration target. The six lanes remain active in parallel; no phase is marked complete by planning or source inspection alone.
+
+**Fresh CI evidence observed during this session**
+- Main commit after PR #48: run #50638532959 — `package-and-static` PASS and `clean-site-install` PASS, including app tests and installed-app boundary.
+- PR #50 head `47ccb012118deef88d274ce8a0184d400b4b00cc`: run #50638684016 — static PASS; clean-site-install still running the Lumivara app test step at the latest poll. No merge until it completes successfully.
+- PR #51 roadmap head at this update: run #50638795353 — static PASS; clean-site-install still running the Lumivara app test step at the latest poll. The present roadmap update changes that PR head and requires a new exact-head CI run.
+- PR #47 and PR #48 remain merged with the exact-head and post-merge evidence recorded in §13.42. Do not conflate documentation CI with feature acceptance.
+
+**P3 — implement the native receipt boundary without inventing ERPNext v16 stock semantics**
+- Reconfirmed the current GRN Staging controller and DocType schema. It validates PO linkage, quantities, batch/expiry, serials and discrepancies, but has no native Purchase Receipt reference and its submit hook is intentionally non-posting.
+- The staging child captures batch and serial values as text. ERPNext v16 uses native stock/serial-batch bundle behavior; blindly copying legacy `batch_no`/`serial_no` fields into a Purchase Receipt is not an acceptable implementation.
+- Immediate work package: add an explicit, permission-gated, idempotent conversion command and a native ERPNext v16 fixture test only after the exact Purchase Receipt/Serial and Batch Bundle creation contract is proven from the pinned source. The operation must lock the GRN, reject duplicate conversion, preserve PO item lineage, respect discrepancy/quality holds, and roll back the entire transaction on any row failure.
+- Integration acceptance: create PO → submit GRN staging → convert once → submit native Purchase Receipt → assert Purchase Order received_qty, Batch/Serial identity, Stock Ledger Entry and warehouse quantity; retry conversion and assert no second receipt or ledger movement. Include partial receipt, batch/expiry, serial, excess, damaged/hold and concurrent retry cases.
+- Keep stock posting disabled for staged rows with unresolved quality/discrepancy status. No global outbound QC activation until existing stock disposition and full dispatch regression are proven.
+- Status remains OPEN; no production stock posting.
+
+**P2 — implement native Desk-first role workspaces**
+- Confirmed the present `desktop.py` registers seven module links only; the accepted baseline remains hybrid Desk-first and does not authorize a separate SPA.
+- Immediate work package: create role-specific Frappe Workspaces using the pinned Frappe v16 workspace schema, reusing existing DocTypes and reports. First workspaces: Purchasing, Warehouse/Quality, Sales, Finance/Collections, Tax and Maintenance; Executive is read-only. Role visibility must be least-privilege and must not grant document permissions.
+- Add task-oriented landing cards and shortcuts only for existing routes/DocTypes; mark not-yet-built actions as unavailable rather than linking to dead pages. Validate each role with real test users and browser task flows: open work queue, filter, open source document, complete allowed action, and verify denied action.
+- Keep UI navigation visibility separate from server-side permission enforcement. Final owner/admin task acceptance remains a later trial gate.
+- Status remains OPEN; design baseline accepted, operational workspace implementation not yet evidenced.
+
+**P4 — Odoo transport and single-ledger contract**
+- The supporting finance specification confirms Odoo is sole GL/AR/AP, ERPNext is operational source, and 20 golden accounting scenarios are listed. No exact Odoo edition/version, disposable Odoo target, connection configuration or approved company/account mapping is present in the inspected Lumivara app source.
+- Immediate work package: confirm Odoo edition/version, hosting/API availability, company, chart of accounts, journals, tax localization, account mapping and inventory valuation policy with the finance owner. Then implement an adapter interface with a fake contract test first; real transport must be behind configuration and disabled by default.
+- Required idempotency key: source system + company + source doctype + source name + event/correction identity. Persist request hash, external ID, attempt metadata and immutable response evidence. Retry only transient errors; route permanent/ambiguous outcomes to dead-letter review. Never infer success from HTTP 2xx alone; read back Odoo record and reconcile.
+- Test the full 20 golden accounting scenarios in the supporting specification plus cancellation/correction/replay cases. Prove ERPNext GL suppression/valuation policy before any production accounting-producing workflow is enabled.
+- Status remains OPEN/BLOCKING; no live Odoo posting.
+
+**P5 — workflow-specific Coretax files**
+- The supporting tax specification explicitly requires a registered official source, exact versioned XML/XLSX/converter fixture, checksum, field mapping, golden sample and practitioner review for each workflow. It also explicitly rejects a universal Excel assumption and any DJP/Coretax API or browser automation.
+- Immediate work package: build a format registry and validation/export interface that refuses to generate output when an official fixture is not registered and approved. Do not add hard-coded headers or synthetic official templates. Acquire and verify official files separately for each confirmed workflow (e-Faktur output/input, withholding/e-Bupot, and applicable periodic reports); record source, retrieval date, schema/version, checksum and test sample.
+- After fixtures are available, implement one exporter per exact format and test deterministic output, required/conditional fields, rounding, corrections/returns, rejected rows and import-result reconciliation. A tax practitioner must sign off each workflow.
+- Status remains OPEN; no official exporter or Coretax submission is claimed.
+
+**P6 — direct private-file authorization and operating trial**
+- Existing mainline tests cover field permission behavior and the File lookup used by Frappe's private-download route for the three restricted fields. They do not prove the deployed reverse-proxy/HTTP path.
+- Immediate work package: use a disposable site and real test users to request each private URL as Maintenance User, Maintenance Manager, System Manager and unauthenticated user; assert denial/allow behavior, no cache leak and no public-file regression. Repeat through the supported production-like proxy path.
+- Then execute the controlled five-scenario maintenance trial with equipment/visit/PM/SLA/attachment cases and record owner sign-off. No production attachment or operational data is needed.
+- Status remains OPEN until direct URL evidence, controlled trial and owner sign-off pass.
+
+**P7 — release engineering preparation**
+- CI clean-site evidence is not a backup/restore rehearsal or production readiness proof.
+- Immediate work package: create a pinned release manifest (Frappe, ERPNext, Lumivara SHA, Python/Node/MariaDB/Redis, app dependencies); document environment variables and secret-manager requirements; add a disposable backup+private-files restore rehearsal with measured RPO/RTO; add migration rehearsal, smoke tests, rollback decision tree, monitoring/alert matrix, vulnerability/SBOM checks and role-based UAT pack.
+- Release rehearsal must use disposable infrastructure and synthetic data. Production deployment/migration remains prohibited until P3/P4/P5/P6 gates, security review, reconciliations and owner authorization are satisfied.
+- Status remains OPEN; deployment not authorized.
+
+**Parallel execution plan for finalization**
+- Track 1 (highest critical path): P3 GRN → native Purchase Receipt → QC/FEFO → Delivery Note → recall, with one isolated code owner and MariaDB integration test suite.
+- Track 2 (parallel UI): P2 role workspaces and browser task flows; reuse only existing permissions and DocTypes.
+- Track 3 (parallel finance): P4 Odoo adapter contract and fake transport tests while finance owner confirms Odoo environment and mapping; connect a real disposable Odoo instance only after those inputs are supplied.
+- Track 4 (parallel tax): P5 official format registry and validation framework; actual exporters are split by workflow and start only when official fixtures are checked in with provenance.
+- Track 5 (parallel equipment): P6 direct-URL role matrix and five-scenario maintenance trial on disposable site.
+- Track 6 (parallel release): P7 pinned manifest, restore rehearsal, monitoring/rollback and UAT evidence pack.
+- One integrator owns mainline sequencing. Each track owns disjoint files/DocTypes and submits a cohesive PR. CI exact-head must pass both jobs; merge one at a time; rebase/retest stale PRs; verify post-merge main CI. Do not run simultaneous edits to shared hooks, DocType metadata, common tests or ROADMAP.md.
+- Weekly/session close-out records: branch/head SHA, PR, exact-head CI run and both job conclusions, post-merge run, integration evidence, external dependencies, owner decision and next executable ticket.
+
+**External inputs that must be supplied or explicitly decided**
+1. P4: Odoo edition/version and a disposable non-production instance/API access; finance-approved company, journal, account, tax and inventory valuation mappings.
+2. P5: current official DJP/Coretax source files or URLs for each workflow, plus tax practitioner confirmation of the relevant workflow and expected sample.
+3. P6: a supported non-production HTTP/proxy endpoint to exercise real private-file URL behavior; owner to witness/sign the five-scenario trial.
+4. P7: target hosting/environment assumptions and owner-approved RPO/RTO, retention and go-live authority.
+5. P3/P2 can proceed on pinned ERPNext/Frappe CI and synthetic fixtures; owner/admin trial is reserved for the application-ready acceptance stage.
+
+**Evidence boundary:** this session revalidated source/specification gaps and CI state. It did not merge a new P3/P2/P4/P5/P6/P7 implementation, did not connect to Odoo, did not generate an official tax file, did not perform an HTTP/proxy trial or backup restore, and did not authorize production deployment. Phase statuses remain OPEN as recorded above.
