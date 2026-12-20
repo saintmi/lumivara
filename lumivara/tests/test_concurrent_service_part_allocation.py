@@ -80,11 +80,22 @@ class TestConcurrentServicePartAllocation(unittest.TestCase):
         self.stock_entry = issue.name
         self.stock_entry_detail = issue.items[0].name
 
+        equipment_item = frappe.get_doc(
+            {
+                "doctype": "Item",
+                "item_code": f"P6-EQUIP-{suffix}",
+                "item_name": f"P6 Equipment {suffix}",
+                "item_group": "_Test Item Group",
+                "stock_uom": "_Test UOM",
+                "is_stock_item": 1,
+                "has_serial_no": 1,
+            }
+        ).insert(ignore_permissions=True)
         serial = frappe.get_doc(
             {
                 "doctype": "Serial No",
                 "serial_no": f"P6-SN-{suffix}",
-                "item_code": self.item,
+                "item_code": equipment_item.name,
                 "company": self.company,
             }
         ).insert(ignore_permissions=True)
