@@ -1224,3 +1224,30 @@ This refresh supersedes any earlier in-session CI snapshot in §13.44 where a PR
 - PR #52 P2 clean-site run #50639889324 failed because Workspace JSON lacked the required `name` field. All six files were corrected. Latest head remains `61fdd0c4acc2cab151aa658ef177ca55eef9af8d`; rerun #50640448028 was in progress at the latest poll, with static PASS and clean-site initialization running.
 - PR #57 P6 HTTP harness initial run #50640344856 failed only Ruff formatting. The script was reformatted; latest head is `97081ad37bc1fa7f0a687fd079f85c555cde6da1`; exact-head run #50640513268 was in progress at the latest poll. No HTTP request was made against a live endpoint.
 - Do not merge either PR until both exact-head CI jobs pass. The first failed runs are retained as diagnostic evidence and are not to be represented as successful validation.
+
+
+### 13.49 Finalization marathon integration checkpoint — 2026-12-20 (22:59–23:xx +0800)
+
+This section records only evidence observed during the current continuation. It supersedes older pending-state notes above where the same exact SHA/run is now completed.
+
+**Merged after both exact-head CI jobs passed:**
+- PR #53 P4 version-neutral Odoo transport contract, head `8c867ada79a9479dbf1dfb406d625358424fd0bc`, run #50639986882: `package-and-static` PASS and `clean-site-install` PASS. Merge commit: `59c6277d6f72383fc72a52b90035c4f3b13778ca`.
+- PR #55 P7 release manifest/runbook, head `903dc2513e9b1b6525cd6b5256eb87eec68c4116`, run #50639902954: both CI jobs PASS. Merge commit: `4d2d1aa4deeabd6f457b6c1ba1554f36d9e294e1`.
+- PR #54 P5 official tax format registry, head `079a5ed99054645d185377b87be970ea3221e628`, run #50640177172: both CI jobs PASS. Merge commit: `d2a695ac7ca32c7af3a62a33b4aadd2caa75a53f`.
+
+**Still open / exact-head CI not yet complete:**
+- PR #52 P2 Workspace definitions, head `61fdd0c4acc2cab151aa658ef177ca55eef9af8d`, run #50640448028: static PASS; clean-site-install still running at Fetch pinned ERPNext and Lumivara app. No role-based browser workflow proof yet.
+- PR #56 this roadmap checkpoint, prior head `84bdb3605d8fbc46e29c5e6164143dce97de31c8`, run #50640540816: static PASS; clean-site-install still running at Initialize pinned Frappe bench. This append creates a new head and requires a fresh exact-head CI run.
+- PR #57 P6 private attachment HTTP matrix, head `97081ad37bc1fa7f0a687fd079f85c555cde6da1`, run #50640513268: static PASS; clean-site-install still running at Fetch pinned ERPNext and Lumivara app. No disposable HTTPS endpoint or role session credentials have been supplied; no HTTP matrix has been executed.
+
+**Mainline verification limitation:** the main post-PR #50 run #50639685411 completed with both jobs PASS. The connector did not return a push workflow run for the subsequent squash merge SHAs #53/#55/#54, and their combined commit status returned no statuses. Therefore do not claim post-merge main CI for those three merge commits; trigger/verify a mainline CI run before release acceptance.
+
+**Phase status after integration:**
+- P2: OPEN — Workspace definitions are not yet validated on the latest clean-site run; role task-flow and DocType permission-negative tests remain required.
+- P3: OPEN / critical — no native Purchase Receipt or stock posting implementation merged. Before coding, obtain the quarantine warehouse and QC release/reject policy; then prove MariaDB-backed PO → GRN Staging → Purchase Receipt → Batch/Serial Bundle → QC/FEFO → SLE, including retries and concurrency.
+- P4: transport contract MERGED, integration NOT COMPLETE — exact Odoo edition/version, disposable endpoint, version-specific adapter, read-back/reconciliation and golden accounting scenarios remain required.
+- P5: registry MERGED, exporter NOT COMPLETE — obtain authoritative workflow-specific official Coretax templates/fixtures, create separate deterministic exporters, validate round-trip output and secure named practitioner sign-off. No submission is authorized.
+- P6: OPEN — run all 12 role/field combinations against a disposable HTTPS environment through the supported proxy, capture 403/404 vs 200 results, cache/proxy evidence and complete the five maintenance scenarios.
+- P7: readiness pack MERGED, release NOT COMPLETE — pin exact SHAs/image digests, perform disposable backup/restore and migration rehearsals, validate monitoring/rollback, complete UAT and approvals. No production deployment is authorized.
+
+**Integration discipline:** continue one-at-a-time merges only after current exact-head static + clean-site CI pass. After each merge, trigger and verify mainline CI. Keep shared ROADMAP.md writes serialized; no parallel writes to this file. Never infer green status from a previous SHA or from static checks alone.
