@@ -1337,3 +1337,37 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Keep P2, P3, P4, P5, P6 and P7 work in separate bounded lanes with explicit file/DocType ownership. Serialize shared DocType metadata/hooks, integration contracts and `ROADMAP.md` writes; one integrator owns merges.
 - Every code PR requires both exact-head CI jobs PASS and a fresh post-merge mainline CI verification. Do not reuse green status from an older SHA or treat static-only CI as acceptance.
 - Priority order: P3 disposable MariaDB business-flow proof; P2 browser role/permission acceptance; P4 target Odoo confirmation and disposable reconciliation; P5 official fixture acquisition/exporter; P6 live HTTPS matrix/trial; P7 backup/restore and release rehearsal. External blockers must be recorded, not bypassed with mocks or fabricated evidence.
+
+
+### 13.55 Finalization marathon execution checkpoint — 2026-12-20 (supersedes earlier pending CI notes)
+
+**Roadmap authority and integration discipline**
+- `saintmi/lumivara/ROADMAP.md` remains the single authoritative roadmap. Supporting repositories and design notes do not create a second roadmap authority.
+- Parallelize isolated workstreams and their tests; serialize edits to this roadmap, shared DocTypes/controllers, and merges into `main`.
+- Keep all production-side effects gated. CI success, clean-site installation, unit tests and design documents are not operational acceptance.
+
+**Completed since §13.54**
+- PR #59 (roadmap checkpoint) merged successfully as merge commit `8476dad855acb72f007954e774668f1de402162b`. The PR head was `a891f76c2f784c6bbce5b8b322df5c5cd138ddee`.
+- PR #59 exact-head run #50643158355 completed both `package-and-static` and `clean-site-install` successfully. Clean-site installation, migration and Lumivara app tests completed; the prior retry was not left pending.
+- A fresh post-merge mainline run #50644070991 was created for merge commit `8476dad855acb72f007954e774668f1de402162b`. `package-and-static` passed; `clean-site-install` is running on the latest attempt. Do not call mainline green until this job completes successfully.
+- PR #60 adds `docs/P3_GRN_RECEIPT_CONVERSION_CONTRACT.md`, specifying PO reservation accounting, idempotent GRN conversion, quarantine-first native Purchase Receipt, QC release via native transfer, cancellation/discrepancy behavior, and 12 MariaDB proof groups. PR #60 head is `672cd7f41c60d6f9b780190d4d734cd5dd9dc464`; run #50643746708 has `package-and-static` PASS and `clean-site-install` still in progress at the last check. This is a design contract, not a posting implementation; P3 remains OPEN.
+- Do not merge PR #60 until its exact-head clean-site job passes and mergeability/base are refreshed against current main.
+
+**Parallel workstream gates and next actions**
+1. **P3 Inventory (critical path):** inspect exact pinned ERPNext v16.63.0/Frappe v16.66.0 APIs before implementing native Purchase Receipt, Batch/Serial Bundle, stock transfer, QC, FEFO and Delivery Note flows. Use MariaDB integration tests for all 12 contract groups, including concurrent PO receipt, duplicate retry, post-conversion reservation exclusion, failed QC, expiry, recall and disposal. Keep all receipts in configured quarantine warehouses; never directly write SLE/GL tables.
+2. **P4 Odoo:** current merged transport contract is version-neutral only. Confirm Odoo edition/version and a disposable HTTPS endpoint; then implement a pinned adapter, create/read-back reconciliation, retry/dead-letter behavior, correction references, and golden accounting scenarios. No live posting until the environment and reconciliation tests are approved.
+3. **P5 Coretax:** current merged registry verifies official source URL, schema version, private fixture checksum and practitioner approval but does not parse templates or export XML. Acquire and hash official fixtures separately for each workflow, implement workflow-specific XML mapping/validation/round-trip, and obtain practitioner approval. No universal XLSX assumption and no portal submission.
+4. **P2 Workspaces:** native workspace JSONs are merged; finish browser-based role task flows and permission-negative tests. Workspace visibility is not authorization.
+5. **P6 Private attachments/equipment:** HTTP matrix harness and runbook are merged; run all 12 role-field cases through disposable HTTPS/proxy with four real role sessions, verify denial/allow status, redirect and cache headers, then execute the five-scenario trial and archive evidence. No production credentials in logs.
+6. **P7 Release:** populate exact source SHAs, image digests, app list, schema version, SBOM and artifact checksums; rehearse backup/restore, migration, monitoring/alerts and rollback in disposable staging. Record RPO/RTO and owner sign-off before any release.
+7. **Integrated UAT:** validate purchase-to-delivery, maintenance/equipment, accounting reconciliation, tax artifact generation, role access, private files and restore/rollback. Only accepted evidence advances phase status.
+
+**External prerequisites**
+- P4: selected Odoo edition/version and disposable endpoint/credentials via secret manager.
+- P5: official workflow-specific files, retrieval/version evidence and named tax-practitioner review.
+- P6: disposable HTTPS staging URL, four role sessions and representative synthetic private attachments.
+- P7: disposable restore target, backup target, measured RPO/RTO and release operator.
+- P3: company/site warehouse configuration for quarantine and released stock plus MariaDB integration environment.
+
+**Status rule**
+- P3, P2 browser acceptance, P4, P5, P6 live trial and P7 release rehearsal remain OPEN until their stated evidence is attached. No production migration, deployment, stock/accounting posting, global QC activation or tax filing is authorized by this checkpoint.
