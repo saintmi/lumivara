@@ -20,7 +20,9 @@ class TestP6PrivateFileHttpMatrix(unittest.TestCase):
             "role": role,
             "field": "certificate_file",
             "url": "https://staging.example.test/private/files/certificate.pdf",
-            "expected_status": expected if expected is not None else sorted(ROLE_EXPECTED_STATUS[role]),
+            "expected_status": expected
+            if expected is not None
+            else sorted(ROLE_EXPECTED_STATUS[role]),
         }
 
     def test_role_policy_cannot_be_weakened(self):
@@ -57,7 +59,11 @@ class TestP6PrivateFileHttpMatrix(unittest.TestCase):
         case = self._case()
         with patch(
             "scripts.p6_private_file_http_matrix._read_response",
-            return_value=(404, "https://other.example.test/private/file", _Headers({"Cache-Control": "private, no-store"})),
+            return_value=(
+                404,
+                "https://other.example.test/private/file",
+                _Headers({"Cache-Control": "private, no-store"}),
+            ),
         ):
             with self.assertRaises(AssertionError):
                 run_case(case)
