@@ -627,6 +627,80 @@ class TestWarrantyLifecycle(unittest.TestCase):
 
 
 class TestPMAndCalibrationLifecycle(unittest.TestCase):
+    def _included_pm_visit(self, allowance, used=0):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            service_date="2026-12-19",
+            service_type="Preventive Maintenance",
+            pm_schedule="PM-1",
+            service_contract="SC-1",
+            pm_included=1,
+            result="Completed",
+            next_due_date="2027-12-19",
+            labor_hours=0,
+            labor_rate=0,
+            travel_cost=0,
+            service_parts=[],
+        )
+        equipment = frappe._dict(equipment_status="Installed")
+        contract = frappe._dict(
+            equipment="EQ-1",
+            contract_status="Active",
+            start_date="2026-01-01",
+            end_date="2027-12-31",
+            included_pm_visits=allowance,
+        )
+        schedule = frappe._dict(equipment="EQ-1", is_active=1)
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[equipment, contract, schedule]),
+            patch("frappe.db.sql") as sql,
+            patch("frappe.db.count", return_value=used),
+            patch.object(LumivaraEquipmentServiceVisit, "_validate_service_parts"),
+        ):
+            LumivaraEquipmentServiceVisit.validate(doc)
+        return sql
+
+    def test_included_pm_visit_locks_contract_and_respects_allowance(self):
+        sql = self._included_pm_visit(allowance=1, used=0)
+        sql.assert_called_once_with(
+            "SELECT name FROM `tabLumivara Service Contract` WHERE name = %s FOR UPDATE",
+            ("SC-1",),
+        )
+
+    def test_zero_included_pm_allowance_rejects_included_visit(self):
+        doc = frappe._dict(
+            equipment="EQ-1",
+            service_date="2026-12-19",
+            service_type="Preventive Maintenance",
+            pm_schedule="PM-1",
+            service_contract="SC-1",
+            pm_included=1,
+            result="Completed",
+            next_due_date="2027-12-19",
+            labor_hours=0,
+            labor_rate=0,
+            travel_cost=0,
+            service_parts=[],
+        )
+        equipment = frappe._dict(equipment_status="Installed")
+        contract = frappe._dict(
+            equipment="EQ-1",
+            contract_status="Active",
+            start_date="2026-01-01",
+            end_date="2027-12-31",
+            included_pm_visits=0,
+        )
+        schedule = frappe._dict(equipment="EQ-1", is_active=1)
+        with (
+            patch("frappe.db.exists", return_value=True),
+            patch("frappe.get_doc", side_effect=[equipment, contract, schedule]),
+            patch("frappe.db.sql"),
+            patch.object(LumivaraEquipmentServiceVisit, "_validate_service_parts"),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                LumivaraEquipmentServiceVisit.validate(doc)
+
     def test_pm_schedule_requires_positive_interval(self):
         doc = frappe._dict(
             equipment="EQ-1",
