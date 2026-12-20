@@ -951,3 +951,36 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 - Roadmap link audit found that supporting specifications, P1 evidence and the P2 prototype live in the historical/supporting repository saintmi/lumivara-erp, not in saintmi/lumivara. This is consistent with the repository-authority decision in §13.30, but the relative links were broken. PR #44 now points those 19 distinct supporting-resource paths to their exact files in the control repository; local links to current app files remain relative. The roadmap itself remains authoritative in saintmi/lumivara.
 - PR #46 updates the stale README statement that claimed the app was bootstrap-only. It explicitly distinguishes merged P3/P6 implementation from operational acceptance and preserves P4/P5 gates. Its exact-head clean-site validation remains pending.
 - The parallel execution plan in §13.39 is confirmed as an execution method, not a phase resequencing: P3 operational proofs remain the first acceptance dependency; P4 and P5 may prepare in parallel but activation remains gated; P6 trial is independent but mandatory for P6 closure; P7 release/UAT remains gated by relevant phase exits and owner authorization.
+
+
+### 13.41 Cross-workstream source audit — implementation boundary versus acceptance — 2026-12-20
+
+This audit inspects the current main source tree and tests. It refines, but does not replace, the open P3/P4/P5/P2/P7 gates in §6 and §13.24.
+
+**P3 — operational integration**
+- The existing test_p3_distribution_control_chain.py is explicitly a mocked cross-module boundary test: it supplies synthetic FEFO candidates and mocks the QC lookup. It is useful regression coverage, but it is not a live ERPNext database test of PO/GRN receipt, Batch creation, QC release, stock reservation, Delivery Note submission and resulting Stock Ledger Entry.
+- Existing GRN staging tests assert the staging controller does not post stock or finance. That is intentional. P3 still needs the real receipt-to-stock workflow and a live dispatch/QC transaction-path test before activation.
+- Recall and disposal tests cover controller behavior with mocked database lookups; a real batch-to-submitted-delivery-note recall drill and Material Issue disposal trial remain outstanding, consistent with §13.24.
+- Therefore P3 stays OPEN. Do not describe the current cross-module mock as an end-to-end distribution acceptance test.
+
+**P4 — Odoo**
+- Lumivara Odoo Handoff currently validates source identity, payload JSON, idempotency key, status transitions, retry/backoff and dead-letter behavior. Its controller explicitly describes the P4 transport as future work; it does not call Odoo.
+- Lumivara Odoo Ledger Reference stores a unique Odoo document identifier and optional source-snapshot hash. It does not post accounting or prove an Odoo ledger reconciliation.
+- The current tests cover the Frappe-side contract and state machine, not a live Odoo connection, posting, duplicate suppression across retries, cancellation/correction lineage or the 24 posting-boundary scenarios.
+- P4 remains OPEN/BLOCKING until the exact Odoo edition/version and all posting-boundary scenarios are proven in a disposable environment. No production posting.
+
+**P5 — Indonesian tax**
+- Lumivara Tax Artifact Queue currently validates JSON payloads, hashes source payloads, enforces approval/status transitions and records a manually entered Coretax export reference/date. Its on_submit handler deliberately performs no API call, file generation, portal submission or accounting posting.
+- The current tests validate queue lifecycle and authorization, not official XML/XLSX output. Do not label the queue as a completed tax exporter.
+- P5 remains OPEN until workflow-specific official DJP/Coretax schemas/templates, golden fixtures, Odoo version/edition support and practitioner review are evidenced. No API or universal Excel-format assumption.
+
+**P2 / UX**
+- Current lumivara/config/desktop.py registers seven module links only. The app API directory currently contains the authenticated health endpoint; no role-specific workspace/dashboard or custom workflow page is present in those inspected paths.
+- This is a real implementation gap against the accepted Hybrid Desk-first direction. Implement role-based workspaces and high-frequency workflow consoles on native Frappe/ERPNext records; do not create a separate SPA without a new evidence-backed ADR.
+- P2 design/technical baseline remains passed, while real workflow implementation and final administrator acceptance remain open as previously recorded.
+
+**P7**
+- Prepare release artifacts and test procedures in parallel, but no production deployment, production migration, live stock/accounting posting or tax submission is authorized. The release gate remains downstream of applicable P3–P6 acceptance evidence and explicit owner authorization.
+
+**Execution consequence**
+- Parallel preparation is permitted across P3, P4, P5, UX and P7. Actual activation is not: P3 integrated stock/distribution proof gates operational use; P4 single-ledger posting proof gates finance activation; P5 official tax-format and P4 reconciliation evidence gate tax activation; P6 trial and owner sign-off gate P6 closure; P7 gates release.
