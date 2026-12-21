@@ -397,8 +397,7 @@ The 90% target is evaluated as workflow-quality similarity, not visual cloning:
 - Work in small, reviewable commits; avoid unnecessary branches and duplicate documentation.
 - No feature is “done” without a reproducible test/demo and documented limitation.
 - Keep roadmap status checkboxes current; do not mark a gate complete based only on a written proposal.
-- Record source URLs, version/tag, retrieval date and exact evidence for external claims.
-- Separate facts observed in product screens from vendor marketing claims and our design inference.
+- Record source URLs, version/tag, retrieval date and exact evidence for external claims.- Separate facts observed in product screens from vendor marketing claims and our design inference.
 - Keep secrets, customer data, tax identifiers and production exports out of Git.
 - Do not start broad implementation before P1 technical acceptance and P2 technical/design readiness pass. Do not treat the later administrator business-trial sign-off as a prerequisite to building the application that must be trialed.
 
@@ -797,8 +796,7 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 
 **P6 exit status**
 - P6-A: merged Equipment 360 checklist correction; previous exact-head and post-merge evidence is recorded in §13.32.
-- P6-B: real MariaDB multi-connection concurrency proof is in PR #37; still pending latest exact-head CI and post-merge main CI.
-- P6-C: owner policy decision APPROVED; implementation PR #39 is open and not yet CI-green on its latest head.
+- P6-B: real MariaDB multi-connection concurrency proof is in PR #37; still pending latest exact-head CI and post-merge main CI.- P6-C: owner policy decision APPROVED; implementation PR #39 is open and not yet CI-green on its latest head.
 - P6-D: private attachment field-permission hardening is in PR #36; protocol PR #38 is merged. Role-based direct-download tests and the actual controlled non-production trial remain pending.
 - **P6 is not fully final.** Engineering exit still requires PR #36/#37/#39 exact-head CI, merge, and post-merge main CI green. Operational exit still requires actual role-based trial evidence and owner sign-off. No production deployment, production migration, live stock/accounting posting or tax submission is authorized.
 
@@ -1198,7 +1196,6 @@ This refresh supersedes any earlier in-session CI snapshot in §13.44 where a PR
 
 - Post-merge main CI for PR #50 merge commit `e9be7c407143a88163c1787cff493866b1a7ebaa`: run #50639685411 was in progress at the latest poll. Record both job conclusions after completion before using this commit as a green mainline baseline.
 
-
 ### 13.46 P6 executable HTTP matrix added — 2026-12-20
 
 - PR #57 adds `scripts/p6_private_file_http_matrix.py` and `docs/p6/PRIVATE_FILE_HTTP_TRIAL.md`.
@@ -1337,3 +1334,26 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Keep P2, P3, P4, P5, P6 and P7 work in separate bounded lanes with explicit file/DocType ownership. Serialize shared DocType metadata/hooks, integration contracts and `ROADMAP.md` writes; one integrator owns merges.
 - Every code PR requires both exact-head CI jobs PASS and a fresh post-merge mainline CI verification. Do not reuse green status from an older SHA or treat static-only CI as acceptance.
 - Priority order: P3 disposable MariaDB business-flow proof; P2 browser role/permission acceptance; P4 target Odoo confirmation and disposable reconciliation; P5 official fixture acquisition/exporter; P6 live HTTPS matrix/trial; P7 backup/restore and release rehearsal. External blockers must be recorded, not bypassed with mocks or fabricated evidence.
+
+### 13.56 Local Docker site bootstrap checkpoint — 2026-12-21
+
+**Environment evidence supplied by the owner during local setup (Windows / Docker Compose; development validation only):**
+- Compose project: `lumivara`; compose file: `compose.custom.yaml`; site: `lumivara.localhost`; intended local URL: `http://localhost:8080`.
+- Running service set previously observed: backend, db, frontend, queue-long, queue-short, scheduler, websocket, redis-cache and redis-queue.
+- Backend image contains all three application sources: Frappe `16.66.0`, ERPNext `16.63.0`, Lumivara `0.1.0`. This proves source availability in the image, not successful site installation.
+- Existing site configuration points to MariaDB host `db`, port `3306`, database/user `_02c132f42908a36e`, type `mariadb`. Password was intentionally not recorded in this roadmap.
+- Backend-to-MariaDB connection was successfully demonstrated through Bench; MariaDB version reported `11.8.10-MariaDB-ubu2404`.
+- The target database was previously checked and had zero tables. The site directory and `site_config.json` already exist.
+- Local Frappe v16 source inspection confirmed `new-site --no-setup-db` skips database/user creation but still runs framework SQL bootstrap; `bootstrap_database()` imports `framework_mariadb.sql` through `DbManager.restore_database()` and checks for `tabDefaultValue`. The inspected restore function streams SQL into the target DB and clears site cache; it contains no explicit database/table drop in that function.
+- `bench --site lumivara.localhost list-apps` currently fails with MariaDB error 1146 because `tabDefaultValue` does not exist. This is consistent with the observed empty/unbootstrapped database; it is not evidence of a broken ERPNext/Lumivara source package.
+- No site bootstrap, ERPNext install, migration, or production operation has been run as part of this checkpoint. No production deployment or production migration is authorized.
+
+**Next local execution plan (ordered; do not treat as phase acceptance):**
+1. Preserve the existing site directory/configuration and re-confirm the target database is empty immediately before bootstrap; do not expose or print credentials.
+2. Use the existing DB user with `--no-setup-db`; because the site directory already exists, use `--force` only after verifying the exact local CLI behavior and confirming the target database remains empty. Do not use MariaDB root credentials to recreate the database/user.
+3. Bootstrap Frappe and install the already-present ERPNext and Lumivara apps on the same site. Do not run parallel database bootstrap/migrate commands.
+4. Run `bench --site lumivara.localhost migrate` once bootstrap/install succeeds; then verify `list-apps`, DocType/table counts, scheduler, workers, frontend and HTTP login.
+5. If bootstrap fails, stop before retrying; capture the first error and inspect site/database state before any rerun. Never assume `--force` is harmless in a non-empty database.
+6. Keep local disposable development verification separate from P0–P7 acceptance. This local setup does not close P2 browser task-flow, P3 native receipt/QC/stock-posting, P4 live Odoo reconciliation, P5 official Coretax exporter, P6 live HTTPS/maintenance trial, or P7 backup/restore/UAT gates.
+
+**Parallelization rule:** source/package inspection, container health/log inspection and documentation/test-plan review may run in parallel. All operations that mutate the same site database (bootstrap, install-app, migrate, fixtures and DB-backed tests) remain serialized. Shared ROADMAP.md edits are serialized and merged only with exact-head CI evidence.
