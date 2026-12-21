@@ -397,7 +397,8 @@ The 90% target is evaluated as workflow-quality similarity, not visual cloning:
 - Work in small, reviewable commits; avoid unnecessary branches and duplicate documentation.
 - No feature is “done” without a reproducible test/demo and documented limitation.
 - Keep roadmap status checkboxes current; do not mark a gate complete based only on a written proposal.
-- Record source URLs, version/tag, retrieval date and exact evidence for external claims.- Separate facts observed in product screens from vendor marketing claims and our design inference.
+- Record source URLs, version/tag, retrieval date and exact evidence for external claims.
+- Separate facts observed in product screens from vendor marketing claims and our design inference.
 - Keep secrets, customer data, tax identifiers and production exports out of Git.
 - Do not start broad implementation before P1 technical acceptance and P2 technical/design readiness pass. Do not treat the later administrator business-trial sign-off as a prerequisite to building the application that must be trialed.
 
@@ -796,7 +797,8 @@ The P3 safety-control foundation is not the same as completion of the full P3 di
 
 **P6 exit status**
 - P6-A: merged Equipment 360 checklist correction; previous exact-head and post-merge evidence is recorded in §13.32.
-- P6-B: real MariaDB multi-connection concurrency proof is in PR #37; still pending latest exact-head CI and post-merge main CI.- P6-C: owner policy decision APPROVED; implementation PR #39 is open and not yet CI-green on its latest head.
+- P6-B: real MariaDB multi-connection concurrency proof is in PR #37; still pending latest exact-head CI and post-merge main CI.
+- P6-C: owner policy decision APPROVED; implementation PR #39 is open and not yet CI-green on its latest head.
 - P6-D: private attachment field-permission hardening is in PR #36; protocol PR #38 is merged. Role-based direct-download tests and the actual controlled non-production trial remain pending.
 - **P6 is not fully final.** Engineering exit still requires PR #36/#37/#39 exact-head CI, merge, and post-merge main CI green. Operational exit still requires actual role-based trial evidence and owner sign-off. No production deployment, production migration, live stock/accounting posting or tax submission is authorized.
 
