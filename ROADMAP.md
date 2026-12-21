@@ -1337,3 +1337,26 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Keep P2, P3, P4, P5, P6 and P7 work in separate bounded lanes with explicit file/DocType ownership. Serialize shared DocType metadata/hooks, integration contracts and `ROADMAP.md` writes; one integrator owns merges.
 - Every code PR requires both exact-head CI jobs PASS and a fresh post-merge mainline CI verification. Do not reuse green status from an older SHA or treat static-only CI as acceptance.
 - Priority order: P3 disposable MariaDB business-flow proof; P2 browser role/permission acceptance; P4 target Odoo confirmation and disposable reconciliation; P5 official fixture acquisition/exporter; P6 live HTTPS matrix/trial; P7 backup/restore and release rehearsal. External blockers must be recorded, not bypassed with mocks or fabricated evidence.
+
+### 13.56 Local Docker site bootstrap checkpoint — 2026-12-21
+
+**Environment evidence supplied by the owner during local setup (Windows / Docker Compose; development validation only):**
+- Compose project: `lumivara`; compose file: `compose.custom.yaml`; site: `lumivara.localhost`; intended local URL: `http://localhost:8080`.
+- Running service set previously observed: backend, db, frontend, queue-long, queue-short, scheduler, websocket, redis-cache and redis-queue.
+- Backend image contains all three application sources: Frappe `16.66.0`, ERPNext `16.63.0`, Lumivara `0.1.0`. This proves source availability in the image, not successful site installation.
+- Existing site configuration points to MariaDB host `db`, port `3306`, database/user `_02c132f42908a36e`, type `mariadb`. Password was intentionally not recorded in this roadmap.
+- Backend-to-MariaDB connection was successfully demonstrated through Bench; MariaDB version reported `11.8.10-MariaDB-ubu2404`.
+- The target database was previously checked and had zero tables. The site directory and `site_config.json` already exist.
+- Local Frappe v16 source inspection confirmed `new-site --no-setup-db` skips database/user creation but still runs framework SQL bootstrap; `bootstrap_database()` imports `framework_mariadb.sql` through `DbManager.restore_database()` and checks for `tabDefaultValue`. The inspected restore function streams SQL into the target DB and clears site cache; it contains no explicit database/table drop in that function.
+- `bench --site lumivara.localhost list-apps` currently fails with MariaDB error 1146 because `tabDefaultValue` does not exist. This is consistent with the observed empty/unbootstrapped database; it is not evidence of a broken ERPNext/Lumivara source package.
+- No site bootstrap, ERPNext install, migration, or production operation has been run as part of this checkpoint. No production deployment or production migration is authorized.
+
+**Next local execution plan (ordered; do not treat as phase acceptance):**
+1. Preserve the existing site directory/configuration and re-confirm the target database is empty immediately before bootstrap; do not expose or print credentials.
+2. Use the existing DB user with `--no-setup-db`; because the site directory already exists, use `--force` only after verifying the exact local CLI behavior and confirming the target database remains empty. Do not use MariaDB root credentials to recreate the database/user.
+3. Bootstrap Frappe and install the already-present ERPNext and Lumivara apps on the same site. Do not run parallel database bootstrap/migrate commands.
+4. Run `bench --site lumivara.localhost migrate` once bootstrap/install succeeds; then verify `list-apps`, DocType/table counts, scheduler, workers, frontend and HTTP login.
+5. If bootstrap fails, stop before retrying; capture the first error and inspect site/database state before any rerun. Never assume `--force` is harmless in a non-empty database.
+6. Keep local disposable development verification separate from P0–P7 acceptance. This local setup does not close P2 browser task-flow, P3 native receipt/QC/stock-posting, P4 live Odoo reconciliation, P5 official Coretax exporter, P6 live HTTPS/maintenance trial, or P7 backup/restore/UAT gates.
+
+**Parallelization rule:** source/package inspection, container health/log inspection and documentation/test-plan review may run in parallel. All operations that mutate the same site database (bootstrap, install-app, migrate, fixtures and DB-backed tests) remain serialized. Shared ROADMAP.md edits are serialized and merged only with exact-head CI evidence.
