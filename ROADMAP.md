@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-20 (P6 re-audit)
+Last updated: 2026-12-21 (final PR65 reconciliation; awaiting exact-head CI)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consumables distributor
@@ -1337,3 +1337,540 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Keep P2, P3, P4, P5, P6 and P7 work in separate bounded lanes with explicit file/DocType ownership. Serialize shared DocType metadata/hooks, integration contracts and `ROADMAP.md` writes; one integrator owns merges.
 - Every code PR requires both exact-head CI jobs PASS and a fresh post-merge mainline CI verification. Do not reuse green status from an older SHA or treat static-only CI as acceptance.
 - Priority order: P3 disposable MariaDB business-flow proof; P2 browser role/permission acceptance; P4 target Odoo confirmation and disposable reconciliation; P5 official fixture acquisition/exporter; P6 live HTTPS matrix/trial; P7 backup/restore and release rehearsal. External blockers must be recorded, not bypassed with mocks or fabricated evidence.
+
+
+### 13.56 Integrasi ulang P3/P6 dan penguatan CI — 2026-12-21
+
+- PR #63 (serialisasi CI clean-site) telah digabung ke `main` dengan merge commit `b6170aad63b23d5665ac5057632ebf383aedac42`. Tujuannya mencegah clean-site job panjang dibatalkan oleh run PR berikutnya. Perubahan ini hanya menyentuh orkestrasi CI; bukan perubahan runtime ERP.
+- Exact-head CI PR #61, #62, #63 dan #64 masing-masing telah menyelesaikan kedua job `package-and-static` dan `clean-site-install` dengan PASS: runs #50645046240, #50645150561, #50645131936 dan #50645474273. Bukti ini melekat pada head PR masing-masing, bukan pada main setelah merge.
+- Push CI untuk merge commit #59 (`8476dad855acb72f007954e774668f1de402162b`) sebelumnya berakhir CANCELLED pada clean-site-install; jangan menyebutnya sebagai PASS. Run tersebut mendahului PR #63. Verifikasi ulang mainline diperlukan setelah integrasi berikutnya.
+- PR #62 dan #64 sempat memiliki kedua job exact-head CI PASS, tetapi setelah PR #63 merge, keduanya diverged dari main dan GitHub melaporkan `mergeable=false`. PR #61 juga diverged dan tidak mergeable. Karena itu perubahan P6 dan kontrak P3 sedang dipindahkan ulang ke branch integrasi baru yang berbasis main terbaru; jangan memaksa merge branch lama.
+- P6 hardening yang dipertahankan: matriks 12 kombinasi role/field unik, preflight sebelum HTTP request, validasi URL ketat, larangan mengikuti redirect agar cookie autentikasi tidak diteruskan, serta kewajiban `Cache-Control: private, no-store`. Unit test/harness tidak menggantikan live disposable HTTPS run dan lima skenario trial owner.
+- P3 zero-GL contract yang dipertahankan: Purchase Receipt native wajib menghasilkan efek stok/SLE dan Batch/Serial lineage yang benar, tetapi tidak boleh menghasilkan ERPNext GL Entry karena Odoo adalah satu-satunya ledger. Konfigurasi perpetual inventory, provisional non-stock accounting dan fixed-asset rows harus diuji; kondisi yang dapat menghasilkan GL harus gagal tertutup dan rollback. Ini masih kontrak/persyaratan, bukan implementasi posting GRN.
+- Status fase tidak berubah: P3 CRITICAL/OPEN; P2 OPEN untuk browser role-flow dan permission-negative acceptance; P4 OPEN untuk versi/edisi Odoo dan uji disposable; P5 OPEN untuk official golden fixtures, exporter round-trip dan review praktisi; P6 OPEN untuk live HTTPS matrix dan trial; P7 OPEN untuk backup/restore, monitoring, rollback dan UAT.
+- Tidak ada produksi deployment/migrasi, posting stok/akuntansi, aktivasi QC global, atau submission Coretax yang dilakukan. Main tetap satu-satunya jalur integrasi; setiap PR baru harus lulus kedua job exact-head dan diikuti verifikasi mainline.
+
+
+### 13.57 Eksekusi maraton paralel dan checkpoint CI terbaru — 2026-12-21
+
+**Checkpoint terverifikasi pada sesi ini**
+- PR #65 masih OPEN, base `main`, head `integration/p3-p6-hardening-2026-12-21`, head SHA `16580e6a527a732d09a177f575c9a860ae91fe1a`, mergeable=true pada saat diperiksa. Perubahan yang diperiksa mencakup kontrak zero-GL P3, harness HTTP P6, unit test dan roadmap. Ini belum merupakan implementasi native GRN/Purchase Receipt.
+- PR #65 exact-head workflow belum selesai: `package-and-static` PASS; `clean-site-install` masih berjalan dan sedang pada tahap `Create clean site and install ERPNext`. Jangan merge sampai kedua job selesai PASS pada head yang sama.
+- Mainline push run #50677263405 pada merge commit PR #63 `b6170aad63b23d5665ac5057632ebf383aedac42` juga masih berjalan pada pemeriksaan terakhir; static PASS dan clean-site-install masih berjalan. Ini bukan bukti mainline PASS penuh.
+- Tidak ditemukan hasil baru yang membuktikan P3 posting native, P2 browser acceptance, P4 Odoo live reconciliation, P5 official fixture round-trip, P6 live HTTPS role matrix, atau P7 restore rehearsal. Semua status tersebut tetap OPEN.
+
+**Eksekusi paralel — batas kepemilikan dan deliverable**
+- Integrator tunggal: menjaga branch integrasi PR #65, memantau exact-head CI, menyerialkan perubahan ROADMAP dan menggabungkan hanya setelah acceptance CI. Jangan membuat branch integrasi tandingan.
+- P3 (CRITICAL): pemilik lane GRN staging/conversion, native Purchase Receipt stock-only, quarantine/released warehouse configuration, Batch/Serial lineage, QC release/reject, FEFO, recall/disposal, idempotency dan concurrency. Deliverable: MariaDB-backed disposable-site proof dengan SLE/Bin/Batch/Serial nyata dan nol ERPNext GL Entry; negative tests perpetual inventory, provisional non-stock dan fixed asset harus rollback.
+- P2: pemilik lane browser task-flow per role untuk enam workspace, DocType permission-negative matrix dan bukti UI; workspace merged/clean install tidak dihitung sebagai browser acceptance.
+- P4: pemilik lane discovery versi/edisi/hosting Odoo dan adapter version-pinned. Uji disposable harus membuktikan idempotent write/read-back dan rekonsiliasi; tidak ada posting finansial sebelum target dan skenario disahkan.
+- P5: pemilik lane per-workflow official Coretax template/converter/schema acquisition, checksum/version pin, exporter XML spesifik workflow dan golden round-trip. Registry saja bukan bukti exporter; tidak ada klaim Excel sebagai format final universal.
+- P6: pemilik lane konfigurasi disposable HTTPS endpoint dan empat role session untuk 12 kombinasi role/field; jalankan harness yang sudah ada, arsipkan response/cache headers, lalu lima skenario trial maintenance. Jangan mengarang URL atau cookie.
+- P7: pemilik lane exact release manifest, image/commit pinning, disposable backup/restore, migration rehearsal, monitoring, rollback drill dan UAT checklist.
+
+**Dependensi eksternal yang harus dibuka sebagai blocker, bukan diasumsikan**
+- P3 membutuhkan disposable MariaDB ERPNext v16 yang dapat menjalankan transaksi native; konfigurasi company/warehouse/item dan fixture batch/serial.
+- P4 membutuhkan keputusan eksplisit Odoo edition, versi, hosting dan kredensial disposable yang aman.
+- P5 membutuhkan file template/converter resmi per workflow beserta tanggal rilis/checksum dan reviewer pajak.
+- P6 membutuhkan base URL staging HTTPS non-produksi dan cookie sesi per role yang disimpan sebagai secret environment, bukan di issue/PR/log.
+- P7 membutuhkan target backup storage dan lingkungan restore terisolasi.
+
+**Aturan gate dan larangan**
+- Setiap code PR: kedua job exact-head PASS; sesudah merge, push CI mainline pada merge SHA harus PASS keduanya. Jangan gunakan status dari SHA lain.
+- Jalankan lane secara paralel hanya jika file/DocType/controller ownership tidak tumpang tindih. Perubahan shared hooks, metadata, integration contract dan ROADMAP diserialkan oleh integrator.
+- Tidak ada production migration/deployment, posting stok/akuntansi, aktivasi QC global atau submission Coretax. Acceptance akhir dilakukan pada aplikasi siap pakai melalui trial langsung, minimal dua siklus teacher/user sesuai protokol, bukan mock.
+- Status fase: P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. Kode/kontrak yang merged tidak otomatis menutup acceptance operasional.
+
+
+### 13.58 Audit kode lintas fase dan checkpoint eksekusi terbaru — 2026-12-21
+
+**Pembaruan bukti CI (menggantikan status sementara §13.57 bila berbeda)**
+- PR #65 head terbaru sebelum checkpoint ini: `24eef8122d0a4ec41f593db620507aca993fd51d`; compare terhadap main `b6170aad63b23d5665ac5057632ebf383aedac42` adalah `ahead` 5, `behind` 0. PR tetap OPEN dan belum boleh merge.
+- Run #50677366014 (run #417, head awal PR #65 `16580e6a527a732d09a177f575c9a860ae91fe1a`): `package-and-static` PASS; `clean-site-install` sudah melewati instalasi OS, service health, Bench, Frappe, ERPNext, site creation, install/migrate Lumivara dan sedang menjalankan Lumivara app tests pada pemeriksaan terakhir. Karena head berubah sesudahnya, hasil run ini bukan exact-head acceptance untuk SHA terbaru.
+- Run #50677865674 (run #418, exact head terbaru `24eef8122d0a4ec41f593db620507aca993fd51d`) masih `pending`/menunggu concurrency queue; belum ada job result. Tunggu kedua job selesai PASS pada SHA ini.
+- Mainline run #50677263405 pada merge SHA PR #63 `b6170aad63b23d5665ac5057632ebf383aedac42`: `package-and-static` PASS; `clean-site-install` sudah menyelesaikan install/migrate dan sedang menjalankan Lumivara app tests. Mainline belum PASS penuh.
+
+**P3 — hasil audit kode dan sumber ERPNext v16.63.0**
+- Controller `LumivaraGRNStaging.on_submit()` di main masih sengaja non-posting (`pass`); test `test_submit_hook_does_not_post_stock_or_finance` menegaskan tidak ada Purchase Receipt/SLE/GL/Odoo yang dibuat. P3 conversion masih belum diimplementasikan.
+- Validasi kuantitas saat ini menghitung `Purchase Order Item.received_qty` dan seluruh GRN staging submitted sebagai reservasi. Kontrak konversi harus mengecualikan staging berstatus Converted setelah native Purchase Receipt disubmit; jika tidak, kuantitas yang sama dihitung dua kali. Implementasi juga harus mengunci PO dan staging serta membaca ulang kuantitas di dalam transaksi untuk mencegah dua GRN bersamaan melampaui PO.
+- Pemeriksaan sumber upstream ERPNext tag `v16.63.0`: native `PurchaseReceipt.on_submit()` menjalankan `update_stock_ledger()` lalu `make_gl_entries()` dalam lifecycle submit. Jadi Purchase Receipt tidak otomatis “zero GL” hanya karena dokumen dibuat native. P3 harus membuktikan konfigurasi dan kondisi dokumen yang benar-benar menghasilkan nol ERPNext GL Entry, termasuk perpetual inventory, provisional non-stock accounting, tax rows dan fixed-asset/CWIP; kondisi berisiko wajib gagal dan rollback. Jangan override/skip GL secara spekulatif.
+- QC controller saat ini memvalidasi Batch, otorisasi dan alasan/status, tetapi belum membuat transfer stok native dari quarantine ke released warehouse. Status QC Released sendiri tidak membuktikan kuantitas sudah berada di gudang released. FEFO/outbound harus memeriksa warehouse dan QC state.
+- Berikutnya: implementasi lifecycle state/link/idempotency dan locking; resolver warehouse scoped company; Purchase Receipt native; Batch/Serial Bundle melalui API v16; QC release melalui Stock Entry native; kemudian 12 kelompok bukti MariaDB dari kontrak P3. Tidak ada posting produksi.
+
+**P2/P4/P5/P6/P7 — audit implementasi dan batas penerimaan**
+- P2: workspace definitions tersedia; penerimaan browser role-task-flow dan permission-negative masih belum dibuktikan pada run ini. Tetap OPEN.
+- P4: yang tersedia adalah handoff DocType/transport contract (canonical idempotency key, payload hash, retry state, acknowledgement); belum ada client transport version-pinned, read-back Odoo atau disposable ledger reconciliation. Versi/edisi/hosting Odoo masih perlu keputusan. Tetap OPEN.
+- P5: registry official-format memverifikasi host pajak resmi, versi, path privat, SHA-256 dan practitioner approval. Belum ada fixture resmi yang terpasang, exporter XML workflow-specific, golden round-trip atau review praktisi aktual. Registry unit test tidak menutup fase. Tetap OPEN.
+- P6: harness 12 role/field matrix dan hardening redirect/cache telah disiapkan di PR #65. Belum ada URL HTTPS disposable dan sesi role untuk live run. Equipment PM/SLA controller tersedia, tetapi trial lima skenario belum dilakukan. Tetap OPEN.
+- P7: release manifest/runbook tersedia; belum ada bukti backup/restore disposable, migration rehearsal, monitoring/rollback drill dan UAT. Tetap OPEN.
+
+**Kontrol eksekusi selanjutnya**
+- Jangan membuat PR tandingan atau branch integrasi kedua. Pertahankan satu integrator pada PR #65 sampai exact-head CI selesai; setelah merge, verifikasi push CI pada merge SHA main.
+- P3 tetap jalur kritis dan menjadi workstream implementasi pertama setelah PR #65. P2, P4, P5, P6 dan P7 dapat berjalan paralel hanya dengan kepemilikan file/DocType terpisah. ROADMAP dan shared hooks diserialkan.
+- Tidak ada produksi migration/deployment, stok/GL posting, aktivasi QC global, Odoo financial posting atau Coretax submission. Trial akhir dilakukan pada disposable/staging, minimal dua siklus teacher/user sesuai acceptance plan.
+
+
+
+### 13.59 P6 redirect regression evidence consolidated — 2026-12-21
+
+- Consolidated the unique P6 regression note previously isolated on the superseded roadmap branch: the HTTP harness must construct its opener with `_NoRedirectHandler`, receive a redirect response without following it, and issue only one HTTP request. This is the client-side proof that an authenticated Cookie header is not forwarded to a redirect destination.
+- The current integration PR includes the implementation and unit regression test in `scripts/p6_private_file_http_matrix.py` and `lumivara/tests/test_p6_private_file_http_matrix.py`. The test harness is not a substitute for the live 12-case disposable HTTPS matrix.
+- PR #62 (P6-only duplicate) and PR #64 (P3-contract-only duplicate) were closed as superseded by the single integration PR #65. No changes were merged from those duplicate PRs; their content is represented in PR #65.
+- PR #61 remains open only until its remaining roadmap note is consolidated here; do not merge it separately.
+
+### 13.60 Marathon execution checkpoint and current gates — 2026-12-21
+
+**Verified CI state**
+- Mainline push run #50677263405 for merge SHA `b6170aad63b23d5665ac5057632ebf383aedac42` completed both `package-and-static` and `clean-site-install` with SUCCESS. The clean-site job completed Lumivara app tests and installed-app boundary verification. This is a green mainline checkpoint for that merge SHA.
+- PR #65 head before this roadmap consolidation was `6129d235d9170e452a5f489a3fd767d916bc77f2`. Exact-head run #50678002030 had `package-and-static` PASS while `clean-site-install` was still initializing the pinned Frappe bench. This run is superseded by the roadmap commit that follows; it is not acceptance evidence for the new head.
+- The roadmap commit creates a new PR #65 head. Fetch its new exact-head workflow and require both jobs PASS. Do not merge based on the preceding SHA's partial result.
+
+**Single integration lane**
+- PR #65 remains the only integration lane for P3 zero-GL contract, P6 HTTP hardening and the consolidated roadmap. Keep PR #61 open only until the consolidation commit is verified; then close it as superseded. Do not create a competing integration branch.
+- PR #62 and #64 are closed as superseded; their source changes are included in PR #65.
+- Mainline is green on the recorded merge SHA, but PR #65 remains OPEN until its own exact-head CI is fully green. After merge, run and verify both mainline jobs on the new merge SHA.
+
+**Execution order and parallel ownership**
+1. P3 CRITICAL: implement GRN conversion lifecycle, PO/staging row locking, deterministic idempotency, company-scoped quarantine/released warehouse resolution, native Purchase Receipt/Batch/Serial Bundle creation, native QC Stock Entry transfer, and FEFO/outbound warehouse identity checks. Prove actual SLE/Bin/Batch/Serial records and exactly zero ERPNext GL Entries on disposable MariaDB; negative accounting configurations must fail and roll back. No speculative GL suppression.
+2. P2: browser task-flow and permission-negative acceptance for the six workspaces, using separate browser/staging ownership.
+3. P4: confirm Odoo edition/version/hosting, then implement a version-pinned adapter and disposable write/read-back/reconciliation tests. Odoo remains sole ledger.
+4. P5: acquire official workflow-specific Coretax fixtures and checksums, implement XML exporters and golden round-trip, and obtain practitioner review. No portal submission.
+5. P6: run the existing 12 role/field cases against disposable HTTPS with four real role sessions; archive response and cache headers; execute the five maintenance SLA/PM trial scenarios.
+6. P7: complete exact release manifest, isolated backup/restore, migration rehearsal, monitoring/rollback drill, and UAT evidence.
+
+**External blockers — still required**
+- P3: disposable MariaDB ERPNext v16 site, configured test Company and quarantine/released warehouses, and synthetic PO/Item/Batch/Serial fixtures.
+- P2/P6: non-production HTTPS staging URL, browser access and role sessions held as secrets; no credentials in chat, source, PR, or logs.
+- P4: approved Odoo edition, version, hosting and disposable credentials.
+- P5: official Coretax templates/converters per workflow with release/checksum evidence and tax-practitioner reviewer.
+- P7: isolated restore target and backup storage with measured RPO/RTO.
+
+**Phase status**
+- P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN.
+- No production migration/deployment, stock or financial posting, global QC activation, Odoo financial posting, or Coretax submission is authorized by this checkpoint.
+- Operational completion still requires at least two direct teacher/user trial cycles on the ready application, plus the phase-specific evidence above.
+
+
+### 13.61 Reconciliation roadmap and integration state — 2026-12-21
+
+**Correction and current repository facts**
+- PR #61 is now CLOSED (not merged), superseded by PR #65. PR #62 and #64 are also CLOSED as superseded. PR #63 is merged to main. PR #65 is the only active integration PR.
+- PR #65 current head is `c32bc5ebb19e82884ccb54f720c33c88b78a08d2`, base main SHA `b6170aad63b23d5665ac5057632ebf383aedac42`, state OPEN and mergeable=true at the latest repository read.
+- Exact-head workflow run #50678367705 (run #420) for the current PR #65 SHA is PENDING in the CI concurrency queue; GitHub has not published job results yet. Earlier run #50678002030 belongs to the previous head and must not be used as exact-head evidence.
+- Mainline push run #50677263405 for main SHA `b6170aad63b23d5665ac5057632ebf383aedac42` completed both `package-and-static` and `clean-site-install` successfully, including Lumivara app tests and installed-app boundary verification.
+
+**Current integration gate**
+- Do not merge PR #65 until both required jobs PASS on exact head `c32bc5ebb19e82884ccb54f720c33c88b78a08d2`. If this roadmap update creates a new head, repeat the exact-head check for that new SHA.
+- After merge, verify both push jobs on the resulting main merge SHA. A green mainline run from an earlier commit does not prove the later merge.
+- The PR contains the P3 zero-GL contract, P6 HTTP hardening and regression tests, and roadmap consolidation. It does not implement native GRN conversion or live role/attachment acceptance.
+
+**Parallel workstream plan — controlled ownership**
+- P3 CRITICAL: implement the native GRN conversion lifecycle, linked Purchase Receipt, idempotency, PO/staging locking, company-scoped quarantine/released warehouse resolution, Batch/Serial lineage, QC native stock transfer, and FEFO/outbound checks. Acceptance requires disposable MariaDB native records (SLE/Bin/Batch/Serial), exactly zero ERPNext GL Entries, negative configuration rollback, cancellation/retry and concurrency tests.
+- P2: browser-based end-to-end task flows and DocType permission-negative acceptance for the six workspaces.
+- P4: decide Odoo edition/version/hosting, then build a pinned adapter with disposable write/read-back, idempotent retry and reconciliation. Odoo remains sole accounting ledger.
+- P5: acquire current official Coretax fixtures/converters per workflow, pin version/checksum, implement workflow-specific exporters, golden round-trip and practitioner review.
+- P6: execute the 12-case role/field HTTP matrix against disposable HTTPS using four real role sessions; retain response/cache evidence and complete five PM/SLA trial scenarios.
+- P7: complete pinned release manifest, isolated backup/restore, migration rehearsal, monitoring, rollback drill and UAT.
+
+**External dependencies — do not replace with mocks**
+- P3: disposable MariaDB ERPNext v16 site, test Company and approved quarantine/released warehouse setup, synthetic PO/item/batch/serial fixtures.
+- P2/P6: non-production HTTPS staging URL, browser access and role sessions held in secrets.
+- P4: approved Odoo edition/version/hosting and disposable credentials.
+- P5: official workflow-specific Coretax template/converter/schema files and a tax-practitioner reviewer.
+- P7: isolated restore target, backup storage and agreed RPO/RTO.
+
+**Phase status and release boundary**
+- P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. Documentation, contracts, unit tests and clean installation do not close operational acceptance.
+- Final app acceptance still requires at least two direct user/role trial cycles after the application is ready.
+- No production migration/deployment, production stock or financial posting, global QC activation, Odoo financial posting, or Coretax submission is authorized.
+
+
+### 13.62 Final exact-head reconciliation before CI acceptance — 2026-12-21
+
+- The previous §13.61 recorded PR #65 head `c32bc5ebb19e82884ccb54f720c33c88b78a08d2`; this was superseded by the roadmap reconciliation commit `a923ab0e7e1cd45ebbbd26e47375200036ccb8f7`. Treat §13.61's head/run pairing as historical only.
+- Current PR #65 head at this checkpoint: `a923ab0e7e1cd45ebbbd26e47375200036ccb8f7`; base main `b6170aad63b23d5665ac5057632ebf383aedac42`; compare is ahead 8 / behind 0. PR is OPEN and mergeable.
+- Exact-head run #50678513288 (run #421) is PENDING for SHA `a923ab0e7e1cd45ebbbd26e47375200036ccb8f7`. It has not yet published jobs. Do not merge until both required jobs pass on the final exact head.
+- The PR body has been reconciled to §§13.55–13.61 and the current head/run facts. PR #61, #62 and #64 are closed superseded; PR #63 is merged; PR #65 is the sole active integration lane.
+- This roadmap commit itself will create a new PR head and require a new exact-head CI run. Verify that new run and do not use #50678513288 as acceptance evidence for the new SHA.
+- Phase status is unchanged: P3 CRITICAL/OPEN; P2/P4/P5/P6/P7 OPEN. Native GRN conversion, browser/live role acceptance, Odoo live reconciliation, official Coretax exporter round-trip, live HTTPS matrix, and backup/restore rehearsal remain outstanding.
+- No production migration/deployment, stock/GL or Odoo financial posting, global QC activation, or Coretax submission is authorized.
+
+
+### 13.63 Marathon audit, parallel execution lanes, and exact-head checkpoint — 2026-12-21
+
+**Repository/CI facts revalidated for this checkpoint**
+- PR #65 is the sole active integration lane, OPEN and mergeable, branch `integration/p3-p6-hardening-2026-12-21`, base `main` at `b6170aad63b23d5665ac5057632ebf383aedac42`.
+- Current PR head at audit time: `5e25c8004f36b0d5ab30f7ed8675d67c671a7221`; compare is ahead 9 / behind 0. Do not cite prior heads `a923ab0e...`, `c32bc5eb...` or their runs as evidence for this head.
+- Exact-head pull_request workflow run #50678563970 (run #422) points to SHA `5e25c8004f36b0d5ab30f7ed8675d67c671a7221`, status PENDING, conclusion null. Jobs endpoint returned zero jobs at the audit timestamp. Therefore neither required job has a published result; exact-head CI is NOT PASS and PR must not merge.
+- Mainline baseline run #50677263405 for merge SHA `b6170aad63b23d5665ac5057632ebf383aedac42` was independently rechecked: `package-and-static` SUCCESS and `clean-site-install` SUCCESS. The clean-site job completed Lumivara app tests and installed-app boundary verification. This is valid evidence for that baseline SHA only, not for PR #65's head.
+- The prior PR #65 exact-head monitoring task must continue to require both job conclusions SUCCESS on the latest fetched head SHA; if head changes, restart the evidence check on that new SHA. No merge or repository mutation is authorized by a pending workflow.
+
+**Fresh code audit — verified on main**
+- P3 GRN staging controller still has a deliberately non-posting `on_submit()`; it creates no Purchase Receipt, SLE, Batch, Serial No, Purchase Invoice, GL Entry or Odoo document. The GRN DocType currently has no converted-receipt link/state or native conversion action. P3 implementation is therefore still OPEN.
+- GRN validation reserves quantities from all submitted staging docs and Purchase Order Item.received_qty, but there is no converted-state exclusion, PO/staging row lock, transactional re-read, deterministic conversion idempotency or concurrent conversion proof. These are required before conversion is safe.
+- Batch QC controller validates role, reason and review note, but it only changes QC status. It does not perform the required native quarantine-to-released Stock Entry. QC Released cannot be treated as proof that stock physically exists in the released warehouse.
+- FEFO helper uses ERPNext batch availability/reservations, warehouse matching, expiry, disabled flag and Released QC status. It does not itself prove the candidate warehouse is the company's configured released warehouse; outbound guard is feature-flagged and checks QC state but does not prove quarantine-to-release transfer. Keep feature flag disabled until legacy stock disposition and full trial are approved.
+- P4 currently has a version-neutral transport contract and handoff DocType/tests, not an approved version-specific Odoo client or live write/read-back/reconciliation. Transport remains fail-closed until edition/version/hosting and disposable endpoint are approved.
+- P5 official format registry verifies official source provenance, schema version, private fixture path, SHA-256 and practitioner approval. It intentionally contains no workflow exporter or real official fixture/golden round-trip. No export workflow is enabled by registry-only evidence.
+- P6 contains private attachment field permission tests and the HTTP matrix harness/trial instructions. The twelve-case live HTTPS run still requires disposable base URL, synthetic files and four real role sessions; five maintenance SLA/PM scenarios and owner sign-off remain open.
+- P2 has six private role-scoped workspaces present (Sales Operations, Purchasing, Warehouse & Quality, Maintenance, Finance & Collections, Tax Operations). Workspace metadata is not browser acceptance: role-by-role task flows and direct URL/DocType permission-negative tests remain open.
+- P7 release readiness runbook is preparation-only. No disposable database+file backup/restore, migration rehearsal, measured RPO/RTO, monitoring alert test, rollback drill or signed UAT evidence was supplied in this audit.
+
+**Parallel workstream ownership and deliverables**
+- Integrator (single lane): own PR #65 and exact-head CI; serialize ROADMAP, shared hooks, shared DocType metadata and cross-module contracts. No second integration branch or duplicate PR.
+- P3 critical lane: exclusively own GRN staging/conversion controller, conversion service, GRN/receipt metadata, QC transfer service, FEFO/outbound integration and P3 integration tests. Deliver native Purchase Receipt, transactional locks/re-read, idempotent linked receipt, company-scoped quarantine/released warehouse, Batch/Serial lineage, native QC Stock Entry, cancellation/retry/concurrency tests, and disposable MariaDB proof of real SLE/Bin/Batch/Serial with exactly zero ERPNext GL Entry. Negative GL-producing configurations must fail closed and rollback; never suppress ERPNext GL hooks speculatively.
+- P2 lane: own browser automation/fixtures for the six existing workspaces and role/permission matrix; do not edit shared workspace metadata without integrator review. Deliver screenshot/log evidence for allowed task completion and denied direct URL/API actions.
+- P4 lane: own Odoo transport adapter and isolated adapter tests only after owner supplies approved edition/version/hosting and disposable credentials. Deliver idempotent write, external ID/payload-hash read-back, retry/dead-letter and reconciliation; Odoo remains the sole accounting/tax ledger.
+- P5 lane: own workflow-specific exporter and fixture tests only after official template/converter/schema files are supplied. Pin official source/version/checksum; deliver golden round-trip and practitioner sign-off. Do not invent Coretax formats or submit to the portal.
+- P6 lane: own disposable HTTPS setup and trial evidence only; run all 12 role/field cases through the supported reverse proxy, archive redacted response/cache headers and test five maintenance SLA/PM scenarios. Keep secrets outside chat, source, PR and logs.
+- P7 lane: own release manifest, pinned images/dependencies, disposable backup+file restore, migration rehearsal, monitoring/alert checks, rollback drill and UAT evidence. Do not schedule production deployment.
+
+**Execution gates / blockers / release order**
+1. Keep PR #65 in CI wait state until both required exact-head jobs are SUCCESS on the same latest SHA. After merge (only when authorized), verify both push jobs on the new merge SHA.
+2. Start P3 immediately in a disposable ERPNext v16 MariaDB site; block business posting acceptance until native stock/Batch/Serial and zero-GL evidence plus negative rollback cases pass.
+3. Run P2 browser acceptance independently using separate browser fixtures/users while P3 work proceeds.
+4. Resolve the Odoo target decision and Coretax official fixture acquisition in parallel; these are external input blockers, not tasks to fake with mocks.
+5. Run P6 live HTTPS and five maintenance trials when the disposable staging endpoint and four role sessions exist.
+6. Run P7 restore/migration/monitoring/rollback rehearsals after a pinned release candidate is available; finish with at least two direct teacher/user trial cycles on the ready app.
+- External blockers remain: disposable ERPNext v16 MariaDB site and synthetic stock fixtures; non-production HTTPS staging and four role sessions; approved Odoo edition/version/hosting and disposable credentials; official Coretax workflow fixtures/converters plus practitioner reviewer; isolated backup/restore target and owner-approved RPO/RTO.
+- Phase status remains P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. No production migration/deployment, stock or financial posting, global QC activation, Odoo financial posting, or Coretax submission is authorized.
+
+
+### 13.64 Exact-head CI PASS dan koreksi status PR #65 — 2026-12-21
+
+**Bukti CI terbaru**
+- PR #65 pada pemeriksaan sebelum pembaruan bagian ini berstatus OPEN, base `main`, head `8505b42e3cfbf64a5cfeb6ce943c7865eec24333`, mergeable=true, 10 commits ahead dan 0 behind.
+- Workflow pull_request #50678667421 (run #423) terikat pada head SHA tersebut dan selesai dengan conclusion SUCCESS.
+- Kedua job wajib pada run #423 berhasil pada SHA yang sama: `package-and-static` SUCCESS; `clean-site-install` SUCCESS. Job clean-site menyelesaikan pembuatan clean site, instalasi ERPNext, instalasi dan migrasi Lumivara, seluruh app tests, serta installed-app boundary verification.
+- Ini menggantikan status pending/zero-job pada §13.63 untuk SHA yang sama. Run #423 tidak berlaku untuk commit baru yang dibuat setelah pembaruan roadmap ini; fetch dan verifikasi ulang exact-head CI setelah commit ini.
+- Tidak ada review submission atau inline review thread yang tercatat saat pemeriksaan. PR tetap OPEN; status CI hijau tidak dengan sendirinya mengizinkan merge atau menutup acceptance operasional P3–P7.
+
+**Keputusan gate**
+- Exact-head CI gate untuk SHA `8505b42e3cfbf64a5cfeb6ce943c7865eec24333` = PASS.
+- Mainline post-merge gate belum berlaku karena PR #65 belum merged. Setelah merge yang sah, kedua job push wajib PASS pada merge SHA baru.
+- Status fase tidak berubah: P3 CRITICAL/OPEN; P2/P4/P5/P6/P7 OPEN. P3 native MariaDB proof, P2 browser acceptance, P4 Odoo disposable reconciliation, P5 official fixture/exporter round-trip, P6 live HTTPS 12-case run, P7 backup/restore rehearsal dan dua siklus trial langsung masih wajib.
+- Tidak ada produksi migration/deployment, posting stok/akuntansi, aktivasi QC global, Odoo financial posting, atau Coretax submission yang dilakukan/diizinkan.
+
+
+
+### 13.65 Re-audit maraton paralel dan checkpoint exact-head terbaru — 2026-12-21
+
+**Status integrasi PR #65 pada checkpoint ini**
+- PR #65 tetap OPEN, mergeable=true, base `main` pada `b6170aad63b23d5665ac5057632ebf383aedac42`, head branch `integration/p3-p6-hardening-2026-12-21`, head SHA `102c4188b48cc30e982a507611fd62a06a352d6d`, 11 commits ahead dan 0 behind.
+- Exact-head workflow #50687766648 (run #424) terikat pada SHA `102c4188b48cc30e982a507611fd62a06a352d6d`. Pada pemeriksaan terakhir `package-and-static` = SUCCESS dan `clean-site-install` masih IN_PROGRESS. Karena itu exact-head CI belum PASS penuh; jangan merge.
+- Mainline baseline run #50677263405 (run #416) pada SHA `b6170aad63b23d5665ac5057632ebf383aedac42` sudah menyelesaikan kedua job dengan SUCCESS. Ini hanya bukti baseline mainline, bukan acceptance untuk head PR #65.
+- PR #65 mengubah empat file: `ROADMAP.md`, `docs/P3_GRN_RECEIPT_CONVERSION_CONTRACT.md`, `lumivara/tests/test_p6_private_file_http_matrix.py`, dan `scripts/p6_private_file_http_matrix.py`. Tidak ada review atau inline review thread yang terdaftar pada pemeriksaan ini.
+- Pembaruan §13.65 ini akan membuat head PR baru. Run #424 tidak boleh dianggap sebagai exact-head evidence untuk commit pembaruan ini; tunggu workflow baru dan verifikasi kedua job pada SHA terbaru.
+
+**Re-audit runtime P3 pada main**
+- `LumivaraGRNStaging.validate()` membaca Purchase Order tanpa row lock dan menghitung seluruh submitted GRN staging rows sebagai reservasi. Belum ada status/receipt-link untuk mengecualikan staging yang sudah dikonversi, sehingga konversi masa depan berisiko double-count tanpa desain state yang eksplisit.
+- `LumivaraGRNStaging.on_submit()` masih sengaja `pass`; tidak membuat Purchase Receipt, SLE, Batch, Serial No, atau GL Entry. DocType belum memiliki linked Purchase Receipt / conversion state / action. P3 native conversion belum diimplementasikan.
+- Validasi PO saat ini belum melakukan transactional re-read di bawah lock. Dua penerimaan bersamaan dapat membaca remaining quantity yang sama. Konversi harus mengunci PO dan GRN secara konsisten, menghitung ulang posted receipt + staged reservations di dalam transaksi, dan menyimpan idempotency/link sebelum commit.
+- `LumivaraBatchQualityControl.validate()` memvalidasi role, reason, review note dan audit reviewer, tetapi tidak membuat native Stock Entry untuk memindahkan batch dari quarantine ke released warehouse. Status QC Released tidak membuktikan perpindahan fisik stok.
+- `select_fefo_batches()` membatasi kandidat ke warehouse yang diberikan dan status QC Released; `get_fefo_batches()` mengambil warehouse dari pemanggil. Belum ada pemeriksaan bahwa warehouse itu adalah released warehouse yang dikonfigurasi untuk Company/item. Outbound guard memeriksa status QC pada bundle/batch, tetapi belum membuktikan batch berada di released warehouse. Pertahankan feature flag outbound guard OFF sampai legacy stock disposition dan full trial disetujui.
+- P3 implementasi harus stock-item-only pada jalur receipt ini, reject provisional non-stock/fixed-asset rows dan fail closed bila perpetual inventory atau konfigurasi lain berpotensi menghasilkan ERPNext GL. Tidak boleh mengubah Company accounting settings atau bypass ERPNext GL hooks untuk memaksa zero-GL.
+- Acceptance P3 tetap membutuhkan disposable MariaDB ERPNext v16 dengan transaksi native: SLE/Bin/Batch/Serial nyata, tepat nol ERPNext GL Entry untuk receipt yang disetujui, negative GL-producing configuration rollback, cancel/retry dan concurrency proof. Clean-site CI dan mock tidak menggantikan bukti ini.
+
+**Re-audit P6**
+- PR #65 menambahkan unit test untuk policy role/status, cookie environment, HTTPS URL validation, no-redirect behavior, cross-origin redirect rejection, private+no-store cache policy dan matrix preflight.
+- Harness menolak matriks selain 12 kombinasi unik dari empat role × tiga private fields sebelum request pertama, menolak role policy yang dilonggarkan, tidak mengikuti redirect, dan tidak mencetak cookie.
+- Ini merupakan bukti hardening test harness, bukan live HTTP acceptance. Masih perlu staging HTTPS non-produksi, empat role session asli, file fixture synthetic, hasil 12-case, response/cache header evidence dan lima maintenance SLA/PM trial.
+
+**Rancangan eksekusi paralel yang dipertahankan**
+1. Integrator tunggal: menyelesaikan exact-head CI PR #65, menjaga satu jalur integrasi, mengelola perubahan ROADMAP/shared metadata/hooks secara serial, lalu memeriksa push CI pada merge SHA jika merge telah diotorisasi.
+2. P3 critical lane: implementasi conversion service + linked receipt/state, PO/GRN locking dan idempotency, Company-scoped quarantine/released warehouse, native Batch/Serial lineage, QC Stock Entry transfer, FEFO/outbound warehouse identity, serta disposable MariaDB native proof. Jangan aktifkan production posting.
+3. P2 lane: browser automation untuk enam workspace dan permission-negative tests memakai role fixtures terpisah; hasil wajib menyertakan bukti task completion dan denied direct URL/API.
+4. P4 lane: setelah owner menetapkan Odoo edition/version/hosting, implement adapter yang dipin ke versi tersebut dan disposable write/read-back/idempotency/reconciliation. Odoo tetap sole ledger.
+5. P5 lane: setelah official workflow-specific Coretax template/converter/schema tersedia, pin version/checksum, buat exporter terpisah per workflow, golden round-trip dan practitioner sign-off. Tidak ada portal submission.
+6. P6 lane: jalankan harness pada disposable HTTPS dengan empat role session dan synthetic private files; arsipkan redacted response/cache evidence serta lima maintenance trial.
+7. P7 lane: siapkan pinned release manifest; jalankan backup database+files, restore ke target terisolasi, migration rehearsal, monitoring/alert test, rollback drill dan UAT.
+8. Sesudah semua phase-specific gates terpenuhi, lakukan minimal dua siklus trial langsung teacher/user sebelum final release.
+
+**Blocker eksternal yang masih nyata**
+- P3: disposable ERPNext v16/MariaDB, test Company, approved warehouse mapping dan synthetic PO/item/batch/serial fixtures.
+- P2/P6: HTTPS staging non-produksi, browser access, empat role sessions dan synthetic attachments; semua credentials hanya di secret environment.
+- P4: keputusan Odoo edition/version/hosting dan disposable endpoint credentials.
+- P5: official current template/converter/schema files per workflow, release/checksum evidence dan tax-practitioner reviewer.
+- P7: isolated restore target, backup storage dan owner-approved RPO/RTO.
+
+**Status release**
+- P3 CRITICAL/OPEN; P2 OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN.
+- Tidak ada production migration/deployment, stock/financial posting, global QC activation, Odoo financial posting atau Coretax submission yang dilakukan atau diotorisasi.
+
+### 13.66 Keputusan pemindahan lingkungan kerja ke laptop Windows + Docker Desktop — 2026-12-21
+
+**Keputusan owner**
+- Lingkungan kerja dan integration lab Lumivara dipindahkan ke laptop Windows milik owner dengan Docker Desktop sebagai runtime container lokal.
+- Tidak perlu membuat database pada framework lain atau mengganti ERPNext/Frappe. P3 wajib diuji pada ERPNext v16 dengan MariaDB yang sesuai; PostgreSQL/Neon tidak menggantikan bukti native ERPNext.
+- GitHub tetap menjadi sumber kode dan jalur integrasi. PR #65 tetap satu-satunya integration lane sampai ditutup secara sah.
+- Integration lab harus disposable dan terisolasi dari produksi. Tidak boleh memakai kredensial, database, file, atau endpoint produksi.
+
+**Baseline repository yang harus dipertahankan**
+- README menetapkan Frappe v16.66.0, ERPNext v16.63.0, Python 3.14.x, dan Node.js 24.x sebagai baseline kompatibilitas CI yang telah diverifikasi. Pin image/dependency Docker harus konsisten dengan baseline ini; jangan mengambil tag `latest`.
+- Stack lokal harus menyediakan ERPNext/Frappe, MariaDB, Redis/Valkey, worker/scheduler dan site disposable melalui Docker Compose atau konfigurasi upstream Frappe Docker yang dipin.
+- Data uji hanya synthetic fixtures: Company, warehouse, item, supplier, PO, GRN, batch, serial, QC dan user-role.
+
+**Urutan implementasi lokal**
+1. Verifikasi Docker Desktop aktif, backend WSL2, kapasitas disk/RAM dan Git working tree laptop.
+2. Siapkan/pin konfigurasi Docker untuk baseline v16 di atas, volume database terpisah, health checks, named network dan port lokal yang tidak bentrok.
+3. Buat site disposable dan install ERPNext serta Lumivara; jalankan migrate dan seluruh app tests.
+4. Jalankan P3 native MariaDB proof: receipt, SLE/Bin, Batch/Serial lineage, quarantine/release, FEFO, cancellation/retry, concurrency dan pemeriksaan zero ERPNext GL untuk konfigurasi yang disetujui.
+5. Simpan log dan hasil tes yang telah disanitasi sebagai evidence; commit perubahan konfigurasi/test ke integration lane dan verifikasi ulang exact-head CI.
+6. Pertahankan P2/P4/P5/P6/P7 pada gate masing-masing; Docker lokal tidak menggantikan HTTPS staging, Odoo disposable, fixture Coretax resmi, backup/restore terisolasi atau dua siklus trial.
+
+**Batas kemampuan eksekusi**
+- Persetujuan pemindahan lingkungan telah diberikan, tetapi Docker Desktop dan filesystem laptop tidak dapat dikendalikan langsung dari sesi GitHub connector. Instalasi/start container harus dijalankan pada laptop melalui terminal lokal atau sesi desktop yang memiliki akses eksplisit.
+- Sampai stack benar-benar hidup dan tes native berhasil, P3 tetap CRITICAL/OPEN. Tidak ada production migration, posting stok/akuntansi, aktivasi global QC atau Coretax submission yang diizinkan oleh keputusan ini.
+
+### 13.67 Checkpoint eksekusi paralel dan status CI exact-head — 2026-12-21
+
+**Snapshot GitHub terverifikasi**
+- PR #65 masih OPEN, belum merged, mergeable=true; base `main` pada `b6170aad63b23d5665ac5057632ebf383aedac42`; branch integrasi tunggal `integration/p3-p6-hardening-2026-12-21`; head saat audit `4e2d5fe8e2abde3e1f7feb0d87ffd85afe754807`; 13 commits ahead dan 0 behind.
+- Workflow PR run #425 / ID `50687949227` untuk SHA sebelumnya `b8c088a4df21f9add1884f673903855d6db3254b` berakhir `cancelled`, tanpa job yang dapat dijadikan bukti PASS.
+- Workflow PR run #426 / ID `50688227389` terikat pada head `4e2d5fe8e2abde3e1f7feb0d87ffd85afe754807`; status terakhir `pending` dan jobs belum tersedia. Exact-head CI tetap NOT PASS/WAIT. Jangan menggunakan run #423/#424/#425 sebagai bukti untuk SHA ini.
+- Perbandingan branch menunjukkan 13 commits ahead, 0 behind, empat file berubah: ROADMAP, kontrak P3, test harness P6, dan script harness P6. Tidak ada implementasi P3 native receipt baru yang dapat dibuktikan dari file-file ini.
+
+**Konfirmasi ulang source P3 pada branch integrasi**
+- `LumivaraGRNStaging.on_submit()` masih no-op; tidak ada native Purchase Receipt conversion atau receipt-link/state dalam implementation yang diaudit.
+- Validasi reservasi PO masih membaca submitted staging records tanpa lock transaksi dan belum mengecualikan record yang telah dikonversi melalui lifecycle state.
+- QC DocType memvalidasi role/reason/review note dan reviewer metadata, tetapi belum mengeksekusi native Stock Entry transfer quarantine → released warehouse.
+- FEFO helper menerima warehouse dari caller; belum memverifikasi identitas warehouse released yang terkonfigurasi untuk Company. Outbound guard memeriksa QC status, bukan bukti lokasi stock di released warehouse.
+- Kesimpulan: P3 tetap CRITICAL/OPEN. Kontrak desain tidak sama dengan implementasi. Jangan menambah bypass GL; perlu disposable ERPNext v16/MariaDB native proof.
+
+**Konfirmasi ulang P6**
+- Harness mengunci cakupan 12 kasus (4 roles × 3 private fields), validasi policy status, HTTPS URL, authenticated cookie env, no-redirect, origin, dan private/no-store cache directives.
+- Harness belum dijalankan pada staging HTTPS dengan empat sesi role nyata. Unit test dan preflight bukan live acceptance. Lima maintenance SLA/PM trial juga belum dibuktikan.
+
+**Rencana maraton/paralel — batasan dan urutan**
+1. **Integrator / GitHub:** menunggu #426; setelah status terminal, ambil jobs dan logs pada SHA yang sama. Jika gagal, isolasi kegagalan dan perbaiki pada branch integrasi tunggal; setiap commit baru wajib CI exact-head baru. Jangan merge tanpa otorisasi dan seluruh required checks.
+2. **P3 / local Docker lab:** jalankan di laptop owner (Docker Desktop + WSL2) karena sesi GitHub tidak memiliki akses filesystem/runtime laptop. Pin Frappe 16.66.0, ERPNext 16.63.0, Python 3.14.x, Node 24.x; buat site disposable MariaDB; implementasikan controller/service conversion, PO+GRN locks, idempotency, QC native transfer, released warehouse identity dan integration tests. Buktikan SLE/Bin/Batch/Serial nyata, zero ERPNext GL pada konfigurasi yang disetujui, negative rollback, retry/cancel/concurrency. Jangan memakai production credentials/data.
+3. **P2:** siapkan browser-role fixtures dan automated task + denied direct URL/API evidence secara terpisah dari P3.
+4. **P4:** lanjut setelah owner menetapkan Odoo edition/version/hosting dan menyediakan disposable endpoint; tes write/read-back, idempotency, retry/dead-letter dan reconciliation. Odoo tetap sole accounting ledger.
+5. **P5:** lanjut setelah file template/converter/schema resmi per workflow tersedia; pin versi/checksum, golden round-trip dan practitioner review. Jangan mengarang format atau submit Coretax.
+6. **P6:** siapkan HTTPS staging, empat sesi role dan synthetic attachments; jalankan 12-case harness dan simpan redacted evidence; lanjutkan lima maintenance trial.
+7. **P7:** siapkan isolated restore target dan RPO/RTO yang disetujui; lakukan backup DB+files, restore, migration rehearsal, monitoring/alert dan rollback drill.
+8. **Final UAT:** setelah phase gates lulus dan aplikasi siap, lakukan minimal dua siklus trial langsung dengan role pengguna/teacher sebelum release.
+
+**Blocker yang tidak dapat diselesaikan hanya dengan GitHub connector**
+- Runtime Docker Desktop/WSL2 dan filesystem laptop owner.
+- Disposable ERPNext/MariaDB fixtures serta akses shell/site untuk native posting proof.
+- HTTPS staging + empat role sessions untuk P6; Odoo disposable target untuk P4; official Coretax workflow files + reviewer untuk P5; isolated backup/restore target + RPO/RTO untuk P7.
+- Tidak ada perubahan produksi, posting stok/keuangan, migrasi produksi, aktivasi QC global, Odoo financial posting, atau Coretax submission yang dilakukan/diotorisasi.
+
+**Status:** PR #65 OPEN; exact-head CI WAIT; P3 CRITICAL/OPEN; P2/P4/P5/P6/P7 OPEN. Roadmap ini menjadi checkpoint baru; setelah commit, CI pada SHA commit roadmap baru wajib diperiksa lagi.
+
+### 13.68 Keputusan arsitektur dan rencana executable isolasi dua divisi — 2026-12-22
+
+**Tujuan dan batas keputusan**
+- Menyiapkan satu Company legal PT LUMIVARA BERKATAMA AUREA dengan dua business division operasional: SUPPLIER_ALKES dan CADAS. Ini pemisahan akses/workflow internal, bukan dua Company ERPNext dan bukan pemisahan NPWP.
+- Company tetap menjadi batas legal/akuntansi ERPNext. Division menjadi batas operasional internal untuk data, menu, antrean kerja, laporan dan otorisasi.
+- Odoo tetap satu-satunya GL/AR/AP dan platform akuntansi/pajak. Tidak ada perubahan konfigurasi akuntansi, default accounts, tax templates, opening balances, bank, transaksi, atau posting.
+- Tidak membuat akun operasional divisi, tidak menetapkan role final, dan tidak mengisi data bisnis sampai enforcement server-side dan negative tests lulus.
+- Implementasi dilakukan di branch integrasi tunggal dan disposable local Docker site. Tidak ada produksi migration/deployment.
+
+**Evidence snapshot dari source branch dan local site (2026-12-22)**
+- Working tree laptop dilaporkan bersih; branch integration/p3-p6-hardening-2026-12-21, commit 1fa25b4.
+- Local Docker site telah ter-bootstrap; runtime image memuat Frappe 16.66.0, ERPNext 16.63.0 dan Lumivara 0.1.0. Seluruh 246 app tests lulus pada image tersebut. Ini bukti regresi lokal, bukan bukti multi-division isolation.
+- Terdapat tujuh module Lumivara dan 26 DocType terpasang. Registrasi module/DocType tidak membuktikan kelengkapan workflow atau pembatasan data.
+- lumivara/patches.py::ensure_company_scope_is_complete() hanya menolak record tanpa Company pada empat DocType: Odoo Ledger Reference, Odoo Handoff, Collection Followup dan Tax Artifact Queue. Fungsi tersebut bukan permission filter.
+- lumivara/tests/test_company_scope.py menguji User Permission Company pada Odoo Ledger Reference, Collection Followup dan Tax Artifact Queue, termasuk penolakan perubahan Company ke nilai yang tidak diizinkan. Odoo Handoff tidak termasuk tiga DocType yang diuji dalam loop isolasi tersebut.
+- Audit definisi DocType mengonfirmasi contoh gap: Collection Followup dan Odoo Handoff memiliki field Company tetapi tidak Division; GRN Staging, Equipment Registry dan Batch Quality Control tidak memiliki Company maupun Division. Hak akses metadata pada DocType tidak dengan sendirinya membatasi baris data lintas divisi.
+- Pencarian source pada branch tidak menemukan implementasi withActor, actor_scope, division atau business_unit sebagai mekanisme akses. Karena itu, status division isolation = NOT IMPLEMENTED / NOT PROVEN.
+- Beberapa internal controller memakai ignore_permissions=True. Setiap pemakaian harus diklasifikasikan: system-owned operation dengan validasi otorisasi eksplisit, atau celah bypass. Jangan menghapusnya massal dan jangan menganggapnya aman hanya karena berasal dari controller.
+
+**Target architecture (implementasi wajib)**
+1. Tambahkan master DocType Lumivara Business Division dengan key immutable division_code (unique; nilai awal SUPPLIER_ALKES, CADAS), nama, enabled, deskripsi dan urutan. Jangan memakai nama bebas sebagai security key.
+2. Tambahkan DocType Lumivara User Division Access berisi user, division, enabled, valid_from/valid_until opsional, granted_by dan audit metadata. Terapkan unique constraint pada pasangan user+division; hanya Owner/System Manager yang berwenang mengelola grant. Tidak boleh ada implicit access hanya karena user memiliki role.
+3. Definisikan helper server-side tunggal untuk resolve actor, allowed divisions, owner override, validasi record division dan deny-by-default. Helper wajib menghindari trust pada division yang dikirim client.
+4. Semua DocType operasional yang masuk scope harus memiliki Link ke Lumivara Business Division atau mewarisi scope secara deterministik dari parent yang immutable. Record baru harus mendapat division dari server-validated context/parent. Client tidak dapat memindahkan record ke divisi lain tanpa hak eksplisit.
+5. Terapkan permission query conditions dan document-level has_permission/controller validation sesuai pola Frappe v16 yang diverifikasi terhadap source dependency aktual. Tutup akses melalui list, get_doc/direct URL, report, search, export, dashboard, whitelisted API, background jobs dan child-table/attachment traversal. UI hiding bukan kontrol keamanan.
+6. Untuk child DocType, validasi parent-child division equality saat insert/update dan saat parent link berubah. Jangan hanya menambahkan field division yang dapat berbeda dari parent.
+7. Owner mempunyai akses lintas dua divisi melalui grant/role owner yang eksplisit dan dapat diaudit. System Manager teknis tidak otomatis menjadi Owner bisnis. Hindari menjadikan semua admin sebagai System Manager.
+8. Company User Permission tetap dipertahankan untuk batas legal Company. Division scope tidak boleh menggantikan Company permission atau mengubah Company legal.
+
+**Division assignment matrix — wajib diselesaikan sebelum migration**
+- Supplier Alkes: Procurement (GRN Staging, GRN Staging Item, Supplier Authorization Evidence), Inventory Control (Batch Quality Control, Recall Case, Recall Affected Party, Expiry Alert, Batch Disposal), Distribution (Odoo Handoff dan integrasi), Sales Operations (Sales Document Intake, Customer Qualification Evidence), Equipment Service (Equipment Registry, Calibration Record, PM Schedule, Service Contract, Service Visit, Warranty Registration/Claim, Installation Handover, Commissioning Checklist Item, Service Part Consumption, Equipment Due Alert), Collections dan Tax Operations sesuai keputusan pemilik proses.
+- CADAS: tidak boleh otomatis diberi akses ke DocType Supplier Alkes. Kebutuhan CADAS untuk siswa, wali, kelas, tutor, jadwal, pembayaran dan materi harus dimodelkan sebagai domain/DocType CADAS tersendiri dengan division CADAS; jangan memaksa data pendidikan masuk ke DocType medis.
+- Shared platform records (misalnya User, Company, Currency, Item/metadata tertentu, integration configuration) harus diberi klasifikasi eksplisit: global read-only, owner-only, atau division-scoped. Jangan mengasumsikan semua master ERPNext boleh dibagi.
+- Sebelum menambahkan field ke seluruh 26 DocType, buat inventory field/parent/child/workflow dan tetapkan apakah setiap DocType scoped, inherited, shared atau excluded. Setiap pengecualian harus memiliki alasan dan test.
+
+**Implementation work packages (parallelizable, serialized integration)**
+- WP-A — schema & migration: master division, user access, unique constraints, indexes, safe patch/backfill strategy, fixtures. Implementer boleh bekerja terpisah; schema merge/migrate dilakukan satu integrator secara serial.
+- WP-B — access kernel: actor resolution, division grants, deny-by-default, owner cross-division, cache invalidation and audit. Tidak boleh bergantung pada client-supplied role/division.
+- WP-C — DocType enforcement: field mapping, parent-child consistency, query conditions, document-level permissions, report/search/API/attachment coverage. Prioritaskan GRN, QC, Recall, Equipment Registry, Sales Intake, Collection Followup dan Odoo Handoff.
+- WP-D — privilege/bypass audit: inventarisasi seluruh ignore_permissions=True, frappe.db.get_all/get_value/set_value, raw SQL, whitelisted methods, scheduler dan integration endpoints. Setiap jalur diberi actor/purpose/authorization test; ganti dengan permission-aware API bila memungkinkan.
+- WP-E — automated tests: dua user divisi, owner, user tanpa grant, expired/disabled grant, record tanpa division, tampered client division, parent-child mismatch, cross-division read/write/delete/submit/cancel, direct URL/API, list/search/report/export, attachment download, background jobs dan cache invalidation.
+- WP-F — operational UX: workspace/module visibility dan dashboard berdasarkan grant; ini dikerjakan setelah server enforcement dan tidak boleh dianggap sebagai enforcement.
+- WP-G — local release proof: backup, migrate disposable site, full 246+ test suite, division tests, HTTP/API tests, image rebuild, exact source verification, smoke test dan rollback rehearsal.
+
+**Executable sequence**
+1. Freeze current baseline: capture git status, branch and HEAD; verify local Docker site and backup. Jangan jalankan docker compose down -v, reset volume, atau menghapus test fixtures.
+2. Inventory 26 DocType JSON + controllers/hooks/reports/APIs. Hasilkan CSV/Markdown matrix: DocType, parent, Company, Division, owner field, child tables, read/write endpoints, roles, attachments, scoped/shared/excluded decision.
+3. Ratifikasi mapping divisi dan klasifikasi shared data melalui keputusan owner sebelum schema migration.
+4. Implement WP-A/WP-B dengan tests terlebih dahulu. Jalankan static/type/lint checks dan focused unit tests tanpa mengubah site database.
+5. Implement WP-C/WP-D bertahap; satu PR integrasi dan satu migrator. Tambahkan tests untuk setiap DocType sebelum menandai scoped.
+6. Jalankan disposable migration rehearsal. Backfill hanya data synthetic; record existing yang tidak dapat dipetakan harus membuat migration fail closed dengan daftar record, bukan diberi division tebakan.
+7. Jalankan dua arah negative tests: user Supplier Alkes tidak dapat membaca/mengubah CADAS; user CADAS tidak dapat membaca/mengubah Supplier Alkes. Tambahkan positive tests untuk akses sendiri dan Owner lintas divisi.
+8. Rebuild image dari exact branch SHA, force-recreate hanya app services (backend/frontend/workers/scheduler/websocket sesuai compose), jangan menyentuh DB/Redis volumes; jalankan migrate lalu seluruh test suite. Jika migration gagal, restore disposable backup.
+9. Verifikasi role/workspace/UI hanya setelah server tests lulus. Buat akun operasional baru hanya pada gate UAT setelah role matrix disetujui.
+10. Update roadmap dengan commit SHA, test counts, migration evidence, source/image parity dan CI exact-head. Tidak ada status PASS tanpa evidence yang dapat direproduksi.
+
+**Acceptance criteria — division isolation**
+- User tanpa grant: tidak dapat membaca, membuat, mengubah, menghapus atau menjalankan action pada record scoped.
+- Supplier Alkes user: hanya dapat mengakses record dengan division Supplier Alkes, kecuali shared data yang eksplisit.
+- CADAS user: hanya dapat mengakses record dengan division CADAS, kecuali shared data yang eksplisit.
+- Owner: dapat membaca kedua divisi dan melakukan tindakan sesuai role owner yang disetujui; semua tindakan sensitif tetap tercatat.
+- Manipulasi division di payload, URL, report filters, API parameters atau child rows tidak dapat memperluas akses.
+- List count, search, export, dashboard, report, file/attachment dan background jobs tidak membocorkan data lintas divisi.
+- Record tanpa division pada DocType scoped ditolak atau dikarantina untuk backfill; tidak boleh tampil ke semua user.
+- Permission changes/grant revoke segera membersihkan cache dan berlaku pada request berikutnya.
+- Automated tests membuktikan positive dan negative cases; seluruh existing regression tests tetap PASS.
+- No production accounts, transactions, accounting defaults, financial postings or live deployment are part of this gate.
+
+**Dependencies, risks and controls**
+- Frappe v16 hooks/permission query semantics must be checked against the pinned 16.66.0 source and tested on actual HTTP/API paths; do not invent hook behavior from memory.
+- ERPNext native doctypes and global masters may be shared by design. Add division restrictions only where business ownership is clear; avoid breaking standard stock/accounting flows.
+- Existing local site contains test users/fixtures. Do not convert them into production users or delete them as cleanup.
+- Existing Company scope tests are not a substitute for division tests. Existing 246/246 pass is baseline regression only.
+- Do not add division to every DocType blindly. Parent inheritance, global/shared master data and cross-domain records need explicit treatment.
+- Secret rotation for previously exposed local DB credential remains a separate controlled task; do not print passwords or rotate until a coordinated compose/env/site-config procedure and recovery backup are prepared.
+
+**Current status after this checkpoint**
+- Company scope: PARTIAL / TESTED for three accounting-related DocTypes; migration completeness guard covers four DocTypes.
+- Division scope: NOT IMPLEMENTED / NOT PROVEN.
+- 26 DocType inventory: installed and partially inspected; full field/endpoint/permission matrix remains OPEN.
+- Role and user provisioning: DEFERRED.
+- Next execution gate: finish the full 26-DocType inventory and owner-approved division/shared-data mapping, then implement WP-A/WP-B before creating operational division users.
+- Phase status: cross-cutting P0/security foundation OPEN; P3 remains CRITICAL/OPEN; P2/P4/P5/P6/P7 statuses unchanged. Local technical baseline remains 246/246 PASS, but no division-isolation acceptance is claimed.
+
+
+
+### 13.69 Keputusan pemisahan ruang lingkup internal Supplier Alkes dan CADAS — 2026-12-22
+
+**Keputusan owner dan koreksi batas produk**
+
+Lumivara adalah aplikasi ERP internal PT LUMIVARA BERKATAMA AUREA. Di dalam satu aplikasi internal ini terdapat dua divisi operasional yang masing-masing membutuhkan internal reporting, kontrol akses, dan internal audit:
+1. **Supplier Alkes** — domain operasional distribusi alat kesehatan dengan kebutuhan detail dan kompleksitas tinggi.
+2. **CADAS** — domain keuangan internal bimbingan belajar; pada Lumivara, CADAS bukan sistem akademik/LMS dan tidak menjadi aplikasi publik.
+
+Keputusan ini memperjelas dan membatasi target CADAS yang sebelumnya masih terlalu luas pada §13.68. Rancangan CADAS di Lumivara harus dibaca sebagai **CADAS Financial Management**, bukan pembangunan sistem pendidikan lengkap. Rujukan umum di §13.68 mengenai kemungkinan DocType siswa/wali/kelas/tutor/jadwal/materi tidak menjadi scope implementasi Lumivara saat ini; domain tersebut tetap berada di aplikasi dan repositori CADAS-Cara-Cerdas yang terpisah.
+
+**Batas tanggung jawab aplikasi**
+
+- Lumivara tetap satu aplikasi internal perusahaan dengan satu Company legal PT LUMIVARA BERKATAMA AUREA. Supplier Alkes dan CADAS adalah dua divisi internal, bukan dua badan hukum atau dua Company ERPNext.
+- Lumivara bukan portal publik siswa/wali dan bukan aplikasi pembelajaran.
+- Aplikasi CADAS-Cara-Cerdas beserta repositori CADAS lain tetap berada pada jalur pengembangan terpisah. Jangan memindahkan, menggabungkan, atau mengganti scope repositori tersebut melalui pekerjaan Lumivara.
+- Aplikasi LLM/AI, generator materi, evaluasi jawaban, dan otomasi pembelajaran dapat dikembangkan sebagai aplikasi/layanan terpisah di jalur CADAS. Integrasi data dengan Lumivara hanya dirancang setelah fondasi kedua sisi final dan melalui kontrak API/integrasi yang disetujui.
+- Sinkronisasi CADAS-Cara-Cerdas ke Lumivara merupakan fase lanjutan; bukan dependency untuk menyelesaikan laporan keuangan CADAS saat ini.
+
+**Scope Supplier Alkes di Lumivara**
+
+Supplier Alkes mempertahankan kebutuhan operasional dan audit rinci, termasuk:
+- procurement, supplier/principal, penerimaan dan pemeriksaan barang;
+- item, batch/lot, serial, gudang, bin, pergerakan stok, stock opname dan traceability;
+- QC, quarantine/release, expiry/FEFO, disposal dan recall;
+- distribusi, dokumen penjualan/pengiriman, retur dan collection;
+- beragam metode/syarat/skema pembayaran serta rekonsiliasi;
+- audit trail per barang, batch/serial, pergerakan, dokumen, pembayaran dan perubahan status;
+- kemungkinan pengembangan berikutnya untuk konfigurasi fee/komisi berbeda per barang atau kategori/transaksi. Fee per barang adalah future scope dan tidak boleh dianggap sudah diimplementasikan.
+
+**Scope CADAS Financial Management di Lumivara**
+
+CADAS hanya membutuhkan pencatatan, laporan manajemen keuangan dan audit internal keuangan bimbingan belajar. Rancangan modul konseptual:
+1. Revenue Management — pendapatan program/paket belajar.
+2. Billing & Receivables — tagihan, piutang, jatuh tempo dan aging.
+3. Payment Recording — penerimaan pembayaran, metode, bukti dan alokasi.
+4. Scholarship & Discount — promo, potongan, subsidi/beasiswa dan otorisasi.
+5. Tutor Compensation — honor tutor dan kewajiban pembayaran.
+6. Operational Expenses — biaya operasional CADAS.
+7. Cash/Bank Reconciliation — rekonsiliasi penerimaan dengan kas/rekening.
+8. Financial Reporting — pendapatan, biaya, surplus/defisit atau laba rugi manajerial, arus kas, piutang dan analisis program.
+9. Internal Audit — audit trail, approval, void/refund/adjustment, exception dan drill-through ke bukti transaksi.
+
+Tidak termasuk dalam scope CADAS Lumivara saat ini: profil akademik siswa yang lengkap, wali, kurikulum, LMS, materi, tugas, video, kuis, nilai, progres belajar, portal siswa/wali, penjadwalan kelas sebagai sistem akademik, atau AI learning workflow. Referensi siswa/paket/kelas boleh dipakai hanya sebatas dimensi atau referensi transaksi keuangan yang benar-benar dibutuhkan, dengan data minimum dan tanpa mengambil alih master akademik CADAS-Cara-Cerdas.
+
+**Prinsip keuangan dan integrasi Odoo**
+
+- Odoo tetap satu-satunya system of record untuk General Ledger, AR/AP dan pembukuan/pelaporan akuntansi resmi PT. Lumivara mencatat/mengendalikan transaksi operasional dan menyediakan internal financial reporting CADAS.
+- Laporan manajemen CADAS dapat dipisahkan menurut divisi/program/periode tanpa membuat ledger resmi kedua.
+- Setiap transaksi yang akan disinkronkan harus memiliki ID unik, status validasi, tanggal, jenis transaksi, nilai bruto, diskon/beasiswa, nilai bersih, metode pembayaran, bukti/referensi, status rekonsiliasi dan referensi posting Odoo bila relevan.
+- Pembayaran yang dicatat tidak otomatis dianggap telah diterima di bank/kas; rekonsiliasi menjadi kontrol wajib.
+- Integrasi Odoo harus idempotent, dapat di-retry dengan aman, dapat direkonsiliasi dan mencegah posting ganda.
+- Jangan mengaktifkan posting finansial, mengubah default akun, membuka saldo awal atau membuat transaksi produksi pada tahap desain ini.
+
+**Data boundary, akses dan audit**
+
+- Pertahankan satu Company legal dan terapkan division scope server-side untuk memisahkan data Supplier Alkes dan CADAS.
+- CADAS user hanya dapat mengakses data keuangan CADAS yang diizinkan; Supplier Alkes user hanya data Supplier Alkes; Owner memiliki akses lintas divisi secara eksplisit dan diaudit.
+- Shared master dan konfigurasi integrasi harus diklasifikasikan secara eksplisit. Jangan menganggap data pelanggan/supplier/item/warehouse otomatis relevan atau boleh dibuka ke CADAS.
+- Hak akses tidak boleh hanya mengandalkan workspace/menu tersembunyi; list, direct URL, API, report, export, attachment, background job dan controller harus terlindungi.
+- Audit keuangan CADAS harus bisa menelusuri angka laporan ke transaksi asal dan bukti yang relevan, serta mencatat actor, waktu, nilai sebelum/sesudah, alasan koreksi dan approval.
+
+**Rencana eksekusi**
+
+1. Bekukan keputusan scope ini sebagai dasar desain; jangan membuat perubahan database atau migrasi sebelum desain dan test disetujui.
+2. Inventarisasi DocType, field, report, controller, API dan workflow Lumivara yang sudah ada. Klasifikasikan setiap komponen sebagai Supplier Alkes, CADAS Financial, shared, atau out-of-scope.
+3. Buat CADAS Financial Requirements Matrix: sumber transaksi, aktor, lifecycle, status, bukti, kontrol, laporan, dimensi, dan mapping Odoo.
+4. Audit komponen yang sudah ada (Collections, Tax Operations, Odoo Handoff, External Identifier, Odoo Ledger Reference, dan komponen relevan lainnya) untuk menentukan reuse vs perubahan. Jangan menganggap modul yang sudah terpasang otomatis memenuhi workflow CADAS.
+5. Susun data model dan lifecycle keuangan CADAS dengan prinsip minimum data; tetapkan apakah referensi program/paket cukup sebagai dimensi atau perlu DocType finansial khusus.
+6. Rancang role/permission matrix CADAS Finance dan negative tests lintas divisi sebagai bagian dari division access kernel.
+7. Rancang laporan dan rekonsiliasi dengan drill-through ke transaksi/bukti; tetapkan aturan pembatalan, refund, koreksi, beasiswa dan tutup periode.
+8. Implementasi dilakukan setelah requirements, mapping, dan acceptance criteria disetujui; migrasi hanya pada disposable local site dengan backup dan regression test.
+9. Integrasi CADAS-Cara-Cerdas baru dibahas setelah fondasi Lumivara CADAS Financial dan aplikasi CADAS-Cara-Cerdas final. Gunakan API/kontrak sinkronisasi yang eksplisit, bukan akses langsung lintas database.
+10. Setiap checkpoint roadmap berikutnya wajib menyebutkan file/commit, test, evidence, dan status CI exact-head. Dokumen ini tidak menyatakan fitur CADAS Financial telah diimplementasikan.
+
+**Acceptance criteria untuk rancangan CADAS Financial**
+
+- Scope CADAS di Lumivara terbatas pada keuangan internal bimbingan belajar dan auditnya.
+- Supplier Alkes dan CADAS memiliki pemisahan akses/data server-side yang terbukti melalui positive dan negative tests.
+- Semua angka laporan dapat ditelusuri ke transaksi dan bukti; koreksi/refund/void memerlukan alasan dan audit trail.
+- Tagihan, pembayaran, piutang, diskon/beasiswa, honor tutor dan biaya operasional mempunyai lifecycle/status yang jelas.
+- Rekonsiliasi kas/bank dibedakan dari sekadar pencatatan pembayaran.
+- Laporan CADAS dapat dipisahkan sebagai unit/divisi, sementara pembukuan resmi tetap berada di Odoo.
+- Tidak ada posting ganda ke Odoo dan tidak ada ketergantungan pada aplikasi CADAS-Cara-Cerdas untuk operasi keuangan tahap awal.
+- Tidak ada klaim selesai sebelum implementasi, test, dan evidence benar-benar tersedia.
+
+**Status setelah keputusan ini**
+
+- Batas produk: DIKONFIRMASI — Lumivara adalah aplikasi internal dengan Supplier Alkes dan CADAS.
+- Supplier Alkes: scope operasional dan audit rinci tetap berjalan; fee per barang = FUTURE SCOPE.
+- CADAS di Lumivara: CADAS Financial Management only; requirements/design belum diimplementasikan.
+- CADAS-Cara-Cerdas dan repo CADAS lain: OUTSIDE LUMIVARA IMPLEMENTATION SCOPE; sinkronisasi = FUTURE INTEGRATION.
+- Odoo: tetap sole official accounting GL/AR/AP system of record.
+- Division isolation: tetap NOT IMPLEMENTED / NOT PROVEN sampai enforcement dan negative tests lulus.
+- Tidak ada perubahan schema, database, transaksi, default akuntansi atau posting keuangan yang dilakukan oleh keputusan roadmap ini.
+
+
+> **NOTIFIKASI PENTING — ATURAN FINALISASI DAN SUMBER KEBENARAN ROADMAP (WAJIB DIPATUHI)**
+>
+> **A. Tahap 6 / sinkronisasi CADAS-Cara-Cerdas BUKAN BLOCKER FINALISASI LUMIVARA.**
+>
+> - Tahap 6 pada §13.69 adalah **rancangan/integrasi masa depan saja**. Pada fase finalisasi produk Lumivara sekarang, pekerjaan ini dibatasi pada pencatatan keputusan arsitektur dan gambaran kontrak integrasi tingkat tinggi.
+> - DILARANG menjadikan penyelesaian, implementasi, pengujian, kesiapan, atau persetujuan integrasi CADAS-Cara-Cerdas sebagai syarat, gate, dependency, atau blocker untuk menyatakan Lumivara final/production-ready.
+> - DILARANG menunda merge, release, deployment, UAT, atau penutupan milestone Lumivara karena integrasi CADAS-Cara-Cerdas belum tersedia.
+> - Finalisasi Lumivara dinilai hanya berdasarkan scope Lumivara sendiri: fondasi internal perusahaan, pemisahan akses divisi, proses Supplier Alkes, CADAS Financial Management, audit internal, integrasi akuntansi Odoo yang termasuk scope, serta pengujian dan kriteria penerimaan Lumivara.
+> - Integrasi CADAS-Cara-Cerdas hanya boleh dibuka sebagai proyek/fase terpisah setelah Lumivara selesai; tidak boleh mengubah status finalisasi Lumivara secara retroaktif.
+> - Penegasan ini mengesampingkan setiap interpretasi berbeda pada daftar langkah atau dependency sebelumnya, termasuk butir 9 §13.69. Butir 9 §13.69 harus dibaca sebagai **future design note, non-blocking**, bukan pekerjaan wajib sebelum finalisasi.
+>
+> **B. ROADMAP.md DIUBAH LANGSUNG DI REPOSITORY — JANGAN DISINKRONKAN DARI LAPTOP.**
+>
+> - Sumber kebenaran resmi ROADMAP.md adalah file pada repository GitHub `saintmi/lumivara`, bukan salinan lokal di laptop.
+> - Seluruh update roadmap wajib dilakukan langsung pada repository GitHub melalui commit ke branch/review flow yang ditetapkan.
+> - **DILARANG melakukan sinkronisasi/copy/overwrite ROADMAP.md dari laptop lokal ketika menjalankan git sync, pull, push, rebase, merge, checkout, atau prosedur sinkronisasi repository lainnya.**
+> - Jangan menambahkan, meng-commit, memulihkan, atau mendorong salinan ROADMAP.md lokal sebagai bagian dari sinkronisasi source code. Jangan menyelesaikan konflik ROADMAP.md dengan memilih versi laptop.
+> - Saat sinkronisasi Git dari laptop, pertahankan file roadmap versi repository dan keluarkan ROADMAP.md dari operasi copy/sync lokal. Jika working tree menunjukkan ROADMAP.md berubah akibat salinan lokal, hentikan operasi khusus file itu dan pulihkan/ambil versi dari remote repository sebelum melanjutkan; jangan menimpa update remote.
+> - Perubahan roadmap hanya dilakukan melalui workflow repository langsung, lalu diverifikasi dengan membaca ulang file/commit remote. Perubahan source code tetap dapat disinkronkan sesuai workflow Git normal, dengan pengecualian mutlak ROADMAP.md di atas.
+> - Setiap instruksi kerja dan checklist sinkronisasi Git berikutnya wajib mengulang peringatan ini bila prosedurnya berpotensi menyentuh ROADMAP.md.
+>
+> **Status aturan:** WAJIB / PERMANEN sampai owner mengubah keputusan ini secara eksplisit.
+>
+> ### 13.70 Penegasan non-blocking integrasi CADAS-Cara-Cerdas dan tata kelola ROADMAP.md — 2026-12-22
+>
+> Bagian ini adalah koreksi normatif atas kemungkinan salah tafsir §13.69. Jika ada konflik interpretasi, §13.70 yang berlaku.
+>
+> 1. Integrasi CADAS-Cara-Cerdas ↔ Lumivara CADAS Financial hanya merupakan rancangan masa depan. Tidak ada implementasi integrasi yang diwajibkan untuk menyelesaikan Lumivara.
+> 2. Integrasi tersebut tidak masuk critical path, release gate, acceptance gate, deployment gate, UAT gate, maupun blocker finalisasi Lumivara.
+> 3. Tim harus menyelesaikan dan memfinalisasi Lumivara berdasarkan ruang lingkup internal Lumivara. Setelah produk final, integrasi dapat direncanakan sebagai pekerjaan terpisah tanpa membuka kembali status finalisasi Lumivara.
+> 4. Roadmap resmi dikelola langsung di repository GitHub. Salinan laptop bukan sumber kebenaran dan tidak boleh disinkronkan/di-commit untuk menggantikan ROADMAP.md remote saat git sync.
+> 5. Prosedur Git lokal wajib mengecualikan ROADMAP.md dari copy/sync/overwrite. Jika terjadi konflik atau perubahan lokal pada file tersebut, hentikan penanganan file roadmap dan gunakan versi repository sebagai sumber kebenaran.
+> 6. Setiap update roadmap berikutnya harus dibuat langsung pada repository dan diverifikasi dengan fetch/read ulang remote commit.
