@@ -1743,3 +1743,99 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Next execution gate: finish the full 26-DocType inventory and owner-approved division/shared-data mapping, then implement WP-A/WP-B before creating operational division users.
 - Phase status: cross-cutting P0/security foundation OPEN; P3 remains CRITICAL/OPEN; P2/P4/P5/P6/P7 statuses unchanged. Local technical baseline remains 246/246 PASS, but no division-isolation acceptance is claimed.
 
+
+
+### 13.69 Keputusan pemisahan ruang lingkup internal Supplier Alkes dan CADAS — 2026-12-22
+
+**Keputusan owner dan koreksi batas produk**
+
+Lumivara adalah aplikasi ERP internal PT LUMIVARA BERKATAMA AUREA. Di dalam satu aplikasi internal ini terdapat dua divisi operasional yang masing-masing membutuhkan internal reporting, kontrol akses, dan internal audit:
+1. **Supplier Alkes** — domain operasional distribusi alat kesehatan dengan kebutuhan detail dan kompleksitas tinggi.
+2. **CADAS** — domain keuangan internal bimbingan belajar; pada Lumivara, CADAS bukan sistem akademik/LMS dan tidak menjadi aplikasi publik.
+
+Keputusan ini memperjelas dan membatasi target CADAS yang sebelumnya masih terlalu luas pada §13.68. Rancangan CADAS di Lumivara harus dibaca sebagai **CADAS Financial Management**, bukan pembangunan sistem pendidikan lengkap. Rujukan umum di §13.68 mengenai kemungkinan DocType siswa/wali/kelas/tutor/jadwal/materi tidak menjadi scope implementasi Lumivara saat ini; domain tersebut tetap berada di aplikasi dan repositori CADAS-Cara-Cerdas yang terpisah.
+
+**Batas tanggung jawab aplikasi**
+
+- Lumivara tetap satu aplikasi internal perusahaan dengan satu Company legal PT LUMIVARA BERKATAMA AUREA. Supplier Alkes dan CADAS adalah dua divisi internal, bukan dua badan hukum atau dua Company ERPNext.
+- Lumivara bukan portal publik siswa/wali dan bukan aplikasi pembelajaran.
+- Aplikasi CADAS-Cara-Cerdas beserta repositori CADAS lain tetap berada pada jalur pengembangan terpisah. Jangan memindahkan, menggabungkan, atau mengganti scope repositori tersebut melalui pekerjaan Lumivara.
+- Aplikasi LLM/AI, generator materi, evaluasi jawaban, dan otomasi pembelajaran dapat dikembangkan sebagai aplikasi/layanan terpisah di jalur CADAS. Integrasi data dengan Lumivara hanya dirancang setelah fondasi kedua sisi final dan melalui kontrak API/integrasi yang disetujui.
+- Sinkronisasi CADAS-Cara-Cerdas ke Lumivara merupakan fase lanjutan; bukan dependency untuk menyelesaikan laporan keuangan CADAS saat ini.
+
+**Scope Supplier Alkes di Lumivara**
+
+Supplier Alkes mempertahankan kebutuhan operasional dan audit rinci, termasuk:
+- procurement, supplier/principal, penerimaan dan pemeriksaan barang;
+- item, batch/lot, serial, gudang, bin, pergerakan stok, stock opname dan traceability;
+- QC, quarantine/release, expiry/FEFO, disposal dan recall;
+- distribusi, dokumen penjualan/pengiriman, retur dan collection;
+- beragam metode/syarat/skema pembayaran serta rekonsiliasi;
+- audit trail per barang, batch/serial, pergerakan, dokumen, pembayaran dan perubahan status;
+- kemungkinan pengembangan berikutnya untuk konfigurasi fee/komisi berbeda per barang atau kategori/transaksi. Fee per barang adalah future scope dan tidak boleh dianggap sudah diimplementasikan.
+
+**Scope CADAS Financial Management di Lumivara**
+
+CADAS hanya membutuhkan pencatatan, laporan manajemen keuangan dan audit internal keuangan bimbingan belajar. Rancangan modul konseptual:
+1. Revenue Management — pendapatan program/paket belajar.
+2. Billing & Receivables — tagihan, piutang, jatuh tempo dan aging.
+3. Payment Recording — penerimaan pembayaran, metode, bukti dan alokasi.
+4. Scholarship & Discount — promo, potongan, subsidi/beasiswa dan otorisasi.
+5. Tutor Compensation — honor tutor dan kewajiban pembayaran.
+6. Operational Expenses — biaya operasional CADAS.
+7. Cash/Bank Reconciliation — rekonsiliasi penerimaan dengan kas/rekening.
+8. Financial Reporting — pendapatan, biaya, surplus/defisit atau laba rugi manajerial, arus kas, piutang dan analisis program.
+9. Internal Audit — audit trail, approval, void/refund/adjustment, exception dan drill-through ke bukti transaksi.
+
+Tidak termasuk dalam scope CADAS Lumivara saat ini: profil akademik siswa yang lengkap, wali, kurikulum, LMS, materi, tugas, video, kuis, nilai, progres belajar, portal siswa/wali, penjadwalan kelas sebagai sistem akademik, atau AI learning workflow. Referensi siswa/paket/kelas boleh dipakai hanya sebatas dimensi atau referensi transaksi keuangan yang benar-benar dibutuhkan, dengan data minimum dan tanpa mengambil alih master akademik CADAS-Cara-Cerdas.
+
+**Prinsip keuangan dan integrasi Odoo**
+
+- Odoo tetap satu-satunya system of record untuk General Ledger, AR/AP dan pembukuan/pelaporan akuntansi resmi PT. Lumivara mencatat/mengendalikan transaksi operasional dan menyediakan internal financial reporting CADAS.
+- Laporan manajemen CADAS dapat dipisahkan menurut divisi/program/periode tanpa membuat ledger resmi kedua.
+- Setiap transaksi yang akan disinkronkan harus memiliki ID unik, status validasi, tanggal, jenis transaksi, nilai bruto, diskon/beasiswa, nilai bersih, metode pembayaran, bukti/referensi, status rekonsiliasi dan referensi posting Odoo bila relevan.
+- Pembayaran yang dicatat tidak otomatis dianggap telah diterima di bank/kas; rekonsiliasi menjadi kontrol wajib.
+- Integrasi Odoo harus idempotent, dapat di-retry dengan aman, dapat direkonsiliasi dan mencegah posting ganda.
+- Jangan mengaktifkan posting finansial, mengubah default akun, membuka saldo awal atau membuat transaksi produksi pada tahap desain ini.
+
+**Data boundary, akses dan audit**
+
+- Pertahankan satu Company legal dan terapkan division scope server-side untuk memisahkan data Supplier Alkes dan CADAS.
+- CADAS user hanya dapat mengakses data keuangan CADAS yang diizinkan; Supplier Alkes user hanya data Supplier Alkes; Owner memiliki akses lintas divisi secara eksplisit dan diaudit.
+- Shared master dan konfigurasi integrasi harus diklasifikasikan secara eksplisit. Jangan menganggap data pelanggan/supplier/item/warehouse otomatis relevan atau boleh dibuka ke CADAS.
+- Hak akses tidak boleh hanya mengandalkan workspace/menu tersembunyi; list, direct URL, API, report, export, attachment, background job dan controller harus terlindungi.
+- Audit keuangan CADAS harus bisa menelusuri angka laporan ke transaksi asal dan bukti yang relevan, serta mencatat actor, waktu, nilai sebelum/sesudah, alasan koreksi dan approval.
+
+**Rencana eksekusi**
+
+1. Bekukan keputusan scope ini sebagai dasar desain; jangan membuat perubahan database atau migrasi sebelum desain dan test disetujui.
+2. Inventarisasi DocType, field, report, controller, API dan workflow Lumivara yang sudah ada. Klasifikasikan setiap komponen sebagai Supplier Alkes, CADAS Financial, shared, atau out-of-scope.
+3. Buat CADAS Financial Requirements Matrix: sumber transaksi, aktor, lifecycle, status, bukti, kontrol, laporan, dimensi, dan mapping Odoo.
+4. Audit komponen yang sudah ada (Collections, Tax Operations, Odoo Handoff, External Identifier, Odoo Ledger Reference, dan komponen relevan lainnya) untuk menentukan reuse vs perubahan. Jangan menganggap modul yang sudah terpasang otomatis memenuhi workflow CADAS.
+5. Susun data model dan lifecycle keuangan CADAS dengan prinsip minimum data; tetapkan apakah referensi program/paket cukup sebagai dimensi atau perlu DocType finansial khusus.
+6. Rancang role/permission matrix CADAS Finance dan negative tests lintas divisi sebagai bagian dari division access kernel.
+7. Rancang laporan dan rekonsiliasi dengan drill-through ke transaksi/bukti; tetapkan aturan pembatalan, refund, koreksi, beasiswa dan tutup periode.
+8. Implementasi dilakukan setelah requirements, mapping, dan acceptance criteria disetujui; migrasi hanya pada disposable local site dengan backup dan regression test.
+9. Integrasi CADAS-Cara-Cerdas baru dibahas setelah fondasi Lumivara CADAS Financial dan aplikasi CADAS-Cara-Cerdas final. Gunakan API/kontrak sinkronisasi yang eksplisit, bukan akses langsung lintas database.
+10. Setiap checkpoint roadmap berikutnya wajib menyebutkan file/commit, test, evidence, dan status CI exact-head. Dokumen ini tidak menyatakan fitur CADAS Financial telah diimplementasikan.
+
+**Acceptance criteria untuk rancangan CADAS Financial**
+
+- Scope CADAS di Lumivara terbatas pada keuangan internal bimbingan belajar dan auditnya.
+- Supplier Alkes dan CADAS memiliki pemisahan akses/data server-side yang terbukti melalui positive dan negative tests.
+- Semua angka laporan dapat ditelusuri ke transaksi dan bukti; koreksi/refund/void memerlukan alasan dan audit trail.
+- Tagihan, pembayaran, piutang, diskon/beasiswa, honor tutor dan biaya operasional mempunyai lifecycle/status yang jelas.
+- Rekonsiliasi kas/bank dibedakan dari sekadar pencatatan pembayaran.
+- Laporan CADAS dapat dipisahkan sebagai unit/divisi, sementara pembukuan resmi tetap berada di Odoo.
+- Tidak ada posting ganda ke Odoo dan tidak ada ketergantungan pada aplikasi CADAS-Cara-Cerdas untuk operasi keuangan tahap awal.
+- Tidak ada klaim selesai sebelum implementasi, test, dan evidence benar-benar tersedia.
+
+**Status setelah keputusan ini**
+
+- Batas produk: DIKONFIRMASI — Lumivara adalah aplikasi internal dengan Supplier Alkes dan CADAS.
+- Supplier Alkes: scope operasional dan audit rinci tetap berjalan; fee per barang = FUTURE SCOPE.
+- CADAS di Lumivara: CADAS Financial Management only; requirements/design belum diimplementasikan.
+- CADAS-Cara-Cerdas dan repo CADAS lain: OUTSIDE LUMIVARA IMPLEMENTATION SCOPE; sinkronisasi = FUTURE INTEGRATION.
+- Odoo: tetap sole official accounting GL/AR/AP system of record.
+- Division isolation: tetap NOT IMPLEMENTED / NOT PROVEN sampai enforcement dan negative tests lulus.
+- Tidak ada perubahan schema, database, transaksi, default akuntansi atau posting keuangan yang dilakukan oleh keputusan roadmap ini.
