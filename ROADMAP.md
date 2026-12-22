@@ -1839,3 +1839,38 @@ Tidak termasuk dalam scope CADAS Lumivara saat ini: profil akademik siswa yang l
 - Odoo: tetap sole official accounting GL/AR/AP system of record.
 - Division isolation: tetap NOT IMPLEMENTED / NOT PROVEN sampai enforcement dan negative tests lulus.
 - Tidak ada perubahan schema, database, transaksi, default akuntansi atau posting keuangan yang dilakukan oleh keputusan roadmap ini.
+
+
+> **NOTIFIKASI PENTING — ATURAN FINALISASI DAN SUMBER KEBENARAN ROADMAP (WAJIB DIPATUHI)**
+>
+> **A. Tahap 6 / sinkronisasi CADAS-Cara-Cerdas BUKAN BLOCKER FINALISASI LUMIVARA.**
+>
+> - Tahap 6 pada §13.69 adalah **rancangan/integrasi masa depan saja**. Pada fase finalisasi produk Lumivara sekarang, pekerjaan ini dibatasi pada pencatatan keputusan arsitektur dan gambaran kontrak integrasi tingkat tinggi.
+> - DILARANG menjadikan penyelesaian, implementasi, pengujian, kesiapan, atau persetujuan integrasi CADAS-Cara-Cerdas sebagai syarat, gate, dependency, atau blocker untuk menyatakan Lumivara final/production-ready.
+> - DILARANG menunda merge, release, deployment, UAT, atau penutupan milestone Lumivara karena integrasi CADAS-Cara-Cerdas belum tersedia.
+> - Finalisasi Lumivara dinilai hanya berdasarkan scope Lumivara sendiri: fondasi internal perusahaan, pemisahan akses divisi, proses Supplier Alkes, CADAS Financial Management, audit internal, integrasi akuntansi Odoo yang termasuk scope, serta pengujian dan kriteria penerimaan Lumivara.
+> - Integrasi CADAS-Cara-Cerdas hanya boleh dibuka sebagai proyek/fase terpisah setelah Lumivara selesai; tidak boleh mengubah status finalisasi Lumivara secara retroaktif.
+> - Penegasan ini mengesampingkan setiap interpretasi berbeda pada daftar langkah atau dependency sebelumnya, termasuk butir 9 §13.69. Butir 9 §13.69 harus dibaca sebagai **future design note, non-blocking**, bukan pekerjaan wajib sebelum finalisasi.
+>
+> **B. ROADMAP.md DIUBAH LANGSUNG DI REPOSITORY — JANGAN DISINKRONKAN DARI LAPTOP.**
+>
+> - Sumber kebenaran resmi ROADMAP.md adalah file pada repository GitHub `saintmi/lumivara`, bukan salinan lokal di laptop.
+> - Seluruh update roadmap wajib dilakukan langsung pada repository GitHub melalui commit ke branch/review flow yang ditetapkan.
+> - **DILARANG melakukan sinkronisasi/copy/overwrite ROADMAP.md dari laptop lokal ketika menjalankan git sync, pull, push, rebase, merge, checkout, atau prosedur sinkronisasi repository lainnya.**
+> - Jangan menambahkan, meng-commit, memulihkan, atau mendorong salinan ROADMAP.md lokal sebagai bagian dari sinkronisasi source code. Jangan menyelesaikan konflik ROADMAP.md dengan memilih versi laptop.
+> - Saat sinkronisasi Git dari laptop, pertahankan file roadmap versi repository dan keluarkan ROADMAP.md dari operasi copy/sync lokal. Jika working tree menunjukkan ROADMAP.md berubah akibat salinan lokal, hentikan operasi khusus file itu dan pulihkan/ambil versi dari remote repository sebelum melanjutkan; jangan menimpa update remote.
+> - Perubahan roadmap hanya dilakukan melalui workflow repository langsung, lalu diverifikasi dengan membaca ulang file/commit remote. Perubahan source code tetap dapat disinkronkan sesuai workflow Git normal, dengan pengecualian mutlak ROADMAP.md di atas.
+> - Setiap instruksi kerja dan checklist sinkronisasi Git berikutnya wajib mengulang peringatan ini bila prosedurnya berpotensi menyentuh ROADMAP.md.
+>
+> **Status aturan:** WAJIB / PERMANEN sampai owner mengubah keputusan ini secara eksplisit.
+>
+> ### 13.70 Penegasan non-blocking integrasi CADAS-Cara-Cerdas dan tata kelola ROADMAP.md — 2026-12-22
+>
+> Bagian ini adalah koreksi normatif atas kemungkinan salah tafsir §13.69. Jika ada konflik interpretasi, §13.70 yang berlaku.
+>
+> 1. Integrasi CADAS-Cara-Cerdas ↔ Lumivara CADAS Financial hanya merupakan rancangan masa depan. Tidak ada implementasi integrasi yang diwajibkan untuk menyelesaikan Lumivara.
+> 2. Integrasi tersebut tidak masuk critical path, release gate, acceptance gate, deployment gate, UAT gate, maupun blocker finalisasi Lumivara.
+> 3. Tim harus menyelesaikan dan memfinalisasi Lumivara berdasarkan ruang lingkup internal Lumivara. Setelah produk final, integrasi dapat direncanakan sebagai pekerjaan terpisah tanpa membuka kembali status finalisasi Lumivara.
+> 4. Roadmap resmi dikelola langsung di repository GitHub. Salinan laptop bukan sumber kebenaran dan tidak boleh disinkronkan/di-commit untuk menggantikan ROADMAP.md remote saat git sync.
+> 5. Prosedur Git lokal wajib mengecualikan ROADMAP.md dari copy/sync/overwrite. Jika terjadi konflik atau perubahan lokal pada file tersebut, hentikan penanganan file roadmap dan gunakan versi repository sebagai sumber kebenaran.
+> 6. Setiap update roadmap berikutnya harus dibuat langsung pada repository dan diverifikasi dengan fetch/read ulang remote commit.
