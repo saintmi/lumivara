@@ -1658,3 +1658,88 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Tidak ada perubahan produksi, posting stok/keuangan, migrasi produksi, aktivasi QC global, Odoo financial posting, atau Coretax submission yang dilakukan/diotorisasi.
 
 **Status:** PR #65 OPEN; exact-head CI WAIT; P3 CRITICAL/OPEN; P2/P4/P5/P6/P7 OPEN. Roadmap ini menjadi checkpoint baru; setelah commit, CI pada SHA commit roadmap baru wajib diperiksa lagi.
+
+### 13.68 Keputusan arsitektur dan rencana executable isolasi dua divisi — 2026-12-22
+
+**Tujuan dan batas keputusan**
+- Menyiapkan satu Company legal PT LUMIVARA BERKATAMA AUREA dengan dua business division operasional: SUPPLIER_ALKES dan CADAS. Ini pemisahan akses/workflow internal, bukan dua Company ERPNext dan bukan pemisahan NPWP.
+- Company tetap menjadi batas legal/akuntansi ERPNext. Division menjadi batas operasional internal untuk data, menu, antrean kerja, laporan dan otorisasi.
+- Odoo tetap satu-satunya GL/AR/AP dan platform akuntansi/pajak. Tidak ada perubahan konfigurasi akuntansi, default accounts, tax templates, opening balances, bank, transaksi, atau posting.
+- Tidak membuat akun operasional divisi, tidak menetapkan role final, dan tidak mengisi data bisnis sampai enforcement server-side dan negative tests lulus.
+- Implementasi dilakukan di branch integrasi tunggal dan disposable local Docker site. Tidak ada produksi migration/deployment.
+
+**Evidence snapshot dari source branch dan local site (2026-12-22)**
+- Working tree laptop dilaporkan bersih; branch integration/p3-p6-hardening-2026-12-21, commit 1fa25b4.
+- Local Docker site telah ter-bootstrap; runtime image memuat Frappe 16.66.0, ERPNext 16.63.0 dan Lumivara 0.1.0. Seluruh 246 app tests lulus pada image tersebut. Ini bukti regresi lokal, bukan bukti multi-division isolation.
+- Terdapat tujuh module Lumivara dan 26 DocType terpasang. Registrasi module/DocType tidak membuktikan kelengkapan workflow atau pembatasan data.
+- lumivara/patches.py::ensure_company_scope_is_complete() hanya menolak record tanpa Company pada empat DocType: Odoo Ledger Reference, Odoo Handoff, Collection Followup dan Tax Artifact Queue. Fungsi tersebut bukan permission filter.
+- lumivara/tests/test_company_scope.py menguji User Permission Company pada Odoo Ledger Reference, Collection Followup dan Tax Artifact Queue, termasuk penolakan perubahan Company ke nilai yang tidak diizinkan. Odoo Handoff tidak termasuk tiga DocType yang diuji dalam loop isolasi tersebut.
+- Audit definisi DocType mengonfirmasi contoh gap: Collection Followup dan Odoo Handoff memiliki field Company tetapi tidak Division; GRN Staging, Equipment Registry dan Batch Quality Control tidak memiliki Company maupun Division. Hak akses metadata pada DocType tidak dengan sendirinya membatasi baris data lintas divisi.
+- Pencarian source pada branch tidak menemukan implementasi withActor, actor_scope, division atau business_unit sebagai mekanisme akses. Karena itu, status division isolation = NOT IMPLEMENTED / NOT PROVEN.
+- Beberapa internal controller memakai ignore_permissions=True. Setiap pemakaian harus diklasifikasikan: system-owned operation dengan validasi otorisasi eksplisit, atau celah bypass. Jangan menghapusnya massal dan jangan menganggapnya aman hanya karena berasal dari controller.
+
+**Target architecture (implementasi wajib)**
+1. Tambahkan master DocType Lumivara Business Division dengan key immutable division_code (unique; nilai awal SUPPLIER_ALKES, CADAS), nama, enabled, deskripsi dan urutan. Jangan memakai nama bebas sebagai security key.
+2. Tambahkan DocType Lumivara User Division Access berisi user, division, enabled, valid_from/valid_until opsional, granted_by dan audit metadata. Terapkan unique constraint pada pasangan user+division; hanya Owner/System Manager yang berwenang mengelola grant. Tidak boleh ada implicit access hanya karena user memiliki role.
+3. Definisikan helper server-side tunggal untuk resolve actor, allowed divisions, owner override, validasi record division dan deny-by-default. Helper wajib menghindari trust pada division yang dikirim client.
+4. Semua DocType operasional yang masuk scope harus memiliki Link ke Lumivara Business Division atau mewarisi scope secara deterministik dari parent yang immutable. Record baru harus mendapat division dari server-validated context/parent. Client tidak dapat memindahkan record ke divisi lain tanpa hak eksplisit.
+5. Terapkan permission query conditions dan document-level has_permission/controller validation sesuai pola Frappe v16 yang diverifikasi terhadap source dependency aktual. Tutup akses melalui list, get_doc/direct URL, report, search, export, dashboard, whitelisted API, background jobs dan child-table/attachment traversal. UI hiding bukan kontrol keamanan.
+6. Untuk child DocType, validasi parent-child division equality saat insert/update dan saat parent link berubah. Jangan hanya menambahkan field division yang dapat berbeda dari parent.
+7. Owner mempunyai akses lintas dua divisi melalui grant/role owner yang eksplisit dan dapat diaudit. System Manager teknis tidak otomatis menjadi Owner bisnis. Hindari menjadikan semua admin sebagai System Manager.
+8. Company User Permission tetap dipertahankan untuk batas legal Company. Division scope tidak boleh menggantikan Company permission atau mengubah Company legal.
+
+**Division assignment matrix — wajib diselesaikan sebelum migration**
+- Supplier Alkes: Procurement (GRN Staging, GRN Staging Item, Supplier Authorization Evidence), Inventory Control (Batch Quality Control, Recall Case, Recall Affected Party, Expiry Alert, Batch Disposal), Distribution (Odoo Handoff dan integrasi), Sales Operations (Sales Document Intake, Customer Qualification Evidence), Equipment Service (Equipment Registry, Calibration Record, PM Schedule, Service Contract, Service Visit, Warranty Registration/Claim, Installation Handover, Commissioning Checklist Item, Service Part Consumption, Equipment Due Alert), Collections dan Tax Operations sesuai keputusan pemilik proses.
+- CADAS: tidak boleh otomatis diberi akses ke DocType Supplier Alkes. Kebutuhan CADAS untuk siswa, wali, kelas, tutor, jadwal, pembayaran dan materi harus dimodelkan sebagai domain/DocType CADAS tersendiri dengan division CADAS; jangan memaksa data pendidikan masuk ke DocType medis.
+- Shared platform records (misalnya User, Company, Currency, Item/metadata tertentu, integration configuration) harus diberi klasifikasi eksplisit: global read-only, owner-only, atau division-scoped. Jangan mengasumsikan semua master ERPNext boleh dibagi.
+- Sebelum menambahkan field ke seluruh 26 DocType, buat inventory field/parent/child/workflow dan tetapkan apakah setiap DocType scoped, inherited, shared atau excluded. Setiap pengecualian harus memiliki alasan dan test.
+
+**Implementation work packages (parallelizable, serialized integration)**
+- WP-A — schema & migration: master division, user access, unique constraints, indexes, safe patch/backfill strategy, fixtures. Implementer boleh bekerja terpisah; schema merge/migrate dilakukan satu integrator secara serial.
+- WP-B — access kernel: actor resolution, division grants, deny-by-default, owner cross-division, cache invalidation and audit. Tidak boleh bergantung pada client-supplied role/division.
+- WP-C — DocType enforcement: field mapping, parent-child consistency, query conditions, document-level permissions, report/search/API/attachment coverage. Prioritaskan GRN, QC, Recall, Equipment Registry, Sales Intake, Collection Followup dan Odoo Handoff.
+- WP-D — privilege/bypass audit: inventarisasi seluruh ignore_permissions=True, frappe.db.get_all/get_value/set_value, raw SQL, whitelisted methods, scheduler dan integration endpoints. Setiap jalur diberi actor/purpose/authorization test; ganti dengan permission-aware API bila memungkinkan.
+- WP-E — automated tests: dua user divisi, owner, user tanpa grant, expired/disabled grant, record tanpa division, tampered client division, parent-child mismatch, cross-division read/write/delete/submit/cancel, direct URL/API, list/search/report/export, attachment download, background jobs dan cache invalidation.
+- WP-F — operational UX: workspace/module visibility dan dashboard berdasarkan grant; ini dikerjakan setelah server enforcement dan tidak boleh dianggap sebagai enforcement.
+- WP-G — local release proof: backup, migrate disposable site, full 246+ test suite, division tests, HTTP/API tests, image rebuild, exact source verification, smoke test dan rollback rehearsal.
+
+**Executable sequence**
+1. Freeze current baseline: capture git status, branch and HEAD; verify local Docker site and backup. Jangan jalankan docker compose down -v, reset volume, atau menghapus test fixtures.
+2. Inventory 26 DocType JSON + controllers/hooks/reports/APIs. Hasilkan CSV/Markdown matrix: DocType, parent, Company, Division, owner field, child tables, read/write endpoints, roles, attachments, scoped/shared/excluded decision.
+3. Ratifikasi mapping divisi dan klasifikasi shared data melalui keputusan owner sebelum schema migration.
+4. Implement WP-A/WP-B dengan tests terlebih dahulu. Jalankan static/type/lint checks dan focused unit tests tanpa mengubah site database.
+5. Implement WP-C/WP-D bertahap; satu PR integrasi dan satu migrator. Tambahkan tests untuk setiap DocType sebelum menandai scoped.
+6. Jalankan disposable migration rehearsal. Backfill hanya data synthetic; record existing yang tidak dapat dipetakan harus membuat migration fail closed dengan daftar record, bukan diberi division tebakan.
+7. Jalankan dua arah negative tests: user Supplier Alkes tidak dapat membaca/mengubah CADAS; user CADAS tidak dapat membaca/mengubah Supplier Alkes. Tambahkan positive tests untuk akses sendiri dan Owner lintas divisi.
+8. Rebuild image dari exact branch SHA, force-recreate hanya app services (backend/frontend/workers/scheduler/websocket sesuai compose), jangan menyentuh DB/Redis volumes; jalankan migrate lalu seluruh test suite. Jika migration gagal, restore disposable backup.
+9. Verifikasi role/workspace/UI hanya setelah server tests lulus. Buat akun operasional baru hanya pada gate UAT setelah role matrix disetujui.
+10. Update roadmap dengan commit SHA, test counts, migration evidence, source/image parity dan CI exact-head. Tidak ada status PASS tanpa evidence yang dapat direproduksi.
+
+**Acceptance criteria — division isolation**
+- User tanpa grant: tidak dapat membaca, membuat, mengubah, menghapus atau menjalankan action pada record scoped.
+- Supplier Alkes user: hanya dapat mengakses record dengan division Supplier Alkes, kecuali shared data yang eksplisit.
+- CADAS user: hanya dapat mengakses record dengan division CADAS, kecuali shared data yang eksplisit.
+- Owner: dapat membaca kedua divisi dan melakukan tindakan sesuai role owner yang disetujui; semua tindakan sensitif tetap tercatat.
+- Manipulasi division di payload, URL, report filters, API parameters atau child rows tidak dapat memperluas akses.
+- List count, search, export, dashboard, report, file/attachment dan background jobs tidak membocorkan data lintas divisi.
+- Record tanpa division pada DocType scoped ditolak atau dikarantina untuk backfill; tidak boleh tampil ke semua user.
+- Permission changes/grant revoke segera membersihkan cache dan berlaku pada request berikutnya.
+- Automated tests membuktikan positive dan negative cases; seluruh existing regression tests tetap PASS.
+- No production accounts, transactions, accounting defaults, financial postings or live deployment are part of this gate.
+
+**Dependencies, risks and controls**
+- Frappe v16 hooks/permission query semantics must be checked against the pinned 16.66.0 source and tested on actual HTTP/API paths; do not invent hook behavior from memory.
+- ERPNext native doctypes and global masters may be shared by design. Add division restrictions only where business ownership is clear; avoid breaking standard stock/accounting flows.
+- Existing local site contains test users/fixtures. Do not convert them into production users or delete them as cleanup.
+- Existing Company scope tests are not a substitute for division tests. Existing 246/246 pass is baseline regression only.
+- Do not add division to every DocType blindly. Parent inheritance, global/shared master data and cross-domain records need explicit treatment.
+- Secret rotation for previously exposed local DB credential remains a separate controlled task; do not print passwords or rotate until a coordinated compose/env/site-config procedure and recovery backup are prepared.
+
+**Current status after this checkpoint**
+- Company scope: PARTIAL / TESTED for three accounting-related DocTypes; migration completeness guard covers four DocTypes.
+- Division scope: NOT IMPLEMENTED / NOT PROVEN.
+- 26 DocType inventory: installed and partially inspected; full field/endpoint/permission matrix remains OPEN.
+- Role and user provisioning: DEFERRED.
+- Next execution gate: finish the full 26-DocType inventory and owner-approved division/shared-data mapping, then implement WP-A/WP-B before creating operational division users.
+- Phase status: cross-cutting P0/security foundation OPEN; P3 remains CRITICAL/OPEN; P2/P4/P5/P6/P7 statuses unchanged. Local technical baseline remains 246/246 PASS, but no division-isolation acceptance is claimed.
+
