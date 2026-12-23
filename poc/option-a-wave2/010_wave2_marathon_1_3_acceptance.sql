@@ -30,6 +30,7 @@ DECLARE
   v_ok boolean;
   r record;
 BEGIN
+  PERFORM set_config('search_path','wave2_option_a,public',true);
   -- Fixture bootstrap is deliberately performed before RLS is re-enabled.
   FOR r IN SELECT n.nspname, c.relname FROM pg_class c
            JOIN pg_namespace n ON n.oid=c.relnamespace
