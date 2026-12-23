@@ -1796,3 +1796,27 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Jangan buat Company/NPWP CADAS terpisah, jangan buat GL/AR/AP kedua, jangan aktifkan financial posting produksi, dan jangan melakukan opening balance, journal, bank, tax atau stock mutation.
 - Tidak ada production Odoo/ERPNext writes, Coretax submission, merge atau deployment tanpa persetujuan eksplisit.
 - CADAS–Lumivara academic/LMS synchronization remains future scope and not a Lumivara finalization blocker.
+
+
+## 13.71 Dashboard admin lintas divisi dan Vercel UI preview — 2026-12-23
+
+### Dashboard yang diminta
+- Dashboard admin/owner harus menyediakan pemilih cakupan: **Seluruh Divisi (konsolidasi)**, **CADAS**, dan **Supplier Alkes**.
+- Pilihan Seluruh Divisi menampilkan ringkasan konsolidasi dengan rincian per divisi; pilihan CADAS dan Supplier Alkes menampilkan laporan masing-masing.
+- Akses lintas divisi hanya untuk Owner/System Manager yang ditetapkan. Admin/finance tiap divisi tetap dibatasi server-side pada divisinya.
+- Angka konsolidasi tidak boleh dijumlahkan dari ledger internal ganda: sumber GL resmi tetap satu ledger Odoo dengan analytic dimensions.
+
+### UI preview
+- Dibuat Vercel project terpisah `lumivara-finance-dashboard-preview` untuk review navigasi UI.
+- Deployment: `https://lumivara-finance-dashboard-preview-e2k7lixu4-appmi.vercel.app`, deployment ID `dpl_5X84EehjmZaqtRSzjWUf7gHcpeUk`, status READY.
+- Ini **prototype statis** untuk review pemilih cakupan dan susunan dashboard; belum terhubung ke ERPNext, Odoo, autentikasi, atau data finansial. Tidak ada angka simulasi yang ditampilkan.
+- Project preview terpisah ini bukan deployment aplikasi ERPNext dan bukan pengganti hosting Frappe/ERPNext yang memerlukan backend persisten, worker, scheduler, realtime, database, dan storage.
+
+### CI
+- Main commit `5e071e87135c93199674e170d714c09b738ce34b`, workflow run #450 (`51282641697`): `package-and-static` PASS dan `clean-site-install` PASS; migrasi clean-site dan test suite app selesai.
+
+### Gap yang tetap OPEN
+- Implementasi division master, role CADAS/Supplier Alkes, field division, permission hooks lintas API/report/export/attachment/linked docs/background jobs, serta pengujian negatif MariaDB belum selesai.
+- Dashboard produksi dengan filter server-side, data aktual, rincian per divisi, dan konsolidasi Odoo belum selesai.
+- Deployment ERPNext/Frappe sebenarnya belum dilakukan. Jangan menganggap static Vercel preview sebagai aplikasi operasional.
+- Tidak ada merge atau perubahan data finansial/production database pada checkpoint ini.
