@@ -77,6 +77,9 @@ jobs:
       - name: Apply Marathon 10 finalization hardening
         run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/020_wave2_marathon_10_finalization.sql
 
+      - name: Apply Marathon 11 domain lifecycle services
+        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/022_wave2_marathon_11_domain_lifecycle.sql
+
       - name: Create restricted application test role
         run: |
           psql -v ON_ERROR_STOP=1 -c "CREATE ROLE wave2_app_test NOLOGIN NOBYPASSRLS"
@@ -101,6 +104,7 @@ jobs:
           \i poc/option-a-wave2/016_wave2_marathon_7_acceptance.sql
           \i poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql
           \i poc/option-a-wave2/021_wave2_marathon_10_acceptance.sql
+          \i poc/option-a-wave2/023_wave2_marathon_11_acceptance.sql
           SQL
 
       - name: Run Marathon 9 independent-session concurrency acceptance
@@ -124,4 +128,6 @@ jobs:
             poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql \
             poc/option-a-wave2/019_wave2_marathon_9_concurrency.sh \
             poc/option-a-wave2/020_wave2_marathon_10_finalization.sql \
-            poc/option-a-wave2/021_wave2_marathon_10_acceptance.sql
+            poc/option-a-wave2/021_wave2_marathon_10_acceptance.sql \
+            poc/option-a-wave2/022_wave2_marathon_11_domain_lifecycle.sql \
+            poc/option-a-wave2/023_wave2_marathon_11_acceptance.sql
