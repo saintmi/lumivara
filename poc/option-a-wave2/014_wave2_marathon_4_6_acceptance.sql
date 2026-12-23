@@ -50,7 +50,7 @@ BEGIN
   IF v_status <> 'RELEASED' THEN RAISE EXCEPTION 'QC release did not release lot'; END IF;
   SELECT count(*) INTO v_count FROM qc_case WHERE id=qc_id AND result='PASS' AND disposition='RELEASE';
   IF v_count <> 1 THEN RAISE EXCEPTION 'QC case evidence missing'; END IF;
-  SELECT count(*) INTO v_count FROM accounting_outbox WHERE source_id=qc_lot AND event_type='QC_DISPOSITION';
+  SELECT count(*) INTO v_count FROM accounting_outbox WHERE source_id=qc_id AND source_type='QC_CASE' AND event_type='QC_DISPOSITION';
   IF v_count <> 1 THEN RAISE EXCEPTION 'QC outbox event missing'; END IF;
   BEGIN
     UPDATE workflow_transition_event SET to_state='TAMPERED' WHERE aggregate_id=qc_lot;
