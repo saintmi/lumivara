@@ -1546,3 +1546,35 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Tidak menjalankan test terhadap database produksi, tidak mengubah konfigurasi/ledger/stok produksi, tidak reset site/volume laptop, tidak deploy dan tidak merge PR tanpa otorisasi owner.
 - P2/P4/P5/P6/P7 tetap mengikuti dependency dan file ownership di grand plan; jangan mengklaim paralel selesai tanpa artefak dan bukti masing-masing.
 - Trial/UAT guru/pengguna bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
+
+
+### 13.64 MariaDB 11.8.10 runtime proof and P3 schema gap — 2026-12-23
+
+**CI #441 — terminal PASS**
+- Run: [Lumivara app CI #441](https://github.com/saintmi/lumivara/actions/runs/51246775452), run ID `51246775452`.
+- Exact tested SHA: `05b21da9fcbde28a421aa5c944926799339e80f2`.
+- `package-and-static` job `158296146666`: PASS.
+- `clean-site-install` job `158296237071`: PASS, including MariaDB service health, clean ERPNext site creation, Lumivara install+migrate, Lumivara app tests and app boundary verification.
+- Runner: GitHub-hosted Ubuntu 24.04.5 LTS.
+- Runtime assertion output: `11.8.10-MariaDB-ubu2404`; workflow pulled `mariadb:11.8.10`, digest `sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d`.
+- This validates the pinned MariaDB service and existing app CI. It does **not** validate native P3 conversion.
+
+**Schema/source inspection**
+- GRN Staging DocType currently has no conversion status, unique Purchase Receipt link, conversion key, actor or timestamp fields.
+- GRN Staging Item currently holds physical receipt data and quality status but has no native receipt row linkage.
+- Batch QC currently records status/reviewer/reason/notes only; it does not create a native Stock Entry transfer or prove physical movement into a released warehouse.
+- Therefore, implementing only `on_submit()` without first adding/reconciling schema, transaction lock and retry semantics would violate the P3 contract. Do not add a partial posting hook.
+- ERPNext v16.63.0 native Purchase Receipt submit lifecycle includes stock ledger and GL lifecycle methods. Zero-GL needs an explicitly proven supported configuration/path and negative fail-closed tests, not an assumption.
+
+**Next implementation slice**
+1. Add migration-safe DocType fields and unique linkage for conversion state, Purchase Receipt, idempotency key, conversion actor/time and safe failure diagnostics.
+2. Implement an explicit authorized conversion action, not automatic posting from GRN submit. Keep GRN submit as physical staging/reservation.
+3. Lock/re-read PO and GRN under MariaDB transaction; verify active reservations and deterministic retry behavior.
+4. Build native Purchase Receipt with validated ERPNext v16.63.0 APIs and quarantine warehouse configuration. Fail closed when accounting/stock configuration could create prohibited GL side effects.
+5. Add disposable-site native integration fixtures and assertions for PO received quantity, receipt linkage, Bin/SLE/Batch/Serial and GL Entry.
+6. Add QC native Stock Entry release, idempotent release linkage, FEFO/outbound block and recall tests after conversion proof.
+
+**Integration status**
+- PR #65 and PR #66 were rechecked: both remain open, unmerged and currently reported `mergeable=false`. No rebase or merge is claimed in this checkpoint.
+- Do not merge or deploy without owner authorization. No production database, stock, accounting or configuration mutation was performed.
+- P3 remains CRITICAL / OPEN. The next code change must be a coherent schema + conversion service + native MariaDB tests slice, not a superficial hook.
