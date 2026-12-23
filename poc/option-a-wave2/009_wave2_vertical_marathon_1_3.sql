@@ -225,6 +225,8 @@ CREATE TABLE return_line (
 -- ---------------------------------------------------------------------------
 -- B. CADAS Finance: effective fees, recurring billing, scholarships, cash events.
 -- ---------------------------------------------------------------------------
+ALTER TABLE enrollment ADD CONSTRAINT uq_enrollment_id_division UNIQUE (id, division_id);
+
 CREATE TABLE fee_schedule (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   division_id uuid NOT NULL,
@@ -368,6 +370,7 @@ BEGIN
   RETURN v_rows = 1;
 END;
 $fn$;
+ALTER TABLE operating_expense ADD CONSTRAINT uq_operating_expense_id_division UNIQUE (id, division_id);
 CREATE TABLE expense_evidence (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   division_id uuid NOT NULL,
