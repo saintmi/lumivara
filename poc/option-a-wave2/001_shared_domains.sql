@@ -278,7 +278,7 @@ CREATE TABLE wave2_option_a.tutor_payable (
   worklog_id uuid NOT NULL,
   gross_amount numeric(18,2) NOT NULL CHECK(gross_amount >= 0),
   withholding_amount numeric(18,2) NOT NULL DEFAULT 0 CHECK(withholding_amount >= 0),
-  net_amount numeric(18,2) NOT NULL CHECK(net_amount = gross_amount - withholding_amount),
+  net_amount numeric(18,2) NOT NULL CHECK(net_amount = gross_amount - withholding_amount AND net_amount >= 0 AND withholding_amount <= gross_amount),
   status text NOT NULL CHECK(status IN ('DRAFT','APPROVED','PAID','VOID')),
   FOREIGN KEY(worklog_id, division_id) REFERENCES wave2_option_a.tutor_worklog(id, division_id),
   UNIQUE(worklog_id)
@@ -310,6 +310,73 @@ CREATE TABLE wave2_option_a.accounting_outbox (
   acknowledged_at timestamptz,
   FOREIGN KEY(division_id, company_id) REFERENCES wave2_option_a.division(id, company_id)
 );
+
+
+-- Serialize receipt/invoice allocation and enforce hard ceilings at the DB boundary.
+-- Allocation rows are immutable; corrections must be represented by explicit reversal events.
+CREATE OR REPLACE FUNCTION wave2_option_a.enforce_payment_allocation_limits()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE
+  v_receipt_amount numeric(18,2);
+  v_receipt_status text;
+  v_invoice_total numeric(18,2);
+  v_invoice_status text;
+  v_receipt_allocated numeric(18,2);
+  v_invoice_allocated numeric(18,2);
+BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    RAISE EXCEPTION 'payment allocations are immutable; create an auditable reversal instead'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT amount, status INTO v_receipt_amount, v_receipt_status
+    FROM wave2_option_a.payment_receipt
+    WHERE id = NEW.receipt_id AND division_id = NEW.division_id
+    FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'payment receipt not found in allocation division'
+      USING ERRCODE = '23503';
+  END IF;
+  IF v_receipt_status <> 'CONFIRMED' THEN
+    RAISE EXCEPTION 'only confirmed receipts may be allocated'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT total, status INTO v_invoice_total, v_invoice_status
+    FROM wave2_option_a.finance_invoice
+    WHERE id = NEW.invoice_id AND division_id = NEW.division_id
+    FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'invoice not found in allocation division'
+      USING ERRCODE = '23503';
+  END IF;
+  IF v_invoice_status IN ('DRAFT','VOID') THEN
+    RAISE EXCEPTION 'draft or void invoices may not receive payment allocations'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT COALESCE(SUM(amount),0) INTO v_receipt_allocated
+    FROM wave2_option_a.payment_allocation WHERE receipt_id = NEW.receipt_id;
+  SELECT COALESCE(SUM(amount),0) INTO v_invoice_allocated
+    FROM wave2_option_a.payment_allocation WHERE invoice_id = NEW.invoice_id;
+
+  IF v_receipt_allocated + NEW.amount > v_receipt_amount THEN
+    RAISE EXCEPTION 'allocation exceeds confirmed receipt balance'
+      USING ERRCODE = '23514';
+  END IF;
+  IF v_invoice_allocated + NEW.amount > v_invoice_total THEN
+    RAISE EXCEPTION 'allocation exceeds invoice outstanding balance'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER trg_wave2_payment_allocation_limits
+BEFORE INSERT OR UPDATE OR DELETE ON wave2_option_a.payment_allocation
+FOR EACH ROW EXECUTE FUNCTION wave2_option_a.enforce_payment_allocation_limits();
 
 CREATE INDEX ix_wave2_fefo ON wave2_option_a.inventory_lot(division_id, product_id, expires_on)
   WHERE status = 'RELEASED' AND available_qty > 0;
