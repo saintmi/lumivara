@@ -1468,3 +1468,34 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Run #51222636797 pada SHA `4f8890e...` masih tercatat `in_progress` pada daftar 10 run terakhir; status lama ini tidak menggantikan pemeriksaan SHA terbaru.
 - Tidak ada failure pada run #437 yang dapat dianalisis saat ini. Jangan rerun sebelum ada job gagal; bila terminal state adalah failure, ambil log spesifik, perbaiki penyebab, dan backtest pada exact SHA baru.
 - Tidak ada perubahan kode aplikasi pada checkpoint ini karena belum ada hasil test gagal yang menunjukkan bug kode. Revisi spekulatif berisiko membuat CI noise dan membatalkan run aktif.
+
+
+### 13.61 Main CI #438 PASS dan prioritas finalisasi — 2026-12-23
+
+**Hasil CI terverifikasi**
+- Main SHA: `7e8d4cc35c2af822a915622c0c0d5d43761f7257`.
+- Workflow run #438, ID `51223447379`, berakhir `completed / success`.
+- Job `package-and-static` (ID `158220520433`): PASS; package metadata/source parse, Ruff lint dan Ruff format seluruhnya lulus.
+- Job `clean-site-install` (ID `158220603901`): PASS; container/service health, pinned Frappe bench, fetch ERPNext/Lumivara, clean site install ERPNext, install Lumivara + migrate, app tests, dan installed-app boundary seluruhnya lulus.
+- Tidak ada job gagal; tidak diperlukan patch atau rerun untuk run #438. Ini membuktikan backtest CI pada SHA tersebut, bukan menutup acceptance P2–P7.
+
+**Integrasi PR**
+- PR #65 tetap OPEN dan belum merge; branch integrasi perlu direkonsiliasi dengan main terbaru dan exact-head CI dijalankan ulang setelah rebase aman. Status mergeability masih memerlukan pemeriksaan ulang sebelum integrasi.
+- PR #66 tetap OPEN; catatan bootstrap lokal bersifat dokumentasi dan bukan lane integrasi terpisah. Rekonsiliasikan dokumentasinya ke jalur integrasi utama, jangan merge secara terpisah tanpa keputusan owner.
+- Tidak ada merge, deployment, atau operasi database/keuangan/stok produksi pada checkpoint ini.
+
+**Rencana finalisasi paralel**
+1. **Integrator / PR #65:** rebase aman ke main SHA di atas, pertahankan semua commit, selesaikan konflik ROADMAP secara eksplisit, audit diff, lalu jalankan kedua job CI pada head SHA baru. Jangan gunakan status hijau dari SHA lama.
+2. **P3 critical path:** implementasi native PO→GRN→Purchase Receipt dengan transactional lock/idempotency, Batch/Serial lineage, quarantine/QC/release melalui native Stock Entry, FEFO/recall, dan pengujian MariaDB nyata untuk concurrency/retry/cancel/re-submit. Wajib buktikan SLE/Bin/Batch/Serial benar dan nol GL untuk jalur yang disetujui; negative cases perpetual inventory, provisional non-stock dan fixed asset harus fail-closed.
+3. **P2 paralel:** browser flows enam workspace per role, permission-negative DocType/API tests, serta bukti browser/HTTP nyata.
+4. **P4 paralel:** pin Odoo edition/version/hosting; adapter idempotent + retry + read-back + reconciliation + exception queue pada company disposable. Tidak ada posting produksi.
+5. **P5 paralel:** dapatkan template/schema resmi Coretax per workflow, catat versi/tanggal/checksum, bangun exporter terpisah dan golden round-trip tests.
+6. **P6 paralel:** siapkan staging HTTPS dan empat sesi role; jalankan matriks 12 role/field, verifikasi redirect/login/cache/maintenance dan simpan evidence. Harness saja bukan live acceptance.
+7. **P7 paralel:** backup off-host, restore rehearsal, migration rehearsal, monitoring/alerting dan rollback drill pada lingkungan terisolasi.
+8. **Integrasi serial:** satu integrator menggabungkan perubahan shared DocType/hooks/metadata dan ROADMAP. Setiap lane menyerahkan SHA, perintah test, hasil, risiko dan evidence. Mainline CI harus hijau pada merge SHA setelah merge yang diotorisasi owner.
+
+**Aturan percepatan dan keselamatan**
+- P2/P4/P5/P6/P7 berjalan paralel hanya bila kepemilikan file/DocType tidak tumpang tindih; P3 tetap jalur kritis. Mutasi site/database yang sama harus serial.
+- ROADMAP ditulis sekali per batch setelah CI terminal untuk menghindari push yang membatalkan run aktif.
+- Jangan menghapus volume Docker, reset site, atau melakukan transaksi/konfigurasi produksi tanpa persetujuan eksplisit.
+- Trial guru/siswa dilakukan setelah kesiapan teknis; bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
