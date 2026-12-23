@@ -1905,3 +1905,31 @@ Audit dilakukan langsung pada source `main` setelah commit §13.72. Bagian ini m
 - **Current blocker:** Railway workspace plan/resource provisioning limit. Owner action required: upgrade the Railway plan or free sufficient provision capacity, then retry creation of the isolated `lumivara-staging` project. Do not repurpose APPMI or CADAS E2E.
 - **Next technical sequence after capacity is available:** create isolated staging project/environment; provision pinned ERPNext/Frappe runtime plus disposable MariaDB, Redis, workers, scheduler, realtime and persistent private storage; attach/install the Lumivara app; configure secrets only through Railway variables/secret manager; add HTTPS; then run clean-site install, migrations, app tests, P2–P7 staging proofs and backup/restore checks.
 - No production database was connected, no production migration or financial/inventory posting was run, and no existing service was changed. No deployment is claimed.
+
+
+## 13.75 Railway APPMI service removal and free-hosting reassessment — 2026-12-23
+
+### APPMI Railway service removal
+- Owner explicitly approved permanent removal because the final APPMI application is already deployed on Vercel.
+- Railway service `appmi-web` (service ID `f35404a0-9d45-489c-bd29-c736a8aa2f81`) was permanently deleted from project `APPMI`, production environment `d21c0730-f544-46af-8287-2f95eb10f71b`.
+- Railway confirmed deletion with no detached volumes. Before deletion, the service had one healthy replica, a Railway-generated domain, and 13 variable names; the service deletion removes its deployments, domain, variables and triggers. No volume existed. The user confirms final APPMI is deployed on Vercel.
+- The Railway project container `APPMI` itself remains listed; no project-delete action is available in the connected Railway tools. The separate `cadas-video-production-e2e` project was not modified.
+
+### Re-test of free Railway provisioning
+- Retried creating private project `lumivara-staging` after deleting `appmi-web`.
+- Railway again rejected provisioning with: `Free plan resource provision limit exceeded. Please upgrade to provision more resources!`
+- Therefore removal of the APPMI service did not release sufficient free-plan provisioning capacity. No Lumivara Railway project or service was created.
+
+### Free deployment alternative assessment
+- Oracle Cloud Infrastructure publishes an Always Free tier that includes up to 2 OCPUs and 12 GB RAM total for Ampere A1 compute, plus 200 GB block-volume storage allocation; resources must be created in the tenancy home region and capacity is not guaranteed. This is a candidate host for a self-managed Frappe/ERPNext staging stack, not yet provisioned or verified for this account.
+- ERPNext remains open-source/free software, but managed Frappe Cloud hosting is paid after its trial; do not treat the trial as a permanent free host.
+- Candidate deployment path if the owner has or creates an OCI Always Free tenancy: Ubuntu ARM VM (verify image/architecture compatibility), Docker/Compose or supported Frappe install, pinned Frappe/ERPNext versions, MariaDB, Redis, web, workers, scheduler, realtime, persistent private storage, HTTPS and backups. Run compatibility/build/clean-site checks before claiming deployability. No paid OCI resources or trial credits may be used without explicit approval.
+- Local Windows Docker is a fallback for internal integration testing only; it is not a public always-on deployment unless the owner accepts laptop uptime/network dependence.
+- Vercel remains suitable for frontend/static dashboard preview, not the complete persistent ERPNext runtime.
+
+### Current status and safeguards
+- APPMI Railway service removal: DONE.
+- Railway free-tier Lumivara project provisioning: BLOCKED by workspace resource limit.
+- OCI Always Free deployment: CANDIDATE / NOT PROVISIONED; account access and home-region capacity must be confirmed.
+- CADAS E2E Railway project, Vercel projects, production databases, Odoo ledger, stock and financial records were not changed.
+- No production migration, financial/inventory posting, Odoo write, Coretax submission, PR merge or production ERP deployment occurred.
