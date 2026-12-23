@@ -287,3 +287,28 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - Full pick/delivery partial fulfilment, serial custody, customer/supplier return, QC rework, recall resolution and delivery confirmation remain open.
 - Recurring billing is an idempotent database service; production scheduler/API orchestration, billing exceptions, proration, scholarship application and management reconciliation remain open.
 - No production posting, ledger write, Odoo integration or application/API readiness is implied.
+
+
+## Wave 2 Marathon 9 — independent multi-session concurrency acceptance (2026-12-23)
+
+### Implemented test harness
+
+Added `019_wave2_marathon_9_concurrency.sh`, which opens independent PostgreSQL sessions and deliberately races:
+- two stock reservations of 6 units against 10 available units — exactly one succeeds and reserved quantity ends at 6;
+- two payment allocations of 80 against one confirmed receipt of 100 — exactly one succeeds and allocated total ends at 80;
+- two scholarship quota reservations of 60 against quota 100 — exactly one returns true and consumed quota ends at 60;
+- two concurrent outbox claims — each returns a distinct event, validating `FOR UPDATE SKIP LOCKED` behavior.
+
+### Verification evidence
+
+- Wave 2 CI run **#37**, ID `51373572141`, completed SUCCESS on exact commit `eed6e680a872f7ac44668312866c6c5caa7d5ddf`.
+- All CI steps passed, including baseline schema probes, RLS acceptance, Marathons 4–6, 7, 8 and the independent-session Marathon 9 concurrency script.
+- This proves the four tested race scenarios on clean PostgreSQL 18 CI. It does not yet prove every possible production workload or multi-node API behavior.
+
+### Remaining Wave 2 gates
+
+- Marathon 10 final freeze, migration/rollback audit and consolidated end-to-end acceptance remain.
+- Add concurrent reversal-vs-allocation and repeated outbox retry/acknowledgement stress coverage.
+- Supplier Alkes return/recall and QC rework, full partial-delivery handling, serial custody and delivery confirmation remain.
+- CADAS scholarship reconciliation, tutor payable and expense approval/posting remain.
+- No application/API host, production data or Odoo posting was exercised.
