@@ -2256,3 +2256,30 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 3. Shared: add multi-connection outbox claim/retry tests, server-side actor-context integration contract, Odoo sandbox adapter and source-to-ledger reconciliation.
 4. Runtime: obtain owner-controlled Java 25/Maven runner and execute Balaka migration/bootstrap/runtime proof.
 
+
+
+## 13.82 Option A — Wave 2 Marathon 7 verified; Wave 3 parallel integration started (2026-12-23)
+
+### Wave 2 Marathons 7 — implementation and exact-head CI
+
+- Added `post_goods_receipt`: staged GRN posting requires accepted quantity, a released warehouse and matching QC-released lot; it appends immutable stock ledger events, updates warehouse/lot balances atomically, advances GRN/PO state, and emits workflow/outbox records.
+- Added append-only payment allocation reversals, invoice status recalculation, reversal-aware receipt/invoice allocation ceilings, and outbox failure retry with bounded exponential backoff.
+- Neon PostgreSQL 18.7 restricted-role acceptance passed on disposable recheck branch `wave3-marathon-7-acceptance-recheck-20261223` (`br-bold-wave-bi95lwuz`), project `flat-water-93355684`.
+- Wave 2 CI run **#26**, ID `51371015370`, completed SUCCESS on exact workflow/schema commit `c1c9b4bdc88ecbfe3722987346853620ff0d3622`. All jobs/steps passed, including Wave 2 RLS, Marathons 4–6 and Marathon 7 acceptance.
+- Detailed checkpoint: [OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md).
+- Migration and acceptance: [015_wave2_marathon_7_integrity_services.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/015_wave2_marathon_7_integrity_services.sql), [016_wave2_marathon_7_acceptance.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/016_wave2_marathon_7_acceptance.sql).
+
+### Wave 3 — parallel integration branch
+
+- Created isolated branch `wave3/option-a-integration-poc-2026-12-23` and disposable Neon branches `br-proud-water-biskwt4i` and `br-bold-wave-bi95lwuz`; no Neon default/main branch was changed.
+- Added Wave 3 integration regression workflow. Run **#8**, ID `51371298516`, completed SUCCESS for the Wave 2/3 SQL integration acceptance slice. The later versioned event-schema addition is being covered by the subsequent run; do not infer a pass for that later commit until its run is complete.
+- Added Odoo event-envelope v1 JSON Schema and integration contract documentation covering payload version/hash, idempotency, receiver read-back before acknowledgement, retry classification, reconciliation and controlled account/journal mapping. This is a contract only: no Odoo sandbox posting or read-back has been executed.
+- Added Balaka runtime workflow pinned to audited upstream `artivisi/balaka@2b7815864956331415f0891fc56f1006ca8e0b24`, Java 25, Maven wrapper, clean PostgreSQL 18, and liveness probe. Runtime workflow runs **#1** (`51371289914`) and **#2** (`51371298534`) were still in progress at the time of this update; no Balaka build/startup result is claimed yet.
+- Detailed checkpoint: [OPTION_A_WAVE3_INTEGRATION_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave3/option-a-integration-poc-2026-12-23/docs/OPTION_A_WAVE3_INTEGRATION_CHECKPOINT_2026-12-23.md).
+
+### Remaining critical path and boundaries
+
+- Wave 2 Marathons 8–10 remain critical: QC sampling/rework, reservations/picking/delivery, returns/recalls, recurring billing, scholarship reconciliation, tutor payable, expense approval, independent multi-session concurrency and final acceptance freeze.
+- Application/API host, trusted server-side actor-context middleware, full multi-division runtime tests, Odoo adapter and reconciliation remain open.
+- No production database, inventory, invoice, ledger or Odoo write; no Coretax API. Odoo remains the official accounting/tax ledger. Balaka remains a candidate pending runtime and fit assessment.
+- The one-PT/two-division architecture remains. CADAS is finance-only in Lumivara; CADAS-Cara-Cerdas stage 6 remains future scope and is not a Lumivara completion blocker.
