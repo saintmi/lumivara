@@ -1,0 +1,81 @@
+# Option A — Wave 2 parallel POC checkpoint
+
+**Date:** 2026-12-23  
+**Branch:** `wave2/option-a-parallel-poc-2026-12-23`  
+**Base:** `6e090e8d7b332f4e42820dc1b03d83b757e35dd0`  
+**Scope:** initial shared-company/division data contract, Supplier Alkes inventory controls, CADAS finance records, and Neon PostgreSQL integrity probes.
+
+## Current result
+
+Wave 2 has started. This is an engineering checkpoint, not a production architecture approval.
+
+### Track W2-A — shared company/division contract
+
+- One legal company with two division records: Supplier Alkes and CADAS.
+- Cost centers are division-owned.
+- Actors can receive distinct per-division OPERATIONS, FINANCE or READ_ONLY access grants.
+- Domain records carry division identity; child-to-parent references use composite foreign keys to ensure the child and parent belong to the same division.
+- Accounting outbox rows bind a division to the same legal company.
+- This is a data-integrity baseline only. Application authorization, owner cross-division visibility, finance/operations separation and connection-pool context propagation still require runtime tests. Do not treat a caller-controlled session variable as a security boundary.
+
+### Track W2-B — Supplier Alkes
+
+The initial schema covers supplier/product identity, lot and serial tracking, warehouse role, expiry dates, QC disposition, immutable stock events with unique idempotency keys, recall-to-lot mapping and FEFO candidate indexing.
+
+The model intentionally does not yet implement native stock posting, PO/GRN conversion, reservations, QC transition services, delivery posting, service lifecycle, or a complete recall-to-customer workflow. Those must be proven through transaction-level service tests before the schema can be accepted.
+
+### Track W2-C — CADAS Finance
+
+The initial schema covers student/guardian references, finance service packages, enrollments, invoices and lines, receipts, allocations, scholarship awards, tutor contracts/worklogs/payables and operating expenses.
+
+This is finance-only. It does not introduce an LMS, academic content or student learning records. Outstanding items include recurring billing rules, partial/unapplied cash, refund/reversal workflows, allocation ceilings, scholarship quotas, tutor withholding classification, bank reconciliation and ledger mapping.
+
+### Track W2-D — Neon SQL integrity probes
+
+Disposable Neon project: `lumivara-balaka-poc-20261223` (`flat-water-93355684`), database `lumivara_poc`, PostgreSQL 18.7. All DDL and test records ran on a temporary migration branch; the branch was discarded after the tests. No schema or data was applied to the project’s parent branch.
+
+| Probe | Result |
+|---|---|
+| Create shared schema and 29 domain tables/indexes | PASS |
+| One company, two divisions and division-owned cost centers | PASS |
+| Valid CADAS invoice line referencing CADAS cost center | PASS |
+| Cross-division invoice-line cost center reference | BLOCKED by composite FK (expected) |
+| Supplier/product/lot relationships | PASS |
+| FEFO candidate query excludes quarantined stock and enforces remaining shelf-life | PASS |
+| Stock event unique idempotency key | PASS |
+| Duplicate stock event idempotency key | BLOCKED by unique constraint (expected) |
+| CADAS receipt and invoice allocation | PASS |
+| Schema and test data remain isolated on temporary branch | PASS; temporary branch deleted |
+
+An earlier draft schema allowed a CADAS invoice line to reference a Supplier Alkes cost center. That test exposed the gap. The draft branch was discarded, and the tested schema was rebuilt with division-bound composite foreign keys before the final probes. The initial failed design is not retained as an accepted artifact.
+
+## Not yet proven
+
+- Balaka Spring Boot/JPA startup against Neon.
+- Flyway migration execution and clean-install repeatability against Neon.
+- HikariCP and Neon pooled endpoint behavior, especially transaction pooling.
+- Hibernate validation, scheduled jobs, retries, concurrent writes and recovery after compute suspend/resume.
+- Application-layer authorization and owner/division data visibility.
+- Complete supplier workflow transaction paths and CADAS financial invariants.
+- Odoo adapter, balanced journal mapping, reconciliation and exactly-once accounting event handling.
+- Indonesian tax compliance or current DJP/Coretax file acceptance.
+
+The Balaka upstream repository is read-only to the connected GitHub identity. The audited upstream commit remains `2b7815864956331415f0891fc56f1006ca8e0b24`. The current upstream configuration uses `spring.jpa.hibernate.ddl-auto=validate` and JDBC SSL mode `require`, but these configuration facts are not a runtime compatibility result. A maintained fork or disposable runner with the exact upstream source is needed for the application-level proof.
+
+## Safety and architecture boundaries
+
+- No production data, stock movement, ledger posting, Odoo write, tax submission or production migration.
+- Odoo remains the sole official GL/AR/AP and accounting/tax ledger unless the owner explicitly changes that decision.
+- Balaka remains a conditional candidate, not an approved production replacement.
+- No dual posting.
+- The two divisions share one company and one official ledger; do not create a separate ledger per division.
+- No CADAS academic/LMS integration is in scope for this ERP finance track.
+
+## Next execution gate
+
+1. Obtain an owner-controlled Balaka fork or disposable source runner and execute exact-commit Flyway/JPA startup tests against Neon.
+2. Add negative/positive service tests for actor-to-division authorization and finance-vs-operations access.
+3. Port Supplier Alkes acceptance fixtures and test PO → GRN staging → QC quarantine/release → FEFO → delivery/return/recall with idempotency and concurrency.
+4. Port CADAS finance scenarios for billing, partial payments, allocations, scholarship caps, tutor payable and refunds.
+5. Verify the accounting outbox contract against an Odoo test endpoint without posting to any live ledger.
+6. Re-run CI on the exact branch SHA and update the canonical roadmap only after this checkpoint's evidence is complete.
