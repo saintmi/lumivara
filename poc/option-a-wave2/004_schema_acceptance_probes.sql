@@ -64,10 +64,10 @@ BEGIN
   END;
 
   -- FEFO candidate set must exclude quarantined stock and lots below shelf-life threshold.
-  SELECT count(*) INTO got_count FROM inventory_lot
-    WHERE division_id=alkes_id AND product_id='51000000-0000-0000-0000-000000000001'
-      AND status='RELEASED' AND available_qty>0
-      AND expires_on >= CURRENT_DATE+90;
+  SELECT count(*) INTO got_count FROM inventory_lot l
+    WHERE l.division_id=alkes_id AND l.product_id='51000000-0000-0000-0000-000000000001'
+      AND l.status='RELEASED' AND l.available_qty>0
+      AND l.expires_on >= CURRENT_DATE+90;
   IF got_count <> 1 THEN
     RAISE EXCEPTION 'ASSERTION FAILED: FEFO eligible lot count %, expected 1', got_count;
   END IF;
