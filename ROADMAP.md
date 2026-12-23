@@ -2283,3 +2283,29 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - Application/API host, trusted server-side actor-context middleware, full multi-division runtime tests, Odoo adapter and reconciliation remain open.
 - No production database, inventory, invoice, ledger or Odoo write; no Coretax API. Odoo remains the official accounting/tax ledger. Balaka remains a candidate pending runtime and fit assessment.
 - The one-PT/two-division architecture remains. CADAS is finance-only in Lumivara; CADAS-Cara-Cerdas stage 6 remains future scope and is not a Lumivara completion blocker.
+
+
+## 13.83 Option A — Wave 2 Marathon 8 verified; Balaka runtime bootstrap hardening (2026-12-23)
+
+### Wave 2 Marathon 8 — stock fulfilment and recurring billing
+
+- Added idempotent stock reservation with row locking and warehouse/lot eligibility checks; added delivery pick and dispatch transitions.
+- Dispatch atomically decrements on-hand and reserved balances, updates lot availability, appends immutable delivery ledger events and emits workflow/outbox records.
+- Added deterministic recurring billing generation: validates active enrollment and effective fee schedule, creates/issues one invoice per enrollment-period-fee key, and returns the existing invoice on repeated calls, including after billing-run completion.
+- Neon restricted-role acceptance passed on disposable branch `br-bold-wave-bi95lwuz` (project `flat-water-93355684`).
+- Wave 2 CI run **#34**, ID `51372785058`, completed SUCCESS on exact code/migration commit `9cf2eee35034d6d75fc1afac247ad3f5d9de62c7`. All job steps passed through Marathon 8 acceptance.
+- Detailed checkpoint and migrations are recorded in the Wave 2 branch checkpoint, migration 017 and acceptance 018.
+
+### Wave 3 — integration proof and Balaka runtime
+
+- Wave 3 SQL integration CI run **#9**, ID `51371523827`, completed SUCCESS on the commit that includes the versioned Odoo event-envelope schema and the integrated Wave 2 acceptance harness.
+- Balaka build with Java 25/Maven completed successfully. The first clean-PostgreSQL serving attempt correctly failed because the bootstrap-only admin environment variables were still present when the production profile started; the Balaka provisioner refused to run outside bootstrap profile. This is a test-harness configuration issue, not a compile failure.
+- Corrected workflow now unsets bootstrap-only variables before production startup. Balaka runtime run **#6**, ID `51373109192`, is in progress; no runtime PASS is claimed until the production-profile liveness check succeeds.
+- No Odoo sandbox posting/read-back has been executed. The Odoo v1 event envelope and mapping boundaries remain contract artifacts, not a working adapter.
+
+### Remaining critical path
+
+- Wave 2 Marathon 9–10: independent multi-session concurrency, QC/rework, return/recall, complete financial reconciliation, expense/tutor payable lifecycle, full acceptance and freeze.
+- API host, server-authenticated actor context, end-to-end application integration and Odoo sandbox adapter remain open.
+- Main repository CI run **#464**, ID `51371627321`, is still running against the preceding roadmap commit `92bdfb94a94ed0d33c7b7f0cb1a97cc9f801ce87`; verify the next exact main SHA after this roadmap update separately.
+- No production database or ledger writes. Odoo remains official accounting/tax ledger. Balaka remains a candidate pending runtime and fit assessment. One PT/two divisions remains; CADAS finance-only and stage 6 CADAS-Cara-Cerdas future scope remains non-blocking.
