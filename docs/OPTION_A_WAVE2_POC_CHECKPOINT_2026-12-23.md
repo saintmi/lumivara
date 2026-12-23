@@ -94,3 +94,12 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 
 - The Wave 2 work branch contains documentation and the disposable SQL prototype. A push-event workflow lookup for the latest file commit returned no workflow run. Do not claim GitHub CI PASS for this branch.
 - PR #65 remains the sole active integration lane in the canonical repository; this Wave 2 branch has not been opened as a competing integration PR. It remains separate until the owner/integrator chooses the appropriate integration window.
+
+
+## Parallel vertical test specifications
+
+- Added `poc/option-a-wave2/002_vertical_acceptance_scenarios.md` in commit `6db8495170d567b6009319178a6ef8da669b2da2`.
+- The specification defines 14 Supplier Alkes scenarios, 14 CADAS finance scenarios and 8 shared-core/security/accounting-boundary scenarios, including negative division-isolation, idempotency, concurrency, recall, partial payment, scholarship quota and ledger-boundary cases.
+- These are test specifications, not executed service tests. They must be converted into executable integration tests in the application POC.
+
+**Latest Wave 2 branch commit:** `6db8495170d567b6009319178a6ef8da669b2da2`. The push workflow lookup returned no run for this commit; exact-head GitHub CI remains NOT RUN / NOT VERIFIED. The branch is not merged and no competing PR was opened while PR #65 remains the repository's stated sole integration lane.
