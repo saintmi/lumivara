@@ -2065,3 +2065,26 @@ A high weighted score cannot compensate for failure of a mandatory gate, especia
 - Odoo official ledger boundary: **UNCHANGED pending explicit owner decision**.
 - Existing ERPNext/Frappe implementation and P1–P7 work: **PRESERVED; no migration or retirement approved**.
 - Production deployment, production data migration, financial/stock posting and Coretax submission: **NOT AUTHORIZED by this evaluation**.
+
+
+## 13.77 Option A Wave 1 audit results — 2026-12-23
+
+### Outcome
+
+Wave 1 priorities A1, A3, A4 and A8 are complete as evidence-based audits/specification baselines. A2 has passed PostgreSQL SQL-level smoke tests but remains open for Balaka Flyway/JPA application-level verification on Neon.
+
+- **A1 — Balaka:** source and Apache 2.0 license audited at upstream commit \`2b7815864956331415f0891fc56f1006ca8e0b24\`. Upstream CI #716 and Docker publish #253 PASS. A separate Automatic Dependency Submission workflow failed at \`validate-project\`; it is not the main CI/Build & Test workflow and remains a supply-chain follow-up if a fork is adopted. Balaka is a conditional accounting-core candidate, not a complete Supplier Alkes/CADAS system.
+- **A1 fit-gap:** native double-entry, GL, AR/AP, tax exports, payroll, fixed assets, basic inventory and FIFO/weighted-average are present. Medical-distributor lot/expiry/serial/warehouse/FEFO/QC/recall and first-class division dimensions are not proven/native. Campus seed packs provide COA/templates and functional accounting tests, not a production Student/Guardian domain.
+- **A1 tax/version caveats:** tax documentation has stale/conflicting PPN wording; the updated manual describes 12% nominal with DPP 11/12 and 11% effective for the specified general case. BP21 Coretax export layout and asset-disposal PPN configuration are explicitly unverified. README/architecture/POM Spring Boot versions differ (4.0.3/4.0/4.1.2); pin and reconcile before adoption.
+- **A2 — NeonDB:** created isolated project \`lumivara-balaka-poc-20261223\` (project ID \`flat-water-93355684\`), PostgreSQL 18.7, capped at 0.25 CU and limited quotas. Identity, FK, unique/CHECK, JSONB, GIN, idempotent replay, advisory transaction lock and transaction rollback SQL probes PASS. The endpoint was manually suspended after the probes because account policy did not permit configuring an automatic suspend interval. No production data was used. Actual Balaka Flyway/JPA/Hikari/transaction-pooling test remains OPEN.
+- **A3 — Supplier Alkes:** existing GRN, batch/expiry/serial, QC/quarantine/release, FEFO, equipment lifecycle, recall and collections/tax specifications/tests are mapped for reuse. Existing read-only FEFO and activation/concurrency gates must not be represented as a completed transactional allocation system.
+- **A4 — CADAS:** Balaka campus COA/templates can be reused as accounting seed. CADAS still requires custom Student/Guardian finance references, package/fee schedule, recurring billing, partial-payment allocation, scholarship/subsidy awards, tutor payable/withholding, expenses, budget and management reports. Academic delivery/LMS remains excluded.
+- **A8 — reuse:** preserve existing Frappe app, P1–P7, tests, security contracts, Odoo handoff and tax registry. Reuse business rules/contracts/tests, not blind code copies across Frappe/MariaDB and Java/PostgreSQL. Odoo remains sole official ledger until explicit owner decision.
+
+### Exact-head CI evidence
+
+Lumivara app CI workflow #456 completed PASS on exact HEAD \`72e8a8673d284bab0c22695cc516b638ae6f32c3\`: \`package-and-static\` PASS and \`clean-site-install\` PASS, including ERPNext install, Lumivara install/migrate, app tests and installed-app boundary. No code changes were made in Wave 1.
+
+### Decision and next gate
+
+Option A remains active. Balaka is **not production-approved**; NeonDB is **not yet application-compatibility-approved**. Next gate is a disposable Balaka-on-Neon application POC (Flyway + JPA + Hikari + transaction pooling + focused accounting/tax tests), in parallel with freezing Company/Division/RBAC contracts and detailed Supplier Alkes/CADAS vertical POC scenarios. Existing ERPNext/Odoo boundaries and all prior work remain intact. No production migration, dual ledger, stock posting, Odoo write or Coretax submission is authorized.
