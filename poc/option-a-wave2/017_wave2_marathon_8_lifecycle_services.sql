@@ -214,8 +214,8 @@ BEGIN
     RAISE EXCEPTION 'division finance not authorized' USING ERRCODE='42501';
   END IF;
   SELECT * INTO v_run FROM billing_run WHERE id=p_run AND division_id=p_division FOR UPDATE;
-  IF NOT FOUND OR v_run.status NOT IN ('STARTED','FAILED') THEN
-    RAISE EXCEPTION 'billing run is not open' USING ERRCODE='23514';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'billing run not found' USING ERRCODE='23514';
   END IF;
   SELECT * INTO v_enrollment FROM enrollment WHERE id=p_enrollment AND division_id=p_division FOR UPDATE;
   IF NOT FOUND OR v_enrollment.status<>'ACTIVE' OR p_period<v_enrollment.starts_on
@@ -227,6 +227,12 @@ BEGIN
     AND (effective_to IS NULL OR effective_to>=p_period) FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'no effective fee schedule for enrollment period' USING ERRCODE='23514'; END IF;
   v_key:='recurring:'||p_enrollment::text||':'||p_period::text||':'||p_fee_schedule::text;
+  SELECT * INTO v_item FROM billing_run_item
+   WHERE division_id=p_division AND deterministic_key=v_key FOR UPDATE;
+  IF FOUND AND v_item.invoice_id IS NOT NULL THEN RETURN v_item.invoice_id; END IF;
+  IF v_run.status NOT IN ('STARTED','FAILED') THEN
+    RAISE EXCEPTION 'billing run is not open' USING ERRCODE='23514';
+  END IF;
   INSERT INTO billing_run_item(division_id,billing_run_id,enrollment_id,fee_schedule_id,billing_period,deterministic_key,status)
     VALUES(p_division,p_run,p_enrollment,p_fee_schedule,p_period,v_key,'PENDING')
     ON CONFLICT(division_id,deterministic_key) DO NOTHING;
