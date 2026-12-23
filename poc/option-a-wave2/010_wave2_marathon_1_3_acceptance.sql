@@ -27,6 +27,10 @@ BEGIN
   PERFORM set_config('app.actor_id',actor_a::text,true);
   SELECT count(*) INTO v_count FROM supplier;
   IF v_count <> 1 THEN RAISE EXCEPTION 'Alkes supplier visibility expected 1, got %',v_count; END IF;
+  SELECT count(*) INTO v_count FROM eligible_fefo_lots;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Alkes FEFO view visibility expected 1, got %',v_count; END IF;
+  INSERT INTO accounting_outbox(company_id,division_id,source_type,source_id,event_type,idempotency_key,payload,status)
+    VALUES('11000000-0000-0000-0000-000000000001',alkes,'STOCK',lot_a,'STOCK_RECEIVED','w2-outbox-alkes','{"lot":"LOT-TEST"}'::jsonb,'PENDING');
   SELECT count(*) INTO v_count FROM finance_invoice;
   IF v_count <> 0 THEN RAISE EXCEPTION 'Alkes operator leaked CADAS invoice'; END IF;
 
@@ -35,6 +39,8 @@ BEGIN
   IF v_count <> 1 THEN RAISE EXCEPTION 'CADAS invoice visibility expected 1, got %',v_count; END IF;
   SELECT count(*) INTO v_count FROM supplier;
   IF v_count <> 0 THEN RAISE EXCEPTION 'CADAS finance leaked supplier'; END IF;
+  SELECT count(*) INTO v_count FROM eligible_fefo_lots;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'CADAS finance leaked Alkes FEFO view'; END IF;
 
   -- Owner can inspect both divisions, but cannot write by default.
   PERFORM set_config('app.actor_id',actor_owner::text,true);
