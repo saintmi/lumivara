@@ -163,3 +163,37 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - The workflow is configured for pushes to the Wave 2 work branch and pull requests touching the POC files.
 - GitHub returned no push workflow run for workflow-creation commit `bb44137052ca0e418da152eb838c8148f176e586`. Therefore the workflow definition exists, but hosted GitHub Actions execution is NOT VERIFIED. The same latest schema and acceptance SQL were independently executed against the Neon PostgreSQL 18.7 disposable branch and passed.
 - The last successful Neon test branch was deleted. Only the default Neon project branch remains.
+
+
+## Wave 2 Marathons 1–3 — parallel implementation checkpoint (2026-12-23)
+
+### Implemented on the isolated Wave 2 branch
+
+- Added \`poc/option-a-wave2/009_wave2_vertical_marathon_1_3.sql\`.
+- Supplier Alkes schema now includes PO/PO line, GRN/GRN line, warehouse balance, append-only stock ledger, reservation/lines, warehouse transfer/lines, customer, delivery/lines and customer/supplier return aggregates.
+- GRN insert guard locks the PO line and rejects cumulative received quantity above ordered quantity. Stock reservation uses a conditional atomic balance update and requires a released warehouse plus a released, unexpired lot meeting product minimum shelf-life. \`eligible_fefo_lots\` exposes the FEFO candidate set.
+- CADAS Finance schema now includes effective-dated/versioned fee schedules, billing runs and deterministic invoice-run keys, invoice credit/debit adjustments, unapplied-cash events, scholarship programs with quota accounting and expense evidence.
+- Scholarship quota reservation serializes through a conditional row update. The earlier payment allocation guard remains in force: confirmed receipts only, receipt/invoice ceilings, row locking and immutable allocations.
+- Shared layer now includes transaction-local actor context lookup, division/functional RLS policies, owner read-only default, immutable audit/stock/cash events, and accounting outbox payload version/hash, retry metadata and immutable payload protection.
+- Restricted application test role is explicitly denied direct access to \`actor\` and \`actor_division_access\`; trusted server-side identity resolution remains required before setting transaction-local \`app.actor_id\`.
+
+### Neon PostgreSQL 18.7 evidence
+
+- Applied exact base schema \`001\`, payment guard \`005\`, and latest vertical/security extension \`009\` to disposable branch \`wave2-marathon-1-3-final-20261223\` (\`br-summer-base-biur75dl\`) in project \`flat-water-93355684\`.
+- Catalog inspection returned 52 tables, 50 RLS-enabled tables, 50 RLS policies, 7 functions and 6 custom triggers in \`wave2_option_a\`.
+- Seeded one company/two divisions and role-scoped fixtures, then ran the restricted-role acceptance DO block. It passed division isolation, owner read-only behavior, missing-context fail-closed behavior, cross-division supplier FK rejection, cumulative PO over-receipt rejection, atomic stock reservation ceiling, scholarship quota ceiling, duplicate billing key rejection, payment allocation ceiling, outbox payload hash and stock ledger append probes.
+- A separate restricted-role probe after revoking identity-table grants confirmed \`wave2_app_test\` cannot read \`actor\` or \`actor_division_access\`.
+- Neon project's default \`main\` branch was not changed. Temporary test branches remain separate from the default branch.
+
+### Hosted CI
+
+- Expanded \`.github/workflows/wave2-option-a-poc.yml\` to run base schema, baseline probes, bootstrap fixtures, the full 009 migration, post-RLS fixtures, and the restricted-role acceptance script.
+- Exact push run for workflow commit \`6c11603bcecf75ce880b2afdf61b6df5481dfc1b\`: run **#15**, ID \`51365522857\`. At checkpoint writing, job \`postgres-18-schema-acceptance\` was still in progress; do not report hosted CI PASS until the run and its job conclude successfully on that exact SHA.
+
+### Remaining boundaries — not yet complete
+
+- This is database/schema and transaction-guard progress, not a completed application vertical. API/service orchestration for complete PO → QC → delivery → recall and CADAS billing/refund/tutor/expense workflows remains to be implemented and tested.
+- Independent-session concurrency tests, serial custody/recall resolution, full return/release workflow, invoice issue immutability, scholarship eligibility/approval, and full reconciliation reporting remain open.
+- Balaka Java 25 + Spring Boot/Flyway/JPA/Hikari runtime proof is still blocked by the upstream read-only access and unavailable Java 25/Maven/Docker source runner.
+- Odoo adapter/read-back reconciliation remains untested. Odoo remains the sole official ledger; no production posting or production data was used.
+- No production migration, deployment, stock posting, Odoo production write, tax submission or platform-selection approval is implied by this checkpoint.
