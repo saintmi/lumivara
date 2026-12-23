@@ -79,6 +79,8 @@ jobs:
           \i poc/option-a-wave2/010_wave2_marathon_1_3_acceptance.sql
           \i poc/option-a-wave2/014_wave2_marathon_4_6_acceptance.sql
           \i poc/option-a-wave3/016_wave2_marathon_7_acceptance.sql
+          \i poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql
+          \i poc/option-a-wave2/021_wave2_marathon_10_acceptance.sql
           SQL
       - name: Run independent-session stock, payment, scholarship and outbox concurrency suite
         run: bash poc/option-a-wave2/019_wave2_marathon_9_concurrency.sh
