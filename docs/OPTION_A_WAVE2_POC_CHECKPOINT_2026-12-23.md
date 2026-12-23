@@ -103,3 +103,13 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - These are test specifications, not executed service tests. They must be converted into executable integration tests in the application POC.
 
 **Latest Wave 2 branch commit:** `6db8495170d567b6009319178a6ef8da669b2da2`. The push workflow lookup returned no run for this commit; exact-head GitHub CI remains NOT RUN / NOT VERIFIED. The branch is not merged and no competing PR was opened while PR #65 remains the repository's stated sole integration lane.
+
+
+## Neon application-runtime test design
+
+- Added `poc/option-a-wave2/003_neon_runtime_configuration_and_tests.md` in commit `d77de122c30b421489868beca1256c4d27fc30de`.
+- Balaka source inspection confirmed its transaction-sequence repository uses JPA `PESSIMISTIC_WRITE` row locking. No matches surfaced in the targeted upstream search for session-level advisory lock functions or persistent `SET search_path`; this is not a complete proof that no indirect session dependency exists.
+- Based on current Neon and Spring Boot documentation, the POC will test a pooled runtime datasource plus a separate direct Flyway datasource. The document records the transaction-pooler restrictions and 10 application-runtime test cases.
+- This remains a test design. Balaka has not yet been built or started against Neon. The connected account has read-only access to `artivisi/balaka`, so a maintained fork or an owner-controlled source runner is still required.
+
+**Latest Wave 2 branch commit:** `d77de122c30b421489868beca1256c4d27fc30de`. Push workflow lookup returned no run for the latest branch commit; CI is NOT RUN / NOT VERIFIED.
