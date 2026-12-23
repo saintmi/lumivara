@@ -1499,3 +1499,21 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - ROADMAP ditulis sekali per batch setelah CI terminal untuk menghindari push yang membatalkan run aktif.
 - Jangan menghapus volume Docker, reset site, atau melakukan transaksi/konfigurasi produksi tanpa persetujuan eksplisit.
 - Trial guru/siswa dilakukan setelah kesiapan teknis; bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
+
+
+### 13.62 Main CI #439 PASS — 2026-12-23
+
+**Verified GitHub Actions evidence**
+- Workflow: [Lumivara app CI #439](https://github.com/saintmi/lumivara/actions/runs/51243201334)
+- Run ID: `51243201334`; final status: `completed`; conclusion: `success`.
+- Exact tested main SHA: `117f9683860c723b2984763d1ea0f0a04fd69e56`.
+- `package-and-static` job `158284384224`: PASS (package metadata/source parsing, Ruff lint and Ruff format).
+- `clean-site-install` job `158284498548`: PASS (service health, pinned Frappe bench, ERPNext/Lumivara fetch, clean ERPNext site install, Lumivara install+migrate, Lumivara app tests, installed-app boundary verification, and container teardown).
+- The run was re-fetched after teardown and confirmed terminal success at 2026-12-23T04:11:44Z. No failure/backtest rerun was necessary for this run.
+
+**Interpretation and next gate**
+- Mainline CI #439 is green on the exact SHA above. This validates the CI package/static and clean-site-install workflow only; it does not close P2–P7 business-flow acceptance or prove native P3 GRN→Purchase Receipt conversion.
+- PR #65 remains open and not mergeable against its current base; its head is `3903911440c9737a0d7a6035f126beebab325d0c`. PR #66 remains open and not mergeable; head `eacb37f46105adb193688455fe6dd94109fad59a`. Neither PR is merged by this checkpoint.
+- Next integration action: reconcile PR #65/#66 against current main using a genuine rebase/merge workflow, preserve commits and resolve ROADMAP conflicts, then require both CI jobs PASS on the exact resulting PR head. Do not simulate rebase by moving refs or rewriting trees. If the available GitHub interface cannot perform a safe rebase, keep the PRs open and record the limitation rather than claiming integration.
+- P3 remains the critical implementation lane. Continue native MariaDB receipt conversion, locking/idempotency, Batch/Serial, quarantine/QC/release, FEFO/recall, GL-negative cases and evidence. P2/P4/P5/P6/P7 may progress in parallel only with non-overlapping ownership and isolated test resources.
+- No merge, deployment, production transaction, production configuration change, Docker volume reset, or human UAT gate is authorized by this checkpoint.
