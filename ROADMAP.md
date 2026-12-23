@@ -2192,3 +2192,15 @@ Marathons 1–3 have advanced through the shared database/domain layer in parall
 ### Next execution gate
 
 Continue Marathons 2–3 above the database layer: implement service/API state transitions and independent-session concurrency tests for Supplier Alkes and CADAS Finance; complete server-side auth context integration; implement Odoo test adapter and reconciliation; and execute Balaka runtime proof when an owner-controlled runner is available. Do not make the future CADAS-Cara-Cerdas integration a Lumivara completion blocker.
+
+
+### 13.80 Wave 2 security refinement and final POC CI evidence (2026-12-23)
+
+- Finalized FEFO view isolation with PostgreSQL \`security_invoker = true\`; the restricted-role test confirms Alkes sees its FEFO candidate while CADAS sees zero Alkes rows.
+- Accounting outbox RLS now explicitly supports operations and finance actors for writes, with read-only visibility scoped by division. A restricted Alkes operations outbox insert passed.
+- The latest Neon acceptance branch \`wave2-marathon-1-3-security-recheck\` (\`br-red-sound-bidyxops\`) passed the latest restricted-role SQL acceptance suite on PostgreSQL 18.7.
+- Wave 2 CI run **#16** (ID \`51366089248\`) passed on migration/security commit \`608daa42a6fc4eb8eb343e6ead61fe68340f407e\`.
+- Wave 2 CI run **#17** (ID \`51366624018\`) passed on exact acceptance-test commit \`a2e8445e3b350f0c17ab7632738d095803b76664\`, including FEFO view isolation and shared outbox policy tests.
+- Latest Wave 2 evidence checkpoint: [OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md) (branch commit \`c79e923c766491cce93cffb94a5f64d8bbfa31f3\`).
+
+The Wave 2 database/security POC is now green on exact-head hosted CI. This does not close application service/API, Balaka runtime, independent-session concurrency, Odoo integration, or production release gates. All existing boundaries remain: one PT, two divisions, Odoo as sole official ledger, no production writes, and no CADAS academic/LMS integration blocker.
