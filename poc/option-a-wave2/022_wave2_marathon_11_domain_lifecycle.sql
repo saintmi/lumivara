@@ -1,5 +1,6 @@
 -- Wave 2 Marathon 11: supplier return/recall, CADAS finance lifecycle and dispatch safety.
 -- Disposable POC only; never apply to production without migration review.
+SET search_path = wave2_option_a, public;
 
 -- Preserve original lot provenance while holding returned goods in a distinct quarantine lot.
 ALTER TABLE wave2_option_a.return_line
