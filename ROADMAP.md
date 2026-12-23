@@ -1631,3 +1631,31 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Kedua: P3 native conversion + MariaDB integration tests sebagai jalur kritis.
 - Paralel terpisah: P2 browser/permissions, P4 Odoo target+adapter, P5 official fixtures/exporter, P6 staging HTTPS, P7 restore/ops. Satu integrator menyerialkan shared hooks/metadata dan roadmap.
 - Tidak ada produksi migration/deployment, transaksi stok/GL, perubahan konfigurasi keuangan, Odoo posting atau Coretax submission. Jangan reset site/volume Docker. UAT/trial guru/siswa dilakukan setelah kesiapan teknis dan bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
+
+
+### 13.67 Eksekusi lanjutan P6 private attachment dan status CI — 2026-12-23
+
+**Pekerjaan yang benar-benar dibuat**
+- Dibuat branch integration/p6-http-hardening-2026-12-23 dari main dbaacaa9597ed2e0163dafc6c3074e0b3d8c29d6, bukan dari PR #65 yang divergen.
+- Dibuat PR #67: https://github.com/saintmi/lumivara/pull/67, judul “P6: harden private attachment HTTP role matrix”. PR masih OPEN dan DRAFT, belum merge.
+- Commit terakhir PR #67 saat checkpoint: 1f290814b52fd872d948cb1037cccee1e111e187.
+- Perubahan meliputi validasi preflight 12 kombinasi role/field, kebijakan status HTTP per role yang tidak dapat dilonggarkan dari input, validasi URL HTTPS, cookie hanya dari environment variable, larangan mengikuti redirect, pemeriksaan Cache-Control private, no-store, dan pencatatan header cache tanpa menampilkan cookie atau URL penuh.
+- Ditambahkan unit tests untuk policy weakening, guest cookie, cookie role yang hilang, URL tidak aman, redirect, cross-origin, cache policy, serta matriks duplikat/tidak lengkap.
+
+**Bukti CI exact-head PR #67**
+- Workflow run #446, ID 51274181772, berjalan pada exact head 1f290814b52fd872d948cb1037cccee1e111e187.
+- Job package-and-static, ID 158385929171: PASS (metadata/parse, Ruff lint, Ruff format).
+- Job clean-site-install, ID 158386031582: masih IN_PROGRESS pada pemeriksaan terakhir, di tahap Create clean site and install ERPNext. Tahap install Lumivara, test app, dan boundary verification belum berjalan/selesai.
+- Dengan demikian PR #67 belum memenuhi gate dua job PASS. Jangan ubah status menjadi ready/merge hanya dari satu job PASS.
+
+**Batas bukti dan pekerjaan tersisa P6**
+- Harness dan unit tests diperkeras, tetapi belum ada live staging HTTPS run karena belum tersedia URL staging disposable dan sesi cookie empat role. Tidak ada klaim bahwa 12-case live matrix sudah lulus.
+- P6 tetap OPEN sampai clean-site CI lulus dan role/field matrix dijalankan pada disposable HTTPS deployment, termasuk response/cache/redirect/login evidence.
+- PR #67 dibuat terpisah dari PR #65 untuk menghindari pemindahan commit dari branch yang divergen. PR #65/#66 tetap OPEN dan belum merge; tidak dilakukan force-push/rebase palsu.
+- Tidak ada merge, deployment, produksi mutation, transaksi stok/GL, konfigurasi keuangan, maupun reset Docker volume.
+
+**Urutan kerja berikutnya**
+1. Pantau run #446 sampai terminal state. Jika gagal, ambil log job gagal dan perbaiki pada commit baru; lalu pastikan dua job PASS pada exact head yang sama.
+2. Setelah CI PASS, lakukan review PR #67 dan pertahankan Draft sampai tersedia bukti live staging HTTPS 12-case dari empat role. Jangan merge tanpa otorisasi owner.
+3. Lanjutkan P3 sebagai critical path dengan schema + explicit conversion service + lock/idempotency + native MariaDB integration tests dalam satu irisan koheren. Jangan membuat posting hook parsial atau menganggap kontrak desain sebagai implementasi.
+4. P2/P4/P5/P7 tetap OPEN sesuai §13.66. Jalankan paralel hanya pada lane yang tidak berbagi hooks/metadata; roadmap dan shared metadata tetap diserialkan.
