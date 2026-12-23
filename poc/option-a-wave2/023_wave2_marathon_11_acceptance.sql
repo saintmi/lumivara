@@ -20,7 +20,7 @@ DECLARE
   worklog_id uuid := 'b9000000-0000-0000-0000-000000000015';
   payable_id uuid;
   expense_id uuid := 'b9000000-0000-0000-0000-000000000016';
-  award_id uuid := 'b9000000-0000-0000-0000-000000000017';
+  v_award_id uuid := 'b9000000-0000-0000-0000-000000000017';
   invoice_id uuid := 'c9000000-0000-0000-0000-000000000014';
   scholarship_app_id uuid;
   v_status text;
@@ -105,19 +105,19 @@ BEGIN
 
   -- Approved scholarship award applies once to a draft invoice and is reconcilable.
   INSERT INTO scholarship_award(id,division_id,student_id,award_type,award_value,starts_on,approved_at,evidence_ref)
-  VALUES(award_id,cadas,'91000000-0000-0000-0000-000000000001','FIXED',200,CURRENT_DATE-1,now(),'award-proof://w211');
+  VALUES(v_award_id,cadas,'91000000-0000-0000-0000-000000000001','FIXED',200,CURRENT_DATE-1,now(),'award-proof://w211');
   INSERT INTO finance_invoice(id,division_id,invoice_no,student_id,issued_on,due_on,status,
     subtotal,discount_total,tax_total,total)
   VALUES(invoice_id,cadas,'INV-W211-SCHOLARSHIP','91000000-0000-0000-0000-000000000001',
     CURRENT_DATE,CURRENT_DATE+7,'DRAFT',1000,0,0,1000);
-  scholarship_app_id:=apply_scholarship_award(award_id,invoice_id,cadas,'scholarship-w211-apply-0001');
+  scholarship_app_id:=apply_scholarship_award(v_award_id,invoice_id,cadas,'scholarship-w211-apply-0001');
   IF apply_scholarship_award(award_id,invoice_id,cadas,'scholarship-w211-apply-0001')<>scholarship_app_id THEN
     RAISE EXCEPTION 'scholarship application idempotency failed';
   END IF;
   SELECT discount_total,total INTO v_discount,v_total FROM finance_invoice WHERE id=invoice_id;
   IF v_discount<>200 OR v_total<>800 THEN RAISE EXCEPTION 'scholarship discount did not recalculate invoice totals'; END IF;
   SELECT applied_amount INTO v_amount FROM scholarship_award_reconciliation
-   WHERE scholarship_award_reconciliation.award_id=award_id;
+   WHERE scholarship_award_reconciliation.award_id=v_award_id;
   IF v_amount<>200 THEN RAISE EXCEPTION 'scholarship reconciliation view mismatch'; END IF;
 END;
 $w211$;
