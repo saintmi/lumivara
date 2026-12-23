@@ -79,3 +79,18 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 4. Port CADAS finance scenarios for billing, partial payments, allocations, scholarship caps, tutor payable and refunds.
 5. Verify the accounting outbox contract against an Odoo test endpoint without posting to any live ledger.
 6. Re-run CI on the exact branch SHA and update the canonical roadmap only after this checkpoint's evidence is complete.
+
+
+## Exact committed schema artifact verification
+
+- Re-fetched `poc/option-a-wave2/001_shared_domains.sql` from this branch (blob SHA `06f67c4d0747c30c2647ebba9e7a97f8b5c61e5b`) and applied that exact file to a second temporary Neon migration branch `br-sweet-feather-biaj4hen`.
+- PostgreSQL accepted the full DDL: 29 tables and three indexes.
+- Positive probes passed for one company/two divisions, cost centers, CADAS student/invoice/valid invoice line, Alkes supplier/product/lot, FEFO eligibility query, and stock-event idempotency key creation.
+- Negative probes behaved as expected: a CADAS invoice line referencing the Alkes cost center failed with SQLSTATE 23503; a duplicate stock-event idempotency key failed with SQLSTATE 23505.
+- The temporary migration branch was deleted with `apply_changes=false`. The parent branch was not modified; the project endpoint remained suspended/idle after cleanup.
+- The initial weak-schema experiment and the corrected-schema test branch were both discarded. The committed SQL file is a prototype artifact, not a production migration.
+
+## Repository CI and integration coordination
+
+- The Wave 2 work branch contains documentation and the disposable SQL prototype. A push-event workflow lookup for the latest file commit returned no workflow run. Do not claim GitHub CI PASS for this branch.
+- PR #65 remains the sole active integration lane in the canonical repository; this Wave 2 branch has not been opened as a competing integration PR. It remains separate until the owner/integrator chooses the appropriate integration window.
