@@ -115,6 +115,37 @@ BEGIN
   INSERT INTO payment_allocation(division_id,receipt_id,invoice_id,amount)
     VALUES(cadas_id,receipt_id,invoice_id,250000);
 
+
+  -- A confirmed receipt may not be over-allocated across multiple invoices.
+  INSERT INTO finance_invoice(id,division_id,invoice_no,student_id,issued_on,due_on,status,subtotal,total)
+    VALUES('92000000-0000-0000-0000-000000000001',cadas_id,'INV-002',student_id,CURRENT_DATE,CURRENT_DATE+7,'ISSUED',100000,100000);
+  BEGIN
+    INSERT INTO payment_allocation(division_id,receipt_id,invoice_id,amount)
+      VALUES(cadas_id,receipt_id,'92000000-0000-0000-0000-000000000001',1);
+    RAISE EXCEPTION 'ASSERTION FAILED: receipt over-allocation was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  -- An invoice may not be over-allocated by a second confirmed receipt.
+  INSERT INTO payment_receipt(id,division_id,receipt_no,payer_ref,amount,received_at,status,idempotency_key)
+    VALUES('a2000000-0000-0000-0000-000000000001',cadas_id,'RCPT-002','STD-001',200000,now(),'CONFIRMED','wave2-payment-002');
+  BEGIN
+    INSERT INTO payment_allocation(division_id,receipt_id,invoice_id,amount)
+      VALUES(cadas_id,'a2000000-0000-0000-0000-000000000001',invoice_id,150001);
+    RAISE EXCEPTION 'ASSERTION FAILED: invoice over-allocation was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  -- Allocation rows cannot be edited or deleted; corrections are compensating events.
+  BEGIN
+    UPDATE payment_allocation SET amount=1 WHERE receipt_id=receipt_id AND invoice_id=invoice_id;
+    RAISE EXCEPTION 'ASSERTION FAILED: payment allocation update was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
   -- Duplicate receipt/invoice allocation must fail.
   BEGIN
     INSERT INTO payment_allocation(division_id,receipt_id,invoice_id,amount)
