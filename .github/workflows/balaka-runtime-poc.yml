@@ -1,0 +1,80 @@
+name: Balaka Java 25 Runtime Compatibility POC
+
+on:
+  push:
+    branches:
+      - wave3/option-a-integration-poc-2026-12-23
+    paths:
+      - ".github/workflows/balaka-runtime-poc.yml"
+      - "poc/option-a-wave3/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  balaka-clean-postgres-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: balaka-poc-only
+          POSTGRES_DB: balaka_runtime
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d balaka_runtime"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout Lumivara POC harness
+        uses: actions/checkout@v4
+      - name: Checkout audited Balaka upstream snapshot
+        uses: actions/checkout@v4
+        with:
+          repository: artivisi/balaka
+          ref: 2b7815864956331415f0891fc56f1006ca8e0b24
+          path: balaka-src
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: "25"
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: balaka-src/pom.xml
+      - name: Build Balaka
+        working-directory: balaka-src
+        run: ./mvnw -B -DskipTests package
+      - name: Start against clean PostgreSQL and verify liveness
+        working-directory: balaka-src
+        env:
+          DATABASE_URL: jdbc:postgresql://localhost:5432/balaka_runtime?sslmode=disable
+          DATABASE_USERNAME: postgres
+          DATABASE_PASSWORD: balaka-poc-only
+          APP_STORAGE_DOCUMENTS_PATH: /tmp/balaka-documents
+          APP_SETUP_ENABLED: "false"
+          APP_DEMO_MODE: "false"
+        run: |
+          mkdir -p /tmp/balaka-documents
+          export APP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          java -jar target/*.jar > /tmp/balaka-runtime.log 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:10000/actuator/health/liveness; then
+              echo "Balaka liveness endpoint is healthy"
+              exit 0
+            fi
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              cat /tmp/balaka-runtime.log
+              exit 1
+            fi
+            sleep 2
+          done
+          cat /tmp/balaka-runtime.log
+          echo "Balaka did not become live within 120 seconds" >&2
+          exit 1
