@@ -197,3 +197,12 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - Balaka Java 25 + Spring Boot/Flyway/JPA/Hikari runtime proof is still blocked by the upstream read-only access and unavailable Java 25/Maven/Docker source runner.
 - Odoo adapter/read-back reconciliation remains untested. Odoo remains the sole official ledger; no production posting or production data was used.
 - No production migration, deployment, stock posting, Odoo production write, tax submission or platform-selection approval is implied by this checkpoint.
+
+
+### Security refinement and final Wave 2 CI confirmation
+
+- Refined \`eligible_fefo_lots\` to use PostgreSQL \`security_invoker = true\`, so the view cannot bypass the caller's RLS policies.
+- Moved the accounting outbox into a shared operations/finance/read-only policy: Alkes operations and CADAS finance can create their own source events; read-only actors can inspect only their authorized division.
+- Re-applied the final migration on a fresh Neon PostgreSQL 18.7 branch \`wave2-marathon-1-3-security-recheck\` (\`br-red-sound-bidyxops\`). The latest \`010\` restricted-role acceptance script passed. A separate view test returned one Alkes FEFO row to the Alkes actor and zero rows to the CADAS actor; an Alkes operations outbox insert also passed.
+- Hosted Wave 2 CI run **#16** (ID \`51366089248\`) completed SUCCESS on migration/security commit \`608daa42a6fc4eb8eb343e6ead61fe68340f407e\`.
+- Hosted Wave 2 CI run **#17** (ID \`51366624018\`) completed SUCCESS on exact acceptance-test commit \`a2e8445e3b350f0c17ab7632738d095803b76664\`. The latest tests now include FEFO view isolation and shared outbox write access in addition to the prior RLS/transaction cases.
