@@ -6,7 +6,7 @@ DECLARE
   actor_c uuid := '41000000-0000-0000-0000-000000000002';
   invoice_id uuid := 'c9000000-0000-0000-0000-000000000011';
   receipt_id uuid := 'd9000000-0000-0000-0000-000000000011';
-  allocation_id uuid;
+  v_allocation_id uuid;
   reversal_a uuid;
   reversal_a_repeat uuid;
   reversal_b uuid;
@@ -33,19 +33,19 @@ BEGIN
   );
   INSERT INTO payment_allocation(division_id,receipt_id,invoice_id,amount)
   VALUES(cadas,receipt_id,invoice_id,100)
-  RETURNING id INTO allocation_id;
+  RETURNING id INTO v_allocation_id;
   UPDATE finance_invoice SET status='PAID' WHERE id=invoice_id AND division_id=cadas;
 
-  reversal_a:=reverse_payment_allocation(allocation_id,cadas,40,'partial reversal test','reversal-w210-a-0001');
-  reversal_a_repeat:=reverse_payment_allocation(allocation_id,cadas,40,'partial reversal test','reversal-w210-a-0001');
+  reversal_a:=reverse_payment_allocation(v_allocation_id,cadas,40,'partial reversal test','reversal-w210-a-0001');
+  reversal_a_repeat:=reverse_payment_allocation(v_allocation_id,cadas,40,'partial reversal test','reversal-w210-a-0001');
   IF reversal_a_repeat<>reversal_a THEN RAISE EXCEPTION 'same reversal idempotency key did not return same id'; END IF;
   SELECT status INTO invoice_status FROM finance_invoice WHERE id=invoice_id;
   IF invoice_status<>'PART_PAID' THEN RAISE EXCEPTION 'PAID invoice did not return to PART_PAID after partial reversal'; END IF;
 
-  reversal_b:=reverse_payment_allocation(allocation_id,cadas,60,'final reversal test','reversal-w210-b-0001');
+  reversal_b:=reverse_payment_allocation(v_allocation_id,cadas,60,'final reversal test','reversal-w210-b-0001');
   SELECT status INTO invoice_status FROM finance_invoice WHERE id=invoice_id;
   IF invoice_status<>'ISSUED' THEN RAISE EXCEPTION 'fully reversed invoice did not return to ISSUED'; END IF;
-  SELECT count(*) INTO event_count FROM payment_allocation_reversal WHERE allocation_id=allocation_id;
+  SELECT count(*) INTO event_count FROM payment_allocation_reversal WHERE payment_allocation_reversal.allocation_id=v_allocation_id;
   IF event_count<>2 THEN RAISE EXCEPTION 'expected exactly two reversal rows, got %',event_count; END IF;
   SELECT count(*) INTO event_count FROM accounting_outbox
    WHERE source_type='PAYMENT_ALLOCATION_REVERSAL' AND source_id IN (reversal_a,reversal_b)
