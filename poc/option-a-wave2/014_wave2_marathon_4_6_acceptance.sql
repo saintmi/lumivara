@@ -53,7 +53,7 @@ BEGIN
   SELECT count(*) INTO v_count FROM accounting_outbox WHERE source_id=qc_id AND source_type='QC_CASE' AND event_type='QC_DISPOSITION';
   IF v_count <> 1 THEN RAISE EXCEPTION 'QC outbox event missing'; END IF;
   BEGIN
-    UPDATE workflow_transition_event SET to_state='TAMPERED' WHERE aggregate_id=qc_lot;
+    UPDATE workflow_transition_event SET to_state='TAMPERED' WHERE aggregate_id=qc_id AND aggregate_type='QC_CASE';
     RAISE EXCEPTION 'workflow event mutation was accepted';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
