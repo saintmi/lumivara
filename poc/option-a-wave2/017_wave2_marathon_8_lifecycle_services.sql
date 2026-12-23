@@ -50,7 +50,15 @@ BEGIN
   END IF;
   INSERT INTO stock_reservation(division_id,reservation_no,source_ref,status,expires_at,idempotency_key)
     VALUES(p_division,p_reservation_no,p_source_ref,'ACTIVE',p_expires_at,p_idempotency_key)
-    RETURNING id INTO v_reservation;
+    ON CONFLICT(idempotency_key) DO NOTHING RETURNING id INTO v_reservation;
+  IF v_reservation IS NULL THEN
+    SELECT id INTO v_reservation FROM stock_reservation WHERE idempotency_key=p_idempotency_key;
+    IF NOT EXISTS(SELECT 1 FROM stock_reservation_line WHERE reservation_id=v_reservation AND division_id=p_division
+      AND warehouse_id=p_warehouse AND product_id=p_product AND lot_id=p_lot AND quantity=p_qty) THEN
+      RAISE EXCEPTION 'reservation idempotency key reused with different payload' USING ERRCODE='23505';
+    END IF;
+    RETURN v_reservation;
+  END IF;
   INSERT INTO stock_reservation_line(division_id,reservation_id,warehouse_id,product_id,lot_id,quantity)
     VALUES(p_division,v_reservation,p_warehouse,p_product,p_lot,p_qty);
   UPDATE warehouse_balance SET reserved_qty=reserved_qty+p_qty,updated_at=now()
@@ -141,6 +149,9 @@ BEGIN
   IF NOT FOUND OR v_delivery.status<>'PICKED' OR v_delivery.reservation_id IS NULL THEN
     RAISE EXCEPTION 'delivery must be PICKED before dispatch' USING ERRCODE='23514';
   END IF;
+  IF EXISTS(SELECT 1 FROM stock_reservation_line WHERE reservation_id=v_delivery.reservation_id AND picked_qty<quantity) THEN
+    RAISE EXCEPTION 'all reserved quantities must be picked before dispatch' USING ERRCODE='23514';
+  END IF;
   FOR v_line IN SELECT * FROM delivery_line WHERE delivery_id=p_delivery AND division_id=p_division ORDER BY id
   LOOP
     SELECT * INTO v_res_line FROM stock_reservation_line
@@ -159,6 +170,8 @@ BEGIN
     IF v_rows<>1 THEN RAISE EXCEPTION 'stock balance changed before dispatch' USING ERRCODE='23514'; END IF;
     UPDATE inventory_lot SET available_qty=available_qty-v_line.quantity
      WHERE id=v_line.lot_id AND division_id=p_division AND available_qty>=v_line.quantity;
+    GET DIAGNOSTICS v_rows=ROW_COUNT;
+    IF v_rows<>1 THEN RAISE EXCEPTION 'lot available quantity changed before dispatch' USING ERRCODE='23514'; END IF;
     INSERT INTO stock_ledger(division_id,warehouse_id,product_id,lot_id,source_type,source_id,event_type,
       quantity_delta,idempotency_key,payload_hash,actor_id,metadata)
     VALUES(p_division,v_res_line.warehouse_id,v_line.product_id,v_line.lot_id,'DELIVERY_LINE',v_line.id,'DELIVERY',
@@ -166,7 +179,7 @@ BEGIN
       md5(jsonb_build_object('delivery_line_id',v_line.id,'qty',v_line.quantity)::text),v_actor,
       jsonb_build_object('delivery_id',p_delivery));
   END LOOP;
-  UPDATE delivery SET status='DISPATCHED',delivered_at=now() WHERE id=p_delivery AND division_id=p_division;
+  UPDATE delivery SET status='DISPATCHED' WHERE id=p_delivery AND division_id=p_division;
   UPDATE stock_reservation SET status='FULFILLED'
    WHERE id=v_delivery.reservation_id AND division_id=p_division;
   INSERT INTO workflow_transition_event(division_id,aggregate_type,aggregate_id,from_state,to_state,actor_id,idempotency_key,payload)
