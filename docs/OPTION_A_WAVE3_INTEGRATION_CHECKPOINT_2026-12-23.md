@@ -47,3 +47,18 @@
 - Odoo remains the official accounting/tax ledger.
 - CADAS scope remains finance administration only.
 - CADAS-Cara-Cerdas stage 6 remains future scope and is not a Lumivara completion blocker.
+
+
+## Wave 3 — integrated Wave 2 Marathons 10–11 regression PASS (2026-12-24)
+
+- Synced the current Wave 2 migration and acceptance chain through Marathon 11 into the isolated Wave 3 integration branch.
+- The integrated Wave 3 CI run **#23**, ID `51381415340`, completed SUCCESS on exact workflow commit `a0943b8b9df6aa3e689c1bce87813ae668df46d5`.
+- All steps passed on clean PostgreSQL 18: shared schema and baseline probes, workflow/integration services, Marathon 10–11 migrations, restricted-role RLS, Wave 2 Marathons 1–11 SQL acceptance, and independent-session stock/payment/scholarship/outbox/reversal concurrency.
+- This proves the combined database POC regression suite on a clean PostgreSQL environment. It is not proof of a production API host, multi-node application actor middleware, or actual Odoo sandbox posting/read-back.
+
+### Current Wave 3 gates
+
+- Balaka Java 25/Maven runtime and clean PostgreSQL 18 liveness proof remains PASS on audited upstream snapshot, run #6.
+- Odoo event-envelope contract is versioned, but the live Odoo adapter, account/journal mapping, credentials, posting/read-back and reconciliation remain pending.
+- API host, trusted server-side actor context, end-to-end division isolation and production-like rollback/recovery rehearsal remain open.
+- Wave 2 POC exit is PASS; remaining serial custody, proof-of-delivery, recall acknowledgement/closure and revenue-based tutor payable are product-finalization tasks, not reasons to reopen the passed database acceptance gate.
