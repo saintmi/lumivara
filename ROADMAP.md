@@ -2526,3 +2526,47 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - One PT/two divisions remains the target. Owner inspection visibility is cross-division and read-only; Supplier Alkes operational access and CADAS Finance access remain scoped.
 - CADAS in Lumivara remains finance administration/internal audit only. CADAS-Cara-Cerdas Stage 6 remains future scope and is not a Lumivara finalization blocker.
 - No production migration, deployment, production ledger write or promotion is authorized by this checkpoint. Human/teacher/student approval is not a technical development gate.
+
+
+
+## 13.90 Marathon 12 audit, parallel-session readiness and exact-SHA refresh (2026-12-24)
+
+### Verified CI state at this checkpoint
+
+- Main remains at exact SHA `6a151495b1f5e6f13634eb7b7760dc918cb796c9`; push run #473 / ID `51437975655` completed SUCCESS. Both `package-and-static` and `clean-site-install` passed, including clean site creation, ERPNext/Lumivara install, migration, Lumivara tests and installed-app boundary.
+- W4-A PR #68 exact head `db795c6c2069611e12ffdba75bc3201913ac8e96`; run #470 / ID `51436648399` completed SUCCESS. Both jobs and the clean-site install/test steps passed.
+- W4-B PR #69 exact head `b4d38e305098a948c7c24bfc2b5f81e27ae777de`; run #472 / ID `51437021174` completed SUCCESS. Both jobs and the clean-site install/test steps passed. The initial formatting failure was corrected before the successful retry.
+- This roadmap PR #70 exact head `3ffb7a5b3f4c3b4d31cb66ec553448fb59602c99`; docs CI run #474 / ID `51440507976` has now completed SUCCESS. Both jobs passed, including all clean-site steps. The PR remains draft/open and unmerged; this does not change main.
+- P6 PR #67 exact head `1f290814b52fd872d948cb1037cccee1e111e187`; historical run #446 / ID `51274181772` has both standard CI jobs SUCCESS. Live non-production HTTPS acceptance is still OPEN because the endpoint and four authorized role sessions/cookies are not present.
+- PR #66 remains open and non-mergeable at this audit. PR #65 remains open; the integration branch's P3 zero-GL contract is not a substitute for live MariaDB proof. No PR was merged and no production environment was touched.
+
+### Marathon 12 exit decision
+
+**Marathon 12 is NOT COMPLETE.** The automated package/static and clean-site CI gates are green for the current main, W4-A, W4-B and documentation PR, but only two of five workstreams have limited code/test evidence.
+
+- W4-A: PARTIAL PASS — session-derived actor helper and unit tests pass. Still missing API host/middleware integration, real PostgreSQL RLS with restricted runtime credentials, audit event coverage and owner cross-division read-only proof.
+- W4-B: PARTIAL PASS — recalled-batch outbound guard regression passes. Still missing end-to-end serial/lot custody, QC/quarantine/release, reservation/picking/dispatch, proof-of-delivery, partial delivery, returns and recall acknowledgement/disposition/closure.
+- W4-C: NOT STARTED / NO EVIDENCE — existing report tests do not prove scholarship reconciliation, tutor payable, evidence-backed expense approvals, month-end close or read-only audit exports.
+- W4-D: CONTRACT-ONLY / NO SANDBOX EVIDENCE — handoff validation and transport-contract unit tests exist; no real outbox consumer, Odoo sandbox post/read-back/reconciliation, retry/dead-letter or correction/reversal evidence.
+- W4-E: NOT STARTED / NO RECOVERY EVIDENCE — clean install CI is green, but no production-like backup/restore, interrupted-upgrade or rollback/compensating-recovery rehearsal has been evidenced.
+
+### Parallel sessions — readiness decision
+
+- Marathon 13: PREPARATION MAY START IN PARALLEL; full integration is BLOCKED by W4-A/B completion and W4-C/D/E evidence. Start contract/test-harness design for API-to-RLS, stock-ledger reconciliation, finance-to-report reconciliation and outbox delivery semantics without claiming integration PASS. Real Odoo posting remains blocked on an isolated sandbox and owner-approved mapping.
+- Marathon 14: TEST DESIGN MAY START IN PARALLEL; execution is BLOCKED until Marathon 13 integration fixtures exist. Prepare adversarial role matrix, cross-division deny cases, duplicate/concurrent stock transitions, FEFO/recall invariants, reconciliation variance cases and recovery fault-injection scenarios. Do not claim hardening PASS from design-only work.
+- Marathon 15: BASELINE PACKAGING CHECKS MAY RUN IN PARALLEL (the current clean-site CI proves that narrow gate); release-candidate rehearsal is BLOCKED on Marathons 12–14, migration/recovery evidence, live P6 acceptance and exact candidate SHA verification.
+
+### Active gap / dependency register
+
+1. **Runtime security:** need an API host/request lifecycle and restricted DB runtime identity; prove RLS through actual requests, not mocks. Owner needs read-only cross-division inspection; division operators must be denied the other division.
+2. **Supplier Alkes lifecycle:** implement complete batch/serial state machine and delivery/return/recall evidence; current recalled-outbound regression is only one invariant.
+3. **CADAS Finance:** build finance-only controls and reconciliations; no academic/LMS scope. Tutor percentage pay remains disabled until a reconciled revenue basis exists.
+4. **Odoo:** obtain isolated sandbox URL/database/service account and approved account/journal mapping; then implement idempotent consumer, post/read-back, retries, dead-letter, reconciliation, correction and reversal. No production credentials or ledger writes.
+5. **Recovery:** require disposable production-like DB and tested backup/restore plus interrupted migration recovery. Clean-site CI is not recovery proof.
+6. **P6:** provide non-production HTTPS endpoint and four authorized role sessions; run all 12 role/field combinations and retain redacted evidence.
+7. **P3 zero-GL:** execute native Purchase Receipt on disposable MariaDB under relevant accounting configurations; assert native stock effects and zero ERPNext GL entries, including negative/failure rollback cases. Mocked contracts are insufficient.
+8. **Roadmap/merge discipline:** keep roadmap changes on GitHub branch/PR; do not sync from laptop, merge, deploy, or promote without explicit owner instruction.
+
+### Next execution rule
+
+Proceed in parallel only where the dependency is satisfied. On any CI failure, inspect the failed job/log, patch the isolated branch, rerun the exact-head workflow and repeat until green. A green app CI is necessary but not sufficient for a workstream PASS. Preserve exact SHAs, run IDs, test evidence and unresolved blockers; do not report Marathon 12 or release readiness as PASS until every W4-A–W4-E exit criterion is evidenced.
