@@ -16,6 +16,7 @@ DECLARE
   allocation_new uuid;
   reversal_new uuid;
   outbox_new uuid;
+  company_a uuid;
   invoice_c uuid := 'c1000000-0000-0000-0000-000000000001';
   v_qty numeric(18,4);
   v_status text;
@@ -39,6 +40,13 @@ BEGIN
     RAISE EXCEPTION 'stock ledger mutation was accepted';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
+  SELECT id INTO outbox_new FROM claim_accounting_outbox(alkes,20)
+   WHERE source_id=grn_a AND event_type='STOCK_RECEIPT_POSTED' LIMIT 1;
+  IF outbox_new IS NULL THEN RAISE EXCEPTION 'stock receipt outbox event was not claimable'; END IF;
+  v_next:=fail_accounting_outbox(outbox_new,alkes,'simulated Odoo sandbox timeout');
+  IF v_next<=now() OR NOT EXISTS(
+    SELECT 1 FROM accounting_outbox WHERE id=outbox_new AND status='FAILED' AND next_attempt_at>now()
+  ) THEN RAISE EXCEPTION 'outbox retry backoff was not scheduled'; END IF;
 
   PERFORM set_config('app.actor_id',actor_c::text,true);
   INSERT INTO payment_receipt(id,division_id,receipt_no,payer_ref,amount,received_at,status,idempotency_key)
@@ -56,7 +64,5 @@ BEGIN
     RAISE EXCEPTION 'over-reversal was accepted';
   EXCEPTION WHEN SQLSTATE '23514' THEN NULL;
   END;
-
-  SELECT company_id INTO STRICT v_qty FROM division WHERE id=alkes; -- type assertion intentionally replaced below
 END;
 $w27$;
