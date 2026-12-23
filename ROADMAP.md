@@ -2088,3 +2088,45 @@ Lumivara app CI workflow #456 completed PASS on exact HEAD \`72e8a8673d284bab0c2
 ### Decision and next gate
 
 Option A remains active. Balaka is **not production-approved**; NeonDB is **not yet application-compatibility-approved**. Next gate is a disposable Balaka-on-Neon application POC (Flyway + JPA + Hikari + transaction pooling + focused accounting/tax tests), in parallel with freezing Company/Division/RBAC contracts and detailed Supplier Alkes/CADAS vertical POC scenarios. Existing ERPNext/Odoo boundaries and all prior work remain intact. No production migration, dual ledger, stock posting, Odoo write or Coretax submission is authorized.
+
+
+### 13.78 Option A Wave 2 parallel execution kickoff — 2026-12-23
+
+**Execution status**
+- Wave 2 is ACTIVE. This is a kickoff/progress checkpoint, not Wave 2 completion or platform-selection approval.
+- Work is split into parallel lanes: (1) Balaka × Neon application runtime, (2) Supplier Alkes vertical, (3) CADAS finance vertical, with a shared Company/Division/security/accounting-event contract.
+- The Wave 1 baseline remains authoritative: Balaka is a conditional candidate; Neon SQL compatibility passed but application-level Flyway/JPA/Hikari proof remains open; Odoo remains the sole official GL/AR/AP and tax ledger; current ERPNext/Frappe implementation and evidence are preserved.
+
+**Wave 2 artifacts**
+- Work branch: `wave2/option-a-parallel-poc-2026-12-23` (separate from the existing P3/P6 integration lane).
+- POC checkpoint report: [docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md).
+- Shared company/division + Supplier Alkes + CADAS finance prototype schema: [001_shared_domains.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/001_shared_domains.sql).
+- Vertical automated acceptance scenarios: [002_vertical_acceptance_scenarios.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/002_vertical_acceptance_scenarios.md).
+- Neon runtime/Flyway/JPA/Hikari proof matrix: [003_neon_runtime_configuration_and_tests.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/003_neon_runtime_configuration_and_tests.md).
+
+**Verified Wave 2 evidence**
+- The committed SQL prototype was applied to disposable Neon migration branches on PostgreSQL 18.7. The corrected schema creates 29 tables and three indexes.
+- Positive probes passed for one legal company with two divisions, division-owned cost centers, CADAS student/invoice/invoice-line, CADAS receipt allocation, Supplier Alkes supplier/product/lot, FEFO eligibility query and stock-event idempotency.
+- Negative probes passed as expected: a CADAS invoice line cannot reference an Alkes cost center (SQLSTATE 23503); duplicate stock-event idempotency key is rejected (SQLSTATE 23505); duplicate receipt/invoice allocation is rejected (SQLSTATE 23505).
+- An initial weak draft allowed a cross-division invoice-line reference. That temporary branch was discarded; the committed prototype uses composite foreign keys. Both the initial and corrected temporary migration branches were deleted with `apply_changes=false`; the Neon parent branch remains unchanged and the project has no additional test branches.
+- The SQL evidence does not prove application authorization, row-level security, allocation ceilings, transaction concurrency, stock reservations, native stock posting, or Balaka runtime compatibility.
+
+**Runtime and CI blockers**
+- The audited Balaka source remains upstream commit `2b7815864956331415f0891fc56f1006ca8e0b24`. Its repository is read-only to the connected GitHub identity.
+- The current execution container has Java 21, no Maven or Docker, and cannot resolve GitHub outbound. Exact Balaka Java 25 build + Spring Boot/Flyway/JPA/Hikari startup on Neon therefore has not run. This is an environment/access blocker, not a test failure.
+- A push workflow lookup returned no CI run for the Wave 2 work branch. Do not claim exact-head GitHub CI PASS for that branch. The branch has not been opened as a competing PR because PR #65 remains the repository's stated sole active integration lane.
+- Next requirement for the runtime lane: owner-controlled Balaka fork or source runner with Java 25/Maven/network dependency access and a disposable Neon connection supplied through secret storage, never chat or committed files.
+
+**Next Wave 2 execution gates**
+1. Run the exact Balaka commit through Flyway on a direct Neon endpoint and Spring Boot/JPA/Hikari on a pooled endpoint; prove startup, migrations, row-lock contention, reconnect and transaction-pooler compatibility.
+2. Convert SA-01–SA-14 into executable service/integration tests for PO → partial GRN → lot/serial/expiry → quarantine/QC → release → FEFO → delivery/return/recall, including concurrency and idempotent replay.
+3. Convert CF-01–CF-14 into executable tests for effective-dated billing, recurring invoices, partial/unapplied cash, allocation ceilings, refunds, scholarship quotas, tutor payable and expenses.
+4. Prove server-side owner/division/role isolation across API, report, export, attachment, linked records and background jobs. Composite foreign keys are referential integrity, not read authorization.
+5. Verify the accounting outbox with a disposable Odoo company and source-to-ledger reconciliation; do not create a second official ledger or post to production.
+6. Run required tests and exact-head CI on the integration commit before declaring Wave 2 PASS. Update this roadmap again with terminal evidence at the Wave 2 exit.
+
+**Non-negotiable boundaries**
+- One PT/company, two divisions, one official ledger. Odoo remains sole official GL/AR/AP and accounting/tax platform until an explicit owner decision changes it.
+- No dual posting, production migration, stock posting, Odoo production write, Coretax submission, paid resource provisioning or production deployment.
+- CADAS finance scope remains separate from the academic/LMS platform. CADAS–Lumivara synchronization remains future design and is not a Lumivara completion blocker.
+- This section records an active engineering checkpoint only; it does not mark any Wave 2 lane complete.
