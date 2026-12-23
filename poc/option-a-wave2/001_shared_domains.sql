@@ -313,7 +313,7 @@ CREATE TABLE wave2_option_a.accounting_outbox (
 
 
 -- Serialize receipt/invoice allocation and enforce hard ceilings at the DB boundary.
--- Allocation rows are immutable; corrections must be represented by explicit reversal events.
+-- Allocation rows are immutable and corrections must be represented by explicit reversal events.
 CREATE OR REPLACE FUNCTION wave2_option_a.enforce_payment_allocation_limits()
 RETURNS trigger
 LANGUAGE plpgsql
