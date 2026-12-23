@@ -1432,3 +1432,30 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - PR #65 perlu rebase/rekonsiliasi dua commit di belakang main; tool GitHub yang digunakan pada checkpoint ini menyediakan inspeksi dan file update, tetapi tidak menyediakan operasi rebase branch yang aman. Jangan menyamarkan keterbatasan ini dengan memindahkan ref atau membuat merge commit buatan.
 - P3 native transaction implementation dan bukti MariaDB belum ada pada patch PR #65 yang diperiksa.
 - P2 browser evidence, P4 target Odoo/disposable credentials, P5 official fixtures, P6 live HTTPS sessions/endpoint dan P7 restore target masih diperlukan. Semua harus dibuka sebagai blocker eksplisit sampai input tersedia.
+
+
+### 13.59 Pemeriksaan CI dan koreksi status terbaru — 2026-12-23
+
+**CI main terbaru**
+- Main SHA: `9b8590e5c07a75aaecbef0f28046ebcf9512c829`.
+- Push workflow run #51223166635 (run #436) terdaftar untuk SHA tersebut, tetapi status masih `pending`, conclusion kosong, dan endpoint job belum mengembalikan job apa pun. Ini berarti CI belum mulai/terjadwal; bukan PASS dan bukan FAIL.
+- Tidak ada kegagalan job yang dapat di-rerun pada pemeriksaan ini. Jangan menekan rerun atau mengubah kode hanya untuk run yang masih pending. Jika kemudian job gagal, ambil log job yang gagal, reproduksi pada exact SHA, perbaiki penyebab, lalu jalankan ulang kedua job dan pastikan SHA sama.
+- Run sebelumnya #51222636797 bukan run yang tepat untuk SHA main saat ini; status clean-site-install yang belum selesai pada run lama tidak boleh dipakai sebagai bukti untuk SHA terbaru.
+
+**PR integration**
+- PR #65 tetap OPEN, head `3903911440c9737a0d7a6035f126beebab325d0c`, base `b6170aad63b23d5665ac5057632ebf383aedac42`, `mergeable=false`. Compare ke main SHA terbaru menunjukkan 17 commits ahead dan 3 behind; perlu rekonsiliasi/rebase aman sebelum exact-head CI berikutnya.
+- PR #66 tetap OPEN, head `eacb37f46105adb193688455fe6dd94109fad59a`, base lama yang sama, `mergeable=false`. Tetap bukan jalur integrasi kedua.
+- Exact-head CI lama PR #65/#66 yang pernah PASS tidak berlaku sebagai bukti setelah base berubah. Tidak ada merge dilakukan.
+
+**Backtest dan batas perubahan**
+- Pemeriksaan ulang workflow `.github/workflows/ci.yml` menunjukkan dua job berurutan: lint/package statis, lalu clean-site install ERPNext v16.63.0 di MariaDB 11.8 dan tes aplikasi. Workflow ini adalah backtest instalasi/tes aplikasi, bukan bukti semua acceptance P2–P7.
+- Patch PR #65 yang ditinjau menambah kontrak P3 dan harness P6; belum menambah implementasi native Purchase Receipt. P3 tetap OPEN.
+- Karena run terbaru belum memiliki job/failure, tidak ada revisi kode CI yang dapat dibenarkan pada checkpoint ini. Tindakan yang benar adalah menunggu/cek ulang run #51223166635, bukan melakukan perubahan spekulatif.
+- Roadmap ini diperbarui dari status aktual GitHub. Laptop, Docker, database dan produksi tidak disentuh. Tidak ada rebase, merge, deployment, atau transaksi stok/keuangan.
+
+**Langkah maraton berikutnya**
+1. Pantau run #51223166635 sampai terminal state; jika gagal, ambil log tepat dari job gagal, buat patch minimal, jalankan test reproduksi dan backtest kedua job pada exact new head.
+2. Rekonsiliasi PR #65 ke main menggunakan operasi Git rebase yang aman di lingkungan Git yang memiliki akses branch; pertahankan seluruh commit dan selesaikan konflik roadmap. Setelah push head baru, tunggu kedua job exact-head PASS.
+3. Mulai P3 runtime implementation sebagai lane kritis terpisah dari CI documentation: native receipt conversion, transactional locking/idempotency, native QC stock transfer, serta MariaDB concurrency/rollback proof.
+4. P2/P4/P5/P6/P7 berjalan paralel dengan file ownership terpisah; semua hasil disatukan sebagai evidence bundle, bukan klaim status berdasarkan mock.
+5. Integrasi ke main hanya setelah owner memberi otorisasi merge dan semua gate yang diwajibkan lulus. Verifikasi ulang push CI pada merge SHA.
