@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-20 (P6 re-audit)
+Last updated: 2026-12-24 (Wave 2 POC exit and Wave 3 parallel integration)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consumables distributor
@@ -2339,3 +2339,39 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - Build the real Odoo sandbox adapter and owner-controlled account/journal mapping only after mapping decisions are available.
 - Main repository CI run **#465**, ID `51373245100`, is in progress on the preceding roadmap commit `53f366fc5a93f851b7680cfe7f1cc042600333f6`; `package-and-static` is PASS and `clean-site-install` remains in progress. Recheck CI against the new roadmap SHA after this update.
 - Production safety and architecture boundaries unchanged: no production data/ledger writes, Odoo remains official accounting/tax ledger, one PT/two divisions, CADAS finance-only, and stage 6 CADAS-Cara-Cerdas remains non-blocking future scope.
+
+
+## 13.85 Option A — Wave 2 database/service POC exit PASS; Wave 3 lifecycle integration (2026-12-24)
+
+### Wave 2 — final acceptance gate passed
+
+**Status: PASS for the complete current Wave 2 database/service POC acceptance scope.**
+
+- Marathon 10 hardened payment reversal with serialized idempotency-key handling, reversal ceiling protection, invoice status recalculation and a dedicated accounting outbox event for each reversal. Outbox retry, re-claim, acknowledgement and receiver-reference checks are included.
+- Marathon 11 completed the core Supplier Alkes and CADAS Finance lifecycle slice:
+  - QC rework/retest uses one immutable QC case and outbox event per inspection, avoiding event-key collisions on repeated inspection.
+  - Customer returns preserve original-lot provenance, receive into a distinct quarantine lot, book physical on-hand immediately while keeping available quantity at zero, and become available only after PASS/RELEASE QC.
+  - Supplier returns enforce accepted-GRN and unreserved-stock ceilings, decrement warehouse and lot quantities, and append immutable negative stock-ledger events.
+  - Recall marks lots RECALLED; delivery transition guards reject pick/dispatch of lots that are no longer released.
+  - CADAS Finance supports verified-worklog tutor payable generation, withholding, approval and paid handoff; evidence-gated expense submission/recording; and approved scholarship application to draft invoices with a row-level-security-aware reconciliation view.
+  - Automatic tutor payable for PERCENT_REVENUE remains deliberately disabled until a reconciled revenue base is supplied.
+- Wave 2 CI run **#65**, ID `51381052089`, completed SUCCESS on exact code/test SHA `76c944295a6455238081c60fd50883eaa50c6306`. All steps passed on clean PostgreSQL 18, including schema probes, RLS, Marathons 4–8, 10–11, Marathon 9 independent-session concurrency and artifact checksums.
+- Targeted Neon PostgreSQL 18.7 disposable acceptance also passed the updated return/QC/rework/supplier-return, tutor payable, expense and scholarship scenarios.
+- Final detailed evidence: [Wave 2 checkpoint](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md).
+- Main code artifacts: [Marathon 10](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/020_wave2_marathon_10_finalization.sql), [Marathon 11 services](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/022_wave2_marathon_11_domain_lifecycle.sql), [Marathon 11 acceptance](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/023_wave2_marathon_11_acceptance.sql).
+
+### Wave 3 — parallel integration
+
+- Wave 3 branch now carries the latest Wave 2 lifecycle migrations and acceptance suite, the Odoo event-envelope contract and Balaka runtime harness.
+- Wave 3 integration CI run **#23**, ID `51381415340`, is running on exact integration workflow commit `a0943b8b9df6aa3e689c1bce87813ae668df46d5`; no PASS is claimed until its SQL lifecycle and concurrency steps complete.
+- Balaka runtime run **#6**, ID `51373109192`, remains PASS for Java 25/Maven build, clean PostgreSQL 18 bootstrap, Flyway/JPA validation and production-profile liveness on audited upstream snapshot `artivisi/balaka@2b7815864956331415f0891fc56f1006ca8e0b24`. This is compatibility evidence, not a platform-selection approval.
+- Odoo v1 event-envelope and mapping contracts are versioned, but there is still no real Odoo sandbox adapter, credentialed posting/read-back or reconciliation proof.
+
+### Remaining gates — product finalization, not Wave 2 POC blockers
+
+- Build and test the API host and trusted server-side actor-context middleware; validate division isolation end-to-end at application runtime.
+- Complete serial-level return/recall custody and acknowledgement, proof-of-delivery, recall resolution workflow and any remaining partial-delivery exception handling.
+- Add the real Odoo sandbox adapter with owner-approved account/journal mapping, posting, read-back and source-to-ledger reconciliation. Odoo remains the sole official accounting/tax ledger.
+- Rehearse forward/rollback migrations and recovery on a production-like disposable environment before any production migration.
+- Mainline app CI run **#466**, ID `51373868451`, completed SUCCESS on roadmap/code commit `77a348e1b4ef8778fb10cc73928b9d602a475917`, with both `package-and-static` and `clean-site-install` PASS. Recheck the new mainline SHA after this roadmap commit.
+- No production data, inventory, invoice or ledger writes were made. One PT/two divisions remains; CADAS is finance-only in Lumivara; Odoo remains official ledger; CADAS-Cara-Cerdas stage 6 remains future scope and is not a Lumivara blocker.
