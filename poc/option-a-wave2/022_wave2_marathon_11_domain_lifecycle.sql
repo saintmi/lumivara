@@ -91,7 +91,8 @@ BEGIN
   IF NOT can_access_division(p_division,ARRAY['OPERATIONS']::text[],true) THEN
     RAISE EXCEPTION 'division operations not authorized' USING ERRCODE='42501';
   END IF;
-  IF p_type NOT IN ('CUSTOMER','SUPPLIER') OR p_reason IS NULL OR length(btrim(p_reason))=0
+  IF p_type NOT IN ('CUSTOMER','SUPPLIER') OR p_return_no IS NULL OR length(btrim(p_return_no))<3
+     OR p_reason IS NULL OR length(btrim(p_reason))=0
      OR p_idempotency_key IS NULL OR length(btrim(p_idempotency_key))<8 THEN
     RAISE EXCEPTION 'valid return type, reason and idempotency key are required' USING ERRCODE='22023';
   END IF;
@@ -157,12 +158,12 @@ BEGIN
     RAISE EXCEPTION 'cumulative customer return exceeds delivered quantity' USING ERRCODE='23514';
   END IF;
   SELECT * INTO v_original FROM inventory_lot WHERE id=p_original_lot AND division_id=p_division;
-  INSERT INTO return_line(id,division_id,return_id,product_id,lot_id,quantity,disposition,quarantine_lot_id,warehouse_id)
-  VALUES(v_line,p_division,p_return,p_product,p_original_lot,p_qty,'QUARANTINE',v_lot,p_warehouse);
   INSERT INTO inventory_lot(id,division_id,product_id,supplier_id,lot_code,manufactured_on,expires_on,status,received_qty,available_qty)
   VALUES(v_lot,p_division,p_product,v_original.supplier_id,
     'RET-'||v_return.return_no||'-'||left(v_line::text,8),v_original.manufactured_on,v_original.expires_on,
     'QUARANTINE',p_qty,0);
+  INSERT INTO return_line(id,division_id,return_id,product_id,lot_id,quantity,disposition,quarantine_lot_id,warehouse_id)
+  VALUES(v_line,p_division,p_return,p_product,p_original_lot,p_qty,'QUARANTINE',v_lot,p_warehouse);
   UPDATE return_case SET status='QC_PENDING' WHERE id=p_return AND division_id=p_division;
   INSERT INTO workflow_transition_event(division_id,aggregate_type,aggregate_id,from_state,to_state,actor_id,idempotency_key,payload)
     VALUES(p_division,'RETURN_LINE',v_line,'OPEN','QC_PENDING',v_actor,'customer-return-received:'||v_line::text,
@@ -214,7 +215,7 @@ BEGIN
     UPDATE return_case SET status='ACCEPTED' WHERE id=v_line.return_id AND division_id=p_division;
   END IF;
   INSERT INTO workflow_transition_event(division_id,aggregate_type,aggregate_id,from_state,to_state,actor_id,idempotency_key,payload)
-    VALUES(p_division,'RETURN_LINE',''||v_line.id,'QUARANTINE','RESTOCK',v_actor,
+    VALUES(p_division,'RETURN_LINE',v_line.id,'QUARANTINE','RESTOCK',v_actor,
       'customer-return-restocked:'||v_line.id::text,jsonb_build_object('quarantine_lot_id',v_lot.id,'quantity',v_line.quantity));
   SELECT company_id INTO v_company FROM division WHERE id=p_division;
   INSERT INTO accounting_outbox(company_id,division_id,source_type,source_id,event_type,idempotency_key,payload,payload_hash,status)
@@ -431,7 +432,7 @@ END;
 $fn$;
 
 -- Reconciliation view keeps awards and their applied amounts visible without a second ledger.
-CREATE OR REPLACE VIEW wave2_option_a.scholarship_award_reconciliation AS
+CREATE OR REPLACE VIEW wave2_option_a.scholarship_award_reconciliation WITH (security_invoker=true) AS
 SELECT a.id AS award_id,a.division_id,a.student_id,a.award_type,a.award_value,
        COALESCE(sum(sa.amount),0)::numeric(18,2) AS applied_amount,
        CASE WHEN a.award_type='FIXED' THEN greatest(0,a.award_value-COALESCE(sum(sa.amount),0))
