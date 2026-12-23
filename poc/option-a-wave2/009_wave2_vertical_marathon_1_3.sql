@@ -79,6 +79,19 @@ CREATE TABLE warehouse_balance (
 );
 CREATE UNIQUE INDEX ux_warehouse_balance_key
   ON warehouse_balance(division_id, warehouse_id, product_id, lot_id) NULLS NOT DISTINCT;
+CREATE VIEW eligible_fefo_lots AS
+SELECT b.division_id, b.warehouse_id, b.product_id, b.lot_id,
+       l.lot_code, l.expires_on,
+       b.on_hand_qty - b.reserved_qty AS available_qty
+  FROM warehouse_balance b
+  JOIN warehouse w ON w.id=b.warehouse_id AND w.division_id=b.division_id
+  JOIN product p ON p.id=b.product_id AND p.division_id=b.division_id
+  JOIN inventory_lot l ON l.id=b.lot_id AND l.division_id=b.division_id
+ WHERE w.role='RELEASED'
+   AND l.status='RELEASED'
+   AND b.on_hand_qty > b.reserved_qty
+   AND (l.expires_on IS NULL OR l.expires_on >= CURRENT_DATE + p.min_remaining_shelf_days);
+
 CREATE TABLE stock_ledger (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   division_id uuid NOT NULL,
@@ -503,7 +516,24 @@ BEGIN
      AND warehouse_id = p_warehouse
      AND product_id = p_product
      AND lot_id IS NOT DISTINCT FROM p_lot
-     AND on_hand_qty - reserved_qty >= p_quantity;
+     AND on_hand_qty - reserved_qty >= p_quantity
+     AND EXISTS (
+       SELECT 1 FROM wave2_option_a.warehouse w
+        WHERE w.id=p_warehouse AND w.division_id=p_division AND w.role='RELEASED'
+     )
+     AND EXISTS (
+       SELECT 1 FROM wave2_option_a.product p
+        WHERE p.id=p_product AND p.division_id=p_division
+          AND (
+            (p_lot IS NULL AND p.tracking_mode='NONE') OR
+            (p_lot IS NOT NULL AND EXISTS (
+              SELECT 1 FROM wave2_option_a.inventory_lot l
+               WHERE l.id=p_lot AND l.division_id=p_division
+                 AND l.product_id=p_product AND l.status='RELEASED'
+                 AND (l.expires_on IS NULL OR l.expires_on >= CURRENT_DATE + p.min_remaining_shelf_days)
+            ))
+          )
+     );
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   RETURN v_rows = 1;
 END;
