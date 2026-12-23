@@ -11,7 +11,7 @@ DECLARE
   lot_a uuid := '81000000-0000-0000-0000-000000000001';
   customer_a uuid := '53000000-0000-0000-0000-000000000008';
   reservation_id uuid;
-  delivery_id uuid := '54000000-0000-0000-0000-000000000008';
+  v_delivery_id uuid := '54000000-0000-0000-0000-000000000008';
   run_id uuid := 'e3000000-0000-0000-0000-000000000008';
   invoice_id uuid;
   invoice_again uuid;
@@ -31,17 +31,17 @@ BEGIN
   END IF;
   INSERT INTO customer(id,division_id,customer_code,legal_name) VALUES(customer_a,alkes,'CUS-W28','Customer Test');
   INSERT INTO delivery(id,division_id,customer_id,reservation_id,delivery_no,status,idempotency_key)
-    VALUES(delivery_id,alkes,customer_a,reservation_id,'DLV-W28','DRAFT','delivery-w28-0001');
+    VALUES(v_delivery_id,alkes,customer_a,reservation_id,'DLV-W28','DRAFT','delivery-w28-0001');
   INSERT INTO delivery_line(division_id,delivery_id,product_id,lot_id,quantity)
-    VALUES(alkes,delivery_id,product_a,lot_a,3);
-  PERFORM pick_delivery(delivery_id,alkes);
-  PERFORM dispatch_delivery(delivery_id,alkes);
+    VALUES(alkes,v_delivery_id,product_a,lot_a,3);
+  PERFORM pick_delivery(v_delivery_id,alkes);
+  PERFORM dispatch_delivery(v_delivery_id,alkes);
   SELECT on_hand_qty,reserved_qty INTO v_qty,v_reserved FROM warehouse_balance
    WHERE division_id=alkes AND warehouse_id=warehouse_a AND product_id=product_a AND lot_id=lot_a;
   IF v_qty<>v_before_qty-3 OR v_reserved<>v_before_reserved THEN RAISE EXCEPTION 'dispatch did not decrement on-hand and release its reservation correctly'; END IF;
-  SELECT status INTO v_status FROM delivery WHERE id=delivery_id;
+  SELECT status INTO v_status FROM delivery WHERE id=v_delivery_id;
   IF v_status<>'DISPATCHED' THEN RAISE EXCEPTION 'delivery did not reach DISPATCHED'; END IF;
-  IF NOT EXISTS(SELECT 1 FROM stock_ledger WHERE source_id=(SELECT id FROM delivery_line WHERE delivery_id=delivery_id) AND event_type='DELIVERY' AND quantity_delta=-3) THEN
+  IF NOT EXISTS(SELECT 1 FROM stock_ledger WHERE source_id=(SELECT id FROM delivery_line dl WHERE dl.delivery_id=v_delivery_id) AND event_type='DELIVERY' AND quantity_delta=-3) THEN
     RAISE EXCEPTION 'delivery stock ledger event missing';
   END IF;
 
