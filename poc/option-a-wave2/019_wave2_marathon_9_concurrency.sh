@@ -132,8 +132,8 @@ SET ROLE wave2_app_test;
 SELECT set_config('app.actor_id','41000000-0000-0000-0000-000000000001',false);
 INSERT INTO wave2_option_a.accounting_outbox(company_id,division_id,source_type,source_id,event_type,idempotency_key,payload,payload_hash,status)
 VALUES
- ('11000000-0000-0000-0000-000000000001','21000000-0000-0000-0000-000000000001','M9_CONCURRENCY','a9000000-0000-0000-0000-000000000009','M9_TEST','m9-outbox-a','{"test":"a"}',md5('{"test":"a"}'),'PENDING'),
- ('11000000-0000-0000-0000-000000000001','21000000-0000-0000-0000-000000000001','M9_CONCURRENCY','a9000000-0000-0000-0000-000000000010','M9_TEST','m9-outbox-b','{"test":"b"}',md5('{"test":"b"}'),'PENDING');
+ ('11000000-0000-0000-0000-000000000001','21000000-0000-0000-0000-000000000001','M9_CONCURRENCY','a9000000-0000-0000-0000-000000000009','M9_TEST','m9-outbox-a','{"test":"a"}',md5('{"test": "a"}'),'PENDING'),
+ ('11000000-0000-0000-0000-000000000001','21000000-0000-0000-0000-000000000001','M9_CONCURRENCY','a9000000-0000-0000-0000-000000000010','M9_TEST','m9-outbox-b','{"test":"b"}',md5('{"test": "b"}'),'PENDING');
 SQL
 claim_outbox() {
   psql -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE wave2_app_test; SELECT set_config('app.actor_id','41000000-0000-0000-0000-000000000001',false); SELECT id FROM wave2_option_a.claim_accounting_outbox('21000000-0000-0000-0000-000000000001',1)"
