@@ -17,10 +17,14 @@ DECLARE
   invoice_again uuid;
   v_qty numeric(18,4);
   v_reserved numeric(18,4);
+  v_before_qty numeric(18,4);
+  v_before_reserved numeric(18,4);
   v_status text;
   v_count integer;
 BEGIN
   PERFORM set_config('app.actor_id',actor_a::text,true);
+  SELECT on_hand_qty,reserved_qty INTO v_before_qty,v_before_reserved FROM warehouse_balance
+   WHERE division_id=alkes AND warehouse_id=warehouse_a AND product_id=product_a AND lot_id=lot_a;
   reservation_id:=create_stock_reservation(alkes,'RSV-W28','TEST-ORDER-W28',warehouse_a,product_a,lot_a,3,'reservation-w28-0001',now()+interval '1 day');
   IF create_stock_reservation(alkes,'RSV-W28','TEST-ORDER-W28',warehouse_a,product_a,lot_a,3,'reservation-w28-0001',now()+interval '1 day')<>reservation_id THEN
     RAISE EXCEPTION 'reservation idempotency did not return existing reservation';
@@ -34,7 +38,7 @@ BEGIN
   PERFORM dispatch_delivery(delivery_id,alkes);
   SELECT on_hand_qty,reserved_qty INTO v_qty,v_reserved FROM warehouse_balance
    WHERE division_id=alkes AND warehouse_id=warehouse_a AND product_id=product_a AND lot_id=lot_a;
-  IF v_qty<>7 OR v_reserved<>0 THEN RAISE EXCEPTION 'dispatch did not decrement on-hand and reserved balances correctly'; END IF;
+  IF v_qty<>v_before_qty-3 OR v_reserved<>v_before_reserved THEN RAISE EXCEPTION 'dispatch did not decrement on-hand and release its reservation correctly'; END IF;
   SELECT status INTO v_status FROM delivery WHERE id=delivery_id;
   IF v_status<>'DISPATCHED' THEN RAISE EXCEPTION 'delivery did not reach DISPATCHED'; END IF;
   IF NOT EXISTS(SELECT 1 FROM stock_ledger WHERE source_id=(SELECT id FROM delivery_line WHERE delivery_id=delivery_id) AND event_type='DELIVERY' AND quantity_delta=-3) THEN
