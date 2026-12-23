@@ -74,7 +74,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA wave2_option_a TO wave2_app_test"
           psql -v ON_ERROR_STOP=1 -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA wave2_option_a TO wave2_app_test"
           psql -v ON_ERROR_STOP=1 -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA wave2_option_a TO wave2_app_test"
-          psql -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA wave2_option_a TO wave2_app_test"
           psql -v ON_ERROR_STOP=1 -c "REVOKE ALL ON wave2_option_a.actor, wave2_option_a.actor_division_access FROM wave2_app_test"
           psql -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA wave2_option_a TO wave2_app_test"
 
@@ -89,7 +88,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
           SET ROLE wave2_app_test;
-          \\i poc/option-a-wave2/014_wave2_marathon_4_6_acceptance.sql
+          \i poc/option-a-wave2/014_wave2_marathon_4_6_acceptance.sql
           SQL
 
       - name: Report exact schema artifact checksums
