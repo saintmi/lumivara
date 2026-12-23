@@ -154,3 +154,50 @@ echo "PASS: concurrent stock reservation ceiling (one success/one rejection)"
 echo "PASS: concurrent payment receipt allocation ceiling (one success/one rejection)"
 echo "PASS: concurrent scholarship quota ceiling (one success/one false)"
 echo "PASS: concurrent outbox SKIP LOCKED claims returned distinct events"
+
+
+# Concurrent reversals may not exceed the allocation balance.
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+SET ROLE wave2_app_test;
+SELECT set_config('app.actor_id','41000000-0000-0000-0000-000000000002',false);
+INSERT INTO wave2_option_a.finance_invoice(
+ id,division_id,invoice_no,student_id,issued_on,due_on,status,subtotal,discount_total,tax_total,total
+) VALUES(
+ 'c9000000-0000-0000-0000-000000000012','21000000-0000-0000-0000-000000000002',
+ 'INV-M9-REVERSAL','91000000-0000-0000-0000-000000000001',
+ CURRENT_DATE,CURRENT_DATE+7,'PAID',100,0,0,100
+);
+INSERT INTO wave2_option_a.payment_receipt(
+ id,division_id,receipt_no,payer_ref,amount,received_at,status,idempotency_key
+) VALUES(
+ 'd9000000-0000-0000-0000-000000000012','21000000-0000-0000-0000-000000000002',
+ 'RCPT-M9-REVERSAL','M9-REVERSAL',100,now(),'CONFIRMED','receipt-m9-reversal-0001'
+);
+INSERT INTO wave2_option_a.payment_allocation(division_id,receipt_id,invoice_id,amount)
+VALUES(
+ '21000000-0000-0000-0000-000000000002',
+ 'd9000000-0000-0000-0000-000000000012',
+ 'c9000000-0000-0000-0000-000000000012',100
+);
+SQL
+reverse_a() {
+  psql -X -q -v ON_ERROR_STOP=1 -c "SET ROLE wave2_app_test; SELECT set_config('app.actor_id','41000000-0000-0000-0000-000000000002',false); SELECT wave2_option_a.reverse_payment_allocation((SELECT id FROM wave2_option_a.payment_allocation WHERE invoice_id='c9000000-0000-0000-0000-000000000012'),'21000000-0000-0000-0000-000000000002',70,'concurrent reversal A','m9-reversal-race-a-0001')"
+}
+reverse_b() {
+  psql -X -q -v ON_ERROR_STOP=1 -c "SET ROLE wave2_app_test; SELECT set_config('app.actor_id','41000000-0000-0000-0000-000000000002',false); SELECT wave2_option_a.reverse_payment_allocation((SELECT id FROM wave2_option_a.payment_allocation WHERE invoice_id='c9000000-0000-0000-0000-000000000012'),'21000000-0000-0000-0000-000000000002',70,'concurrent reversal B','m9-reversal-race-b-0001')"
+}
+reverse_a >/tmp/w2-m9-reversal-a.log 2>&1 & REV_A=$!
+reverse_b >/tmp/w2-m9-reversal-b.log 2>&1 & REV_B=$!
+set +e
+wait "$REV_A"; REV_A_STATUS=$?
+wait "$REV_B"; REV_B_STATUS=$?
+set -e
+if [[ "$REV_A_STATUS" -eq "$REV_B_STATUS" ]]; then
+  cat /tmp/w2-m9-reversal-a.log /tmp/w2-m9-reversal-b.log
+  echo "Expected exactly one concurrent 70-unit reversal to succeed against allocation 100" >&2
+  exit 1
+fi
+REVERSED=$(psql -X -qAt -v ON_ERROR_STOP=1 -c "SELECT COALESCE(sum(amount),0) FROM wave2_option_a.payment_allocation_reversal WHERE allocation_id=(SELECT id FROM wave2_option_a.payment_allocation WHERE invoice_id='c9000000-0000-0000-0000-000000000012')")
+[[ "$REVERSED" == "70.00" ]] || { echo "Concurrent reversal exceeded allocation ceiling: $REVERSED" >&2; exit 1; }
+
+echo "PASS: concurrent payment reversal ceiling (one success/one rejection)"
