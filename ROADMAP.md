@@ -1578,3 +1578,24 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - PR #65 and PR #66 were rechecked: both remain open, unmerged and currently reported `mergeable=false`. No rebase or merge is claimed in this checkpoint.
 - Do not merge or deploy without owner authorization. No production database, stock, accounting or configuration mutation was performed.
 - P3 remains CRITICAL / OPEN. The next code change must be a coherent schema + conversion service + native MariaDB tests slice, not a superficial hook.
+
+
+### 13.65 Pemeriksaan progress dan gate integrasi — 2026-12-23
+
+**Snapshot GitHub terbaru**
+- Main saat pemeriksaan: `5ac446901da218c9ddb7af0203c06b0896bbe00a`.
+- Push workflow #442, run ID `51248300561`, terdaftar untuk SHA main tersebut dengan status `pending` dan conclusion kosong. Endpoint jobs belum mengembalikan job. Karena itu belum ada hasil PASS/FAIL yang dapat dicatat; jangan rerun sebelum ada job gagal.
+- PR #65 masih OPEN, belum merge, head `3903911440c9737a0d7a6035f126beebab325d0c`, base `b6170aad63b23d5665ac5057632ebf383aedac42`, mergeable=false. Compare branch terhadap main terbaru menunjukkan 17 commits ahead dan 10 behind; status diverged. Exact-head CI lama tidak berlaku sebagai acceptance untuk main terbaru.
+- PR #66 masih OPEN, belum merge, head `eacb37f46105adb193688455fe6dd94109fad59a`, base lama `b6170aad63b23d5665ac5057632ebf383aedac42`, mergeable=false. PR ini bukan jalur integrasi kedua.
+- Tidak ada rebase, merge, deployment, maupun perubahan database/konfigurasi/ledger/stok produksi pada checkpoint ini.
+
+**Keputusan eksekusi**
+- Pertahankan PR #65 sebagai satu-satunya lane integrasi P3/P6, tetapi jangan merge dalam keadaan diverged. Rebase/rekonsiliasi harus dilakukan dengan operasi Git yang benar-benar mempertahankan seluruh commit dan menyelesaikan konflik secara eksplisit. Tool GitHub yang tersedia pada checkpoint ini belum menyediakan operasi rebase aman; jangan menggantinya dengan pemindahan ref atau pembuatan tree/commit yang menyamarkan sejarah.
+- PR #66 tetap ditahan sebagai dokumentasi pendukung; konsolidasikan hanya setelah jalur integrasi utama direkonsiliasi.
+- Pantau run #442 hingga terminal state. Jika gagal, ambil log job yang benar-benar gagal, perbaiki penyebab pada commit baru, lalu pastikan kedua job lulus pada SHA yang sama. Jika sukses, catat hanya sebagai bukti CI main pada SHA #442, bukan sebagai bukti penerimaan P2–P7.
+- P3 tetap CRITICAL/OPEN. Implementasi native PO→GRN→Purchase Receipt, lock/idempotency transaksi, Batch/Serial, QC native Stock Entry, FEFO/recall dan MariaDB concurrency/rollback proof belum terbukti oleh artefak yang diperiksa.
+- P2/P4/P5/P6/P7 tetap OPEN sampai bukti browser role-flow, Odoo disposable reconciliation, official Coretax fixtures/exporter, live HTTPS role matrix dan backup/restore rehearsal tersedia.
+
+**Batas keselamatan**
+- Tidak ada produksi posting stok/GL, konfigurasi akuntansi, aktivasi QC global, Odoo financial posting, Coretax submission, reset site/volume Docker, merge atau deployment tanpa persetujuan eksplisit.
+- Trial/UAT pengguna dilakukan setelah kesiapan teknis dan bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
