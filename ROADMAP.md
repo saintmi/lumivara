@@ -1599,3 +1599,35 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 **Batas keselamatan**
 - Tidak ada produksi posting stok/GL, konfigurasi akuntansi, aktivasi QC global, Odoo financial posting, Coretax submission, reset site/volume Docker, merge atau deployment tanpa persetujuan eksplisit.
 - Trial/UAT pengguna dilakukan setelah kesiapan teknis dan bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
+
+
+### 13.66 Status finalisasi dan gap tersisa — 2026-12-23
+
+**CI dan integrasi — pemeriksaan terbaru**
+- Main saat pemeriksaan sebelum catatan ini: `71908cb6e1471259da0b32e399203bcf0dc74901` (roadmap checkpoint §13.65).
+- Run #442, ID `51248300561`, untuk SHA sebelumnya `5ac446901da218c9ddb7af0203c06b0896bbe00a` berakhir `completed / cancelled`; endpoint jobs kosong. Ini bukan PASS dan bukan bukti kegagalan kode. Run dibatalkan setelah push berikutnya; tidak ada job gagal untuk di-rerun.
+- PR #65 tetap OPEN, belum merge, head `3903911440c9737a0d7a6035f126beebab325d0c`, base lama `b6170aad63b23d5665ac5057632ebf383aedac42`, mergeable=false. Compare terhadap main `71908cb6e1471259da0b32e399203bcf0dc74901`: 17 ahead / 11 behind, status diverged.
+- PR #66 tetap OPEN, belum merge, head `eacb37f46105adb193688455fe6dd94109fad59a`, base lama `b6170aad63b23d5665ac5057632ebf383aedac42`, mergeable=false.
+- Tidak ada rebase/merge yang aman dilakukan melalui operasi GitHub yang tersedia pada sesi ini. Jangan force-update branch atau merekonstruksi commit/tree untuk mengklaim rebase. PR #65 harus direkonsiliasi di lingkungan Git penuh, lalu kedua job CI dijalankan pada exact head baru.
+
+**Audit sumber P3 terkini pada main**
+- GRN Staging controller masih menutup `on_submit()` dengan `pass`; komentar eksplisit menyatakan tidak membuat Purchase Receipt, SLE, Batch, Serial, PI, GL atau Odoo document.
+- GRN Staging parent schema belum memiliki conversion state, unique Purchase Receipt link, idempotency key, conversion actor/time atau failure diagnostics.
+- Child schema hanya mencatat PO item, received quantity, UOM, batch, expiry, serial text, quality status dan discrepancy; belum memiliki native Purchase Receipt Item linkage.
+- Batch QC controller/schema masih berupa status/reviewer/reason/notes; belum ada idempotent native Stock Entry transfer linkage untuk memindahkan kuantitas dari quarantine ke released warehouse.
+- Test `test_grn_staging.py` masih terutama menguji validasi/mocks dan non-posting submit; belum ada native MariaDB integration/concurrency tests untuk receipt conversion.
+- Dokumen `docs/P3_GRN_RECEIPT_CONVERSION_CONTRACT.md` adalah kontrak desain, bukan runtime implementation. CI MariaDB 11.8.10 hanya membuktikan service clean-install yang ada, bukan alur P3.
+
+**Gap tersisa per fase (semua tetap OPEN)**
+1. **P3 — CRITICAL:** schema migration-safe; conversion service eksplisit; PO+GRN transactional lock dan idempotency; native Purchase Receipt ke quarantine; Batch/Serial Bundle; native QC Stock Entry ke released warehouse; FEFO/outbound/recall/disposal; retry/cancel/re-submit/concurrency; bukti SLE/Bin/Batch/Serial dan zero ERPNext GL pada disposable MariaDB. Negative configuration cases (perpetual inventory, provisional non-stock, fixed assets/tax rows) harus fail-closed dan rollback. Belum ada bukti runtime untuk item-item ini.
+2. **P2:** browser end-to-end untuk enam workspace; role-task flows; permission-negative di DocType/API; bukti per role dan server-side division isolation.
+3. **P4:** keputusan target Odoo edition/version/hosting; adapter version-pinned; idempotent transport/retry/read-back; disposable reconciliation dan exception queue. Tidak ada financial posting produksi.
+4. **P5:** official Coretax template/schema/converter fixtures per workflow, version/date/checksum; exporter format resmi yang sesuai workflow; golden round-trip dan validasi praktisi. Tidak ada submission portal.
+5. **P6:** live disposable HTTPS URL dan empat role sessions; 12-case role/field matrix; response/cache/redirect/login evidence; maintenance lifecycle/SLA-PM trials. Harness/unit tests saja tidak menutup fase.
+6. **P7:** release manifest immutable; backup off-host; restore dan migration rehearsal; monitoring/alerting; rollback drill. Runbook saja bukan bukti restore.
+
+**Urutan penutupan yang disetujui**
+- Pertama: rebase PR #65 dengan Git penuh dan exact-head CI; jangan merge tanpa otorisasi owner.
+- Kedua: P3 native conversion + MariaDB integration tests sebagai jalur kritis.
+- Paralel terpisah: P2 browser/permissions, P4 Odoo target+adapter, P5 official fixtures/exporter, P6 staging HTTPS, P7 restore/ops. Satu integrator menyerialkan shared hooks/metadata dan roadmap.
+- Tidak ada produksi migration/deployment, transaksi stok/GL, perubahan konfigurasi keuangan, Odoo posting atau Coretax submission. Jangan reset site/volume Docker. UAT/trial guru/siswa dilakukan setelah kesiapan teknis dan bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
