@@ -2143,3 +2143,52 @@ Option A remains active. Balaka is **not production-approved**; NeonDB is **not 
 
 - Follow-up CI harness: `.github/workflows/wave2-option-a-poc.yml` is now defined on the Wave 2 work branch. It runs the base schema, payment allocation guard and executable positive/negative probes on a disposable PostgreSQL 18 service. GitHub has not returned a hosted run for its creation commit, so hosted CI remains NOT VERIFIED; the same SQL suite did pass independently on the disposable Neon PostgreSQL 18.7 branch.
 - Latest detailed Wave 2 checkpoint: [bc5068ad](https://github.com/saintmi/lumivara/commit/bc5068ad8987b4e07840e277ef191bb5a18412cb). Work branch remains separate from PR #65 and no competing PR was opened.
+
+
+## 13.79 Option A Wave 2 — Marathons 1–3 parallel implementation evidence (2026-12-23)
+
+### Execution outcome
+
+Marathons 1–3 have advanced through the shared database/domain layer in parallel across Supplier Alkes, CADAS Finance, shared security and accounting handoff. This is a database/transaction POC milestone, not a completed application-level vertical or production release.
+
+### Supplier Alkes implementation
+
+- Added PO/PO line, GRN/GRN line, warehouse balance, append-only stock ledger, reservation/lines, warehouse transfer/lines, customer, delivery/lines and return aggregates.
+- GRN insertion locks its PO line and rejects cumulative receipt above ordered quantity.
+- Atomic reservation updates the warehouse balance only when available quantity is sufficient and requires a released warehouse plus an eligible released lot meeting minimum remaining shelf-life.
+- Added FEFO candidate view. Complete serial custody, QC workflow orchestration, recall resolution and API-level delivery/return services remain open.
+
+### CADAS Finance implementation
+
+- Added effective-dated/versioned fee schedules, billing runs and deterministic billing keys, invoice adjustments, unapplied-cash events, scholarship programs/quota, quota reservation function and expense evidence.
+- Retained the payment allocation guard: confirmed receipt only, receipt/invoice ceilings, row locking and immutable allocation history.
+- Complete billing orchestration, refunds/reversals, tutor payable versioning, scholarship eligibility approval and management reconciliation reports remain open. CADAS remains finance-only, not LMS/academic scope.
+
+### Shared security and accounting
+
+- Added transaction-local actor-context authorization helper and division/functional RLS policies. Owner is read-only by default; operational and finance writes require matching division membership.
+- Restricted test role is denied direct access to actor identity and division-grant tables. Missing actor context fails closed in the tested RLS paths.
+- Added append-only stock/cash/audit event protections and accounting outbox payload version/hash, retry metadata and immutable payload guard.
+- This RLS proof is database POC evidence. Production middleware must authenticate the actor server-side and set transaction-local context inside the same transaction; API/report/export/attachment/background-job paths still require application integration tests.
+
+### Verification evidence
+
+- Neon PostgreSQL 18.7 disposable branch: \`wave2-marathon-1-3-final-20261223\` (\`br-summer-base-biur75dl\`), project \`flat-water-93355684\`. Parent/default branch unchanged.
+- Catalog result in schema \`wave2_option_a\`: **52 tables, 50 RLS-enabled tables, 50 RLS policies, 7 functions, 6 custom triggers**.
+- Restricted-role acceptance passed division isolation, owner read-only, fail-closed context, cross-division supplier FK rejection, PO cumulative over-receipt, atomic stock reservation ceiling, scholarship quota ceiling, duplicate billing key, payment allocation ceiling, outbox hash and append-only stock-ledger insertion.
+- Separate restricted-role probe passed denial of direct reads from \`actor\` and \`actor_division_access\`.
+- Wave 2 hosted CI workflow run **#15** (ID \`51365522857\`) completed SUCCESS on exact workflow/schema commit \`6c11603bcecf75ce880b2afdf61b6df5481dfc1b\`. All substantive steps passed, including baseline SQL probes, vertical/RLS migration and restricted-role acceptance.
+- Detailed checkpoint: [OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md).
+- Implementation migration: [009_wave2_vertical_marathon_1_3.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/009_wave2_vertical_marathon_1_3.sql).
+
+### Remaining Wave 2 gates
+
+- Application service/API implementation and end-to-end workflow tests remain open for both verticals.
+- Independent-session concurrency, serial custody, full QC/recall/return, invoice issue immutability, scholarship eligibility/approval and full reconciliation reports remain open.
+- Balaka Java 25/Spring Boot/Flyway/JPA/Hikari runtime proof remains blocked by upstream read-only access and lack of an owner-controlled Java 25/Maven/Docker runner.
+- Odoo adapter/read-back reconciliation remains untested. Odoo remains the sole official ledger.
+- No production migration, deployment, production stock posting, Odoo production write, Coretax submission, dual posting or platform-selection approval is authorized by this POC.
+
+### Next execution gate
+
+Continue Marathons 2–3 above the database layer: implement service/API state transitions and independent-session concurrency tests for Supplier Alkes and CADAS Finance; complete server-side auth context integration; implement Odoo test adapter and reconciliation; and execute Balaka runtime proof when an owner-controlled runner is available. Do not make the future CADAS-Cara-Cerdas integration a Lumivara completion blocker.
