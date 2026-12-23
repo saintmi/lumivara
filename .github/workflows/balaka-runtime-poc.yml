@@ -49,7 +49,7 @@ jobs:
       - name: Build Balaka
         working-directory: balaka-src
         run: ./mvnw -B -DskipTests package
-      - name: Start against clean PostgreSQL and verify liveness
+      - name: Bootstrap unique admin, then start production profile and verify liveness
         working-directory: balaka-src
         env:
           DATABASE_URL: jdbc:postgresql://localhost:5432/balaka_runtime?sslmode=disable
@@ -61,17 +61,34 @@ jobs:
         run: |
           mkdir -p /tmp/balaka-documents
           export APP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
-          java -jar target/*.jar > /tmp/balaka-runtime.log 2>&1 &
+          export APP_BOOTSTRAP_ADMIN_USERNAME="lumivara-poc-admin"
+          export APP_BOOTSTRAP_ADMIN_PASSWORD="$(openssl rand -base64 24)"
+          export APP_BOOTSTRAP_ADMIN_FULL_NAME="Lumivara POC Administrator"
+          export APP_BOOTSTRAP_ADMIN_EMAIL="lumivara-poc-admin@example.invalid"
+          # Bootstrap profile is a one-shot, loopback-only migration/JPA validation run.
+          # ContainerAdminProvisioner removes the seeded admin/admin and creates this
+          # unique ephemeral account before the production startup guard is enforced.
+          java -jar target/*.jar --spring.profiles.active=bootstrap \
+            --app.bootstrap.exit-after-migrate=true \
+            --server.address=127.0.0.1 --server.port=0
+          # The serving profile starts only after the seeded credentials have been replaced.
+          java -jar target/*.jar --spring.profiles.active=production > /tmp/balaka-runtime.log 2>&1 &
           APP_PID=$!
           trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 60); do
             if curl -fsS http://localhost:10000/actuator/health/liveness; then
-              echo "Balaka liveness endpoint is healthy"
+              echo "Balaka production-profile liveness endpoint is healthy"
               exit 0
             fi
             if ! kill -0 "$APP_PID" 2>/dev/null; then
               cat /tmp/balaka-runtime.log
               exit 1
+            fi
+            sleep 2
+          done
+          cat /tmp/balaka-runtime.log
+          echo "Balaka did not become live within 120 seconds" >&2
+          exit 1
             fi
             sleep 2
           done
