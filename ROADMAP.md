@@ -1820,3 +1820,29 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Dashboard produksi dengan filter server-side, data aktual, rincian per divisi, dan konsolidasi Odoo belum selesai.
 - Deployment ERPNext/Frappe sebenarnya belum dilakukan. Jangan menganggap static Vercel preview sebagai aplikasi operasional.
 - Tidak ada merge atau perubahan data finansial/production database pada checkpoint ini.
+
+
+## 13.72 Verifikasi ulang CI dan deployment checkpoint — 2026-12-23
+
+### Bukti CI main
+- Commit `2ada75755ca1124515ea9e90890a566a93ff97a1` (pembaruan dashboard/preview §13.71) memiliki push workflow run #451, ID `51285919891`.
+- Kedua job pada run tersebut selesai dengan SUCCESS: `package-and-static` dan `clean-site-install`. Clean-site install merupakan validasi instalasi bersih ERPNext/Lumivara; ini bukan bukti bahwa aplikasi telah di-host untuk akses pengguna.
+
+### Status PR yang diperiksa ulang
+- PR #65: OPEN, belum merged, `mergeable=false`; head `3903911440c9737a0d7a6035f126beebab325d0c`. Tidak boleh diperlakukan sebagai deployment/acceptance.
+- PR #66: OPEN, belum merged, `mergeable=false`; head `eacb37f46105adb193688455fe6dd94109fad59a`.
+- PR #67: OPEN, Draft, belum merged; head `1f290814b52fd872d948cb1037cccee1e111e187`, `mergeable=true`. Harness P6 tetap memerlukan live HTTPS matrix dengan empat sesi role; CI unit tidak menggantikannya.
+- Tidak ada PR yang digabung dalam checkpoint ini.
+
+### Verifikasi Vercel
+- Project `lumivara-finance-dashboard-preview`, deployment `dpl_5X84EehjmZaqtRSzjWUf7gHcpeUk`, kembali diverifikasi READY pada target Vercel `production`: `https://lumivara-finance-dashboard-preview-e2k7lixu4-appmi.vercel.app`.
+- URL tersebut tetap merupakan prototype UI statis terpisah. Tidak ada autentikasi, backend ERPNext, koneksi Odoo, atau data finansial live. Target Vercel production hanya berlaku pada project prototype tersebut, bukan pada ERP Lumivara.
+- Pemeriksaan Railway menunjukkan workspace saat ini hanya memiliki project `cadas-video-production-e2e` dan `APPMI`; belum ada lingkungan hosting Lumivara yang dapat dipakai untuk deployment Frappe.
+- Repo `saintmi/lumivara` adalah Frappe app, bukan frontend mandiri yang dapat dipasang langsung sebagai aplikasi ERP di Vercel. Deployment operasional membutuhkan host persisten untuk Frappe/ERPNext, MariaDB, Redis, workers, scheduler, realtime dan file storage. Jangan deploy app Python ini sebagai static/serverless Vercel dan jangan menunjuk database produksi ke preview.
+
+### Gate yang belum tertutup
+- Division master dan server-side isolation CADAS/Supplier Alkes, live dashboard, dan data Odoo masih OPEN.
+- P3 native GRN/Purchase Receipt zero-GL MariaDB proof masih CRITICAL/OPEN.
+- P2 browser role flows; P4 disposable Odoo reconciliation; P5 official tax-template exporter/round-trip; P6 live HTTPS matrix; P7 backup/restore, monitoring dan rollback rehearsal masih OPEN.
+- Tidak ada production database migration, stock/GL posting, Odoo posting, Coretax submission, atau merge yang dilakukan.
+- Langkah deployment berikutnya harus berupa penyediaan/konfirmasi target Frappe staging yang persisten beserta DB disposable dan domain HTTPS; setelah itu jalankan deploy dan smoke/security tests di staging sebelum meminta review manual. Jangan menyebut prototype Vercel sebagai deployment ERP.
