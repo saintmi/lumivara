@@ -71,6 +71,9 @@ jobs:
       - name: Apply Marathon 7 stock and payment integrity services
         run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/015_wave2_marathon_7_integrity_services.sql
 
+      - name: Apply Marathon 8 stock and recurring billing services
+        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/017_wave2_marathon_8_lifecycle_services.sql
+
       - name: Create restricted application test role
         run: |
           psql -v ON_ERROR_STOP=1 -c "CREATE ROLE wave2_app_test NOLOGIN NOBYPASSRLS"
@@ -93,6 +96,7 @@ jobs:
           SET ROLE wave2_app_test;
           \i poc/option-a-wave2/014_wave2_marathon_4_6_acceptance.sql
           \i poc/option-a-wave2/016_wave2_marathon_7_acceptance.sql
+          \i poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql
           SQL
 
       - name: Report exact schema artifact checksums
@@ -108,4 +112,6 @@ jobs:
             poc/option-a-wave2/013_wave2_marathon_4_6_workflow_services.sql \
             poc/option-a-wave2/014_wave2_marathon_4_6_acceptance.sql \
             poc/option-a-wave2/015_wave2_marathon_7_integrity_services.sql \
-            poc/option-a-wave2/016_wave2_marathon_7_acceptance.sql
+            poc/option-a-wave2/016_wave2_marathon_7_acceptance.sql \\
+            poc/option-a-wave2/017_wave2_marathon_8_lifecycle_services.sql \\
+            poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql
