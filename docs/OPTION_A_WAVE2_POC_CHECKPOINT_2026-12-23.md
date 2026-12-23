@@ -263,3 +263,27 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - Full QC sampling/rework, supplier/customer returns, recall-to-customer, reservation/picking/delivery, recurring billing orchestration, scholarship award approval/reconciliation, tutor payable and expense approval/posting remain open.
 - No Odoo adapter or sandbox posting/read-back has been performed. No Balaka runtime outcome is inferred from this SQL acceptance.
 - All work remains disposable POC only; no production database, stock, invoice, ledger or Odoo data was changed.
+
+
+## Wave 2 Marathon 8 — reservation, dispatch and recurring billing (2026-12-23)
+
+### Implementation
+
+- Added `create_stock_reservation`: validates released warehouse/lot and shelf-life eligibility, locks the warehouse balance, enforces available quantity, updates reserved quantity, and records workflow/outbox events. Repeated idempotency keys return the original reservation and reject payload mismatch.
+- Added `pick_delivery`: locks delivery and reservation aggregates, verifies unpicked reserved quantities, and advances the delivery/reservation state.
+- Added `dispatch_delivery`: requires all reservation quantities to be picked, decrements on-hand and reserved balances atomically, decrements lot available quantity, appends immutable DELIVERY stock ledger events, and emits workflow/outbox records.
+- Added `generate_recurring_invoice`: locks the billing run/enrollment/fee schedule, validates active enrollment and effective fee schedule, creates a deterministic billing item and invoice, issues it through the existing invoice service, and returns the same invoice on repeated invocation even after the run completes.
+
+### Verification evidence
+
+- Neon PostgreSQL 18.7 disposable branch `wave3-marathon-7-acceptance-recheck-20261223` (`br-bold-wave-bi95lwuz`) extended with Marathon 8 migration and acceptance. Restricted-role acceptance passed reservation idempotency, pick/dispatch, balance decrement and reservation release, delivery stock ledger event, recurring invoice issue, duplicate invocation idempotency, and single outbox event.
+- Wave 2 CI run **#34**, ID `51372785058`, completed SUCCESS on exact code/migration commit `9cf2eee35034d6d75fc1afac247ad3f5d9de62c7`. All job steps passed, including the complete Wave 2 RLS, Marathons 4–6, 7 and 8 acceptance suites.
+- Migration: [017_wave2_marathon_8_lifecycle_services.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/017_wave2_marathon_8_lifecycle_services.sql).
+- Acceptance: [018_wave2_marathon_8_acceptance.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql).
+
+### Remaining gates
+
+- Independent multi-connection concurrency/race tests remain open for stock reservations, PO receipt ceilings, payment allocation/reversal, scholarship quotas and outbox claiming.
+- Full pick/delivery partial fulfilment, serial custody, customer/supplier return, QC rework, recall resolution and delivery confirmation remain open.
+- Recurring billing is an idempotent database service; production scheduler/API orchestration, billing exceptions, proration, scholarship application and management reconciliation remain open.
+- No production posting, ledger write, Odoo integration or application/API readiness is implied.
