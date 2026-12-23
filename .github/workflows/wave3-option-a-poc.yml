@@ -1,4 +1,5 @@
 name: Wave 3 Option A Integration POC
+# Keep this suite aligned with the Wave 2 Marathon 10–11 final acceptance chain.
 
 on:
   push:
