@@ -113,3 +113,12 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - This remains a test design. Balaka has not yet been built or started against Neon. The connected account has read-only access to `artivisi/balaka`, so a maintained fork or an owner-controlled source runner is still required.
 
 **Latest Wave 2 branch commit:** `d77de122c30b421489868beca1256c4d27fc30de`. Push workflow lookup returned no run for the latest branch commit; CI is NOT RUN / NOT VERIFIED.
+
+
+## Runtime execution blocker observed in this session
+
+- The execution container has OpenJDK 21, while the audited Balaka `pom.xml` requires Java 25; Maven and Docker are not installed.
+- An attempt to clone the exact upstream source from GitHub failed because the execution container cannot resolve `github.com` (outbound DNS/network unavailable).
+- The connected GitHub identity has read-only permission on `artivisi/balaka`; no upstream branch, fork or workflow could be created through the available repository actions.
+- Therefore the exact-commit Spring Boot/Flyway/JPA/Hikari runtime test could not honestly be run in this environment. This is a tooling/access blocker, not a Balaka or Neon test failure. The SQL-level Neon evidence remains valid and separate.
+- Continue the Supplier Alkes and CADAS scenario design in parallel; for the runtime lane, the next required input is an owner-controlled fork/source runner with Java 25, Maven wrapper/network dependency access and a disposable Neon branch connection supplied via secrets (never in chat or committed files).
