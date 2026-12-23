@@ -111,7 +111,7 @@ BEGIN
   VALUES(invoice_id,cadas,'INV-W211-SCHOLARSHIP','91000000-0000-0000-0000-000000000001',
     CURRENT_DATE,CURRENT_DATE+7,'DRAFT',1000,0,0,1000);
   scholarship_app_id:=apply_scholarship_award(v_award_id,invoice_id,cadas,'scholarship-w211-apply-0001');
-  IF apply_scholarship_award(award_id,invoice_id,cadas,'scholarship-w211-apply-0001')<>scholarship_app_id THEN
+  IF apply_scholarship_award(v_award_id,invoice_id,cadas,'scholarship-w211-apply-0001')<>scholarship_app_id THEN
     RAISE EXCEPTION 'scholarship application idempotency failed';
   END IF;
   SELECT discount_total,total INTO v_discount,v_total FROM finance_invoice WHERE id=invoice_id;
