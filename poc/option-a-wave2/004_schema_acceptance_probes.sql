@@ -138,9 +138,12 @@ BEGIN
     NULL;
   END;
 
+  INSERT INTO payment_allocation(division_id,receipt_id,invoice_id,amount)
+    VALUES(cadas_id,'a2000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-000000000001',1000);
+
   -- Allocation rows cannot be edited or deleted; corrections are compensating events.
   BEGIN
-    UPDATE payment_allocation SET amount=1 WHERE receipt_id='a1000000-0000-0000-0000-000000000001' AND invoice_id='91000000-0000-0000-0000-000000000001';
+    UPDATE payment_allocation SET amount=1 WHERE receipt_id='a2000000-0000-0000-0000-000000000001' AND invoice_id='92000000-0000-0000-0000-000000000001';
     RAISE EXCEPTION 'ASSERTION FAILED: payment allocation update was accepted';
   EXCEPTION WHEN check_violation THEN
     NULL;
@@ -149,7 +152,7 @@ BEGIN
   -- Duplicate receipt/invoice allocation must fail.
   BEGIN
     INSERT INTO payment_allocation(division_id,receipt_id,invoice_id,amount)
-      VALUES(cadas_id,receipt_id,invoice_id,1000);
+      VALUES(cadas_id,'a2000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-000000000001',1000);
     RAISE EXCEPTION 'ASSERTION FAILED: duplicate payment allocation was accepted';
   EXCEPTION WHEN unique_violation THEN
     NULL;
