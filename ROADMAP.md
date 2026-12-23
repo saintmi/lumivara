@@ -1363,3 +1363,34 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Do not ask the owner to restart the stopped local image build.
 - Refresh current repository main/PR/CI state and continue from GitHub. First reconcile the latest merged state with §§13.55–13.56, identify the smallest remaining critical-path code/CI gaps, and execute bounded repository changes.
 - No claim of deployment readiness is allowed until exact source/image provenance, clean installation, required business-flow tests, security checks, backup/restore and rollback evidence are available.
+
+### 13.57 Repository marathon checkpoint — 2026-12-23
+
+**Authoritative repository state**
+- The authoritative branch is `main`, currently at `b40a58caed0f46840fa6a1203385ec3b6ddab7b1`, containing §13.56. The roadmap update was committed directly to GitHub.
+- Do not synchronize `ROADMAP.md` from the Windows laptop. The laptop working tree is not claimed to be synchronized; no local files or Docker services were changed in this checkpoint.
+- The previously stopped local image rebuild remains stopped. No Docker build, container recreation, site bootstrap, migration, database reset, or volume operation was performed.
+
+**Open pull requests and exact-head CI**
+- PR #65 remains the sole active integration lane, head SHA `3903911440c9737a0d7a6035f126beebab325d0c`, base SHA `b6170aad63b23d5665ac5057632ebf383aedac42`. Exact-head workflow #50939620250 completed successfully: `package-and-static` PASS and `clean-site-install` PASS, including install/migrate, Lumivara app tests and installed-app boundary verification.
+- PR #65 is now one commit behind current main because §13.56 was committed after its base. GitHub reports it non-mergeable at this observation. Do not merge until the integration branch is updated/rebased onto current main and both CI jobs pass on the new exact head. The successful run for the older head is not evidence for a rebased head.
+- PR #66 remains open, head SHA `eacb37f46105adb193688455fe6dd94109fad59a`. Exact-head workflow #50710169057 completed with both `package-and-static` and `clean-site-install` PASS. It is documentation-only and its base is also behind current main. Do not merge it independently or create a competing integration lane; reconcile its useful bootstrap evidence into the sole integration lane/roadmap and close only through an explicit repository decision.
+- No push-event workflow run was returned for current main SHA `b40a58caed0f46840fa6a1203385ec3b6ddab7b1` at this checkpoint. Mainline CI after §13.56 is therefore unverified; trigger/observe it and require both jobs PASS before release acceptance.
+- PR #65 compare against current main shows 17 commits ahead and 1 behind, with changed files limited to `ROADMAP.md`, `docs/P3_GRN_RECEIPT_CONVERSION_CONTRACT.md`, `lumivara/tests/test_p6_private_file_http_matrix.py`, and `scripts/p6_private_file_http_matrix.py`.
+
+**Engineering status — no overstatement**
+- PR #65 contains the P3 receipt-conversion design contract and P6 HTTP matrix harness; it does not yet prove native transactional GRN → Purchase Receipt conversion, native QC warehouse transfer, stock ledger effects, MariaDB concurrency/idempotency or live HTTPS authorization.
+- P2 browser role-task-flow and permission-negative acceptance remain open.
+- P4 live Odoo adapter/read-back/reconciliation remains open; no financial posting authorized.
+- P5 official workflow-specific Coretax fixtures/exporter round-trip and practitioner validation remain open; no submission authorized.
+- P6 live HTTPS 12-case test with real role sessions and maintenance scenarios remains open.
+- P7 disposable backup/restore, migration rehearsal, monitoring and rollback proof remain open.
+- No production deployment, production migration, stock posting, accounting posting, global QC activation or Coretax submission was performed or authorized.
+
+**Next repository-only execution**
+1. Trigger/verify main push CI for `b40a58caed0f46840fa6a1203385ec3b6ddab7b1`.
+2. Rebase/update the sole PR #65 integration branch onto current main, preserving all existing work; then run exact-head CI and inspect the resulting diff. Do not merge without explicit owner authorization.
+3. Continue P3 implementation in the repository with explicit file ownership and MariaDB-backed tests; keep P6 harness separate from claims of live acceptance.
+4. Reconcile PR #66's bootstrap notes without opening another integration lane.
+5. Continue P2/P4/P5/P6/P7 only where the required source fixtures, disposable endpoints, role sessions and external system versions are actually available. Record external blockers rather than fabricate tests.
+6. All roadmap writes remain serialized and direct to GitHub. Laptop synchronization is limited to source code when the owner elects to pull; never synchronize/overwrite the roadmap from laptop.
