@@ -2204,3 +2204,55 @@ Continue Marathons 2–3 above the database layer: implement service/API state t
 - Latest Wave 2 evidence checkpoint: [OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md) (branch commit \`c79e923c766491cce93cffb94a5f64d8bbfa31f3\`).
 
 The Wave 2 database/security POC is now green on exact-head hosted CI. This does not close application service/API, Balaka runtime, independent-session concurrency, Odoo integration, or production release gates. All existing boundaries remain: one PT, two divisions, Odoo as sole official ledger, no production writes, and no CADAS academic/LMS integration blocker.
+
+
+## 13.81 Option A Wave 2 — Marathons 4–6 workflow services (2026-12-23)
+
+### Parallel implementation outcome
+
+Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into executable PostgreSQL workflow services across CADAS Finance, Supplier Alkes and the shared accounting handoff.
+
+#### CADAS Finance — invoice issue service
+
+- Added \`issue_finance_invoice\`: row-locks a DRAFT invoice, validates invoice line totals against subtotal, transitions it to ISSUED, writes append-only workflow history and emits an idempotent accounting outbox event.
+- Issued invoice commercial fields and invoice lines are immutable. Corrections must use credit/debit adjustment or reversal records.
+- Automated recurring billing orchestration, payment-to-invoice reconciliation, refunds/reversals, tutor payable approval/payment and expense approval/posting remain open.
+
+#### Supplier Alkes — QC disposition service
+
+- Added \`record_qc_disposition\`: requires operations access, locks a quarantined lot, validates QC result/disposition combinations, records evidence, and releases stock only on PASS + RELEASE.
+- Other permitted outcomes keep the lot quarantined or block it for supplier return. Workflow history and accounting outbox event are emitted.
+- Full sampling/rework flow, supplier return execution, recall resolution and end-to-end delivery remain open.
+
+#### Shared accounting — outbox delivery primitives
+
+- Added \`claim_accounting_outbox\` with bounded batch size, retry eligibility and \`FOR UPDATE SKIP LOCKED\`; claim increments attempt count and sets SENT.
+- Added \`acknowledge_accounting_outbox\`, restricted to SENT events and recording the receiver reference.
+- Added append-only division-scoped workflow transition history.
+- Odoo adapter, payload mapping, external idempotency, sandbox posting and read-back reconciliation remain open. Odoo remains the sole official ledger.
+
+### Verification evidence
+
+- Neon PostgreSQL 18.7 disposable branch: \`wave2-marathon-4-6-acceptance-20261223\` (\`br-lucky-cherry-bis45xe8\`), project \`flat-water-93355684\`; no default/main branch or production data changed.
+- Restricted-role acceptance passed invoice issue, invoice commercial-field and line immutability, invoice outbox creation, outbox claim and acknowledgement, QC PASS/RELEASE, lot state transition, QC evidence/outbox event, append-only workflow history, and invalid QC combination rejection.
+- Wave 2 hosted CI run **#22** (ID \`51368075309\`) completed SUCCESS on exact workflow commit \`28047494199edae681426d74c23d4732b4e03333\`. All job steps passed, including the new Marathons 4–6 acceptance suite.
+- Detailed checkpoint: [OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md).
+- Migration: [013_wave2_marathon_4_6_workflow_services.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/013_wave2_marathon_4_6_workflow_services.sql).
+- Acceptance: [014_wave2_marathon_4_6_acceptance.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/014_wave2_marathon_4_6_acceptance.sql).
+
+### Explicit remaining gates
+
+- API/service host integration, authentication middleware, request validation, observability and end-to-end client tests are not yet implemented.
+- Multi-connection concurrency/stress proof remains open for PO receipt, reservations, scholarship quotas and outbox claiming. The outbox uses SKIP LOCKED but no concurrent-session stress result is claimed.
+- Full QC/rework/return/recall and full CADAS finance lifecycle remain open.
+- Odoo adapter and reconciliation remain untested; Balaka Java 25/Spring Boot/Flyway/JPA runtime proof remains dependent on an owner-controlled runner.
+- No production migration, inventory posting, invoice posting, Odoo write, Coretax submission, platform-selection approval or production release is implied.
+- The one-PT/two-division model remains. Odoo is the only official ledger. CADAS-Cara-Cerdas integration remains future scope and is not a Lumivara blocker.
+
+### Next parallel execution gate
+
+1. Supplier Alkes: implement QC sampling/rework, receipt-to-stock ledger posting, reservation/pick/delivery/return/recall services and independent-session stock concurrency tests.
+2. CADAS Finance: implement payment allocation/reversal workflow, recurring billing idempotency, scholarship award reconciliation, tutor payable and expense approval services.
+3. Shared: add multi-connection outbox claim/retry tests, server-side actor-context integration contract, Odoo sandbox adapter and source-to-ledger reconciliation.
+4. Runtime: obtain owner-controlled Java 25/Maven runner and execute Balaka migration/bootstrap/runtime proof.
+
