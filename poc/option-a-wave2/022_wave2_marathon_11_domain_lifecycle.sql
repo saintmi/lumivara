@@ -4,7 +4,8 @@
 -- Preserve original lot provenance while holding returned goods in a distinct quarantine lot.
 ALTER TABLE wave2_option_a.return_line
   ADD COLUMN quarantine_lot_id uuid,
-  ADD COLUMN warehouse_id uuid;
+  ADD COLUMN warehouse_id uuid,
+  ADD COLUMN idempotency_key text UNIQUE;
 ALTER TABLE wave2_option_a.return_line
   ADD CONSTRAINT fk_return_line_quarantine_lot
     FOREIGN KEY (quarantine_lot_id,division_id) REFERENCES wave2_option_a.inventory_lot(id,division_id),
@@ -124,7 +125,7 @@ END;
 $fn$;
 
 CREATE OR REPLACE FUNCTION wave2_option_a.receive_customer_return_line(
-  p_return uuid,p_division uuid,p_product uuid,p_original_lot uuid,p_qty numeric,p_warehouse uuid
+  p_return uuid,p_division uuid,p_product uuid,p_original_lot uuid,p_qty numeric,p_warehouse uuid,p_idempotency_key text
 ) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog,wave2_option_a
@@ -132,13 +133,22 @@ AS $fn$
 DECLARE
   v_return return_case%ROWTYPE; v_delivery_line delivery_line%ROWTYPE;
   v_original inventory_lot%ROWTYPE; v_line uuid:=gen_random_uuid(); v_lot uuid:=gen_random_uuid();
-  v_returned numeric(18,4); v_actor uuid;
+  v_returned numeric(18,4); v_actor uuid; v_existing return_line%ROWTYPE;
 BEGIN
   v_actor:=NULLIF(current_setting('app.actor_id',true),'')::uuid;
   IF NOT can_access_division(p_division,ARRAY['OPERATIONS']::text[],true) THEN
     RAISE EXCEPTION 'division operations not authorized' USING ERRCODE='42501';
   END IF;
-  IF p_qty IS NULL OR p_qty<=0 THEN RAISE EXCEPTION 'return quantity must be positive' USING ERRCODE='22023'; END IF;
+  IF p_qty IS NULL OR p_qty<=0 OR p_idempotency_key IS NULL OR length(btrim(p_idempotency_key))<8 THEN RAISE EXCEPTION 'return quantity and idempotency key are required' USING ERRCODE='22023'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key,0));
+  SELECT * INTO v_existing FROM return_line WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.return_id<>p_return OR v_existing.division_id<>p_division OR v_existing.product_id<>p_product
+       OR v_existing.lot_id IS DISTINCT FROM p_original_lot OR v_existing.quantity<>p_qty OR v_existing.warehouse_id<>p_warehouse THEN
+      RAISE EXCEPTION 'return line idempotency key reused with different payload' USING ERRCODE='23505';
+    END IF;
+    RETURN v_existing.id;
+  END IF;
   SELECT * INTO v_return FROM return_case WHERE id=p_return AND division_id=p_division FOR UPDATE;
   IF NOT FOUND OR v_return.return_type<>'CUSTOMER' OR v_return.status NOT IN ('OPEN','RECEIVED_QUARANTINE','QC_PENDING') THEN
     RAISE EXCEPTION 'customer return is not open for receipt' USING ERRCODE='23514';
@@ -162,8 +172,8 @@ BEGIN
   VALUES(v_lot,p_division,p_product,v_original.supplier_id,
     'RET-'||v_return.return_no||'-'||left(v_line::text,8),v_original.manufactured_on,v_original.expires_on,
     'QUARANTINE',p_qty,0);
-  INSERT INTO return_line(id,division_id,return_id,product_id,lot_id,quantity,disposition,quarantine_lot_id,warehouse_id)
-  VALUES(v_line,p_division,p_return,p_product,p_original_lot,p_qty,'QUARANTINE',v_lot,p_warehouse);
+  INSERT INTO return_line(id,division_id,return_id,product_id,lot_id,quantity,disposition,quarantine_lot_id,warehouse_id,idempotency_key)
+  VALUES(v_line,p_division,p_return,p_product,p_original_lot,p_qty,'QUARANTINE',v_lot,p_warehouse,p_idempotency_key);
   UPDATE return_case SET status='QC_PENDING' WHERE id=p_return AND division_id=p_division;
   INSERT INTO workflow_transition_event(division_id,aggregate_type,aggregate_id,from_state,to_state,actor_id,idempotency_key,payload)
     VALUES(p_division,'RETURN_LINE',v_line,'OPEN','QC_PENDING',v_actor,'customer-return-received:'||v_line::text,
@@ -224,6 +234,82 @@ BEGIN
       jsonb_build_object('return_line_id',v_line.id,'quantity',v_line.quantity,'lot_id',v_lot.id),
       md5(jsonb_build_object('return_line_id',v_line.id,'quantity',v_line.quantity,'lot_id',v_lot.id)::text),'PENDING');
   RETURN p_return_line;
+END;
+$fn$;
+
+
+
+CREATE OR REPLACE FUNCTION wave2_option_a.post_supplier_return_line(
+  p_return uuid,p_division uuid,p_product uuid,p_lot uuid,p_qty numeric,p_warehouse uuid,p_idempotency_key text
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog,wave2_option_a
+AS $fn$
+DECLARE
+  v_return return_case%ROWTYPE; v_grn_line goods_receipt_line%ROWTYPE;
+  v_balance warehouse_balance%ROWTYPE; v_inventory_lot inventory_lot%ROWTYPE;
+  v_line uuid:=gen_random_uuid(); v_existing return_line%ROWTYPE;
+  v_returned numeric(18,4); v_actor uuid; v_company uuid;
+BEGIN
+  v_actor:=NULLIF(current_setting('app.actor_id',true),'')::uuid;
+  IF NOT can_access_division(p_division,ARRAY['OPERATIONS']::text[],true) THEN
+    RAISE EXCEPTION 'division operations not authorized' USING ERRCODE='42501';
+  END IF;
+  IF p_qty IS NULL OR p_qty<=0 OR p_idempotency_key IS NULL OR length(btrim(p_idempotency_key))<8 THEN
+    RAISE EXCEPTION 'supplier return quantity and idempotency key are required' USING ERRCODE='22023';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key,0));
+  SELECT * INTO v_existing FROM return_line WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.return_id<>p_return OR v_existing.division_id<>p_division OR v_existing.product_id<>p_product
+       OR v_existing.lot_id IS DISTINCT FROM p_lot OR v_existing.quantity<>p_qty OR v_existing.warehouse_id<>p_warehouse THEN
+      RAISE EXCEPTION 'supplier return idempotency key reused with different payload' USING ERRCODE='23505';
+    END IF;
+    RETURN v_existing.id;
+  END IF;
+  SELECT * INTO v_return FROM return_case WHERE id=p_return AND division_id=p_division FOR UPDATE;
+  IF NOT FOUND OR v_return.return_type<>'SUPPLIER' OR v_return.status NOT IN ('OPEN','RECEIVED_QUARANTINE') THEN
+    RAISE EXCEPTION 'supplier return is not open' USING ERRCODE='23514';
+  END IF;
+  SELECT * INTO v_grn_line FROM goods_receipt_line
+   WHERE goods_receipt_id=v_return.goods_receipt_id AND division_id=p_division
+     AND product_id=p_product AND lot_id=p_lot AND warehouse_id=p_warehouse
+   ORDER BY id LIMIT 1 FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'supplier return product/lot is not on source receipt' USING ERRCODE='23514'; END IF;
+  SELECT COALESCE(sum(rl.quantity),0) INTO v_returned
+    FROM return_line rl JOIN return_case rc ON rc.id=rl.return_id AND rc.division_id=rl.division_id
+   WHERE rc.goods_receipt_id=v_return.goods_receipt_id AND rl.product_id=p_product
+     AND rl.lot_id=p_lot AND rl.disposition='SUPPLIER_RETURN';
+  IF v_returned+p_qty>v_grn_line.accepted_qty THEN
+    RAISE EXCEPTION 'cumulative supplier return exceeds accepted receipt quantity' USING ERRCODE='23514';
+  END IF;
+  SELECT * INTO v_inventory_lot FROM inventory_lot WHERE id=p_lot AND division_id=p_division FOR UPDATE;
+  IF NOT FOUND OR v_inventory_lot.status<>'RELEASED' THEN RAISE EXCEPTION 'supplier return lot must be released' USING ERRCODE='23514'; END IF;
+  SELECT * INTO v_balance FROM warehouse_balance
+   WHERE division_id=p_division AND warehouse_id=p_warehouse AND product_id=p_product AND lot_id=p_lot FOR UPDATE;
+  IF NOT FOUND OR v_balance.on_hand_qty-v_balance.reserved_qty<p_qty OR v_inventory_lot.available_qty<p_qty THEN
+    RAISE EXCEPTION 'supplier return exceeds unreserved available stock' USING ERRCODE='23514';
+  END IF;
+  INSERT INTO return_line(id,division_id,return_id,product_id,lot_id,quantity,disposition,warehouse_id,idempotency_key)
+  VALUES(v_line,p_division,p_return,p_product,p_lot,p_qty,'SUPPLIER_RETURN',p_warehouse,p_idempotency_key);
+  UPDATE warehouse_balance SET on_hand_qty=on_hand_qty-p_qty,updated_at=now() WHERE id=v_balance.id;
+  UPDATE inventory_lot SET available_qty=available_qty-p_qty WHERE id=p_lot AND division_id=p_division;
+  INSERT INTO stock_ledger(division_id,warehouse_id,product_id,lot_id,source_type,source_id,event_type,
+    quantity_delta,idempotency_key,payload_hash,actor_id,metadata)
+  VALUES(p_division,p_warehouse,p_product,p_lot,'SUPPLIER_RETURN_LINE',v_line,'SUPPLIER_RETURN',
+    -p_qty,'supplier-return:'||v_line::text,
+    md5(jsonb_build_object('return_line_id',v_line,'quantity',p_qty)::text),v_actor,
+    jsonb_build_object('return_id',p_return,'goods_receipt_id',v_return.goods_receipt_id));
+  UPDATE return_case SET status='ACCEPTED' WHERE id=p_return AND division_id=p_division;
+  INSERT INTO workflow_transition_event(division_id,aggregate_type,aggregate_id,from_state,to_state,actor_id,idempotency_key,payload)
+  VALUES(p_division,'RETURN_LINE',v_line,'OPEN','SUPPLIER_RETURN',v_actor,'supplier-return-posted:'||v_line::text,
+    jsonb_build_object('return_id',p_return,'quantity',p_qty,'lot_id',p_lot));
+  SELECT company_id INTO v_company FROM division WHERE id=p_division;
+  INSERT INTO accounting_outbox(company_id,division_id,source_type,source_id,event_type,idempotency_key,payload,payload_hash,status)
+  VALUES(v_company,p_division,'SUPPLIER_RETURN',v_line,'SUPPLIER_RETURN_POSTED','supplier-return-posted:'||v_line::text,
+    jsonb_build_object('return_id',p_return,'return_line_id',v_line,'quantity',p_qty,'lot_id',p_lot),
+    md5(jsonb_build_object('return_id',p_return,'return_line_id',v_line,'quantity',p_qty,'lot_id',p_lot)::text),'PENDING');
+  RETURN v_line;
 END;
 $fn$;
 
