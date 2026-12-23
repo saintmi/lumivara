@@ -70,6 +70,7 @@ jobs:
           java -jar target/*.jar --spring.profiles.active=bootstrap \
             --app.bootstrap.exit-after-migrate=true \
             --server.address=127.0.0.1 --server.port=0
+          unset APP_BOOTSTRAP_ADMIN_USERNAME APP_BOOTSTRAP_ADMIN_PASSWORD APP_BOOTSTRAP_ADMIN_FULL_NAME APP_BOOTSTRAP_ADMIN_EMAIL
           java -jar target/*.jar --spring.profiles.active=production > /tmp/balaka-runtime.log 2>&1 &
           APP_PID=$!
           trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
