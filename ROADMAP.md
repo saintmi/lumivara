@@ -2375,3 +2375,13 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - Rehearse forward/rollback migrations and recovery on a production-like disposable environment before any production migration.
 - Mainline app CI run **#466**, ID `51373868451`, completed SUCCESS on roadmap/code commit `77a348e1b4ef8778fb10cc73928b9d602a475917`, with both `package-and-static` and `clean-site-install` PASS. Recheck the new mainline SHA after this roadmap commit.
 - No production data, inventory, invoice or ledger writes were made. One PT/two divisions remains; CADAS is finance-only in Lumivara; Odoo remains official ledger; CADAS-Cara-Cerdas stage 6 remains future scope and is not a Lumivara blocker.
+
+
+## 13.86 Option A — Wave 3 integrated regression PASS (2026-12-24)
+
+- Wave 3 integration CI run **#23**, ID `51381415340`, completed SUCCESS on exact workflow SHA `a0943b8b9df6aa3e689c1bce87813ae668df46d5`.
+- Clean PostgreSQL 18 completed the integrated Wave 2/3 acceptance chain: all Wave 2 Marathons 1–11 SQL acceptance, RLS/vertical access checks, the Odoo event-envelope schema, and independent-session stock, payment, scholarship, outbox and reversal concurrency suite.
+- Wave 3 checkpoint: [OPTION_A_WAVE3_INTEGRATION_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave3/option-a-integration-poc-2026-12-23/docs/OPTION_A_WAVE3_INTEGRATION_CHECKPOINT_2026-12-23.md).
+- Wave 2 POC exit remains PASS on exact tested code SHA `76c944295a6455238081c60fd50883eaa50c6306`, run #65. The additional Wave 3 regression is independent confirmation, not a production-readiness claim.
+- Mainline app CI run **#467**, ID `51381570956`, on preceding roadmap commit `85fcd37b3b5a4d596531f3c33bb05f4e2f3c920a`: `package-and-static` is PASS; `clean-site-install` was still running at this checkpoint. Verify the latest main SHA after this roadmap update separately.
+- Remaining product gates are unchanged: API host and trusted actor context, serial-level return/recall custody, proof-of-delivery, actual Odoo sandbox posting/read-back/reconciliation, and production-like migration/rollback rehearsal. No production data or ledger writes; Odoo remains official ledger; CADAS-Cara-Cerdas stage 6 remains non-blocking future scope.
