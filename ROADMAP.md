@@ -1688,3 +1688,41 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Tidak ada deployment, merge, produksi posting stok/GL, perubahan konfigurasi finansial, Odoo financial posting, Coretax submission, reset site/volume Docker, atau perubahan data produksi tanpa persetujuan eksplisit.
 - CI menggunakan clean disposable site; tidak menyentuh produksi.
 - UAT/trial guru/siswa bukan blocker development dan dilakukan setelah kesiapan teknis. Integrasi CADAS–Lumivara tetap di luar critical path.
+
+
+### 13.69 Verifikasi CI main dan penutupan gate yang masih eksternal — 2026-12-23
+
+**CI main terbaru**
+- Commit main yang diverifikasi: `c485c9a6c590eb1d1291c7534993b4956c596069` (pembaruan roadmap §13.68).
+- Workflow run #447, ID `51280094838`, untuk push pada commit tersebut: `completed / success`.
+- Job `package-and-static`, ID `158405381835`: PASS; metadata/parse, Ruff lint, Ruff format seluruhnya selesai.
+- Job `clean-site-install`, ID `158405486233`: PASS; MariaDB 11.8.10/Redis sehat, pinned Frappe bench, ERPNext install, Lumivara install/migrate, app tests, installed-app boundary verification, dan container cleanup selesai.
+- Ini membuktikan main pada SHA tersebut lolos workflow yang tersedia. Ini bukan bukti P2 browser E2E, P3 native GRN lifecycle, P4 Odoo reconciliation, P5 Coretax conformance, P6 live HTTPS, atau P7 restore drill; workflow saat ini tidak menjalankan semua suite tersebut.
+- Run PR #67 #446 juga terkonfirmasi terminal `completed / success` pada exact head `1f290814b52fd872d948cb1037cccee1e111e187`, kedua job PASS. PR tetap Draft dan belum merge.
+
+**Pemeriksaan ulang scope dan hambatan nyata**
+- Main source masih menunjukkan GRN Staging `on_submit()` non-posting (`pass`), parent/child schema belum mempunyai conversion lifecycle/linkage yang diwajibkan, dan Batch QC belum memindahkan stok melalui native Stock Entry. Test GRN yang ada masih mock/validation-oriented; belum membuktikan native MariaDB conversion, rollback, concurrency atau zero-GL. Karena itu P3 tetap CRITICAL/OPEN.
+- P3 tidak aman diselesaikan dengan menambahkan hook posting parsial. Kontrak P3 mewajibkan inspeksi API ERPNext v16.63/Frappe v16.66 yang dipin, native Purchase Receipt/Batch/Serial Bundle/Stock Entry, transaction lock/idempotency, serta clean MariaDB integration tests dan negative fail-closed cases. Tidak ada bukti runtime tersebut di main saat checkpoint ini.
+- P6 live tetap memerlukan disposable HTTPS staging URL, empat role sessions, dan pengujian seluruh 12 kombinasi role/field. Tidak ada sesi autentikasi/endpoint staging yang tersedia dalam bukti repo; unit harness/CI tidak menggantikannya.
+- PR #65 masih divergen dari main; PR #66 juga divergen. Tanpa lingkungan Git penuh untuk fetch/rebase/conflict resolution dan menjalankan ulang CI, keduanya tidak boleh dipaksa masuk atau direkonstruksi dengan manipulasi tree/ref.
+- PR terbuka yang teridentifikasi pada pemeriksaan: #65, #66, #67. Tidak ada yang digabung pada sesi ini.
+
+**Klasifikasi fase setelah verifikasi**
+- P1/package, static checks, clean install/migrate, dan app test suite yang saat ini ada: PASS pada main SHA di atas.
+- P2 browser/role/division isolation: OPEN — belum ada bukti E2E/negative authorization suite.
+- P3 GRN→native receipt→quarantine→QC release: CRITICAL/OPEN — belum diimplementasikan/dibuktikan secara native.
+- P4 Odoo adapter + disposable reconciliation: OPEN — belum ada bukti version-pinned adapter, retry/idempotency/read-back/exception reconciliation.
+- P5 Coretax exporter: OPEN — belum ada golden official template/schema fixtures dan round-trip evidence yang dapat diverifikasi.
+- P6 HTTP harness CI: PASS pada PR #67 exact head; P6 live HTTPS acceptance: OPEN.
+- P7 backup/restore/migration/rollback rehearsal: OPEN — belum ada bukti restore drill off-host.
+
+**Syarat eksternal yang diperlukan untuk menutup sisa fase**
+- P3: implementasi pada branch dengan kemampuan Git penuh dan clean disposable MariaDB runner; diperlukan inspeksi versi sumber ERPNext/Frappe yang dipin dan tes integrasi native. Sampai itu tersedia, GRN tetap non-posting.
+- P6: sediakan disposable HTTPS staging endpoint dan empat role test sessions (Guest, Maintenance User, Maintenance Manager, System Manager) melalui secret manager/CI secrets; jangan kirim cookie/token ke chat atau log.
+- PR #65/#66: sediakan Git environment untuk rebase/cherry-pick yang mempertahankan ancestry, menyelesaikan konflik, dan push branch dengan lease; lalu jalankan ulang dua job pada exact SHA.
+- P2/P4/P5/P7: masing-masing memerlukan browser test environment, disposable Odoo company, official Coretax source templates, dan off-host backup target yang tidak menyentuh data produksi.
+
+**Keputusan keselamatan**
+- Tidak melakukan merge, deployment, transaksi stok/GL, Odoo posting, Coretax submission, reset site/volume, atau mutasi data produksi.
+- Tidak menyatakan seluruh finalisasi selesai. Hanya gate CI yang terbukti dinyatakan PASS; fase dengan bukti belum tersedia tetap OPEN.
+- Trial/UAT guru/siswa bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
