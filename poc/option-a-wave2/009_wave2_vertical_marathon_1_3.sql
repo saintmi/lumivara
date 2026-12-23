@@ -398,7 +398,6 @@ CREATE UNIQUE INDEX ux_outbox_source_event ON accounting_outbox(division_id, sou
 CREATE INDEX ix_outbox_retry ON accounting_outbox(status, next_attempt_at) WHERE status IN ('PENDING','FAILED','REPLAY');
 
 UPDATE accounting_outbox SET payload_hash = md5(payload::text) WHERE payload_hash IS NULL;
-ALTER TABLE accounting_outbox ALTER COLUMN payload_hash SET DEFAULT md5(payload::text);
 ALTER TABLE accounting_outbox ALTER COLUMN payload_hash SET NOT NULL;
 
 CREATE OR REPLACE FUNCTION protect_outbox_payload()
