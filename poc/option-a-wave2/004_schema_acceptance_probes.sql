@@ -143,7 +143,7 @@ BEGIN
 
   -- Allocation rows cannot be edited or deleted; corrections are compensating events.
   BEGIN
-    UPDATE payment_allocation SET amount=1 WHERE receipt_id='a2000000-0000-0000-0000-000000000001' AND invoice_id='92000000-0000-0000-0000-000000000001';
+    UPDATE payment_allocation pa SET amount=1 WHERE pa.receipt_id='a2000000-0000-0000-0000-000000000001' AND pa.invoice_id='92000000-0000-0000-0000-000000000001';
     RAISE EXCEPTION 'ASSERTION FAILED: payment allocation update was accepted';
   EXCEPTION WHEN check_violation THEN
     NULL;
