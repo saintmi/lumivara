@@ -95,8 +95,15 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended(p_division::text||':'||p_recall_code,0));
   SELECT * INTO v_existing FROM recall_case WHERE division_id=p_division AND recall_code=p_recall_code;
   IF FOUND THEN
-    IF v_existing.reason<>p_reason THEN RAISE EXCEPTION 'recall code reused with different reason' USING ERRCODE='23505'; END IF;
+    IF v_existing.reason<>p_reason OR
+       (SELECT array_agg(rl.lot_id ORDER BY rl.lot_id) FROM recall_lot rl WHERE rl.recall_id=v_existing.id) IS DISTINCT FROM
+       (SELECT array_agg(DISTINCT x ORDER BY x) FROM unnest(p_lots) AS x) THEN
+      RAISE EXCEPTION 'recall code reused with different reason or affected lots' USING ERRCODE='23505';
+    END IF;
     RETURN v_existing.id;
+  END IF;
+  IF cardinality(p_lots)<>(SELECT count(DISTINCT x) FROM unnest(p_lots) AS x) THEN
+    RAISE EXCEPTION 'recall lot list contains duplicates' USING ERRCODE='22023';
   END IF;
   v_id:=gen_random_uuid();
   INSERT INTO recall_case(id,division_id,recall_code,reason,status)
@@ -213,6 +220,17 @@ BEGIN
     'QUARANTINE',p_qty,0);
   INSERT INTO return_line(id,division_id,return_id,product_id,lot_id,quantity,disposition,quarantine_lot_id,warehouse_id,idempotency_key)
   VALUES(v_line,p_division,p_return,p_product,p_original_lot,p_qty,'QUARANTINE',v_lot,p_warehouse,p_idempotency_key);
+  -- Physical return is on-hand immediately, but remains unavailable while its new lot is quarantined.
+  INSERT INTO warehouse_balance(division_id,warehouse_id,product_id,lot_id,on_hand_qty,reserved_qty)
+  VALUES(p_division,p_warehouse,p_product,v_lot,p_qty,0)
+  ON CONFLICT(division_id,warehouse_id,product_id,lot_id)
+  DO UPDATE SET on_hand_qty=warehouse_balance.on_hand_qty+EXCLUDED.on_hand_qty,updated_at=now();
+  INSERT INTO stock_ledger(division_id,warehouse_id,product_id,lot_id,source_type,source_id,event_type,
+    quantity_delta,idempotency_key,payload_hash,actor_id,metadata)
+  VALUES(p_division,p_warehouse,p_product,v_lot,'CUSTOMER_RETURN_LINE',v_line,'CUSTOMER_RETURN',p_qty,
+    'customer-return-received:'||v_line::text,
+    md5(jsonb_build_object('return_line_id',v_line,'quantity',p_qty)::text),v_actor,
+    jsonb_build_object('return_id',p_return,'original_lot_id',p_original_lot,'quarantine_lot_id',v_lot));
   UPDATE return_case SET status='QC_PENDING' WHERE id=p_return AND division_id=p_division;
   INSERT INTO workflow_transition_event(division_id,aggregate_type,aggregate_id,from_state,to_state,actor_id,idempotency_key,payload)
     VALUES(p_division,'RETURN_LINE',v_line,'OPEN','QC_PENDING',v_actor,'customer-return-received:'||v_line::text,
@@ -246,19 +264,10 @@ BEGIN
     SELECT 1 FROM qc_case WHERE lot_id=v_lot.id AND division_id=p_division
       AND result='PASS' AND disposition='RELEASE'
   ) THEN RAISE EXCEPTION 'customer return requires a passing QC release' USING ERRCODE='23514'; END IF;
-  INSERT INTO warehouse_balance(division_id,warehouse_id,product_id,lot_id,on_hand_qty,reserved_qty)
-  VALUES(p_division,v_line.warehouse_id,v_line.product_id,v_lot.id,v_line.quantity,0)
-  ON CONFLICT(division_id,warehouse_id,product_id,lot_id)
-  DO UPDATE SET on_hand_qty=warehouse_balance.on_hand_qty+EXCLUDED.on_hand_qty,updated_at=now();
+  -- On-hand was booked on physical receipt; QC release only changes availability.
   UPDATE inventory_lot SET available_qty=available_qty+v_line.quantity
    WHERE id=v_lot.id AND division_id=p_division AND available_qty+v_line.quantity<=received_qty;
   IF NOT FOUND THEN RAISE EXCEPTION 'returned lot quantity exceeds received quantity' USING ERRCODE='23514'; END IF;
-  INSERT INTO stock_ledger(division_id,warehouse_id,product_id,lot_id,source_type,source_id,event_type,
-    quantity_delta,idempotency_key,payload_hash,actor_id,metadata)
-  VALUES(p_division,v_line.warehouse_id,v_line.product_id,v_lot.id,'CUSTOMER_RETURN_LINE',v_line.id,'CUSTOMER_RETURN',
-    v_line.quantity,'customer-return-restock:'||v_line.id::text,
-    md5(jsonb_build_object('return_line_id',v_line.id,'quantity',v_line.quantity)::text),v_actor,
-    jsonb_build_object('return_id',v_line.return_id,'original_lot_id',v_line.lot_id));
   UPDATE return_line SET disposition='RESTOCK' WHERE id=v_line.id AND division_id=p_division;
   IF NOT EXISTS(SELECT 1 FROM return_line WHERE return_id=v_line.return_id AND disposition IN ('QUARANTINE','REWORK')) THEN
     UPDATE return_case SET status='ACCEPTED' WHERE id=v_line.return_id AND division_id=p_division;
