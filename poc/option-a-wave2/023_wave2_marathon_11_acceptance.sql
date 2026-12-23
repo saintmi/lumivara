@@ -42,11 +42,18 @@ BEGIN
     RAISE EXCEPTION 'return case idempotency failed';
   END IF;
   return_line_id:=receive_customer_return_line(return_id,alkes,product_a,original_lot,1,warehouse_a,'return-line-w211-customer-0001');
+  IF receive_customer_return_line(return_id,alkes,product_a,original_lot,1,warehouse_a,'return-line-w211-customer-0001')<>return_line_id THEN
+    RAISE EXCEPTION 'customer return line idempotency failed';
+  END IF;
   SELECT quarantine_lot_id INTO quarantine_lot FROM return_line WHERE id=return_line_id AND division_id=alkes;
   IF NOT EXISTS(SELECT 1 FROM inventory_lot WHERE id=quarantine_lot AND status='QUARANTINE' AND available_qty=0) THEN
     RAISE EXCEPTION 'customer return was not isolated in quarantine';
   END IF;
-  PERFORM record_qc_disposition(quarantine_lot,alkes,'PASS','RELEASE','{"return_inspection":"pass"}'::jsonb);
+  PERFORM record_qc_disposition(quarantine_lot,alkes,'FAIL','REWORK','{"return_inspection":"rework-required"}'::jsonb);
+  IF NOT EXISTS(SELECT 1 FROM inventory_lot WHERE id=quarantine_lot AND status='QUARANTINE') THEN
+    RAISE EXCEPTION 'QC rework did not keep returned lot quarantined';
+  END IF;
+  PERFORM record_qc_disposition(quarantine_lot,alkes,'PASS','RELEASE','{"return_inspection":"retest-pass"}'::jsonb);
   PERFORM post_customer_return_restock(return_line_id,alkes);
   PERFORM post_customer_return_restock(return_line_id,alkes);
   IF NOT EXISTS(SELECT 1 FROM return_line WHERE id=return_line_id AND disposition='RESTOCK') THEN
