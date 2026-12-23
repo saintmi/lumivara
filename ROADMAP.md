@@ -1726,3 +1726,73 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Tidak melakukan merge, deployment, transaksi stok/GL, Odoo posting, Coretax submission, reset site/volume, atau mutasi data produksi.
 - Tidak menyatakan seluruh finalisasi selesai. Hanya gate CI yang terbukti dinyatakan PASS; fase dengan bukti belum tersedia tetap OPEN.
 - Trial/UAT guru/siswa bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
+
+
+### 13.70 Keputusan final pemisahan divisi keuangan CADAS dan Supplier Alkes — 2026-12-23
+
+**Keputusan badan hukum dan buku besar**
+- PT Lumivara Berkatama Aurea adalah satu badan hukum/NPWP. CADAS bukan badan hukum, yayasan, atau Company ERPNext terpisah. Tahun fiskal yang dituju: 2027.
+- Jangan membuat Company kedua untuk CADAS dan jangan menggandakan NPWP, accounting period, GL, AR/AP, bank reconciliation, atau tax filing.
+- Odoo tetap satu-satunya official accounting/bookkeeping/tax ledger untuk badan hukum tersebut. Satu GL dengan analytic dimensions/cost centers untuk membedakan CADAS dan Supplier Alkes.
+- Lumivara ERP menjadi operational subledger, internal reporting, audit, workflow dan validated handoff ke Odoo. ERPNext tidak boleh menghasilkan ledger kedua. Jangan menggunakan Sales Invoice, Purchase Invoice, Payment Entry, Stock/GL posting paths sebagai pencatatan keuangan CADAS apabila konfigurasi ERPNext dapat menghasilkan GL; untuk transaksi internal CADAS gunakan custom non-posting operational records sampai Odoo adapter mengakui/merekonsiliasikannya.
+- Tidak ada integrasi DJP/Coretax API. Data operasional dan pajak disiapkan sesuai kontrak; ekspor file mengikuti format resmi yang berlaku, upload/submission manual oleh pengguna berwenang.
+
+**Model pemisahan divisi**
+- Tambahkan master Lumivara Division dengan dua nilai terkontrol: CADAS dan Supplier Alkes; keduanya terhubung ke satu Company legal entity.
+- Setiap custom operational/finance/audit/handoff record yang memiliki konteks bisnis wajib membawa company dan division; keduanya immutable setelah dokumen submitted/approved/handed-off kecuali melalui amend/correction workflow yang diaudit.
+- Gunakan division sebagai security boundary server-side, bukan sekadar filter workspace atau User Permission Company. Satu Company tidak cukup memisahkan dua divisi.
+- Role dan user mapping harus eksplisit: CADAS Division Admin, CADAS Finance User, CADAS Finance Manager; Supplier Alkes Division Admin, Supplier Alkes Finance User, Supplier Alkes Finance Manager; Owner / System Manager memiliki cross-division read/inspection. Pemisahan admin tidak otomatis memberi hak posting Odoo atau tax approval.
+- Terapkan permission query conditions dan has_permission pada DocType, report/query/report-builder, list/export, REST/API, background jobs, attachment download dan linked-document traversal. Server-side default deny; jangan mengandalkan client filters, hidden workspace, atau naming convention.
+- Owner dapat melihat dua divisi dan laporan gabungan; tindakan sensitif tetap memerlukan role/action permission yang terpisah. Admin divisi tidak dapat mengganti division record menjadi divisi lain atau memperoleh akses dengan mengubah request/API payload.
+- Shared master data (Company, customer/supplier, Item, UOM, tax master) hanya dibuka melalui field/aksi yang diperlukan. Data transaksi, catatan internal, bukti pembayaran, biaya, dan lampiran tetap division-scoped.
+
+**Ruang lingkup keuangan CADAS di Lumivara**
+- Pendapatan les per periode/program/kelas/siswa dan sumber pendapatan; tagihan dan piutang operasional; pembayaran masuk dan alokasi; tunggakan/aging internal.
+- Diskon, beasiswa/alokasi subsidi, pembebasan biaya dan alasan/otorisasi; jangan mengubah nilai piutang Odoo tanpa handoff dan rekonsiliasi yang disetujui.
+- Honor tutor, biaya pengajaran, biaya operasional, reimbursement dan biaya lain; catat kewajiban operasional sebagai subledger internal sampai Odoo mencatat jurnal resmi.
+- Laporan pendapatan, biaya, margin/laba-rugi manajerial, arus kas operasional, budget vs actual dan audit trail. Laporan harus diberi label internal/managerial dan direkonsiliasi terhadap Odoo; bukan statutory financial statements.
+- Tidak membangun atau mengintegrasikan LMS/akademik CADAS di Lumivara. CADAS-Cara-Cerdas tetap sistem/repo terpisah; sinkronisasi tahap berikutnya bukan blocker.
+
+**Ruang lingkup Supplier Alkes**
+- Pengadaan, penerimaan, stok, pergerakan stok, batch/serial, QC, retur/recall, penjualan dan biaya terkait barang.
+- Biaya per item/landed cost serta pembayaran supplier direkonsiliasi melalui Odoo. Lumivara menyimpan operational references dan internal audit, bukan official AP/GL.
+- Analitik Odoo memakai division/cost-center Supplier Alkes; CADAS memakai analytic/cost-center CADAS. Mapping akun, pajak, revenue/expense recognition, stock valuation dan intercompany treatment tidak boleh diasumsikan; harus disetujui dan diuji pada disposable Odoo company sebelum produksi.
+
+**Matriks akses minimum**
+| Persona | CADAS records | Supplier Alkes records | Odoo official ledger |
+|---|---|---|---|
+| Owner | Cross-division read/inspection; authorized actions only | Cross-division read/inspection; authorized actions only | Cross-division oversight; posting only by separately granted Odoo role |
+| CADAS Division Admin | Manage CADAS operations/users within delegated scope | Deny | No direct GL/AR/AP posting by default |
+| CADAS Finance User/Manager | CADAS finance records per role | Deny | No direct posting by default; prepare/review handoff only |
+| Supplier Alkes Division Admin | Deny | Manage Supplier Alkes operations/users within delegated scope | No direct GL/AR/AP posting by default |
+| Supplier Alkes Finance User/Manager | Deny | Supplier Alkes finance/operational records per role | No direct posting by default; prepare/review handoff only |
+| Shared tax/accounting specialist | Only assigned division(s), unless separately granted cross-division | Only assigned division(s), unless separately granted cross-division | Official Odoo duties per Odoo role and approval matrix |
+
+**Temuan audit source pada main**
+- Saat checkpoint ini, company-scope sudah diterapkan untuk Lumivara Odoo Ledger Reference, Lumivara Odoo Handoff, Lumivara Collection Followup, dan Lumivara Tax Artifact Queue; patch ensure_company_scope_is_complete menolak record tanpa Company.
+- Test test_company_scope.py membuktikan isolasi berdasarkan Company untuk tiga queue/reference DocTypes, serta menolak perubahan Company yang tidak diizinkan. Ini belum membuktikan isolasi CADAS vs Supplier Alkes karena keduanya berada pada Company legal entity yang sama.
+- Workspace Finance & Collections dan Tax Operations saat ini memberi akses berdasarkan role generik Accounts User/Accounts Manager/System Manager. Tidak terlihat pembagian workspace atau role per divisi pada source yang diperiksa.
+- DocType finance/queue yang diperiksa masih menggunakan role generik; division field, division-level query permission, cross-division negative tests, dan file/report/API isolation belum terbukti.
+- Oleh karena itu, pemisahan divisi sudah diputuskan secara arsitektural tetapi BELUM IMPLEMENTED/ACCEPTED. Company permission saja tidak boleh dinyatakan memenuhi pemisahan divisi.
+
+**Implementation sequence dan acceptance**
+1. Tambahkan Division master, seed dua divisi, default/required division rules dan migration yang fail-closed; jangan mengubah satu legal Company menjadi dua.
+2. Tambahkan company+division ke custom finance, handoff, internal audit dan operational DocTypes yang relevan; validasi immutable scope dan linked-record consistency. Untuk native ERPNext documents, tentukan mapping ke analytic dimensions/cost centers dan enforce server-side tanpa membuat duplicate GL.
+3. Implementasikan role matrix di atas; enforce server-side permission_query_conditions, has_permission, document validation, API, report, export, attachment dan background job scope. Owner cross-division harus eksplisit.
+4. Pisahkan Finance CADAS workspace dan Finance Supplier Alkes workspace; dashboard, report, saved filters, exports dan drill-down selalu mempertahankan division filter dan permission.
+5. Implementasikan CADAS non-posting operational finance registers: billing/receivable mirror, payment receipt/allocation, scholarship/discount approval, tutor/operating costs, budget, managerial P&L/cashflow. Semua nilai resmi direkonsiliasi dengan Odoo, bukan menjadi buku besar kedua.
+6. Odoo adapter: mapping satu Company + dua analytic dimensions, idempotent handoff, retry/read-back, exception queue, period reconciliation. Uji pada disposable Odoo company; tidak ada production posting.
+7. Tambahkan MariaDB permission matrix tests untuk dua divisi: read/list/get/save/delete/report/export/API/attachment/link traversal/background jobs; uji manipulasi payload division dan akses owner. Buktikan deny cross-division dan allow owner di seluruh jalur.
+8. Jalankan clean-site install/migrate dan seluruh CI pada exact PR head; catat hasil sebelum merge. Merge/deploy/production migration tetap memerlukan otorisasi eksplisit.
+
+**Status fase yang dipengaruhi**
+- P2 division isolation: OPEN / CRITICAL security acceptance until all server-side tests pass.
+- P4 Odoo finance handoff and reconciliation: OPEN; one legal entity, two analytic divisions, one official ledger.
+- P5 tax: one legal entity/NPWP; division analytics may support management reporting but statutory tax filing remains company-level unless official rules require otherwise.
+- P3 stock/GRN remains CRITICAL independently; it cannot be closed by finance separation work.
+- P6/P7 retain their existing open gates.
+
+**Batas eksekusi**
+- Jangan buat Company/NPWP CADAS terpisah, jangan buat GL/AR/AP kedua, jangan aktifkan financial posting produksi, dan jangan melakukan opening balance, journal, bank, tax atau stock mutation.
+- Tidak ada production Odoo/ERPNext writes, Coretax submission, merge atau deployment tanpa persetujuan eksplisit.
+- CADAS–Lumivara academic/LMS synchronization remains future scope and not a Lumivara finalization blocker.
