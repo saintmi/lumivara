@@ -2444,3 +2444,43 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - One PT/two divisions remains the target architecture. Owner has cross-division inspection visibility; operational and accounting access remain division-scoped.
 - CADAS in Lumivara remains finance administration/internal audit only. CADAS-Cara-Cerdas Stage 6 synchronization remains future scope and is not a Lumivara completion blocker.
 - No teacher/student approval or other human review is a technical development gate.
+
+
+## 13.88 W4-A/W4-B execution and CI retry ledger (2026-12-24)
+
+### Mainline baseline
+
+- Mainline run #469, ID `51434335271`, PASS on exact SHA `b20ad590b78061505ca0d78cba6eb47d662c17ca`.
+- `package-and-static` and `clean-site-install` both passed, including clean ERPNext/Lumivara install, migration, app tests and installed-app boundary check.
+
+### Parallel W4-A — actor context and division boundary
+
+- Draft PR #68: https://github.com/saintmi/lumivara/pull/68
+- Branch: `marathon/w4a-actor-context-2026-12-24`.
+- Head SHA: `db795c6c2069611e12ffdba75bc3201913ac8e96`.
+- Added `lumivara/api/access.py`: actor identity comes only from the active Frappe session; Guest is rejected; company selection is accepted only if it appears in the permission-filtered Company list returned by Frappe.
+- Added `lumivara/tests/test_actor_context.py`: Guest rejection, permission-filtered company visibility, valid selection, cross-division denial and non-overridable session identity.
+- CI run #470, ID `51436648399`: `package-and-static` PASS; `clean-site-install` was executing `Run Lumivara app tests` at the time of this update. No overall PASS claim until the job completes.
+
+### Parallel W4-B — recalled stock outbound regression
+
+- Draft PR #69: https://github.com/saintmi/lumivara/pull/69
+- Branch: `marathon/w4b-recall-outbound-guard-2026-12-24`.
+- Corrected head SHA: `b4d38e305098a948c7c24bfc2b5f81e27ae777de`.
+- Added explicit regression coverage that a batch with latest QC status `Recalled` is blocked from outbound posting when the existing opt-in quality guard is enabled. Existing legacy-stock opt-in behavior is unchanged.
+- Initial CI run #471, ID `51436871610`, failed only at Ruff formatting of the new test; Ruff lint and bootstrap checks passed. The extra blank line was corrected and pushed.
+- Retry CI run #472 is on corrected SHA `b4d38e305098a948c7c24bfc2b5f81e27ae777de`; `package-and-static` PASS and `clean-site-install` was running clean-site creation at the time of this update. Do not mark W4-B PASS until the complete clean-site job passes.
+
+### Next gates / continuation
+
+1. Wait for PR #68 run #470 and PR #69 retry run #472 to complete on their exact head SHAs. If either fails, inspect the failing step/log, fix on its isolated branch, and let a new PR synchronize CI run validate the corrected SHA.
+2. Only after both branches pass, continue W4-C CADAS Finance, W4-D Odoo sandbox contract/integration, and W4-E recovery rehearsal in isolated workstreams with automated evidence.
+3. Run Marathon 13 integrated regression, Marathon 14 hardening, and Marathon 15 release-candidate rehearsal; record exact commit and workflow SHAs for every gate.
+
+### Safety and architecture boundaries
+
+- These are draft PRs and are not merged. Main remains unchanged by application-code work.
+- No production database, inventory, invoice, Odoo ledger or tax-ledger writes.
+- Frappe Company permissions remain the source of application-level company visibility; the new API does not accept caller-supplied actor IDs or replace the authorization engine.
+- Supplier Alkes and CADAS remain division-scoped; owner inspection visibility remains subject to the established owner/role design.
+- Odoo remains the official accounting/tax ledger. No DJP/Coretax API. CADAS-Cara-Cerdas Stage 6 remains future scope and non-blocking.
