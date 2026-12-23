@@ -32,6 +32,7 @@ DECLARE
   v_discount numeric(18,2);
   v_total numeric(18,2);
   v_count integer;
+  v_balance_after numeric(18,4);
 BEGIN
   -- Customer returns enter a distinct quarantine lot, require QC release, then restock.
   PERFORM set_config('app.actor_id',actor_a::text,true);
@@ -49,6 +50,9 @@ BEGIN
   IF NOT EXISTS(SELECT 1 FROM inventory_lot WHERE id=quarantine_lot AND status='QUARANTINE' AND available_qty=0) THEN
     RAISE EXCEPTION 'customer return was not isolated in quarantine';
   END IF;
+  SELECT on_hand_qty INTO v_balance_after FROM warehouse_balance
+   WHERE division_id=alkes AND warehouse_id=warehouse_a AND product_id=product_a AND lot_id=quarantine_lot;
+  IF v_balance_after<>1 THEN RAISE EXCEPTION 'physical customer return was not booked into quarantined on-hand stock'; END IF;
   PERFORM record_qc_disposition(quarantine_lot,alkes,'FAIL','REWORK','{"return_inspection":"rework-required"}'::jsonb);
   IF NOT EXISTS(SELECT 1 FROM inventory_lot WHERE id=quarantine_lot AND status='QUARANTINE') THEN
     RAISE EXCEPTION 'QC rework did not keep returned lot quarantined';
@@ -58,6 +62,11 @@ BEGIN
   PERFORM post_customer_return_restock(return_line_id,alkes);
   IF NOT EXISTS(SELECT 1 FROM return_line WHERE id=return_line_id AND disposition='RESTOCK') THEN
     RAISE EXCEPTION 'QC-released customer return did not restock';
+  END IF;
+  SELECT on_hand_qty INTO v_balance_after FROM warehouse_balance
+   WHERE division_id=alkes AND warehouse_id=warehouse_a AND product_id=product_a AND lot_id=quarantine_lot;
+  IF v_balance_after<>1 OR NOT EXISTS(SELECT 1 FROM inventory_lot WHERE id=quarantine_lot AND available_qty=1) THEN
+    RAISE EXCEPTION 'QC release changed physical quantity or failed to make returned stock available';
   END IF;
   SELECT count(*) INTO v_count FROM stock_ledger
    WHERE source_id=return_line_id AND event_type='CUSTOMER_RETURN';
