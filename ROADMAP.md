@@ -1894,3 +1894,14 @@ Audit dilakukan langsung pada source `main` setelah commit §13.72. Bagian ini m
 6. Setelah runtime tersedia, jalankan migration/tes pada disposable site dan kumpulkan artefak bukti. Jangan menjalankan migration ke production, stock/GL posting, Odoo write atau Coretax submission.
 
 **Status akhir checkpoint audit:** P2 CRITICAL/OPEN; dashboard produksi OPEN; P3 CRITICAL/OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. Tidak ada fase yang dinyatakan selesai hanya berdasarkan dokumen desain, unit mocks, atau UI prototype.
+
+
+## 13.74 Railway staging provisioning attempt — 2026-12-23
+
+- Railway connector authentication and workspace access are available. Workspace `saintmi's Projects` (workspace ID `de1f412f-06c4-4f2a-b49f-195e480a5b66`) currently lists only `cadas-video-production-e2e` and `APPMI`; no Lumivara project exists.
+- Attempted to create a new private project `lumivara-staging` with default environment `staging`, PR deploys disabled, and an explicit disposable-only/no-production-data description.
+- Railway rejected project provisioning with: `Free plan resource provision limit exceeded. Please upgrade to provision more resources!` No project or service was created. Existing Railway projects were not modified.
+- The application repository `saintmi/lumivara` identifies itself as a custom Frappe app and pins the verified CI baseline to Frappe `v16.66.0`, ERPNext `v16.63.0`, Python `3.14.x`, and Node.js `24.x`. Its README install flow requires an existing disposable bench; the repository root has no Dockerfile, Compose manifest, Railway config, or Procfile at the paths checked. Therefore the custom app must be installed into a compatible Frappe/ERPNext runtime; it is not a standalone deployable ERP service.
+- **Current blocker:** Railway workspace plan/resource provisioning limit. Owner action required: upgrade the Railway plan or free sufficient provision capacity, then retry creation of the isolated `lumivara-staging` project. Do not repurpose APPMI or CADAS E2E.
+- **Next technical sequence after capacity is available:** create isolated staging project/environment; provision pinned ERPNext/Frappe runtime plus disposable MariaDB, Redis, workers, scheduler, realtime and persistent private storage; attach/install the Lumivara app; configure secrets only through Railway variables/secret manager; add HTTPS; then run clean-site install, migrations, app tests, P2–P7 staging proofs and backup/restore checks.
+- No production database was connected, no production migration or financial/inventory posting was run, and no existing service was changed. No deployment is claimed.
