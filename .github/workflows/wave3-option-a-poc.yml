@@ -64,6 +64,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f poc/option-a-wave3/015_wave2_marathon_7_integrity_services.sql
           psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/017_wave2_marathon_8_lifecycle_services.sql
           psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/020_wave2_marathon_10_finalization.sql
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/022_wave2_marathon_11_domain_lifecycle.sql
       - name: Create restricted application role
         run: |
           psql -v ON_ERROR_STOP=1 -c "CREATE ROLE wave2_app_test NOLOGIN NOBYPASSRLS"
@@ -72,6 +73,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA wave2_option_a TO wave2_app_test"
           psql -v ON_ERROR_STOP=1 -c "REVOKE ALL ON wave2_option_a.actor, wave2_option_a.actor_division_access FROM wave2_app_test"
           psql -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA wave2_option_a TO wave2_app_test"
+          psql -v ON_ERROR_STOP=1 -c "GRANT SELECT ON wave2_option_a.scholarship_award_reconciliation TO wave2_app_test"
       - name: Run complete Wave 2 and Wave 3 SQL acceptance
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
