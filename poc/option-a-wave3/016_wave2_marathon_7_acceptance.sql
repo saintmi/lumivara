@@ -18,6 +18,8 @@ DECLARE
   outbox_new uuid;
   company_a uuid;
   invoice_c uuid := 'c1000000-0000-0000-0000-000000000001';
+  invoice_c2 uuid := 'c3000000-0000-0000-0000-000000000007';
+  allocation_2 uuid;
   v_qty numeric(18,4);
   v_status text;
   v_next timestamptz;
@@ -59,6 +61,11 @@ BEGIN
   END IF;
   SELECT status INTO v_status FROM finance_invoice WHERE id=invoice_c AND division_id=cadas;
   IF v_status<>'PART_PAID' THEN RAISE EXCEPTION 'invoice status not recalculated after partial reversal'; END IF;
+  INSERT INTO finance_invoice(id,division_id,invoice_no,student_id,issued_on,due_on,status,subtotal,discount_total,tax_total,total)
+    VALUES(invoice_c2,cadas,'INV-W27-SECOND','91000000-0000-0000-0000-000000000001',CURRENT_DATE,CURRENT_DATE+7,'ISSUED',500,0,0,500);
+  INSERT INTO payment_allocation(division_id,receipt_id,invoice_id,amount)
+    VALUES(cadas,receipt_new,invoice_c2,150) RETURNING id INTO allocation_2;
+  IF allocation_2 IS NULL THEN RAISE EXCEPTION 'reversed receipt capacity could not be reallocated'; END IF;
   BEGIN
     PERFORM reverse_payment_allocation(allocation_new,cadas,250,'Over reversal','reverse-w27-over');
     RAISE EXCEPTION 'over-reversal was accepted';
