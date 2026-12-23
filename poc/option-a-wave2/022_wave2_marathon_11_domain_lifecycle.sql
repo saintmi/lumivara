@@ -12,6 +12,45 @@ ALTER TABLE wave2_option_a.return_line
   ADD CONSTRAINT fk_return_line_warehouse
     FOREIGN KEY (warehouse_id,division_id) REFERENCES wave2_option_a.warehouse(id,division_id);
 
+CREATE OR REPLACE FUNCTION wave2_option_a.record_qc_disposition(
+  p_lot uuid,p_division uuid,p_result text,p_disposition text,p_evidence jsonb DEFAULT '{}'::jsonb
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog,wave2_option_a
+AS $fn$
+DECLARE v_product uuid; v_case uuid:=gen_random_uuid(); v_actor uuid; v_company uuid;
+BEGIN
+  v_actor:=NULLIF(current_setting('app.actor_id',true),'')::uuid;
+  IF NOT can_access_division(p_division,ARRAY['OPERATIONS']::text[],true) THEN
+    RAISE EXCEPTION 'division operations not authorized' USING ERRCODE='42501';
+  END IF;
+  IF p_result NOT IN ('PASS','FAIL') OR p_disposition NOT IN ('RELEASE','REJECT','REWORK','RETURN_TO_SUPPLIER')
+     OR (p_result='PASS' AND p_disposition NOT IN ('RELEASE','REWORK'))
+     OR (p_result='FAIL' AND p_disposition='RELEASE') THEN
+    RAISE EXCEPTION 'invalid QC result/disposition combination' USING ERRCODE='23514';
+  END IF;
+  SELECT product_id INTO v_product FROM inventory_lot
+   WHERE id=p_lot AND division_id=p_division AND status='QUARANTINE' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'lot missing or not in quarantine' USING ERRCODE='23514'; END IF;
+  INSERT INTO qc_case(id,division_id,lot_id,result,disposition,inspected_at,evidence)
+    VALUES(v_case,p_division,p_lot,p_result,p_disposition,now(),COALESCE(p_evidence,'{}'::jsonb));
+  UPDATE inventory_lot SET status=CASE WHEN p_disposition='RELEASE' THEN 'RELEASED'
+    WHEN p_disposition='RETURN_TO_SUPPLIER' THEN 'BLOCKED' ELSE 'QUARANTINE' END
+   WHERE id=p_lot AND division_id=p_division;
+  INSERT INTO workflow_transition_event(division_id,aggregate_type,aggregate_id,from_state,to_state,actor_id,idempotency_key,payload)
+    VALUES(p_division,'QC_CASE',v_case,'QUARANTINE',
+      CASE WHEN p_disposition='RELEASE' THEN 'RELEASED' WHEN p_disposition='RETURN_TO_SUPPLIER' THEN 'BLOCKED' ELSE 'QUARANTINE' END,
+      v_actor,'qc-disposition:'||v_case::text,jsonb_build_object('lot_id',p_lot,'result',p_result,'disposition',p_disposition));
+  SELECT company_id INTO v_company FROM division WHERE id=p_division;
+  -- One outbox event per inspection, not per lot: multiple rework/retest cycles are valid.
+  INSERT INTO accounting_outbox(company_id,division_id,source_type,source_id,event_type,idempotency_key,payload,payload_hash,status)
+    VALUES(v_company,p_division,'QC_CASE',v_case,'QC_DISPOSITION','qc-disposition:'||v_case::text,
+      jsonb_build_object('lot_id',p_lot,'qc_case_id',v_case,'result',p_result,'disposition',p_disposition),
+      md5(jsonb_build_object('lot_id',p_lot,'qc_case_id',v_case,'result',p_result,'disposition',p_disposition)::text),'PENDING');
+  RETURN v_case;
+END;
+$fn$;
+
 -- Delivery cannot be picked/dispatched if a lot has subsequently been recalled, blocked or quarantined.
 CREATE OR REPLACE FUNCTION wave2_option_a.guard_delivery_lot_release()
 RETURNS trigger LANGUAGE plpgsql
