@@ -2309,3 +2309,33 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - API host, server-authenticated actor context, end-to-end application integration and Odoo sandbox adapter remain open.
 - Main repository CI run **#464**, ID `51371627321`, is still running against the preceding roadmap commit `92bdfb94a94ed0d33c7b7f0cb1a97cc9f801ce87`; verify the next exact main SHA after this roadmap update separately.
 - No production database or ledger writes. Odoo remains official accounting/tax ledger. Balaka remains a candidate pending runtime and fit assessment. One PT/two divisions remains; CADAS finance-only and stage 6 CADAS-Cara-Cerdas future scope remains non-blocking.
+
+
+## 13.84 Option A — Wave 2 Marathon 9 concurrency PASS; Balaka runtime PASS (2026-12-23)
+
+### Wave 2 Marathons 7–9
+
+- Marathon 9 added independent-session contention tests for stock reservation, payment allocation, scholarship quota and outbox claiming.
+- Race outcomes verified: one of two 6-unit reservations against 10 available succeeds; one of two 80-unit allocations against a 100-unit receipt succeeds; one of two 60-unit scholarship reservations against quota 100 succeeds; concurrent `SKIP LOCKED` claims return distinct outbox events.
+- Wave 2 CI run **#37**, ID `51373572141`, completed SUCCESS on exact commit `eed6e680a872f7ac44668312866c6c5caa7d5ddf`. All schema, RLS, Marathon 4–6, 7, 8 and 9 acceptance steps passed.
+- Wave 2 detailed checkpoint: [OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md).
+
+### Wave 3A — Balaka Java 25 runtime proof
+
+- Balaka runtime workflow run **#6**, ID `51373109192`, completed SUCCESS on workflow commit `e2fc8b526e3fabbe9466e9bbff9eb20447b3b7d4`.
+- Verified exact audited upstream snapshot `artivisi/balaka@2b7815864956331415f0891fc56f1006ca8e0b24`: Java 25/Maven build, clean PostgreSQL 18 bootstrap, Flyway migrations, JPA validation, replacement of seeded default admin with an ephemeral unique account, production-profile startup and `/actuator/health/liveness`.
+- This is a limited runtime compatibility proof. It does not prove Balaka division isolation, operational fit, full workflow coverage, migration compatibility with Lumivara's eventual schema, or production readiness. Balaka remains a candidate.
+
+### Wave 3B — Odoo adapter contract
+
+- Wave 3 SQL integration CI run **#9**, ID `51371523827`, completed SUCCESS on the event-schema integration commit.
+- Versioned Odoo accounting event envelope and mapping contract are present. No Odoo sandbox credentials, actual API adapter, document posting/read-back or reconciliation were exercised.
+
+### Remaining work
+
+- Wave 2 Marathon 10 final freeze and consolidated regression/rollback audit remain.
+- Extend race testing to allocation reversal, outbox retries/acknowledgements and remaining domain lifecycles.
+- Finish QC rework, supplier/customer return and recall, full delivery confirmation, scholarship reconciliation, tutor payable and expense approval/posting.
+- Build the real Odoo sandbox adapter and owner-controlled account/journal mapping only after mapping decisions are available.
+- Main repository CI run **#465**, ID `51373245100`, is in progress on the preceding roadmap commit `53f366fc5a93f851b7680cfe7f1cc042600333f6`; `package-and-static` is PASS and `clean-site-install` remains in progress. Recheck CI against the new roadmap SHA after this update.
+- Production safety and architecture boundaries unchanged: no production data/ledger writes, Odoo remains official accounting/tax ledger, one PT/two divisions, CADAS finance-only, and stage 6 CADAS-Cara-Cerdas remains non-blocking future scope.
