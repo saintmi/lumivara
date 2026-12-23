@@ -1846,3 +1846,51 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - P2 browser role flows; P4 disposable Odoo reconciliation; P5 official tax-template exporter/round-trip; P6 live HTTPS matrix; P7 backup/restore, monitoring dan rollback rehearsal masih OPEN.
 - Tidak ada production database migration, stock/GL posting, Odoo posting, Coretax submission, atau merge yang dilakukan.
 - Langkah deployment berikutnya harus berupa penyediaan/konfirmasi target Frappe staging yang persisten beserta DB disposable dan domain HTTPS; setelah itu jalankan deploy dan smoke/security tests di staging sebelum meminta review manual. Jangan menyebut prototype Vercel sebagai deployment ERP.
+
+
+## 13.73 Audit ulang P2–P7: status implementasi dan bukti yang belum tersedia — 2026-12-23
+
+Audit dilakukan langsung pada source `main` setelah commit §13.72. Bagian ini mencatat kondisi kode yang benar-benar ditemukan; tidak mengubah status fase menjadi selesai.
+
+### P2 dan dashboard lintas divisi — CRITICAL / OPEN
+- `lumivara/patches.py` hanya memeriksa Company pada empat DocType: Odoo Ledger Reference, Odoo Handoff, Collection Followup, dan Tax Artifact Queue. Tidak ada Division master/seed atau division-scope enforcement dalam patch tersebut.
+- `lumivara/tests/test_company_scope.py` hanya menguji Company User Permission. Karena dua divisi berada pada satu Company legal entity, tes ini tidak membuktikan isolasi CADAS vs Supplier Alkes.
+- Implementasi server-side division belum ditemukan untuk list/get/save/delete, REST/API, reports, exports, private attachments, linked-document traversal dan background jobs. Dashboard produksi belum ditemukan; selector di Vercel tetap prototype statis.
+- Jangan menyamakan workspace visibility atau filter UI dengan otorisasi. Semua jalur data harus mengambil scope dari role/permission server-side; permintaan division dari browser tidak boleh menaikkan hak akses.
+
+### P3 GRN/QC — CRITICAL / OPEN
+- `LumivaraGRNStaging.on_submit()` masih `pass`; komentarnya secara eksplisit memastikan tidak ada Purchase Receipt, SLE, Batch, Serial, Purchase Invoice, GL Entry atau Odoo document dibuat.
+- Validasi PO menghitung semua submitted GRN staging sebagai reservasi dan belum mengecualikan status Converted karena lifecycle conversion belum ada. Penghitungan dan reservasi juga belum dilindungi lock PO/staging dalam transaksi.
+- Controller QC hanya memvalidasi Batch, role dan review note; belum membuat native Stock Entry transfer quarantine → released. QC status Released tidak membuktikan kuantitas sudah berada di released warehouse.
+- Outbound quality guard saat ini opsional melalui site config dan hanya memeriksa status QC terakhir; belum mengikat status Released dengan bukti transfer fisik ke warehouse released.
+- P3 tetap non-posting staging. Tidak ada bukti MariaDB native conversion, Batch/Serial Bundle, SLE/Bin reconciliation, retry/concurrency atau zero-GL. Jangan mengaktifkan conversion atau quality enforcement global sebelum skenario legacy dan semua tes lulus.
+
+### P4 Odoo — OPEN
+- `lumivara/distribution/odoo_transport_contract.py` adalah kontrak version-neutral: idempotency key, canonical payload hash, retry classification dan acknowledgement validation.
+- Fungsi `require_transport_configuration` sengaja menolak transport sampai edition, version, HTTPS URL, database, user dan secret disediakan. Tidak ditemukan transport client version-pinned, write/read-back adapter atau disposable reconciliation proof.
+- Keputusan edition/version/hosting Odoo dan kredensial disposable masih merupakan dependency; Odoo tetap satu-satunya official ledger. Tidak ada posting produksi.
+
+### P5 pajak — OPEN
+- `official_format_registry.py` hanya memvalidasi provenance, domain pajak resmi, schema version, private fixture path, SHA-256 dan practitioner approval.
+- Modul tersebut secara eksplisit tidak menafsirkan atau menghasilkan dokumen DJP/Coretax. Tidak ditemukan workflow-specific exporter atau golden round-trip yang dapat membuktikan hasil cocok dengan format resmi.
+- Setiap workflow membutuhkan fixture resmi aktual dan checksum yang disediakan dari sumber pajak resmi; jangan membuat template sintetis atau mengklaim registry test sebagai exporter acceptance.
+
+### P6 security/live HTTPS — OPEN
+- PR #67 menyediakan harness 12 role/field cases dan unit regression untuk redirect/cache policy. CI unit tidak sama dengan live test.
+- Belum ada bukti disposable HTTPS endpoint dengan empat sesi role terpisah, response headers, direct private-file checks atau lima skenario maintenance trial yang terekam.
+- Harness harus dijalankan hanya pada staging HTTPS non-produksi menggunakan secret environment; jangan memasukkan cookie ke PR, roadmap, atau log.
+
+### P7 backup/restore, monitoring, rollback — OPEN
+- `docs/release/RELEASE_READINESS_RUNBOOK.md` adalah protokol persiapan; belum ada backup artifact, SHA-256, restore site, hasil migration rehearsal, RPO/RTO terukur atau rollback drill.
+- Belum ada bukti alert aktif/teruji untuk HTTP, MariaDB, Redis, workers, scheduler, storage, attachment exposure, stock exceptions, Odoo handoff dan tax export.
+- Tidak ada bukti backup/restore produksi maupun disposable yang dapat diverifikasi dalam audit ini.
+
+### Dependency gate untuk melanjutkan implementasi dan staging
+1. Sediakan runtime staging Frappe/ERPNext persisten beserta MariaDB disposable, Redis, workers, scheduler, realtime, private file storage dan HTTPS domain. Project Railway Lumivara belum tersedia; jangan gunakan project APPMI atau project CADAS E2E sebagai target tanpa persetujuan dan isolasi yang benar.
+2. Sediakan keputusan dan endpoint Odoo disposable (edition/version/hosting/database/user/secret via secret manager), tanpa kredensial di GitHub.
+3. Sediakan file template/converter resmi per workflow pajak, source URL, tanggal/version/checksum; praktisi pajak mengonfirmasi pemetaan workflow sebelum exporter dinyalakan.
+4. Sediakan empat akun staging terpisah untuk P6 dan domain HTTPS staging; cookie tetap sebagai secret.
+5. Tentukan target RPO/RTO, backup storage, retention, alert owner/escalation dan lingkungan restore terisolasi untuk P7.
+6. Setelah runtime tersedia, jalankan migration/tes pada disposable site dan kumpulkan artefak bukti. Jangan menjalankan migration ke production, stock/GL posting, Odoo write atau Coretax submission.
+
+**Status akhir checkpoint audit:** P2 CRITICAL/OPEN; dashboard produksi OPEN; P3 CRITICAL/OPEN; P4 OPEN; P5 OPEN; P6 OPEN; P7 OPEN. Tidak ada fase yang dinyatakan selesai hanya berdasarkan dokumen desain, unit mocks, atau UI prototype.
