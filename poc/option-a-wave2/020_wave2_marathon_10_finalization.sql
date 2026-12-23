@@ -32,6 +32,8 @@ BEGIN
   IF NOT can_access_division(p_division,ARRAY['FINANCE']::text[],true) THEN
     RAISE EXCEPTION 'division finance not authorized' USING ERRCODE='42501';
   END IF;
+  -- Serialize duplicate keys even if callers race on different allocation rows.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key,0));
 
   SELECT * INTO v_existing FROM payment_allocation_reversal
    WHERE idempotency_key=p_idempotency_key;
