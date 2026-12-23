@@ -1,0 +1,80 @@
+name: Wave 3 Option A Integration POC
+
+on:
+  push:
+    branches:
+      - wave3/option-a-integration-poc-2026-12-23
+    paths:
+      - "poc/option-a-wave2/**"
+      - "poc/option-a-wave3/**"
+      - ".github/workflows/wave3-option-a-poc.yml"
+  pull_request:
+    paths:
+      - "poc/option-a-wave2/**"
+      - "poc/option-a-wave3/**"
+      - ".github/workflows/wave3-option-a-poc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-18-wave3-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: wave3-test-only
+          POSTGRES_DB: lumivara_wave3
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lumivara_wave3"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: wave3-test-only
+      PGDATABASE: lumivara_wave3
+    steps:
+      - name: Checkout exact tested commit
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply shared schema and payment guard
+        run: |
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/001_shared_domains.sql
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/005_payment_allocation_guard.sql
+      - name: Run baseline probes and fixtures
+        run: |
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/004_schema_acceptance_probes.sql
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/011_wave2_marathon_1_3_bootstrap_fixtures.sql
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/009_wave2_vertical_marathon_1_3.sql
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/012_wave2_marathon_1_3_domain_fixtures.sql
+      - name: Apply workflow and integration services
+        run: |
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/013_wave2_marathon_4_6_workflow_services.sql
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave3/015_wave2_marathon_7_integrity_services.sql
+      - name: Create restricted application role
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE wave2_app_test NOLOGIN NOBYPASSRLS"
+          psql -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA wave2_option_a TO wave2_app_test"
+          psql -v ON_ERROR_STOP=1 -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA wave2_option_a TO wave2_app_test"
+          psql -v ON_ERROR_STOP=1 -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA wave2_option_a TO wave2_app_test"
+          psql -v ON_ERROR_STOP=1 -c "REVOKE ALL ON wave2_option_a.actor, wave2_option_a.actor_division_access FROM wave2_app_test"
+          psql -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA wave2_option_a TO wave2_app_test"
+      - name: Run complete Wave 2 and Wave 3 SQL acceptance
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE wave2_app_test;
+          i poc/option-a-wave2/010_wave2_marathon_1_3_acceptance.sql
+          i poc/option-a-wave2/014_wave2_marathon_4_6_acceptance.sql
+          i poc/option-a-wave3/016_wave2_marathon_7_acceptance.sql
+          SQL
