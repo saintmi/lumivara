@@ -155,3 +155,11 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - Mainline workflow #458 for roadmap SHA `2d6abac2cbe38dd8f27e52c33cddc7661437878b` has now completed: `package-and-static` PASS and `clean-site-install` PASS. This validates the roadmap checkpoint commit only; it does not validate the separate Wave 2 work branch.
 - Current open PRs include #65 (P3/P6 integration), #66 (local bootstrap documentation) and #67 (P6 HTTP hardening draft). The Wave 2 branch remains separate and no competing PR has been opened.
 - Neon project `lumivara-balaka-poc-20261223` has only its default main branch remaining; every temporary test branch from this session was discarded.
+
+
+## Disposable PostgreSQL CI harness
+
+- Added `.github/workflows/wave2-option-a-poc.yml` to run the exact committed schema, allocation guard and positive/negative SQL probes against a disposable PostgreSQL 18 service container.
+- The workflow is configured for pushes to the Wave 2 work branch and pull requests touching the POC files.
+- GitHub returned no push workflow run for workflow-creation commit `bb44137052ca0e418da152eb838c8148f176e586`. Therefore the workflow definition exists, but hosted GitHub Actions execution is NOT VERIFIED. The same latest schema and acceptance SQL were independently executed against the Neon PostgreSQL 18.7 disposable branch and passed.
+- The last successful Neon test branch was deleted. Only the default Neon project branch remains.
