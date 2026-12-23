@@ -131,3 +131,27 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - A duplicate allocation for the same receipt/invoice pair was rejected by the unique constraint (SQLSTATE 23505), as expected.
 - The temporary branch was discarded with `apply_changes=false`; parent branch remained unchanged.
 - Allocation ceilings (total allocated <= receipt amount and invoice outstanding) are not enforced by the current prototype schema. They remain required service-level transactional invariants and must be covered by concurrent integration tests.
+
+
+## Parallel execution update — schema guard and executable probes
+
+- Added executable disposable SQL acceptance probes at `poc/option-a-wave2/004_schema_acceptance_probes.sql`.
+- Added `poc/option-a-wave2/005_payment_allocation_guard.sql`: a transactionally serialized guard that locks the confirmed receipt and invoice rows, rejects allocation beyond either balance, and makes allocation rows immutable (corrections use auditable reversal events). The tutor payable schema also now rejects negative net payables and withholding greater than gross.
+- Re-applied the latest committed base schema and guard to a fresh temporary Neon branch. The function and trigger were created, and the full acceptance DO block completed without SQL errors. This proves the included positive and negative DB probes passed on PostgreSQL 18.7. The temporary branch was deleted with `apply_changes=false`; the parent branch remained unchanged.
+- Probe coverage includes valid shared company/two divisions, Alkes supplier/product/lot/QC/stock event, duplicate stock-event idempotency rejection, FEFO exclusion, CADAS student/guardian/enrollment/invoice/line, cross-division cost-center and guardian rejection, partial receipt allocation, receipt and invoice over-allocation rejection, allocation immutability, duplicate allocation rejection, scholarship percentage cap, tutor payable floor and accounting outbox creation.
+- This is schema-level proof only. It does not prove API authorization, RLS, concurrent load under multiple independent sessions, refund/reversal ledger, PO/GRN/warehouse movement, or service-level state transitions.
+
+## Parallel vertical contracts added
+
+- `006_supplier_alkes_implementation_contract.md`: PO/GRN/QC/warehouse/FEFO/reservation/delivery/recall/returns state machine and missing aggregate list.
+- `007_cadas_finance_implementation_contract.md`: effective-dated billing, receipt/unapplied cash, scholarship quota, tutor payable and expense service contract.
+- `008_shared_security_accounting_contract.md`: transaction-local actor context, role/division RLS matrix, background jobs and Odoo outbox/reconciliation boundary.
+- These contracts deliberately identify gaps rather than label unfinished functionality as implemented.
+
+## Latest branch and CI evidence
+
+- Latest Wave 2 work branch commit at this checkpoint: `c24f46f7b0643b760454a7e640bc28f284d09776`.
+- No push workflow run was returned for this Wave 2 commit. Wave 2 branch CI is NOT RUN / NOT VERIFIED.
+- Mainline workflow #458 for roadmap SHA `2d6abac2cbe38dd8f27e52c33cddc7661437878b` has now completed: `package-and-static` PASS and `clean-site-install` PASS. This validates the roadmap checkpoint commit only; it does not validate the separate Wave 2 work branch.
+- Current open PRs include #65 (P3/P6 integration), #66 (local bootstrap documentation) and #67 (P6 HTTP hardening draft). The Wave 2 branch remains separate and no competing PR has been opened.
+- Neon project `lumivara-balaka-poc-20261223` has only its default main branch remaining; every temporary test branch from this session was discarded.
