@@ -1,0 +1,61 @@
+name: Wave 2 Option A POC
+
+on:
+  push:
+    branches:
+      - wave2/option-a-parallel-poc-2026-12-23
+    paths:
+      - "poc/option-a-wave2/**"
+      - ".github/workflows/wave2-option-a-poc.yml"
+  pull_request:
+    paths:
+      - "poc/option-a-wave2/**"
+      - ".github/workflows/wave2-option-a-poc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-18-schema-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: wave2-test-only
+          POSTGRES_DB: lumivara_wave2
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lumivara_wave2"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: wave2-test-only
+      PGDATABASE: lumivara_wave2
+    steps:
+      - name: Checkout exact tested commit
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Apply disposable shared-domain schema
+        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/001_shared_domains.sql
+
+      - name: Apply payment allocation guard
+        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/005_payment_allocation_guard.sql
+
+      - name: Run positive and negative schema acceptance probes
+        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/004_schema_acceptance_probes.sql
+
+      - name: Report exact schema artifact checksums
+        run: sha256sum poc/option-a-wave2/001_shared_domains.sql poc/option-a-wave2/004_schema_acceptance_probes.sql poc/option-a-wave2/005_payment_allocation_guard.sql
