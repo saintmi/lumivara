@@ -25,6 +25,8 @@ DECLARE
   scholarship_app_id uuid;
   v_status text;
   v_amount numeric(18,2);
+  v_discount numeric(18,2);
+  v_total numeric(18,2);
   v_count integer;
 BEGIN
   -- Customer returns enter a distinct quarantine lot, require QC release, then restock.
@@ -112,9 +114,10 @@ BEGIN
   IF apply_scholarship_award(award_id,invoice_id,cadas,'scholarship-w211-apply-0001')<>scholarship_app_id THEN
     RAISE EXCEPTION 'scholarship application idempotency failed';
   END IF;
-  SELECT discount_total,total INTO v_amount,v_amount FROM finance_invoice WHERE id=invoice_id;
-  IF v_amount<>800 THEN RAISE EXCEPTION 'scholarship discount did not recalculate invoice total'; END IF;
-  SELECT applied_amount INTO v_amount FROM scholarship_award_reconciliation WHERE award_id=award_id;
+  SELECT discount_total,total INTO v_discount,v_total FROM finance_invoice WHERE id=invoice_id;
+  IF v_discount<>200 OR v_total<>800 THEN RAISE EXCEPTION 'scholarship discount did not recalculate invoice totals'; END IF;
+  SELECT applied_amount INTO v_amount FROM scholarship_award_reconciliation
+   WHERE scholarship_award_reconciliation.award_id=award_id;
   IF v_amount<>200 THEN RAISE EXCEPTION 'scholarship reconciliation view mismatch'; END IF;
 END;
 $w211$;
