@@ -79,7 +79,7 @@ CREATE TABLE warehouse_balance (
 );
 CREATE UNIQUE INDEX ux_warehouse_balance_key
   ON warehouse_balance(division_id, warehouse_id, product_id, lot_id) NULLS NOT DISTINCT;
-CREATE VIEW eligible_fefo_lots AS
+CREATE VIEW eligible_fefo_lots WITH (security_invoker = true) AS
 SELECT b.division_id, b.warehouse_id, b.product_id, b.lot_id,
        l.lot_code, l.expires_on,
        b.on_hand_qty - b.reserved_qty AS available_qty
@@ -573,7 +573,7 @@ DECLARE
     'student','guardian','student_guardian','service_package','enrollment','finance_invoice','finance_invoice_line',
     'payment_receipt','payment_allocation','scholarship_award','tutor_contract','tutor_worklog','tutor_payable',
     'operating_expense','fee_schedule','billing_run','billing_run_item','invoice_adjustment','unapplied_cash_event',
-    'scholarship_program','expense_evidence','accounting_outbox'
+    'scholarship_program','expense_evidence'
   ];
 BEGIN
   FOREACH t IN ARRAY ops_tables LOOP
@@ -588,6 +588,12 @@ BEGIN
   END LOOP;
 END;
 $rls$;
+
+ALTER TABLE accounting_outbox ENABLE ROW LEVEL SECURITY;
+ALTER TABLE accounting_outbox FORCE ROW LEVEL SECURITY;
+CREATE POLICY w2_rls_accounting_outbox ON accounting_outbox
+  USING (can_access_division(division_id, ARRAY['OPERATIONS','FINANCE','READ_ONLY']::text[], false))
+  WITH CHECK (can_access_division(division_id, ARRAY['OPERATIONS','FINANCE']::text[], true));
 
 ALTER TABLE company ENABLE ROW LEVEL SECURITY;
 ALTER TABLE company FORCE ROW LEVEL SECURITY;
