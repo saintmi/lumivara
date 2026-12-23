@@ -2130,3 +2130,12 @@ Option A remains active. Balaka is **not production-approved**; NeonDB is **not 
 - No dual posting, production migration, stock posting, Odoo production write, Coretax submission, paid resource provisioning or production deployment.
 - CADAS finance scope remains separate from the academic/LMS platform. CADAS–Lumivara synchronization remains future design and is not a Lumivara completion blocker.
 - This section records an active engineering checkpoint only; it does not mark any Wave 2 lane complete.
+
+
+**Wave 2 parallel progress update — 2026-12-23**
+- Executable schema acceptance probes now pass on an isolated Neon PostgreSQL 18.7 branch using the exact committed `001_shared_domains.sql` plus `005_payment_allocation_guard.sql`. Positive/negative cases include cross-division FK rejection, FEFO exclusion, duplicate stock-event key rejection, receipt/invoice allocation ceilings, immutable allocations, scholarship percentage cap and tutor payable floor. Temporary branches were discarded; the Neon parent branch remains unchanged.
+- CADAS allocation ceiling is now enforced by a database trigger that serializes on receipt/invoice row locks. The schema prototype also prevents negative tutor net payable and withholding above gross.
+- Added detailed parallel contracts: `006_supplier_alkes_implementation_contract.md`, `007_cadas_finance_implementation_contract.md`, and `008_shared_security_accounting_contract.md`. These documents explicitly enumerate missing service aggregates and acceptance tests.
+- Wave 2 work branch latest evidence checkpoint: [8d8b0ea0](https://github.com/saintmi/lumivara/commit/8d8b0ea0ae8de6c1bbb78861cfd42d3f0e7cb9b5). Detailed report: [OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/docs/OPTION_A_WAVE2_POC_CHECKPOINT_2026-12-23.md).
+- Mainline workflow #458 for the prior roadmap SHA completed both required jobs PASS. No push workflow is configured/returned for the Wave 2 work-branch SHA; do not claim Wave 2 branch CI PASS.
+- Remaining blockers are unchanged: exact Balaka Java 25/Flyway/JPA/Hikari runtime proof requires an owner-controlled source runner/fork and Neon secrets; Supplier Alkes PO/GRN/warehouse/reservation/delivery/recall service aggregates are not implemented; CADAS fee schedule/billing/refund/scholarship quota services are not implemented; RLS/API role isolation and Odoo outbox reconciliation remain unproven.
