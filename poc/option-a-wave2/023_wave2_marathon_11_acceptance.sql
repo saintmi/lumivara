@@ -9,10 +9,14 @@ DECLARE
   product_a uuid := '61000000-0000-0000-0000-000000000001';
   warehouse_a uuid := '71000000-0000-0000-0000-000000000001';
   original_lot uuid := '81000000-0000-0000-0000-000000000001';
+  supplier_lot uuid := '82000000-0000-0000-0000-000000000007';
+  source_grn uuid := 'f3000000-0000-0000-0000-000000000001';
   customer_a uuid := '53000000-0000-0000-0000-000000000008';
   source_delivery uuid := '54000000-0000-0000-0000-000000000008';
   return_id uuid;
   return_line_id uuid;
+  supplier_return_id uuid;
+  supplier_return_line_id uuid;
   quarantine_lot uuid;
   recall_id uuid;
   reservation_id uuid;
@@ -37,7 +41,7 @@ BEGIN
     'customer return test','return-w211-customer-0001')<>return_id THEN
     RAISE EXCEPTION 'return case idempotency failed';
   END IF;
-  return_line_id:=receive_customer_return_line(return_id,alkes,product_a,original_lot,1,warehouse_a);
+  return_line_id:=receive_customer_return_line(return_id,alkes,product_a,original_lot,1,warehouse_a,'return-line-w211-customer-0001');
   SELECT quarantine_lot_id INTO quarantine_lot FROM return_line WHERE id=return_line_id AND division_id=alkes;
   IF NOT EXISTS(SELECT 1 FROM inventory_lot WHERE id=quarantine_lot AND status='QUARANTINE' AND available_qty=0) THEN
     RAISE EXCEPTION 'customer return was not isolated in quarantine';
@@ -71,6 +75,23 @@ BEGIN
   END;
   IF NOT EXISTS(SELECT 1 FROM inventory_lot WHERE id=quarantine_lot AND status='RECALLED') THEN
     RAISE EXCEPTION 'recall did not block the lot';
+  END IF;
+
+
+  -- Supplier returns decrement only unreserved stock and append a negative stock ledger event.
+  supplier_return_id:=open_return_case(alkes,'RET-W211-SUP','SUPPLIER',source_grn,
+    'supplier return test','return-w211-supplier-0001');
+  supplier_return_line_id:=post_supplier_return_line(
+    supplier_return_id,alkes,product_a,supplier_lot,1,warehouse_a,'return-line-w211-supplier-0001'
+  );
+  IF post_supplier_return_line(
+    supplier_return_id,alkes,product_a,supplier_lot,1,warehouse_a,'return-line-w211-supplier-0001'
+  )<>supplier_return_line_id THEN RAISE EXCEPTION 'supplier return posting is not idempotent'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM return_line WHERE id=supplier_return_line_id AND disposition='SUPPLIER_RETURN') THEN
+    RAISE EXCEPTION 'supplier return line was not posted';
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM stock_ledger WHERE source_id=supplier_return_line_id AND event_type='SUPPLIER_RETURN' AND quantity_delta=-1) THEN
+    RAISE EXCEPTION 'supplier return stock ledger event missing';
   END IF;
 
   -- CADAS tutor payable: verified worklog -> draft payable -> approved -> paid.
