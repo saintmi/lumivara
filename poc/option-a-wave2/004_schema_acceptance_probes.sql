@@ -140,7 +140,7 @@ BEGIN
 
   -- Allocation rows cannot be edited or deleted; corrections are compensating events.
   BEGIN
-    UPDATE payment_allocation SET amount=1 WHERE receipt_id=receipt_id AND invoice_id=invoice_id;
+    UPDATE payment_allocation SET amount=1 WHERE receipt_id='a1000000-0000-0000-0000-000000000001' AND invoice_id='91000000-0000-0000-0000-000000000001';
     RAISE EXCEPTION 'ASSERTION FAILED: payment allocation update was accepted';
   EXCEPTION WHEN check_violation THEN
     NULL;
@@ -173,6 +173,16 @@ BEGIN
     VALUES(worklog_id,cadas_id,tutor_contract_id,'SESSION-001',CURRENT_DATE,1,'VERIFIED');
   INSERT INTO tutor_payable(division_id,worklog_id,gross_amount,withholding_amount,net_amount,status)
     VALUES(cadas_id,worklog_id,75000,0,75000,'DRAFT');
+
+  -- Withholding cannot exceed gross tutor payable.
+  BEGIN
+    INSERT INTO tutor_payable(division_id,worklog_id,gross_amount,withholding_amount,net_amount,status)
+      VALUES(cadas_id,worklog_id,75000,75001,-1,'DRAFT');
+    RAISE EXCEPTION 'ASSERTION FAILED: negative tutor net payable was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
   INSERT INTO operating_expense(division_id,cost_center_id,expense_ref,expense_date,category,amount,status)
     VALUES(cadas_id,cadas_cc,'EXP-001',CURRENT_DATE,'OFFICE',50000,'SUBMITTED');
 
