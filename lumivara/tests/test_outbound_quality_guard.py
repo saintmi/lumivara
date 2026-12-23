@@ -79,8 +79,6 @@ class TestOutboundQualityGuard(unittest.TestCase):
             with self.assertRaises(frappe.ValidationError):
                 validate_outbound_batch_quality(doc)
 
-
-
     def test_recalled_batch_is_blocked_from_outbound_posting(self):
         bundle = frappe._dict(
             type_of_transaction="Outward",
