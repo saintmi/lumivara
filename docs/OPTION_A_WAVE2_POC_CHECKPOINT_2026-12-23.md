@@ -206,3 +206,33 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - Re-applied the final migration on a fresh Neon PostgreSQL 18.7 branch \`wave2-marathon-1-3-security-recheck\` (\`br-red-sound-bidyxops\`). The latest \`010\` restricted-role acceptance script passed. A separate view test returned one Alkes FEFO row to the Alkes actor and zero rows to the CADAS actor; an Alkes operations outbox insert also passed.
 - Hosted Wave 2 CI run **#16** (ID \`51366089248\`) completed SUCCESS on migration/security commit \`608daa42a6fc4eb8eb343e6ead61fe68340f407e\`.
 - Hosted Wave 2 CI run **#17** (ID \`51366624018\`) completed SUCCESS on exact acceptance-test commit \`a2e8445e3b350f0c17ab7632738d095803b76664\`. The latest tests now include FEFO view isolation and shared outbox write access in addition to the prior RLS/transaction cases.
+
+
+## Wave 2 Marathons 4–6 — workflow service layer (2026-12-23)
+
+### Implemented
+
+- Added \`013_wave2_marathon_4_6_workflow_services.sql\` and \`014_wave2_marathon_4_6_acceptance.sql\`.
+- **CADAS Finance invoice issue:** \`issue_finance_invoice\` locks the draft invoice, checks that invoice-line totals equal subtotal, transitions DRAFT → ISSUED, records an append-only workflow transition, and emits an idempotent accounting outbox event. Issued commercial fields and invoice lines are immutable; changes must use credit/debit adjustment or reversal records.
+- **Supplier Alkes QC disposition:** \`record_qc_disposition\` requires operations access, locks a quarantined lot, validates result/disposition combinations, records QC evidence, and releases the lot only for PASS + RELEASE. Other permitted outcomes keep the lot quarantined or block it for supplier return. A workflow event and accounting outbox event are recorded.
+- **Shared accounting delivery:** \`claim_accounting_outbox\` uses row locks with \`SKIP LOCKED\`, bounded batch size and retry eligibility; claim increments attempt count and transitions to SENT. \`acknowledge_accounting_outbox\` accepts acknowledgement only for a SENT event and records receiver reference.
+- Added append-only \`workflow_transition_event\` history with division-scoped RLS.
+- Expanded the Wave 2 workflow CI to apply migration 013 and run acceptance script 014 under the restricted application role.
+
+### Verification
+
+- Neon PostgreSQL 18.7 fresh disposable branch: \`wave2-marathon-4-6-acceptance-20261223\` (\`br-lucky-cherry-bis45xe8\`), project \`flat-water-93355684\`.
+- Applied base schema, payment guard, baseline probes, Marathons 1–3 schema/fixtures and Marathons 4–6 service migration. Restricted-role acceptance scripts 010 and 014 both passed.
+- Acceptance verifies invoice issue and outbox event creation, immutable issued invoice fields and lines, outbox claim + acknowledgement, QC PASS/RELEASE disposition, lot status transition, QC evidence/outbox event, append-only workflow history, and invalid QC disposition rejection.
+- Hosted GitHub Actions Wave 2 run **#22**, ID \`51368075309\`, completed SUCCESS on exact workflow commit \`28047494199edae681426d74c23d4732b4e03333\`. All steps passed, including the Marathons 4–6 acceptance script and artifact checksums.
+- No production database, inventory, invoice, or Odoo ledger was modified.
+
+### Remaining application-level work
+
+- These are PostgreSQL service functions and integration contracts, not a complete HTTP/API application. Authentication middleware, request validation, DTOs, API endpoints, observability and end-to-end client tests remain open.
+- QC is not yet a complete multi-stage inspection workflow (sampling, rework, evidence attachments, supplier return execution and recall resolution remain).
+- Outbox claim/ack is not yet an Odoo adapter. Payload mapping, external idempotency, error classification/backoff policy, Odoo sandbox posting and read-back reconciliation remain open.
+- Invoice issue is implemented; automated recurring billing, payment status reconciliation, refunds/reversals, tutor payable approval/payment and expense approval/posting remain open.
+- Independent concurrent-session race tests are still required for reservations, PO receipts, scholarship quotas and outbox claiming. \`SKIP LOCKED\` is present in the claim implementation, but no multi-connection stress proof is claimed.
+- Balaka Java 25/Spring Boot/Flyway/JPA runtime proof remains a separate runner/source-access gate.
+
