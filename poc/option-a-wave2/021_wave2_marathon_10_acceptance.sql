@@ -61,12 +61,12 @@ BEGIN
     'a9000000-0000-0000-0000-000000000011','M10_RETRY_TEST','m10-outbox-retry-0001',
     '{"retry": true}'::jsonb,md5('{"retry": true}'::jsonb::text),'PENDING'
   ) RETURNING id INTO event_id;
-  PERFORM id FROM claim_accounting_outbox(cadas,1) WHERE id=event_id;
+  PERFORM id FROM claim_accounting_outbox(cadas,100) WHERE id=event_id;
   retry_at:=fail_accounting_outbox(event_id,cadas,'simulated receiver timeout');
   IF retry_at<=now() THEN RAISE EXCEPTION 'failed outbox event was not scheduled for future retry'; END IF;
   UPDATE accounting_outbox SET next_attempt_at=now()
    WHERE id=event_id AND division_id=cadas AND status='FAILED';
-  PERFORM id FROM claim_accounting_outbox(cadas,1) WHERE id=event_id;
+  PERFORM id FROM claim_accounting_outbox(cadas,100) WHERE id=event_id;
   SELECT status,attempt_count INTO event_status,attempts
    FROM accounting_outbox WHERE id=event_id AND division_id=cadas;
   IF event_status<>'SENT' OR attempts<>2 THEN RAISE EXCEPTION 'outbox retry did not increment attempts and return to SENT'; END IF;
