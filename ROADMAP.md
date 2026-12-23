@@ -2385,3 +2385,62 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - Wave 2 POC exit remains PASS on exact tested code SHA `76c944295a6455238081c60fd50883eaa50c6306`, run #65. The additional Wave 3 regression is independent confirmation, not a production-readiness claim.
 - Mainline app CI run **#467**, ID `51381570956`, on preceding roadmap commit `85fcd37b3b5a4d596531f3c33bb05f4e2f3c920a`: `package-and-static` is PASS; `clean-site-install` was still running at this checkpoint. Verify the latest main SHA after this roadmap update separately.
 - Remaining product gates are unchanged: API host and trusted actor context, serial-level return/recall custody, proof-of-delivery, actual Odoo sandbox posting/read-back/reconciliation, and production-like migration/rollback rehearsal. No production data or ledger writes; Odoo remains official ledger; CADAS-Cara-Cerdas stage 6 remains non-blocking future scope.
+
+
+## 13.87 Option A — Wave 2/3 POC exit and next parallel marathon plan (2026-12-24)
+
+### Canonical mainline verification
+
+- Mainline roadmap commit preceding this entry: `6c2ea4f33dc2a295fe0d12891929609600732e3f`.
+- Mainline app CI run **#468**, ID `51381798712`, completed **SUCCESS** on that exact commit. Both `package-and-static` and `clean-site-install` passed; the clean install created a fresh site, installed ERPNext and Lumivara, migrated, ran Lumivara tests, and verified the installed-app boundary.
+- This confirms the mainline packaging/install baseline only. It does not convert the Wave 2/3 database POC into production application readiness.
+
+### Next execution wave — parallel workstreams
+
+**W4-A — Runtime identity and division isolation**
+- Implement/verify trusted server-side actor-context derivation; never trust division, role, or actor identifiers supplied by the browser.
+- Add authenticated API boundary tests for owner cross-division read-only/inspection access, Supplier Alkes operational scope, CADAS Finance scope, and explicit deny-by-default cross-division access.
+- Exercise real app/API requests against PostgreSQL RLS with restricted runtime credentials; prove no privileged-pool bypass and no client-settable actor context.
+- Exit: positive and negative API-to-database tests pass on clean PostgreSQL; audit logs identify actor, division, action and correlation ID.
+
+**W4-B — Supplier Alkes operational completion**
+- Extend serial/batch custody across GRN acceptance, QC, quarantine, put-away, reservation, pick, dispatch, proof-of-delivery and partial-delivery exceptions.
+- Complete customer/supplier return and recall lifecycle: serial-level traceability, acknowledgement, disposition, replacement/refund/credit-note handoff and closure evidence.
+- Add invariants for recalled/quarantined stock, duplicate scans, partial quantities, retries and concurrent transitions.
+- Exit: lifecycle state-machine and independent-session tests pass; immutable stock ledger reconciles to lot/warehouse balances.
+
+**W4-C — CADAS Finance and internal audit**
+- Complete division-scoped finance reporting, scholarship reconciliation, tutor payable controls and evidence-backed operating expenses.
+- Add month-end close/read-only audit extracts and source-to-report reconciliation; keep academic/LMS functions out of Lumivara.
+- Keep percentage-revenue tutor payable disabled until a reconciled revenue basis exists.
+- Exit: CADAS Finance role tests and reconciliation assertions pass without access to Supplier Alkes records.
+
+**W4-D — Odoo sandbox adapter**
+- Build an idempotent outbox consumer and versioned event adapter; map only owner-approved accounts/journals.
+- In a sandbox only, post representative supplier/customer invoices, receipts/payments, returns/credit notes and expenses; read back remote references and reconcile source documents to Odoo balances.
+- Prove retry safety, duplicate delivery, dead-letter handling, correction/reversal and reconciliation variance reporting.
+- Exit: sandbox posting/read-back/reconciliation evidence passes. Odoo remains the sole official accounting/tax ledger; no Coretax API.
+
+**W4-E — Migration, recovery and release evidence**
+- Run forward migration, rollback/compensating recovery, backup restore and interrupted-deployment rehearsal on disposable production-like data.
+- Validate clean install, upgrade-from-previous, repeated migration, RLS, concurrency, package/static and app tests on exact commit SHAs.
+- Produce signed-off-by-automation evidence bundle: migration manifest, checksums, test summaries, recovery log and known limitations.
+- Exit: reproducible recovery and exact-SHA CI PASS. No production migration or ledger write during this wave.
+
+### Marathon sequencing and parallelism
+
+1. **Marathon 12 (parallel):** W4-A actor context/API boundary; W4-B serial custody and delivery exceptions; W4-C CADAS Finance reporting; W4-D Odoo adapter skeleton/event consumer; W4-E migration/recovery harness.
+2. **Marathon 13 (integration):** connect API-to-RLS, stock lifecycle-to-ledger, CADAS Finance-to-reconciliation, and outbox-to-Odoo sandbox. Run fault injection and duplicate/retry tests.
+3. **Marathon 14 (hardening):** adversarial authorization tests, cross-division leakage tests, concurrency stress, partial delivery/returns/recalls, Odoo reconciliation variance, restore/rollback rehearsal.
+4. **Marathon 15 (release candidate):** clean-environment installation and upgrade, complete regression, artifact checksums, operational runbooks, residual-risk register and release-candidate report. Production release remains a separate owner-controlled decision.
+
+### Gates and non-goals
+
+- Wave 2 database/service POC remains PASS: run #65, ID `51381052089`, exact code/test SHA `76c944295a6455238081c60fd50883eaa50c6306`.
+- Wave 3 integrated regression remains PASS: run #23, ID `51381415340`, exact workflow SHA `a0943b8b9df6aa3e689c1bce87813ae668df46d5`.
+- Mainline app CI #468 is PASS as recorded above; verify exact SHA and all jobs again after every subsequent roadmap/code update.
+- No production database, inventory, invoice, accounting ledger or Odoo production writes. Do not merge or promote branches without explicit owner instruction.
+- Odoo remains the official accounting/tax ledger; Lumivara generates Coretax-template Excel for manual upload and does not call a DJP/Coretax API.
+- One PT/two divisions remains the target architecture. Owner has cross-division inspection visibility; operational and accounting access remain division-scoped.
+- CADAS in Lumivara remains finance administration/internal audit only. CADAS-Cara-Cerdas Stage 6 synchronization remains future scope and is not a Lumivara completion blocker.
+- No teacher/student approval or other human review is a technical development gate.
