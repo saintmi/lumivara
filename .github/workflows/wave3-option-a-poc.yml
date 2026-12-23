@@ -62,6 +62,8 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/013_wave2_marathon_4_6_workflow_services.sql
           psql -v ON_ERROR_STOP=1 -f poc/option-a-wave3/015_wave2_marathon_7_integrity_services.sql
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/017_wave2_marathon_8_lifecycle_services.sql
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/020_wave2_marathon_10_finalization.sql
       - name: Create restricted application role
         run: |
           psql -v ON_ERROR_STOP=1 -c "CREATE ROLE wave2_app_test NOLOGIN NOBYPASSRLS"
@@ -78,3 +80,5 @@ jobs:
           \i poc/option-a-wave2/014_wave2_marathon_4_6_acceptance.sql
           \i poc/option-a-wave3/016_wave2_marathon_7_acceptance.sql
           SQL
+      - name: Run independent-session stock, payment, scholarship and outbox concurrency suite
+        run: bash poc/option-a-wave2/019_wave2_marathon_9_concurrency.sh
