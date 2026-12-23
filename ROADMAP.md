@@ -1659,3 +1659,32 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 2. Setelah CI PASS, lakukan review PR #67 dan pertahankan Draft sampai tersedia bukti live staging HTTPS 12-case dari empat role. Jangan merge tanpa otorisasi owner.
 3. Lanjutkan P3 sebagai critical path dengan schema + explicit conversion service + lock/idempotency + native MariaDB integration tests dalam satu irisan koheren. Jangan membuat posting hook parsial atau menganggap kontrak desain sebagai implementasi.
 4. P2/P4/P5/P7 tetap OPEN sesuai §13.66. Jalankan paralel hanya pada lane yang tidak berbagi hooks/metadata; roadmap dan shared metadata tetap diserialkan.
+
+
+### 13.68 Hasil terminal CI P6 dan rekonsiliasi integrasi — 2026-12-23
+
+**Koreksi status CI PR #67 (§13.67 diperbarui oleh bukti terminal berikut)**
+- Workflow run #446, ID `51274181772`, berjalan pada exact head PR #67 `1f290814b52fd872d948cb1037cccee1e111e187`.
+- Job `package-and-static`, ID `158385929171`: `completed / success`.
+- Job `clean-site-install`, ID `158386031582`: `completed / success`.
+- Seluruh langkah clean-site selesai: container/service health, pinned Frappe bench, fetch ERPNext + Lumivara, clean site + install ERPNext, install/migrate Lumivara, app tests, installed app boundary verification, dan stop containers.
+- Kedua job PASS pada SHA yang sama. Ini menutup gate CI exact-head PR #67; tidak membuktikan live HTTPS role matrix dan bukan persetujuan merge.
+- PR #67 tetap OPEN dan DRAFT, belum merge. Pemeriksaan terbaru menunjukkan `mergeable=true`; head tetap `1f290814b52fd872d948cb1037cccee1e111e187`. Jangan merge tanpa otorisasi owner.
+- P6 live masih OPEN: belum ada disposable HTTPS staging URL dan empat role sessions untuk menjalankan seluruh 12 kombinasi role/field, termasuk validasi redirect, login, cache/CDN, dan bukti response.
+
+**Rekonsiliasi PR lama terhadap main terbaru**
+- Main saat pemeriksaan: `97beb2ac16a52f762433f5772907bd6560d60016`.
+- PR #65 tetap OPEN, belum merge, head `3903911440c9737a0d7a6035f126beebab325d0c`; compare main...head menunjukkan `diverged`, 17 commits ahead dan 13 behind. Perubahan mencakup ROADMAP, kontrak P3, dan harness P6; jangan merge langsung.
+- PR #66 tetap OPEN, belum merge, head `eacb37f46105adb193688455fe6dd94109fad59a`; compare main...head menunjukkan `diverged`, 3 commits ahead dan 13 behind. Jangan merge langsung.
+- Tidak dilakukan force-push, pemindahan ref, atau rekonstruksi commit/tree. Rekonsiliasi PR #65/#66 membutuhkan Git penuh agar sejarah dan konflik ditangani dengan benar.
+
+**Prioritas eksekusi berikutnya**
+1. Pertahankan PR #67 sebagai Draft sampai tersedia disposable HTTPS staging dan hasil live 12-case matrix; CI exact-head sudah PASS.
+2. P3 tetap CRITICAL/OPEN dan menjadi jalur teknis utama: bangun irisan implementasi koheren untuk schema migration-safe, explicit conversion service, transactional PO+GRN lock/idempotency, native Purchase Receipt ke quarantine, Batch/Serial, QC Stock Entry, serta MariaDB integration/concurrency/rollback dan zero-GL proof. Negative cases wajib fail-closed. Jangan menambahkan posting hook parsial.
+3. Rekonsiliasi PR #65/#66 di lingkungan Git penuh; jalankan kembali CI pada exact head hasil rekonsiliasi sebelum mempertimbangkan integrasi. Tidak ada merge tanpa otorisasi.
+4. P2/P4/P5/P7 tetap OPEN dengan bukti yang dipersyaratkan pada §13.66. Kerjakan lane independen secara paralel; perubahan roadmap dan shared metadata tetap diserialkan.
+
+**Batas keselamatan tetap berlaku**
+- Tidak ada deployment, merge, produksi posting stok/GL, perubahan konfigurasi finansial, Odoo financial posting, Coretax submission, reset site/volume Docker, atau perubahan data produksi tanpa persetujuan eksplisit.
+- CI menggunakan clean disposable site; tidak menyentuh produksi.
+- UAT/trial guru/siswa bukan blocker development dan dilakukan setelah kesiapan teknis. Integrasi CADAS–Lumivara tetap di luar critical path.
