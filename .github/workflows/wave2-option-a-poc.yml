@@ -18,7 +18,7 @@ permissions:
 jobs:
   postgres-18-schema-acceptance:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18
@@ -48,14 +48,45 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
-      - name: Apply disposable shared-domain schema
-        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/001_shared_domains.sql
+      - name: Apply shared-domain schema and payment guard
+        run: |
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/001_shared_domains.sql
+          psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/005_payment_allocation_guard.sql
 
-      - name: Apply payment allocation guard
-        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/005_payment_allocation_guard.sql
-
-      - name: Run positive and negative schema acceptance probes
+      - name: Run baseline positive and negative schema probes
         run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/004_schema_acceptance_probes.sql
 
+      - name: Bootstrap isolated pre-RLS fixtures
+        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/011_wave2_marathon_1_3_bootstrap_fixtures.sql
+
+      - name: Apply Wave 2 parallel vertical and RLS migration
+        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/009_wave2_vertical_marathon_1_3.sql
+
+      - name: Seed vertical fixtures through transaction-local actor context
+        run: psql -v ON_ERROR_STOP=1 -f poc/option-a-wave2/012_wave2_marathon_1_3_domain_fixtures.sql
+
+      - name: Create restricted application test role
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE wave2_app_test NOLOGIN NOBYPASSRLS"
+          psql -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA wave2_option_a TO wave2_app_test"
+          psql -v ON_ERROR_STOP=1 -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA wave2_option_a TO wave2_app_test"
+          psql -v ON_ERROR_STOP=1 -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA wave2_option_a TO wave2_app_test"
+          psql -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA wave2_option_a TO wave2_app_test"
+
+      - name: Run RLS and vertical transaction acceptance as restricted role
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE wave2_app_test;
+          \i poc/option-a-wave2/010_wave2_marathon_1_3_acceptance.sql
+          SQL
+
       - name: Report exact schema artifact checksums
-        run: sha256sum poc/option-a-wave2/001_shared_domains.sql poc/option-a-wave2/004_schema_acceptance_probes.sql poc/option-a-wave2/005_payment_allocation_guard.sql
+        run: |
+          sha256sum \
+            poc/option-a-wave2/001_shared_domains.sql \
+            poc/option-a-wave2/004_schema_acceptance_probes.sql \
+            poc/option-a-wave2/005_payment_allocation_guard.sql \
+            poc/option-a-wave2/009_wave2_vertical_marathon_1_3.sql \
+            poc/option-a-wave2/010_wave2_marathon_1_3_acceptance.sql \
+            poc/option-a-wave2/011_wave2_marathon_1_3_bootstrap_fixtures.sql \
+            poc/option-a-wave2/012_wave2_marathon_1_3_domain_fixtures.sql
