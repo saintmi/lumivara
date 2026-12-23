@@ -1517,3 +1517,32 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 - Next integration action: reconcile PR #65/#66 against current main using a genuine rebase/merge workflow, preserve commits and resolve ROADMAP conflicts, then require both CI jobs PASS on the exact resulting PR head. Do not simulate rebase by moving refs or rewriting trees. If the available GitHub interface cannot perform a safe rebase, keep the PRs open and record the limitation rather than claiming integration.
 - P3 remains the critical implementation lane. Continue native MariaDB receipt conversion, locking/idempotency, Batch/Serial, quarantine/QC/release, FEFO/recall, GL-negative cases and evidence. P2/P4/P5/P6/P7 may progress in parallel only with non-overlapping ownership and isolated test resources.
 - No merge, deployment, production transaction, production configuration change, Docker volume reset, or human UAT gate is authorized by this checkpoint.
+
+
+### 13.63 MariaDB CI dipin dan batas bukti Tahap B — 2026-12-23
+
+**Perubahan lingkungan eksekusi**
+- CI #440 pada SHA `45138318af463957c6b6cf16e6b9154640e34ad7` selesai `completed / success`; kedua job `package-and-static` dan `clean-site-install` PASS. Ini adalah bukti clean install dan app test, bukan bukti acceptance native P3.
+- Eksekusi Tahap B ditetapkan pada GitHub Actions runner Ubuntu 24.04 dengan service MariaDB disposable. Docker Desktop laptop bukan dependency untuk backtest P3.
+- Workflow `.github/workflows/ci.yml` kini menggunakan image patch-pinned `mariadb:11.8.10` dan memeriksa versi runtime melalui `SELECT VERSION()` serta assertion `11.8.10-MariaDB`. Frappe tetap `v16.66.0`, ERPNext `v16.63.0`; site tetap disposable per run.
+- Perubahan workflow dibuat pada commit `05b21da9fcbde28a421aa5c944926799339e80f2`. CI exact-SHA untuk commit ini harus berakhir PASS pada kedua job sebelum pinning dianggap tervalidasi. Jika image tag/version assertion gagal, ambil log dan sesuaikan berdasarkan bukti, bukan asumsi.
+
+**Audit P3 runtime pada main sebelum implementasi**
+- `Lumivara GRN Staging.on_submit()` masih `pass`; tidak membuat Purchase Receipt, SLE, Batch, Serial, GL atau dokumen Odoo.
+- `test_grn_staging.py` masih menguji validasi dengan mock dan menegaskan bahwa submit staging tidak melakukan posting. Tidak ada MariaDB native conversion/concurrency test.
+- Kontrak `docs/P3_GRN_RECEIPT_CONVERSION_CONTRACT.md` tetap design contract, belum runtime implementation.
+- Pemeriksaan ERPNext v16.63.0 `PurchaseReceipt.on_submit()` menunjukkan lifecycle native menjalankan `update_stock_ledger()`, `make_gl_entries()` dan repost SLE/GLE. Karena itu zero-GL tidak boleh diasumsikan dari sekadar membuat Purchase Receipt; jalur harus fail-closed untuk konfigurasi/item yang berpotensi menghasilkan GL, dan harus dibuktikan dengan query terhadap GL Entry pada disposable site.
+- P3 tetap **CRITICAL / OPEN**. Belum ada bukti PO→GRN→native Purchase Receipt, quarantine, Batch/Serial Bundle, native QC transfer, FEFO/recall, retry/idempotency, rollback atau concurrency pada MariaDB.
+
+**Urutan eksekusi Tahap B**
+1. Selesaikan validasi CI pada exact SHA workflow pinning di atas.
+2. Implementasikan conversion state/link/idempotency dan transaksi PO+GRN lock dengan field/schema yang direkonsiliasi terhadap DocType aktual; tidak menulis langsung ke SLE/GL.
+3. Implementasikan native Purchase Receipt hanya setelah memverifikasi seluruh API ERPNext v16.63.0 dan jalur zero-GL. Tambahkan fail-closed guards untuk perpetual inventory, provisional non-stock dan fixed assets.
+4. Tambahkan fixture native di disposable site: Company, supplier, PO, stock items, warehouse quarantine/released, Batch/Serial. Test harus memeriksa dokumen, docstatus, PO received_qty, Bin, Batch/Serial Bundle, SLE, GL Entry dan audit linkage.
+5. Lanjutkan QC release sebagai native Stock Entry, idempotency, FEFO/outbound block, recall, cancel/re-submit, simulated failure/retry dan concurrency dua koneksi MariaDB.
+6. Arsipkan log dan hasil tiap test sebagai evidence; hanya hasil aktual yang mengubah status fase menjadi PASS.
+
+**Guardrails**
+- Tidak menjalankan test terhadap database produksi, tidak mengubah konfigurasi/ledger/stok produksi, tidak reset site/volume laptop, tidak deploy dan tidak merge PR tanpa otorisasi owner.
+- P2/P4/P5/P6/P7 tetap mengikuti dependency dan file ownership di grand plan; jangan mengklaim paralel selesai tanpa artefak dan bukti masing-masing.
+- Trial/UAT guru/pengguna bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path.
