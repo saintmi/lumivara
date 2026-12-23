@@ -2484,3 +2484,45 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - Frappe Company permissions remain the source of application-level company visibility; the new API does not accept caller-supplied actor IDs or replace the authorization engine.
 - Supplier Alkes and CADAS remain division-scoped; owner inspection visibility remains subject to the established owner/role design.
 - Odoo remains the official accounting/tax ledger. No DJP/Coretax API. CADAS-Cara-Cerdas Stage 6 remains future scope and non-blocking.
+
+
+## 13.89 Live CI refresh and W4 parallel execution gate (2026-12-24)
+
+### Exact-SHA CI refresh
+
+- Latest main at audit: `6a151495b1f5e6f13634eb7b7760dc918cb796c9`.
+- Main push workflow #473, ID `51437975655`, completed SUCCESS on that exact main SHA. Both `package-and-static` and `clean-site-install` passed.
+- W4-A PR #68 exact head `db795c6c2069611e12ffdba75bc3201913ac8e96`; pull-request workflow #470, ID `51436648399`, completed SUCCESS. Both jobs passed, including clean-site creation, ERPNext/Lumivara install, migration, Lumivara tests and installed-app boundary check.
+- W4-B PR #69 exact head `b4d38e305098a948c7c24bfc2b5f81e27ae777de`; pull-request retry workflow #472, ID `51437021174`, completed SUCCESS. Both jobs passed. Initial run #471 had a Ruff formatting failure; formatting was corrected before this exact-head retry.
+- P6 PR #67 head remains `1f290814b52fd872d948cb1037cccee1e111e187`. Historical workflow #446, ID `51274181772`, completed SUCCESS for both standard CI jobs. This proves the package/static and clean-install test scope only. The live staging HTTPS matrix was not run; endpoint and four role sessions/cookies were not supplied. P6 live HTTP acceptance remains OPEN.
+- No automatic retry was needed for #470, #472 or #473 because all jobs completed SUCCESS.
+
+### Interpretation — partial workstream gates, not product completion
+
+- W4-A CI is PASS for the new Frappe session-derived actor helper and unit tests. Runtime API host integration, trusted request middleware, PostgreSQL RLS under restricted runtime credentials, audit-event coverage and owner read-only cross-division access remain OPEN.
+- W4-B CI is PASS for the recalled-batch outbound regression when the opt-in quality guard is enabled. End-to-end serial/lot custody, delivery proof, partial delivery, full return/recall acknowledgement and resolution remain OPEN.
+- PRs #67, #68 and #69 remain drafts and unmerged. This audit did not merge or promote any application-code branch.
+- No production database, inventory, invoice, accounting ledger, Odoo production or tax/Coretax writes were made.
+
+### Marathon 12–15 execution order
+
+1. Marathon 12 parallel isolated lanes:
+   - W4-A: API host, server-derived actor context, Frappe permission boundary and PostgreSQL RLS integration tests using restricted runtime credentials.
+   - W4-B: serial/batch custody, QC/quarantine/release, FEFO, reservation, picking, dispatch, proof-of-delivery, partial-delivery and return/recall state machines.
+   - W4-C: CADAS Finance reports, scholarship reconciliation, tutor payable, evidence-backed expense approvals, month-end close and read-only audit extracts.
+   - W4-D: Odoo sandbox adapter skeleton, idempotent outbox consumer, owner-approved account/journal map, posting/read-back and reconciliation.
+   - W4-E: disposable production-like migration, restore, rollback/compensating recovery, interrupted-upgrade and evidence-bundle harness.
+2. Marathon 13 integrate API-to-RLS, stock lifecycle-to-ledger, CADAS Finance-to-reconciliation and outbox-to-Odoo sandbox. Exercise duplicate delivery, retry, idempotency, dead-letter, correction and reversal.
+3. Marathon 14 harden authorization, cross-division isolation, FEFO/recall safety, concurrency, reconciliation variance, backup restore and interrupted deployment.
+4. Marathon 15 build release candidate with clean install and upgrade, full regression, artifact checksums, operational runbooks, known-limitations register and exact-SHA CI evidence.
+
+### Release gates and permanent boundaries
+
+- Require both `package-and-static` and `clean-site-install` to PASS on each exact candidate PR head SHA and again on resulting main SHA after any owner-authorized merge.
+- Require separate automated database/RLS/concurrency/domain-lifecycle/Odoo sandbox/migration-recovery evidence; passing app CI alone does not establish production readiness.
+- P6 live HTTP acceptance requires a non-production HTTPS endpoint and four authorized role sessions, with no cookie or URL disclosure in logs.
+- ERPNext remains operational/commercial/inventory system of record. Odoo remains the sole official accounting/tax ledger. Never dual-post.
+- Coretax exchange remains document-format-specific and manual by authorized users; no assumed DJP/Coretax API.
+- One PT/two divisions remains the target. Owner inspection visibility is cross-division and read-only; Supplier Alkes operational access and CADAS Finance access remain scoped.
+- CADAS in Lumivara remains finance administration/internal audit only. CADAS-Cara-Cerdas Stage 6 remains future scope and is not a Lumivara finalization blocker.
+- No production migration, deployment, production ledger write or promotion is authorized by this checkpoint. Human/teacher/student approval is not a technical development gate.
