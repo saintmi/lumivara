@@ -1394,3 +1394,41 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 4. Reconcile PR #66's bootstrap notes without opening another integration lane.
 5. Continue P2/P4/P5/P6/P7 only where the required source fixtures, disposable endpoints, role sessions and external system versions are actually available. Record external blockers rather than fabricate tests.
 6. All roadmap writes remain serialized and direct to GitHub. Laptop synchronization is limited to source code when the owner elects to pull; never synchronize/overwrite the roadmap from laptop.
+
+
+### 13.58 Koreksi checkpoint repository dan rencana finalisasi paralel — 2026-12-23
+
+**Koreksi terhadap §13.57 berdasarkan pembacaan ulang GitHub**
+- `main` saat pemeriksaan berada pada SHA `4f8890e233ee8cf853036e4794afd0df3eb4074a`, bukan SHA `b40a58caed0f46840fa6a1203385ec3b6ddab7b1`. §13.56 dan §13.57 sudah berada di main; §13.57 sebelumnya mencatat SHA sebelum commit §13.57 sendiri selesai.
+- Mainline push workflow #51222636797 pada SHA `4f8890e233ee8cf853036e4794afd0df3eb4074a`: `package-and-static` PASS; `clean-site-install` masih IN_PROGRESS pada saat pencatatan. Mainline acceptance belum lengkap sampai job kedua selesai SUCCESS pada SHA yang sama.
+- PR #65 masih OPEN. Head aktual GitHub adalah `3903911440c9737a0d7a6035f126beebab325d0c` (branch `integration/p3-p6-hardening-2026-12-21`), base SHA `b6170aad63b23d5665ac5057632ebf383aedac42`. Deskripsi PR masih menyebut head lama `1fa25b4...`; perbarui deskripsi setelah rekonsiliasi branch.
+- Compare PR #65 terhadap main SHA `4f8890e233ee8cf853036e4794afd0df3eb4074a` menunjukkan `diverged`: 17 commits ahead, 2 behind. Exact-head run #50939620250 untuk SHA `3903911...` memang PASS pada kedua job, tetapi bukan bukti untuk hasil rebase/merge-base terbaru. PR #65 belum mergeable dan tidak boleh dianggap siap merge.
+- PR #66 masih OPEN pada head `eacb37f46105adb193688455fe6dd94109fad59a`; exact-head run #50710169057 PASS pada kedua job. Tetap dokumentasi pendukung, bukan integration lane kedua. Rekonsiliasi isinya ke PR #65/roadmap; jangan merge terpisah tanpa keputusan owner.
+
+**Eksekusi yang benar-benar dilakukan pada checkpoint ini**
+- Refresh branch `main`, ROADMAP, PR #65/#66, compare commit dan workflow evidence langsung dari GitHub.
+- Meninjau patch PR #65: file berubah adalah ROADMAP, kontrak P3, test P6 dan HTTP harness P6. Patch tersebut memperkuat kontrak/test harness; belum menambahkan native GRN → Purchase Receipt implementation.
+- Tidak ada perubahan laptop, Docker, database, site, volume, konfigurasi produksi, transaksi stok/keuangan, atau deployment.
+- Tidak ada rebase, merge, atau perubahan kode runtime pada checkpoint ini. Jangan menyebut aktivitas inspeksi/roadmap sebagai penyelesaian implementasi fase.
+
+**Rancangan maraton paralel — urutan eksekusi dan output wajib**
+1. **Integrator / jalur CI tunggal:** rekonsiliasi PR #65 dengan dua commit roadmap terbaru. Rebase harus dilakukan dengan operasi Git yang mempertahankan semua commit dan menyelesaikan konflik ROADMAP secara eksplisit; setelah rebase, perbarui deskripsi PR agar SHA akurat. Jalankan kedua job CI pada head baru, audit diff, dan verifikasi mainline. Jangan merge tanpa otorisasi owner.
+2. **P3 — jalur kritis, prioritas tertinggi:** implementasikan state/link/idempotency dan lock transaksi PO+GRN; konversi ke native Purchase Receipt; Batch/Serial Bundle lineage; quarantine → QC → released melalui native Stock Entry; FEFO dan recall traceability. Uji pada disposable MariaDB dengan konkurensi, retry, cancel/re-submit, SLE/Bin/Batch/Serial nyata dan bukti nol ERPNext GL Entry. Negative cases perpetual inventory, provisional non-stock dan fixed asset wajib gagal tertutup serta rollback. Output: kode, test, fixture, log dan bukti DB yang dapat direproduksi.
+3. **P2 — paralel terisolasi:** browser task-flow per role, enam workspace, permission-negative DocType/API tests, dan bukti screenshot/response. Output: test otomatis per role serta matriks izin lulus/gagal. Workspace metadata atau clean-site install saja tidak menutup P2.
+4. **P4 — paralel setelah target Odoo terkonfirmasi:** pin edition/version/hosting; adapter idempotent, retry, read-back, reconciliation dan exception queue pada disposable company. Output: golden scenarios dan reconciliation report. Tidak ada financial posting produksi.
+5. **P5 — paralel berbasis fixture resmi:** kumpulkan template/converter/schema Coretax untuk setiap workflow yang dipilih, simpan versi/tanggal/checksum; buat exporter XML terpisah dan round-trip test dengan golden fixtures. Output: artefak tervalidasi dan manifest. Jangan menganggap XLSX universal atau mengirim submission.
+6. **P6 — paralel setelah staging tersedia:** siapkan HTTPS disposable endpoint dan empat sesi role melalui secret environment; jalankan 12 kombinasi role/field, simpan status/header/cache evidence; uji redirect, login, CDN cache dan maintenance lifecycle. Output: report 12 kasus. Unit harness bukan bukti live acceptance.
+7. **P7 — paralel pada lingkungan restore terisolasi:** manifest image/source digest, backup off-host, restore, migration rehearsal, monitoring/alerting dan rollback drill. Output: log restore dan checklist terverifikasi. Tidak menyentuh database produksi.
+8. **Integrasi akhir:** serialisasi perubahan shared DocType/hooks/metadata dan ROADMAP oleh satu integrator. Setiap lane menyerahkan commit SHA, test command, output ringkas, risiko dan bukti. Gabungkan hanya setelah exact-head CI hijau; setelah merge, wajib push CI hijau pada merge SHA.
+
+**Pengurangan waktu tanpa menurunkan bukti**
+- Kerjakan P2/P4/P5/P6/P7 bersamaan hanya pada file/DocType yang tidak tumpang tindih; P3 menjadi jalur kritis utama. Hindari beberapa branch yang mengubah hook/metadata yang sama.
+- Gunakan CI sebagai build/test host dan artefak image immutable; jangan mengulang build multi-GB di laptop. Pertahankan site/DB/volume lokal yang sudah ada.
+- Buat satu evidence bundle per lane (commit, test, result, unresolved blocker) dan satu dashboard status roadmap. Jangan mengulang audit penuh jika bukti belum berubah.
+- UAT/trial pengguna dilakukan setelah aplikasi teknis siap, bukan blocker development. Integrasi CADAS–Lumivara tetap di luar critical path Lumivara.
+
+**Blocker aktual**
+- Mainline clean-site-install run #51222636797 belum selesai saat pencatatan.
+- PR #65 perlu rebase/rekonsiliasi dua commit di belakang main; tool GitHub yang digunakan pada checkpoint ini menyediakan inspeksi dan file update, tetapi tidak menyediakan operasi rebase branch yang aman. Jangan menyamarkan keterbatasan ini dengan memindahkan ref atau membuat merge commit buatan.
+- P3 native transaction implementation dan bukti MariaDB belum ada pada patch PR #65 yang diperiksa.
+- P2 browser evidence, P4 target Odoo/disposable credentials, P5 official fixtures, P6 live HTTPS sessions/endpoint dan P7 restore target masih diperlukan. Semua harus dibuka sebagai blocker eksplisit sampai input tersedia.
