@@ -99,6 +99,9 @@ jobs:
           \i poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql
           SQL
 
+      - name: Run Marathon 9 independent-session concurrency acceptance
+        run: bash poc/option-a-wave2/019_wave2_marathon_9_concurrency.sh
+
       - name: Report exact schema artifact checksums
         run: |
           sha256sum \
@@ -114,4 +117,5 @@ jobs:
             poc/option-a-wave2/015_wave2_marathon_7_integrity_services.sql \
             poc/option-a-wave2/016_wave2_marathon_7_acceptance.sql \
             poc/option-a-wave2/017_wave2_marathon_8_lifecycle_services.sql \
-            poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql
+            poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql \
+            poc/option-a-wave2/019_wave2_marathon_9_concurrency.sh
