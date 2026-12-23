@@ -2570,3 +2570,58 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 ### Next execution rule
 
 Proceed in parallel only where the dependency is satisfied. On any CI failure, inspect the failed job/log, patch the isolated branch, rerun the exact-head workflow and repeat until green. A green app CI is necessary but not sufficient for a workstream PASS. Preserve exact SHAs, run IDs, test evidence and unresolved blockers; do not report Marathon 12 or release readiness as PASS until every W4-A–W4-E exit criterion is evidenced.
+
+
+
+## 13.91 Marathon execution checkpoint — finalization gaps and parallel gates (2026-12-24)
+
+### Repository and branch-control audit
+
+- Default branch `main` is still `6a151495b1f5e6f13634eb7b7760dc918cb796c9`; its push CI run #473 / ID `51437975655` completed SUCCESS (both jobs).
+- GitHub branch metadata reports `main` protection is disabled and required status checks are not configured. This is a release-governance gap: before production promotion, enable branch protection/rules requiring reviewed changes and green required checks. This audit did not change repository settings.
+- PRs #68, #69, #67, #65 and #66 remain open/unmerged. #68/#69/#70 target the current main base; #65/#66/#67 are based on older SHAs and must be rebased/validated against current main before their results can be considered current integration evidence.
+- PR #70 remains draft. Its updated head is `f32c0f40191a02f6bb6d7dee3ec089f2c3996e27`; workflow run #475 / ID `51441875511` has `package-and-static` SUCCESS, while `clean-site-install` is still IN_PROGRESS at `Initialize pinned Frappe bench`. No final result is asserted here.
+
+### Current evidence matrix
+
+| Gate | Evidence | Finalization decision |
+|---|---|---|
+| Main clean install | #473, exact main SHA, both jobs SUCCESS | PASS for that main SHA only |
+| W4-A actor-context helper | PR #68 #470 both jobs SUCCESS | PARTIAL; API boundary/RLS/owner read-only still absent |
+| W4-B recalled outbound guard | PR #69 #472 both jobs SUCCESS | PARTIAL; lifecycle end-to-end still absent |
+| P6 attachment HTTP matrix | PR #67 #446 both jobs SUCCESS | PARTIAL; preflight/unit tests only, live 12-case HTTPS acceptance absent |
+| P3 zero-GL | PR #65 #433 old-base CI SUCCESS | NOT ACCEPTED; native disposable-MariaDB accounting proof absent and base is stale |
+| Local bootstrap notes | PR #66 #430 old-base CI SUCCESS | DOCUMENTATION ONLY; not a product acceptance gate |
+| CADAS Finance W4-C | no implementation/test evidence established in this audit | OPEN |
+| Odoo W4-D | contract and handoff state model only | OPEN; no consumer or sandbox post/read-back |
+| Recovery W4-E | clean install only | OPEN; no backup/restore/interrupted-upgrade/rollback rehearsal |
+
+### Parallel execution actually authorized by dependencies
+
+1. **Marathon 13 — integration preparation:** define the integrated acceptance sequence and evidence schema in parallel. The executable integrated run remains blocked until W4-A through W4-E produce their dependencies. Required order: (a) actor/session authorization → company boundary → restricted DB RLS; (b) stock receipt/QC/release → FEFO reservation/pick → dispatch/POD → return/recall; (c) CADAS source finance events → approved expense/tutor payable/scholarship reconciliation → month close; (d) approved finance event → outbox → idempotent Odoo consumer → read-back/reconciliation.
+2. **Marathon 14 — adversarial test preparation:** define the role × division access matrix, owner read-only assertions, duplicate/concurrent inventory transitions, recalled-batch deny cases, finance variance cases, duplicate/replayed Odoo event cases, and restore/interrupted-migration fault scenarios. Do not mark execution PASS until the integration fixtures and test environments exist.
+3. **Marathon 15 — release preparation:** maintain the existing clean-site pipeline as a narrow prerequisite. Candidate packaging, upgrade path, rollback evidence, SBOM/checksum, runbook, and release decision remain blocked by unresolved W4/P3/P6 evidence.
+
+### Finalization gaps and exact closure evidence
+
+- **G1 — Branch governance (HIGH):** main is unprotected. Configure required reviews/status checks and prevent direct pushes before release. Verify settings via GitHub ruleset/branch protection readback.
+- **G2 — API security/RLS (CRITICAL):** connect the session-derived actor helper to every relevant API entry point; enforce division/company permissions using server-derived identity; run real requests with a least-privilege PostgreSQL role and prove owner cross-division read-only plus operator cross-division deny; persist and assert audit events.
+- **G3 — Supplier Alkes operations (HIGH):** complete serial/lot state transitions and ledger assertions across GRN, QC quarantine/release, FEFO, reservation, picking, dispatch, partial delivery, proof-of-delivery, returns, and recall notification/acknowledgement/recovery/closure. Verify stock balances and traceability under concurrency.
+- **G4 — CADAS Finance (HIGH):** implement finance-only scholarship reconciliation, tutor payable with a reconciled revenue basis, evidence-backed expense approvals, period close, immutable/read-only audit extract and division isolation. No academic/LMS feature belongs in this ERP scope.
+- **G5 — Odoo ledger integration (CRITICAL):** configure only an isolated Odoo sandbox, approved edition/version/URL/database/service account and owner-approved account/journal mapping. Implement a real queue consumer with idempotency, retry/backoff, dead-letter, read-back and reconciliation; exercise correction/reversal. No production ledger access.
+- **G6 — Recovery (CRITICAL):** on a disposable production-like MariaDB site, prove encrypted/verified backup, restore to a clean target, interrupted migration recovery and rollback/compensation; retain command output, checksums and data-integrity assertions.
+- **G7 — P3 zero-GL (HIGH):** rebase PR #65 onto current main; run native ERPNext Purchase Receipt under relevant accounting configurations; assert stock effects and zero GL entries, including failure/rollback paths.
+- **G8 — P6 private attachments (HIGH):** rebase PR #67 onto current main; supply a non-production HTTPS endpoint and authorized sessions; execute all 12 role/field cases and retain redacted response/cache evidence.
+- **G9 — CI finality (HIGH):** finish run #475 on exact head SHA `f32c0f40191a02f6bb6d7dee3ec089f2c3996e27`. If any job fails, inspect logs, fix only the isolated branch, then verify a new run on the new exact SHA. Prior green runs on prior SHAs do not satisfy this gate.
+
+### Explicit blockers / required external inputs
+
+- Non-production staging URL plus valid test sessions for Maintenance User, Maintenance Manager, and System Manager (Guest is unauthenticated) for P6.
+- Disposable PostgreSQL runtime role and a running API host for RLS/security acceptance.
+- Isolated Odoo sandbox details and owner-approved account/journal mapping.
+- Disposable production-like MariaDB environment with permission to create, snapshot, restore, and destroy test sites.
+- User laptop Docker session is not directly available to this execution context; do not claim local recovery/P3 results without uploaded logs or a connected runner.
+  
+### Release decision
+
+**Marathon 12 remains OPEN; Marathons 13–15 are in preparation only.** The verified green CI jobs are necessary but not sufficient. Do not merge draft PRs, alter branch protection, deploy, use production credentials, or write to production ledgers without explicit owner authorization. No human/teacher approval is a technical blocker; finalization gates are automated and evidence-based.
