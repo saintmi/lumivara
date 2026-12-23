@@ -30,12 +30,12 @@
 ### Wave 3A Balaka runtime
 
 - Added `.github/workflows/balaka-runtime-poc.yml` to build audited upstream `artivisi/balaka@2b7815864956331415f0891fc56f1006ca8e0b24` with Java 25 and the repository Maven wrapper, then start it against clean PostgreSQL 18 and probe liveness.
-- GitHub Actions runs **#1** (`51371289914`) and **#2** (`51371298534`) were still running at checkpoint authoring; the build/runtime result is therefore **PENDING**, not PASS.
+- Balaka build completed successfully with Java 25/Maven in the first runs. The first clean PostgreSQL serving attempt failed because the default `admin/admin` seed was still present. The bootstrap flow was then added; a subsequent attempt removed the seeded admin successfully but failed because bootstrap-only admin environment variables remained set when production started. The workflow now unsets those variables before production startup. Corrected runtime run **#6**, ID `51373109192`, is in progress; no Balaka runtime PASS is claimed yet.
 - The upstream repository is checked out read-only; no upstream file is modified.
 
 ## Current gates
 
-- Balaka clean PostgreSQL startup and Flyway/JPA validation: pending exact-SHA workflow result.
+- Balaka clean PostgreSQL startup, Flyway/JPA validation and production liveness: pending run #6 exact-SHA result.
 - Odoo adapter implementation, sandbox posting, read-back and reconciliation: pending credentials and runtime integration.
 - Independent multi-connection race tests: pending for stock, payment, scholarship quota and outbox.
 - Wave 2 Marathons 8–10 remain the critical path for full supplier and CADAS finance lifecycle acceptance.
