@@ -112,6 +112,6 @@ jobs:
             poc/option-a-wave2/013_wave2_marathon_4_6_workflow_services.sql \
             poc/option-a-wave2/014_wave2_marathon_4_6_acceptance.sql \
             poc/option-a-wave2/015_wave2_marathon_7_integrity_services.sql \
-            poc/option-a-wave2/016_wave2_marathon_7_acceptance.sql \\
-            poc/option-a-wave2/017_wave2_marathon_8_lifecycle_services.sql \\
+            poc/option-a-wave2/016_wave2_marathon_7_acceptance.sql \
+            poc/option-a-wave2/017_wave2_marathon_8_lifecycle_services.sql \
             poc/option-a-wave2/018_wave2_marathon_8_acceptance.sql
