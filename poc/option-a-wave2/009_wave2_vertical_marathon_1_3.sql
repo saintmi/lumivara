@@ -65,6 +65,7 @@ CREATE TABLE goods_receipt_line (
   FOREIGN KEY (lot_id, division_id) REFERENCES inventory_lot(id, division_id)
 );
 CREATE TABLE warehouse_balance (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   division_id uuid NOT NULL,
   warehouse_id uuid NOT NULL,
   product_id uuid NOT NULL,
@@ -72,11 +73,12 @@ CREATE TABLE warehouse_balance (
   on_hand_qty numeric(18,4) NOT NULL DEFAULT 0 CHECK (on_hand_qty >= 0),
   reserved_qty numeric(18,4) NOT NULL DEFAULT 0 CHECK (reserved_qty >= 0 AND reserved_qty <= on_hand_qty),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (division_id, warehouse_id, product_id, lot_id),
   FOREIGN KEY (warehouse_id, division_id) REFERENCES warehouse(id, division_id),
   FOREIGN KEY (product_id, division_id) REFERENCES product(id, division_id),
   FOREIGN KEY (lot_id, division_id) REFERENCES inventory_lot(id, division_id)
 );
+CREATE UNIQUE INDEX ux_warehouse_balance_key
+  ON warehouse_balance(division_id, warehouse_id, product_id, lot_id) NULLS NOT DISTINCT;
 CREATE TABLE stock_ledger (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   division_id uuid NOT NULL,
@@ -310,6 +312,62 @@ ALTER TABLE scholarship_award ADD COLUMN approved_at timestamptz;
 ALTER TABLE scholarship_award ADD COLUMN evidence_ref text;
 ALTER TABLE scholarship_award ADD CONSTRAINT fk_scholarship_program_division
   FOREIGN KEY (program_id, division_id) REFERENCES scholarship_program(id, division_id);
+
+CREATE OR REPLACE FUNCTION enforce_po_receipt_ceiling()
+RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, wave2_option_a
+AS $fn$
+DECLARE
+  v_ordered numeric(18,4);
+  v_received numeric(18,4);
+BEGIN
+  SELECT ordered_qty, received_qty INTO v_ordered, v_received
+    FROM wave2_option_a.purchase_order_line
+   WHERE id = NEW.purchase_order_line_id AND division_id = NEW.division_id
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'purchase order line not found' USING ERRCODE='23503';
+  END IF;
+  IF v_received + NEW.received_qty > v_ordered THEN
+    RAISE EXCEPTION 'cumulative goods receipt exceeds ordered quantity' USING ERRCODE='23514';
+  END IF;
+  UPDATE wave2_option_a.purchase_order_line
+     SET received_qty = received_qty + NEW.received_qty
+   WHERE id = NEW.purchase_order_line_id AND division_id = NEW.division_id;
+  RETURN NEW;
+END;
+$fn$;
+CREATE TRIGGER trg_po_receipt_ceiling
+  BEFORE INSERT ON goods_receipt_line
+  FOR EACH ROW EXECUTE FUNCTION enforce_po_receipt_ceiling();
+
+CREATE OR REPLACE FUNCTION reserve_scholarship_quota(
+  p_program uuid, p_division uuid, p_amount numeric
+) RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, wave2_option_a
+AS $fn$
+DECLARE
+  v_rows integer;
+BEGIN
+  IF p_amount IS NULL OR p_amount <= 0 THEN
+    RAISE EXCEPTION 'scholarship amount must be positive' USING ERRCODE='22023';
+  END IF;
+  IF NOT wave2_option_a.can_access_division(p_division, ARRAY['FINANCE']::text[], true) THEN
+    RAISE EXCEPTION 'division finance not authorized' USING ERRCODE='42501';
+  END IF;
+  UPDATE wave2_option_a.scholarship_program
+     SET consumed_amount = consumed_amount + p_amount,
+         status = CASE WHEN consumed_amount + p_amount = quota_amount THEN 'EXHAUSTED' ELSE status END
+   WHERE id = p_program
+     AND division_id = p_division
+     AND status = 'ACTIVE'
+     AND consumed_amount + p_amount <= quota_amount;
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  RETURN v_rows = 1;
+END;
+$fn$;
 CREATE TABLE expense_evidence (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   division_id uuid NOT NULL,
@@ -476,6 +534,11 @@ ALTER TABLE division FORCE ROW LEVEL SECURITY;
 CREATE POLICY w2_rls_division ON division
   USING (can_access_division(id, ARRAY['OPERATIONS','FINANCE','READ_ONLY']::text[], false))
   WITH CHECK (can_access_division(id, ARRAY['OPERATIONS','FINANCE']::text[], true));
+ALTER TABLE audit_event ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_event FORCE ROW LEVEL SECURITY;
+CREATE POLICY w2_rls_audit_event ON audit_event
+  USING (can_access_division(division_id, ARRAY['OPERATIONS','FINANCE','READ_ONLY']::text[], false))
+  WITH CHECK (can_access_division(division_id, ARRAY['OPERATIONS','FINANCE']::text[], true));
 ALTER TABLE cost_center ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cost_center FORCE ROW LEVEL SECURITY;
 CREATE POLICY w2_rls_cost_center ON cost_center
