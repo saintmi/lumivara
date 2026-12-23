@@ -122,3 +122,12 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - The connected GitHub identity has read-only permission on `artivisi/balaka`; no upstream branch, fork or workflow could be created through the available repository actions.
 - Therefore the exact-commit Spring Boot/Flyway/JPA/Hikari runtime test could not honestly be run in this environment. This is a tooling/access blocker, not a Balaka or Neon test failure. The SQL-level Neon evidence remains valid and separate.
 - Continue the Supplier Alkes and CADAS scenario design in parallel; for the runtime lane, the next required input is an owner-controlled fork/source runner with Java 25, Maven wrapper/network dependency access and a disposable Neon branch connection supplied via secrets (never in chat or committed files).
+
+
+## Additional exact-schema CADAS allocation probe
+
+- Re-applied the committed SQL file to a third temporary Neon migration branch.
+- A valid CADAS receipt allocation to a CADAS invoice succeeded.
+- A duplicate allocation for the same receipt/invoice pair was rejected by the unique constraint (SQLSTATE 23505), as expected.
+- The temporary branch was discarded with `apply_changes=false`; parent branch remained unchanged.
+- Allocation ceilings (total allocated <= receipt amount and invoice outstanding) are not enforced by the current prototype schema. They remain required service-level transactional invariants and must be covered by concurrent integration tests.
