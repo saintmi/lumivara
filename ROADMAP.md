@@ -20,6 +20,8 @@ The product must serve two related but distinct product lifecycles:
 
 Finance/accounting and Indonesian tax are core product workspaces, not later add-ons. ERPNext remains the operational ERP and system of record for commercial and inventory execution; Odoo is the selected accounting and tax platform and the sole accounting General Ledger/AR/AP system of record. The integration boundary must prevent duplicate accounting postings and reconcile operational source documents to Odoo. UX and frontend are product architecture and must be designed and tested before broad module implementation.
 
+**Owner-directed rapid architecture track — 2026-12-23:** prioritize Option A, an open-source foundation with Lumivara-owned custom business modules. Audit Balaka first as the candidate Indonesian accounting/tax foundation, while designing Supplier Alkes and CADAS as separate domain modules over a shared company/division/security core and evaluating NeonDB PostgreSQL compatibility. This is an evaluation direction, not yet a platform-selection or migration approval. Until the proof-of-concept decision gate passes and the owner explicitly approves a change, the existing operational ERPNext baseline and Odoo's sole-official-ledger boundary remain unchanged. Preserve all existing Lumivara implementation, tests, CI evidence and architecture decisions as reusable assets; do not discard, overwrite, migrate or dual-post them.
+
 ### Product success principles
 
 1. A user can complete daily work without hunting through unrelated menus or duplicate data entry.
@@ -1933,3 +1935,133 @@ Audit dilakukan langsung pada source `main` setelah commit §13.72. Bagian ini m
 - OCI Always Free deployment: CANDIDATE / NOT PROVISIONED; account access and home-region capacity must be confirmed.
 - CADAS E2E Railway project, Vercel projects, production databases, Odoo ledger, stock and financial records were not changed.
 - No production migration, financial/inventory posting, Odoo write, Coretax submission, PR merge or production ERP deployment occurred.
+
+
+## 13.76 Rapid parallel architecture evaluation — Option A (open-source foundation + custom modules) — 2026-12-23
+
+### Owner direction and decision status
+
+- **Active focus:** Option A — use a mature open-source foundation for capabilities that should not be rebuilt (especially Indonesian accounting/tax), and build Lumivara-owned custom modules for Supplier Alkes and CADAS where domain workflows require more detail.
+- **First foundation candidate:** Balaka, subject to repository/code audit, license/dependency review, functional fit-gap, PostgreSQL/NeonDB proof and Indonesian tax evidence. Balaka is a candidate, not an approved production dependency.
+- **Database target under evaluation:** NeonDB PostgreSQL. Compatibility must be demonstrated by real migrations, transactions, constraints, indexes, connection pooling, concurrency, backup/restore and integration tests. PostgreSQL compatibility on paper is not acceptance evidence.
+- **Existing operational baseline:** the current ERPNext/Frappe implementation remains intact and available as a source of reusable business rules, tests, security contracts and implementation evidence. Do not delete, rewrite or migrate it during this evaluation.
+- **Ledger boundary:** Odoo remains the sole official GL/AR/AP and accounting/tax system of record until an explicit owner decision changes it. Balaka must not become a second live ledger during the POC. If Balaka is proven as a replacement candidate, prepare a migration and cutover decision pack; do not activate parallel posting.
+- **No production actions:** this phase is analysis and isolated POC only. No production DB connection, migration, posting, stock mutation, Odoo write, Coretax submission, paid resource provisioning or destructive repository operation is authorized by this section.
+- **Scope exclusions:** no LMS, academic/student learning delivery, exam engine, payroll/HRMS suite, manufacturing/MRP or full marketing CRM. CADAS scope here is finance and administration only. Supplier consignment/loaner remains out of scope until actual business rules are confirmed.
+- **Repository authority:** update this ROADMAP.md directly in saintmi/lumivara. Do not sync ROADMAP.md from a laptop, do not overwrite it from a local checkout, and do not maintain a competing live roadmap in saintmi/lumivara-erp.
+
+### Target product shape
+
+One legal company with two operational divisions and a shared platform core:
+
+1. **Supplier Alkes domain:** supplier/principal and product master; procurement; partial receiving; warehouse/bin; stock ledger; batch/lot, serial, manufacturing and expiry dates; quarantine and QC release; FEFO; traceability and recall; stock transfer/opname; sales/order fulfilment; returns; supplier/customer invoices and payment status; landed cost, inventory valuation, margin and operational finance.
+2. **CADAS finance domain:** student/guardian and customer records; learning-package/service catalogue only as finance references; recurring and ad-hoc billing; partial payments and allocation; receivables/aging; discount, scholarship and subsidy allocation; tutor fee/compensation calculation; operating expenses; budgets; cash/bank receipts and disbursements; management P&L, cash flow and period reports. Do not reproduce the academic learning platform inside Lumivara.
+3. **Shared company/division core:** legal company, division, branch/cost centre, user, role, approval policy, document numbering, audit events, attachments, notifications, reporting dimensions and integration registry. Owner has cross-division oversight; each division administrator and finance user is scoped to the authorized division. A division filter in the browser is never an authorization control.
+4. **Accounting/tax foundation:** double-entry accounting, chart of accounts, journals, GL, AR/AP, bank reconciliation, accounting periods, inventory valuation/COGS, fixed assets/depreciation where required, PPN, applicable PPh, tax registers, e-Faktur/e-Bupot workflow support and workflow-specific official Coretax file preparation. Tax obligations and applicable rates must be validated against current official rules and qualified review; generated files do not prove portal submission or acceptance.
+5. **Integration boundary:** domain modules emit immutable, versioned business events/source documents. The selected accounting platform receives approved, idempotent postings through an adapter with retries, dead-letter handling and reconciliation. Exactly one platform posts each official accounting event. No duplicated GL, AR or AP.
+
+### Parallel workstreams — execute concurrently with explicit ownership
+
+| Workstream | Scope and tasks | Required output / acceptance evidence |
+| --- | --- | --- |
+| **A0 — Integration lead and architecture control** | Maintain the decision log, dependency graph, API/schema contracts, workstream owners, daily blockers and roadmap. Reserve shared files and schema changes for one integrator. | One architecture decision pack; no conflicting schema/API changes; every claim linked to repository, test or source evidence. |
+| **A1 — Balaka foundation audit** | Inspect the exact upstream repository, release/tag, commit, license, dependency tree, backend/frontend architecture, modules, migrations, extension points, API, test suite, release activity and security posture. Map accounting, inventory, purchasing, sales, tax, payroll and reporting capabilities to Lumivara scope. | Reproducible source audit; license/SBOM report; version-pinned install; module-by-module fit-gap; list of native, configurable, custom and missing capabilities. Do not infer capability from a marketing page. |
+| **A2 — NeonDB compatibility spike** | Build an isolated disposable environment; connect the candidate application to Neon; test schema migration, transaction rollback, row locks, constraints, sequences/identity, JSONB, indexes, extensions actually required, pooling mode, connection limits, background jobs, concurrent writes, reconnect/retry and backup/restore. | Install/migrate/test report on Neon; SQL compatibility exceptions; connection/pooling configuration; concurrency results; backup/restore evidence. Any unsupported database behavior is a recorded blocker, not a silent workaround. |
+| **A3 — Supplier Alkes fit-gap and workflow model** | Define item/UOM/packaging, supplier/principal, PO, partial goods receipt, batch/serial/expiry capture, quarantine, QC release, warehouse transfer, FEFO allocation, delivery, return, recall, landed cost, stock valuation, supplier invoice, AR/AP and margin. Separate medical equipment serial lifecycle from consumable lot/expiry lifecycle. | End-to-end workflow maps; canonical entities and state machines; native-vs-custom matrix; acceptance scenarios and test fixtures for procure-to-pay, receive-to-release, order-to-cash and recall. |
+| **A4 — CADAS finance specification** | Define customer/student/guardian references, service/package billing, recurring invoice, partial payment, allocation, arrears, scholarship/discount/subsidy, tutor compensation, expenses, budget, cash/bank and management reporting. Explicitly exclude academic delivery and LMS. | Detailed data dictionary; billing/payment state machine; sample monthly close; reconciliation examples; reports and role matrix. |
+| **A5 — Shared core, division isolation and security** | Define company/division/branch/cost-centre model, owner cross-division access, division admins, finance roles, maker-checker approvals, document ownership, private attachment access, audit events and API/report/export/background-job scoping. Test direct API and linked-document traversal. | ERD and permission matrix; threat model; negative cross-division tests for list/read/create/update/delete, reports, exports, attachments, integrations and background jobs. No UI-only access controls. |
+| **A6 — Accounting, tax and ledger boundary** | Map each source transaction to accounting events, COA, tax codes, inventory valuation, COGS, AR/AP, payment and reconciliation. Compare Balaka capabilities with the existing Odoo boundary. Inspect Indonesian tax workflow coverage and obtain current official templates/fixtures per workflow. | Event-to-journal mapping; no-double-post test plan; tax workflow matrix; official fixture provenance/checksum register; explicit decision whether Balaka can replace Odoo, coexist only as a non-posting POC, or is unsuitable. |
+| **A7 — Runtime, deployment and operations** | Compare hosting requirements, persistent workers/scheduler, file storage, observability, backup, recovery, upgrade path, operational cost and resource footprint. Keep Vercel for frontend where suitable; do not assume it can host a persistent ERP backend. Record Railway provisioning limit and assess only already-available or explicitly approved disposable hosts. | Deployment topology; minimum resource estimate; secret handling; backup/restore and RPO/RTO plan; upgrade and rollback runbook; no paid provisioning without approval. |
+| **A8 — Reuse and migration inventory** | Map existing Lumivara Frappe modules, P1–P7 work, DocTypes, business rules, tests, CI evidence, security contracts, Odoo handoff, tax registry, reports and UX prototypes to the proposed hybrid architecture. | Reuse matrix: keep as-is, adapt, replace, retire only after approval. Preserve provenance and test coverage; no implementation is discarded merely because the foundation candidate changes. |
+
+### Parallel execution rules
+
+- Start A1–A8 in parallel using separate branches or isolated working copies and clearly assigned file ownership. A0 is the sole integrator for shared contracts and the roadmap.
+- A1 and A2 may run independently: audit Balaka source while the NeonDB spike validates database behavior. A3 and A4 independently define business workflows. A5 defines the shared security contract using those domain boundaries. A6 maps both domains to accounting/tax. A7 assesses runtime independently. A8 inventories existing assets in parallel.
+- Freeze the shared canonical schema/API contract before implementation branches begin consuming it. Changes to shared Company/Division/User/Role, document identity, event envelope, audit schema and accounting adapter must be proposed to A0; only the integrator merges them into the common contract.
+- Use one disposable database/project per POC or isolated Neon branch/schema with explicit ownership and cleanup. Never let independent workstreams mutate the same test dataset or shared migration sequence.
+- Every workstream must publish: owner, branch, files owned, dependency, exact commands, test results, known gaps, and a short decision recommendation. “Code exists” or “the app starts” is not a PASS.
+- Do not start a broad custom implementation until the A1/A2/A5/A6 contracts are sufficiently stable. Lightweight interface prototypes and test fixtures may proceed in parallel.
+- Continue critical safety/security fixes to the existing ERPNext implementation when needed, but avoid expanding platform-specific features that would create migration waste during the short evaluation window.
+
+### Fast execution sequence and decision gates
+
+**Wave 0 — same-day kickoff**
+- Confirm canonical repository and current main SHA; create a short-lived architecture-evaluation branch for non-roadmap artifacts only if needed. The roadmap itself is updated directly on the canonical GitHub branch.
+- Create workstream issue/checklist ownership and establish a single evidence folder structure.
+- Pin Balaka source commit/release and verify license before running it.
+- Provision only disposable Neon resources already available; no paid resource creation without explicit approval.
+
+**Wave 1 — parallel baseline and fit-gap**
+- A1 completes repository/license/module inventory.
+- A2 proves first connection, schema migration and basic transaction behavior on Neon.
+- A3 and A4 complete the full basic workflows and data dictionaries.
+- A5 publishes the shared division/RBAC model and threat cases.
+- A6 publishes the accounting-event and Indonesia-tax workflow matrix.
+- A7 publishes the minimum runtime/deployment topology.
+- A8 maps existing Lumivara assets to the proposed design.
+
+**Wave 2 — vertical proof-of-concept**
+- Supplier vertical: create supplier and item; issue PO; receive partially; capture lot/serial/expiry; quarantine; QC release; move to released stock; FEFO allocate; deliver; return/recall; reconcile quantity and valuation.
+- CADAS vertical: create customer/student reference; issue recurring invoice; accept partial payment; allocate payment; apply scholarship/discount; calculate tutor fee; record expense; produce receivable aging, cash flow and management P&L.
+- Accounting/tax vertical: produce balanced journal examples from both domains; prove idempotent replay and duplicate rejection; reconcile source totals to the single official ledger; test at least one real official tax fixture per applicable workflow before claiming format support.
+- Security vertical: prove Owner can inspect both divisions while CADAS Admin cannot read Supplier Alkes records and Supplier Alkes Admin cannot read CADAS records, including direct API, report, export and attachment paths.
+- Neon vertical: run the same vertical tests against Neon, including concurrent receipt/payment attempts and rollback/retry behavior.
+
+**Wave 3 — decision and next-step package**
+- Produce a scored fit-gap matrix, technical risk register, total module build estimate, operating-cost comparison, migration/reuse matrix and architecture diagram.
+- Issue one recommendation: (1) Balaka + custom domain modules + Neon; (2) Balaka with a separate supported database if Neon fails; or (3) reject Balaka and select the next open-source foundation only with evidence. Do not silently fall back to full custom.
+- If Balaka is suitable, prepare a version-pinned implementation roadmap and staged migration plan. If it is not, preserve the evidence and identify the smallest next candidate set; do not restart broad market research without a specific failed criterion.
+- Obtain explicit owner decision before changing the official ledger, production platform, hosting spend, data migration or release path.
+
+### Mandatory acceptance gates for Option A
+
+1. **License and maintainability:** exact source/version and compatible license verified; dependency/SBOM and security risks recorded; extension strategy does not require an unmaintainable fork.
+2. **NeonDB:** clean install and migration; transaction/rollback; constraints and indexes; concurrency; connection pooling; retry; backup/restore all pass on a disposable Neon environment.
+3. **Supplier operations:** PO → partial receipt → batch/serial/expiry → quarantine/QC → released stock → FEFO → delivery/return/recall is traceable and quantity-reconciled. Expired, quarantined, recalled or blocked stock cannot be normally allocated.
+4. **CADAS finance:** invoice, partial payment, payment allocation, scholarship/discount, tutor cost, expense and period reports reconcile to source transactions.
+5. **Accounting integrity:** balanced double-entry examples, period controls, AR/AP reconciliation, inventory valuation/COGS and exactly-one-ledger behavior proven. Duplicate delivery/replay must not duplicate a posting.
+6. **Indonesia tax:** applicable PPN/PPh/e-Faktur/e-Bupot/Coretax workflows mapped to current official specifications. Use official fixtures/templates with provenance and checksum. Manual authorized portal submission remains the default; do not assume a DJP API.
+7. **Division isolation:** negative tests prove no cross-division leakage through every data access path, including attachments, exports, reports, linked documents and background tasks.
+8. **Operations:** deployment, secrets, logs, monitoring, backup, restore, upgrade and rollback are documented and tested on disposable infrastructure.
+9. **Reuse and migration:** every existing P1–P7 asset has an explicit keep/adapt/replace decision; no existing code or evidence is discarded without an owner-approved decision.
+10. **Owner decision:** final architecture and ledger choice are presented with evidence and explicit trade-offs. No migration or production activation is implied by a technical PASS.
+
+### Evaluation scorecard
+
+Use a 100-point weighted score for comparison, but treat the mandatory gates above as hard pass/fail conditions:
+
+| Dimension | Weight |
+| --- | ---: |
+| Supplier Alkes end-to-end distribution, lot/serial/QC/FEFO | 25 |
+| Accounting completeness and ledger integrity | 20 |
+| Indonesian tax workflow coverage and official-format evidence | 20 |
+| NeonDB compatibility and transactional reliability | 15 |
+| Division isolation, security and auditability | 10 |
+| API/integration and migration/reuse capability | 5 |
+| Deployment, backup/restore and operating burden | 5 |
+| **Total** | **100** |
+
+A high weighted score cannot compensate for failure of a mandatory gate, especially data isolation, ledger integrity, official tax evidence or inventory traceability.
+
+### Deliverables required before the next platform decision
+
+- Balaka source, license, dependency and architecture audit.
+- NeonDB compatibility report with exact versions, configuration and test output.
+- Supplier Alkes workflow maps, data dictionary, state machines and vertical POC report.
+- CADAS finance workflow maps, data dictionary, sample transactions and reconciled management reports.
+- Shared Company/Division/RBAC ERD, permission matrix and negative security-test report.
+- Accounting event map, no-double-post evidence and Indonesian tax format matrix.
+- Deployment/operations design and resource/cost estimate.
+- Existing Lumivara P1–P7 reuse/migration matrix.
+- Final decision memo with PASS/FAIL gates, scorecard, risks, implementation sequence and owner decision points.
+
+### Current status of this evaluation
+
+- Option A focus: **OWNER-DIRECTED / ACTIVE**.
+- Balaka selection: **NOT YET APPROVED; audit required**.
+- NeonDB as the production database: **NOT YET PROVEN**.
+- Supplier Alkes and CADAS custom-module scope: **BASELINE DEFINED; detailed workflow specifications pending parallel workstreams**.
+- Odoo official ledger boundary: **UNCHANGED pending explicit owner decision**.
+- Existing ERPNext/Frappe implementation and P1–P7 work: **PRESERVED; no migration or retirement approved**.
+- Production deployment, production data migration, financial/stock posting and Coretax submission: **NOT AUTHORIZED by this evaluation**.
