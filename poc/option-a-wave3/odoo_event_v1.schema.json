@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lumivara.internal/contracts/accounting-outbox-event-v1.schema.json",
+  "title": "Lumivara Accounting Outbox Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "idempotency_key",
+    "payload_version",
+    "payload_hash",
+    "company_id",
+    "division_id",
+    "source_type",
+    "source_id",
+    "occurred_at",
+    "payload"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "INVOICE_ISSUED",
+        "STOCK_RECEIPT_POSTED",
+        "QC_DISPOSITION",
+        "PAYMENT_RECEIVED",
+        "PAYMENT_ALLOCATED",
+        "PAYMENT_REVERSED",
+        "EXPENSE_APPROVED",
+        "TUTOR_PAYABLE_APPROVED"
+      ]
+    },
+    "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+    "payload_version": { "type": "integer", "minimum": 1 },
+    "payload_hash": { "type": "string", "minLength": 16, "maxLength": 128 },
+    "company_id": { "type": "string", "format": "uuid" },
+    "division_id": { "type": "string", "format": "uuid" },
+    "source_type": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "source_id": { "type": "string", "format": "uuid" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "business_date": { "type": "string", "format": "date" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "amount": { "type": "number", "minimum": 0 },
+    "correlation_id": { "type": "string", "maxLength": 200 },
+    "payload": { "type": "object" }
+  }
+}
