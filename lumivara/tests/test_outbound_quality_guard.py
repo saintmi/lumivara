@@ -79,6 +79,19 @@ class TestOutboundQualityGuard(unittest.TestCase):
             with self.assertRaises(frappe.ValidationError):
                 validate_outbound_batch_quality(doc)
 
+    def test_recalled_batch_is_blocked_from_outbound_posting(self):
+        bundle = frappe._dict(
+            type_of_transaction="Outward",
+            entries=[frappe._dict(batch_no="BATCH-RECALLED")],
+        )
+        with (
+            patch.dict(frappe.conf, {"lumivara_enforce_batch_quality_on_outbound": True}),
+            patch("frappe.get_doc", return_value=bundle),
+            patch("frappe.get_all", return_value=[frappe._dict(status="Recalled")]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                validate_outbound_batch_quality(self.make_doc())
+
 
 if __name__ == "__main__":
     unittest.main()
