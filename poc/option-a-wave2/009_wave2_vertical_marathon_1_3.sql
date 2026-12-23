@@ -396,6 +396,39 @@ ALTER TABLE accounting_outbox ADD COLUMN sent_at timestamptz;
 ALTER TABLE accounting_outbox ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
 CREATE UNIQUE INDEX ux_outbox_source_event ON accounting_outbox(division_id, source_type, source_id, event_type);
 CREATE INDEX ix_outbox_retry ON accounting_outbox(status, next_attempt_at) WHERE status IN ('PENDING','FAILED','REPLAY');
+
+UPDATE accounting_outbox SET payload_hash = md5(payload::text) WHERE payload_hash IS NULL;
+ALTER TABLE accounting_outbox ALTER COLUMN payload_hash SET DEFAULT md5(payload::text);
+ALTER TABLE accounting_outbox ALTER COLUMN payload_hash SET NOT NULL;
+
+CREATE OR REPLACE FUNCTION protect_outbox_payload()
+RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, wave2_option_a
+AS $fn$
+BEGIN
+  IF TG_OP = 'UPDATE' AND (
+    NEW.company_id IS DISTINCT FROM OLD.company_id OR
+    NEW.division_id IS DISTINCT FROM OLD.division_id OR
+    NEW.source_type IS DISTINCT FROM OLD.source_type OR
+    NEW.source_id IS DISTINCT FROM OLD.source_id OR
+    NEW.event_type IS DISTINCT FROM OLD.event_type OR
+    NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key OR
+    NEW.payload IS DISTINCT FROM OLD.payload OR
+    NEW.payload_version IS DISTINCT FROM OLD.payload_version OR
+    NEW.payload_hash IS DISTINCT FROM OLD.payload_hash
+  ) THEN
+    RAISE EXCEPTION 'outbox event payload is immutable' USING ERRCODE='55000';
+  END IF;
+  IF TG_OP = 'INSERT' THEN
+    NEW.payload_hash := md5(NEW.payload::text);
+  END IF;
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$fn$;
+CREATE TRIGGER trg_outbox_payload_immutable
+  BEFORE INSERT OR UPDATE ON accounting_outbox
+  FOR EACH ROW EXECUTE FUNCTION protect_outbox_payload();
 CREATE TABLE audit_event (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES company(id),
@@ -517,12 +550,12 @@ BEGIN
   FOREACH t IN ARRAY ops_tables LOOP
     EXECUTE format('ALTER TABLE wave2_option_a.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE wave2_option_a.%I FORCE ROW LEVEL SECURITY', t);
-    EXECUTE format('CREATE POLICY %I ON wave2_option_a.%I USING (wave2_option_a.can_access_division(division_id, ARRAY[''OPERATIONS'']::text[], false)) WITH CHECK (wave2_option_a.can_access_division(division_id, ARRAY[''OPERATIONS'']::text[], true))', 'w2_rls_'||t, t);
+    EXECUTE format('CREATE POLICY %I ON wave2_option_a.%I USING (wave2_option_a.can_access_division(division_id, ARRAY[''OPERATIONS'',''READ_ONLY'']::text[], false)) WITH CHECK (wave2_option_a.can_access_division(division_id, ARRAY[''OPERATIONS'']::text[], true))', 'w2_rls_'||t, t);
   END LOOP;
   FOREACH t IN ARRAY finance_tables LOOP
     EXECUTE format('ALTER TABLE wave2_option_a.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE wave2_option_a.%I FORCE ROW LEVEL SECURITY', t);
-    EXECUTE format('CREATE POLICY %I ON wave2_option_a.%I USING (wave2_option_a.can_access_division(division_id, ARRAY[''FINANCE'']::text[], false)) WITH CHECK (wave2_option_a.can_access_division(division_id, ARRAY[''FINANCE'']::text[], true))', 'w2_rls_'||t, t);
+    EXECUTE format('CREATE POLICY %I ON wave2_option_a.%I USING (wave2_option_a.can_access_division(division_id, ARRAY[''FINANCE'',''READ_ONLY'']::text[], false)) WITH CHECK (wave2_option_a.can_access_division(division_id, ARRAY[''FINANCE'']::text[], true))', 'w2_rls_'||t, t);
   END LOOP;
 END;
 $rls$;
