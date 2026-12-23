@@ -164,6 +164,53 @@ BEGIN
 END;
 $fn$;
 
+CREATE OR REPLACE FUNCTION enforce_payment_allocation_limits()
+RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, wave2_option_a
+AS $fn$
+DECLARE
+  v_receipt_amount numeric(18,2);
+  v_receipt_status text;
+  v_invoice_total numeric(18,2);
+  v_invoice_status text;
+  v_receipt_net numeric(18,2);
+  v_invoice_net numeric(18,2);
+BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    RAISE EXCEPTION 'payment allocations are immutable; use auditable reversal events' USING ERRCODE='23514';
+  END IF;
+  SELECT amount,status INTO v_receipt_amount,v_receipt_status
+    FROM payment_receipt WHERE id=NEW.receipt_id AND division_id=NEW.division_id FOR UPDATE;
+  IF NOT FOUND OR v_receipt_status<>'CONFIRMED' THEN
+    RAISE EXCEPTION 'only confirmed receipts may be allocated' USING ERRCODE='23514';
+  END IF;
+  SELECT total,status INTO v_invoice_total,v_invoice_status
+    FROM finance_invoice WHERE id=NEW.invoice_id AND division_id=NEW.division_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice_status IN ('DRAFT','VOID') THEN
+    RAISE EXCEPTION 'draft or void invoices may not receive allocations' USING ERRCODE='23514';
+  END IF;
+  SELECT COALESCE(sum(pa.amount),0)-COALESCE((
+    SELECT sum(pr.amount) FROM payment_allocation_reversal pr
+    JOIN payment_allocation pa2 ON pa2.id=pr.allocation_id
+    WHERE pa2.receipt_id=NEW.receipt_id
+  ),0) INTO v_receipt_net
+    FROM payment_allocation pa WHERE pa.receipt_id=NEW.receipt_id;
+  SELECT COALESCE(sum(pa.amount),0)-COALESCE((
+    SELECT sum(pr.amount) FROM payment_allocation_reversal pr
+    JOIN payment_allocation pa2 ON pa2.id=pr.allocation_id
+    WHERE pa2.invoice_id=NEW.invoice_id
+  ),0) INTO v_invoice_net
+    FROM payment_allocation pa WHERE pa.invoice_id=NEW.invoice_id;
+  IF v_receipt_net+NEW.amount>v_receipt_amount THEN
+    RAISE EXCEPTION 'allocation exceeds confirmed receipt net balance' USING ERRCODE='23514';
+  END IF;
+  IF v_invoice_net+NEW.amount>v_invoice_total THEN
+    RAISE EXCEPTION 'allocation exceeds invoice outstanding net balance' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$fn$;
+
 CREATE OR REPLACE FUNCTION reverse_payment_allocation(
   p_allocation uuid,p_division uuid,p_amount numeric,p_reason text,p_idempotency_key text
 ) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
