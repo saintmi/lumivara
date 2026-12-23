@@ -196,8 +196,3 @@ BEGIN
   RETURN v_rows=1;
 END;
 $fn$;
-
-GRANT EXECUTE ON FUNCTION issue_finance_invoice(uuid,uuid) TO wave2_app_test;
-GRANT EXECUTE ON FUNCTION record_qc_disposition(uuid,uuid,text,text,jsonb) TO wave2_app_test;
-GRANT EXECUTE ON FUNCTION claim_accounting_outbox(uuid,integer) TO wave2_app_test;
-GRANT EXECUTE ON FUNCTION acknowledge_accounting_outbox(uuid,uuid,text) TO wave2_app_test;
