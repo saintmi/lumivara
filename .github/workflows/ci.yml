@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 180
     services:
       mariadb:
-        image: mariadb:11.8
+        image: mariadb:11.8.10
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_ROOT_HOST: "%"
@@ -73,6 +73,8 @@ jobs:
       - name: Check service health
         run: |
           mariadb-admin --connect-timeout=5 ping -h 127.0.0.1 -uroot -proot
+          mariadb --batch --skip-column-names -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION();' | tee "$RUNNER_TEMP/mariadb-version.txt"
+          grep -E '^11\.8\.10-MariaDB' "$RUNNER_TEMP/mariadb-version.txt"
           redis-cli -h 127.0.0.1 ping
       - name: Install Bench CLI
         run: |
