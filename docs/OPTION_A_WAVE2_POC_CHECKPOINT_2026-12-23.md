@@ -312,3 +312,31 @@ Added `019_wave2_marathon_9_concurrency.sh`, which opens independent PostgreSQL 
 - Supplier Alkes return/recall and QC rework, full partial-delivery handling, serial custody and delivery confirmation remain.
 - CADAS scholarship reconciliation, tutor payable and expense approval/posting remain.
 - No application/API host, production data or Odoo posting was exercised.
+
+
+## Wave 2 Marathons 10–11 — final lifecycle hardening and acceptance PASS (2026-12-24)
+
+### Marathon 10 — payment reversal and accounting handoff
+
+- Hardened `reverse_payment_allocation` with an advisory transaction lock on the idempotency key, exact payload replay checks, serialized reversal ceiling validation, invoice status recalculation after partial/full reversal, and a versioned accounting outbox event for each reversal.
+- Verified reversal from PAID to PART_PAID and then ISSUED, duplicate request replay, exactly one outbox event per reversal, and retry/claim/acknowledgement of failed outbox events.
+
+### Marathon 11 — Supplier Alkes and CADAS Finance lifecycle
+
+- QC rework/retest now produces a distinct immutable QC case and outbox event for each inspection; this fixes the previous unique-event collision when a lot is inspected more than once.
+- Customer returns preserve the source lot, create a separate quarantine lot, book physical on-hand at receipt while keeping availability at zero, and only release availability after PASS/RELEASE QC. Repeated return-line requests are idempotent.
+- Supplier returns enforce source GRN and accepted-quantity ceilings, require unreserved released stock, decrement warehouse/lot quantities, append immutable negative SUPPLIER_RETURN ledger events and emit accounting outbox events.
+- Recall cases mark affected lots RECALLED and the delivery transition guard blocks pick/dispatch if any lot has subsequently become non-released.
+- CADAS Finance now has verified-worklog tutor payable generation, withholding calculation, approval and paid handoff; expense evidence-gated DRAFT → SUBMITTED → RECORDED flow; and approved scholarship award application to DRAFT invoices with an RLS-aware reconciliation view.
+- PERCENT_REVENUE tutor compensation deliberately rejects automatic payable generation until a reconciled revenue basis is supplied; no revenue amount is guessed.
+
+### Verification evidence
+
+- Neon PostgreSQL 18.7 disposable acceptance recheck passed the Marathon 10–11 lifecycle cases, including customer quarantine receipt, QC FAIL/REWORK then PASS/RELEASE, restock idempotency and physical-vs-available quantity, supplier return ledger posting, recalled-lot delivery block, tutor payable, expense evidence workflow, scholarship application and reconciliation.
+- Wave 2 CI run **#65**, ID `51381052089`, completed SUCCESS on exact commit `76c944295a6455238081c60fd50883eaa50c6306`.
+- Every hosted CI step passed on a clean PostgreSQL 18 database: schema probes, RLS/vertical acceptance, Marathons 4–6, 7 invoice/QC/stock/payment acceptance, Marathon 8, Marathon 10–11, Marathon 9 independent-session concurrency and SHA-256 artifact checksums.
+- Run: https://github.com/saintmi/lumivara/actions/runs/51381052089
+
+### Wave 2 POC exit status
+
+**PASS — database/service POC acceptance scope.** The complete current Wave 2 migration and acceptance chain passes on a clean hosted PostgreSQL 18 run and the targeted Neon disposable recheck. This is not an application production release: API host/auth middleware, full serial-level return/recall acknowledgement, delivery proof-of-delivery, full scheduler orchestration, real Odoo sandbox posting/read-back/reconciliation, production migration/rollback rehearsal and owner-controlled operational sign-off remain outside this database POC gate. No production data or ledger writes were made.
