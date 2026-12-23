@@ -317,7 +317,7 @@ CREATE TABLE wave2_option_a.accounting_outbox (
 CREATE OR REPLACE FUNCTION wave2_option_a.enforce_payment_allocation_limits()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $wave2_fn$
 DECLARE
   v_receipt_amount numeric(18,2);
   v_receipt_status text;
@@ -372,7 +372,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$wave2_fn$;
 
 CREATE TRIGGER trg_wave2_payment_allocation_limits
 BEFORE INSERT OR UPDATE OR DELETE ON wave2_option_a.payment_allocation
