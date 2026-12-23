@@ -340,3 +340,10 @@ Added `019_wave2_marathon_9_concurrency.sh`, which opens independent PostgreSQL 
 ### Wave 2 POC exit status
 
 **PASS — database/service POC acceptance scope.** The complete current Wave 2 migration and acceptance chain passes on a clean hosted PostgreSQL 18 run and the targeted Neon disposable recheck. This is not an application production release: API host/auth middleware, full serial-level return/recall acknowledgement, delivery proof-of-delivery, full scheduler orchestration, real Odoo sandbox posting/read-back/reconciliation, production migration/rollback rehearsal and owner-controlled operational sign-off remain outside this database POC gate. No production data or ledger writes were made.
+
+
+### Cross-wave regression confirmation (2026-12-24)
+
+- The same Wave 2 Marathons 1–11 acceptance chain was then exercised from the separate Wave 3 integration branch.
+- Wave 3 CI run **#23**, ID `51381415340`, completed SUCCESS on workflow commit `a0943b8b9df6aa3e689c1bce87813ae668df46d5`, including clean PostgreSQL 18 schema setup, all Wave 2/3 SQL acceptance and the independent-session concurrency suite.
+- This is an additional cross-wave regression confirmation; it does not expand the Wave 2 exit claim into production application/API or Odoo readiness.
