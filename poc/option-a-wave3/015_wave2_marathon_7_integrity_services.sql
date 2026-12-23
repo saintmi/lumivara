@@ -257,15 +257,3 @@ BEGIN
   RETURN v_next;
 END;
 $fn$;
-
-CREATE OR REPLACE FUNCTION reject_stock_ledger_mutation()
-RETURNS trigger LANGUAGE plpgsql
-SET search_path = pg_catalog, wave2_option_a
-AS $fn$
-BEGIN
-  RAISE EXCEPTION 'stock ledger is append-only; post a compensating event' USING ERRCODE='55000';
-END;
-$fn$;
-CREATE TRIGGER trg_stock_ledger_immutable
-  BEFORE UPDATE OR DELETE ON stock_ledger
-  FOR EACH ROW EXECUTE FUNCTION reject_stock_ledger_mutation();
