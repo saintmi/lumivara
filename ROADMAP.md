@@ -1459,3 +1459,12 @@ No P3 native receipt/stock-posting code, P4 live Odoo adapter, P5 official-templ
 3. Mulai P3 runtime implementation sebagai lane kritis terpisah dari CI documentation: native receipt conversion, transactional locking/idempotency, native QC stock transfer, serta MariaDB concurrency/rollback proof.
 4. P2/P4/P5/P6/P7 berjalan paralel dengan file ownership terpisah; semua hasil disatukan sebagai evidence bundle, bukan klaim status berdasarkan mock.
 5. Integrasi ke main hanya setelah owner memberi otorisasi merge dan semua gate yang diwajibkan lulus. Verifikasi ulang push CI pada merge SHA.
+
+
+### 13.60 Hasil pemeriksaan lanjutan CI setelah update roadmap — 2026-12-23
+
+- Run #51223166635 (run #436, SHA `9b8590e5c07a75aaecbef0f28046ebcf9512c829`) berakhir `cancelled` pada 2026-12-23 01:58 UTC. Tidak ada job failure yang bisa diperbaiki atau di-rerun dari run tersebut; cancellation terjadi saat push commit roadmap berikutnya.
+- Commit roadmap terbaru adalah SHA `5e30bc5fe24d2b3b7eb80caab9e2f03dfb80fec5`. Push workflow run #51223405060 (run #437) telah dibuat untuk SHA ini dan masih `pending` saat pemeriksaan terakhir. Ini adalah run yang harus dipantau untuk main terbaru.
+- Run #51222636797 pada SHA `4f8890e...` masih tercatat `in_progress` pada daftar 10 run terakhir; status lama ini tidak menggantikan pemeriksaan SHA terbaru.
+- Tidak ada failure pada run #437 yang dapat dianalisis saat ini. Jangan rerun sebelum ada job gagal; bila terminal state adalah failure, ambil log spesifik, perbaiki penyebab, dan backtest pada exact SHA baru.
+- Tidak ada perubahan kode aplikasi pada checkpoint ini karena belum ada hasil test gagal yang menunjukkan bug kode. Revisi spekulatif berisiko membuat CI noise dan membatalkan run aktif.
