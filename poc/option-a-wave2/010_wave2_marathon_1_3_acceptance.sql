@@ -51,6 +51,16 @@ BEGIN
   PERFORM set_config('app.actor_id','',true);
   SELECT count(*) INTO v_count FROM supplier;
   IF v_count <> 0 THEN RAISE EXCEPTION 'Missing actor context did not fail closed'; END IF;
+  BEGIN
+    SELECT count(*) INTO v_count FROM actor;
+    RAISE EXCEPTION 'ASSERTION FAILED: application role can read actor identity table';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    SELECT count(*) INTO v_count FROM actor_division_access;
+    RAISE EXCEPTION 'ASSERTION FAILED: application role can read actor grants table';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 
   -- Alkes PO/GRN: reject cross-division supplier and cumulative over-receipt.
   PERFORM set_config('app.actor_id',actor_a::text,true);
