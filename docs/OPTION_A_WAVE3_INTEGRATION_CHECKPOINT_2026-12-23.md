@@ -30,12 +30,12 @@
 ### Wave 3A Balaka runtime
 
 - Added `.github/workflows/balaka-runtime-poc.yml` to build audited upstream `artivisi/balaka@2b7815864956331415f0891fc56f1006ca8e0b24` with Java 25 and the repository Maven wrapper, then start it against clean PostgreSQL 18 and probe liveness.
-- Balaka build completed successfully with Java 25/Maven in the first runs. The first clean PostgreSQL serving attempt failed because the default `admin/admin` seed was still present. The bootstrap flow was then added; a subsequent attempt removed the seeded admin successfully but failed because bootstrap-only admin environment variables remained set when production started. The workflow now unsets those variables before production startup. Corrected runtime run **#6**, ID `51373109192`, is in progress; no Balaka runtime PASS is claimed yet.
+- Balaka runtime workflow run **#6**, ID `51373109192`, completed SUCCESS on workflow commit `e2fc8b526e3fabbe9466e9bbff9eb20447b3b7d4`. It built the audited upstream snapshot with Java 25/Maven, ran one-shot bootstrap against clean PostgreSQL 18 (Flyway migrations and JPA validation), replaced the seeded admin with a unique ephemeral operator, then started the production profile and passed `/actuator/health/liveness`. The earlier failures exposed and fixed the default-admin and bootstrap-environment lifecycle; they are not hidden.
 - The upstream repository is checked out read-only; no upstream file is modified.
 
 ## Current gates
 
-- Balaka clean PostgreSQL startup, Flyway/JPA validation and production liveness: pending run #6 exact-SHA result.
+- Balaka clean PostgreSQL startup, Flyway/JPA validation and production-profile liveness: PASS on run #6 exact workflow commit.
 - Odoo adapter implementation, sandbox posting, read-back and reconciliation: pending credentials and runtime integration.
 - Independent multi-connection race tests: pending for stock, payment, scholarship quota and outbox.
 - Wave 2 Marathons 8–10 remain the critical path for full supplier and CADAS finance lifecycle acceptance.
