@@ -97,12 +97,12 @@ BEGIN
   IF FOUND THEN
     IF v_existing.reason<>p_reason OR
        (SELECT array_agg(rl.lot_id ORDER BY rl.lot_id) FROM recall_lot rl WHERE rl.recall_id=v_existing.id) IS DISTINCT FROM
-       (SELECT array_agg(DISTINCT x ORDER BY x) FROM unnest(p_lots) AS x) THEN
+       (SELECT array_agg(DISTINCT u.lot_id ORDER BY u.lot_id) FROM unnest(p_lots) AS u(lot_id)) THEN
       RAISE EXCEPTION 'recall code reused with different reason or affected lots' USING ERRCODE='23505';
     END IF;
     RETURN v_existing.id;
   END IF;
-  IF cardinality(p_lots)<>(SELECT count(DISTINCT x) FROM unnest(p_lots) AS x) THEN
+  IF cardinality(p_lots)<>(SELECT count(DISTINCT u.lot_id) FROM unnest(p_lots) AS u(lot_id)) THEN
     RAISE EXCEPTION 'recall lot list contains duplicates' USING ERRCODE='22023';
   END IF;
   v_id:=gen_random_uuid();
