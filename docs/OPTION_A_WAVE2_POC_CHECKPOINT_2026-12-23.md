@@ -236,3 +236,30 @@ The Balaka upstream repository is read-only to the connected GitHub identity. Th
 - Independent concurrent-session race tests are still required for reservations, PO receipts, scholarship quotas and outbox claiming. \`SKIP LOCKED\` is present in the claim implementation, but no multi-connection stress proof is claimed.
 - Balaka Java 25/Spring Boot/Flyway/JPA runtime proof remains a separate runner/source-access gate.
 
+
+
+## Wave 2 Marathon 7 — stock receipt posting and payment reversals (2026-12-23)
+
+### Implementation
+
+- Added `post_goods_receipt`: locks a staged receipt, requires accepted lines to identify a released warehouse and a matching QC-released lot, appends receipt events to the immutable stock ledger, updates warehouse and lot balances atomically, advances GRN/PO status, and emits workflow history plus an accounting outbox event.
+- Added a required target warehouse on each goods-receipt line.
+- Added append-only `payment_allocation_reversal` records and `reverse_payment_allocation`. The service locks receipt and invoice, enforces reversal ceilings, recalculates invoice status, and writes workflow history.
+- Updated payment allocation capacity checks so reversed amounts can be allocated again without changing original allocation rows.
+- Added `fail_accounting_outbox` with bounded exponential retry backoff and preserved immutable stock ledger history.
+
+### Verification evidence
+
+- Neon PostgreSQL 18.7 disposable branch `wave3-marathon-7-acceptance-recheck-20261223` (`br-bold-wave-bi95lwuz`), project `flat-water-93355684`; migration 015 applied and acceptance 016 passed under restricted role `wave2_app_test`.
+- Acceptance passed GRN → stock ledger → warehouse balance posting, immutable ledger rejection, stock receipt outbox claim and retry scheduling, partial payment reversal, invoice status recalculation, rejection of over-reversal, and reallocation of the reversed receipt capacity.
+- Wave 2 hosted CI run **#26**, ID `51371015370`, completed SUCCESS on exact workflow commit `c1c9b4bdc88ecbfe3722987346853620ff0d3622`. All 18 job steps completed successfully, including restricted-role acceptance for Marathons 1–3, 4–6 and 7.
+- Migration: [015_wave2_marathon_7_integrity_services.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/015_wave2_marathon_7_integrity_services.sql).
+- Acceptance: [016_wave2_marathon_7_acceptance.sql](https://github.com/saintmi/lumivara/blob/wave2/option-a-parallel-poc-2026-12-23/poc/option-a-wave2/016_wave2_marathon_7_acceptance.sql).
+
+### Remaining gates
+
+- No independent multi-connection race test has yet been run for stock receipt, allocation/reversal, scholarship quotas or outbox claim/retry.
+- No HTTP/API host or server-authenticated actor middleware has been implemented; caller-controlled session variables are not an application security boundary.
+- Full QC sampling/rework, supplier/customer returns, recall-to-customer, reservation/picking/delivery, recurring billing orchestration, scholarship award approval/reconciliation, tutor payable and expense approval/posting remain open.
+- No Odoo adapter or sandbox posting/read-back has been performed. No Balaka runtime outcome is inferred from this SQL acceptance.
+- All work remains disposable POC only; no production database, stock, invoice, ledger or Odoo data was changed.
