@@ -2625,3 +2625,36 @@ Proceed in parallel only where the dependency is satisfied. On any CI failure, i
 ### Release decision
 
 **Marathon 12 remains OPEN; Marathons 13–15 are in preparation only.** The verified green CI jobs are necessary but not sufficient. Do not merge draft PRs, alter branch protection, deploy, use production credentials, or write to production ledgers without explicit owner authorization. No human/teacher approval is a technical blocker; finalization gates are automated and evidence-based.
+
+
+## 13.92 Final closure audit — live PR inventory and exact-head CI (2026-12-24)
+
+### Repository state at audit
+
+- `main` remains `6a151495b1f5e6f13634eb7b7760dc918cb796c9`; push workflow #473 / ID `51437975655` is completed SUCCESS. Both `package-and-static` and `clean-site-install` passed on that exact main SHA.
+- Roadmap PR #70 remains draft/open/unmerged. Its exact head is `2e02d5207c73f247bd250c0c499b3b84f6b58e7d`; PR workflow #476 / ID `51442424392` is IN_PROGRESS at audit. `package-and-static` completed SUCCESS; `clean-site-install` is still running at OS dependency installation. No final CI result is claimed.
+- Open PR inventory: #65 (P3/P6 integration), #66 (local bootstrap documentation), #67 (P6 HTTP hardening), #68 (actor context), #69 (recalled-batch outbound guard), and #70 (roadmap). None is merged. #65 and #66 are not mergeable and target an older base SHA `b6170aad63b23d5665ac5057632ebf383aedac42`; #67 is draft; #68 and #69 are draft and based on `b20ad590b78061505ca0d78cba6eb47d662c17ca`; #70 is draft and based on current main.
+- GitHub reports `main` protection disabled; required status checks are not enforced. This remains an owner/admin configuration gate and was not changed.
+
+### Closure disposition
+
+- **Closed by evidence:** current main baseline package/static + clean-site CI (#473). This is a baseline CI closure only, not product/release closure.
+- **Partially evidenced:** W4-A (#68) and W4-B (#69) have historical exact-head CI green for their narrow test scope; they do not close runtime API/RLS/owner-read-only or full inventory lifecycle acceptance.
+- **Not closed:** W4-C CADAS Finance, W4-D real Odoo sandbox consumer/post/read-back/reconciliation, W4-E backup/restore/interrupted-upgrade/rollback, P3 native MariaDB zero-GL, and P6 live HTTPS 12-case role matrix.
+- **Not current integration evidence:** #65/#66 stale base and non-mergeable; #67 requires rebase/current-head validation and live staging acceptance.
+- **Release remains BLOCKED:** no candidate can be declared final while the critical security/RLS, Odoo sandbox, recovery and branch-governance gates remain open. No merge, deployment, production DB/stock/invoice/ledger write, or Coretax API action was performed.
+
+### External dependencies still required for true closure
+
+1. A running non-production API host plus restricted PostgreSQL runtime role and test identities for owner-read-only and division-operator-deny RLS acceptance.
+2. Non-production HTTPS staging endpoint and authorized role sessions for all 12 P6 role/field cases.
+3. Isolated Odoo sandbox endpoint/database/service identity and owner-approved account/journal mapping.
+4. Disposable production-like MariaDB runner/site with snapshot, restore, migration interruption and rollback capability for P3 and W4-E.
+5. Owner/admin authorization to enable main branch protection and required CI/review rules; this setting cannot be silently changed as part of a technical audit.
+
+### Next exact actions
+
+- Let #476 finish on exact SHA `2e02d5207c73f247bd250c0c499b3b84f6b58e7d`; if any job fails, inspect the failed step and correct only the roadmap branch, then verify the new exact SHA.
+- Rebase #65/#66/#67 onto current main before treating their checks as current; run full exact-head CI after rebase.
+- Continue W4-C/W4-D/W4-E in isolated environments only after the required sandbox/runtime inputs are available. Then run integrated and adversarial acceptance before any release candidate.
+- Do not mark the ERP final or close the remaining gates based solely on green package/static or clean-site CI. Keep ERPNext as operational system of record, Odoo as sole official accounting/tax ledger, manual Coretax-template Excel, and CADAS Stage 6 outside this release scope.
