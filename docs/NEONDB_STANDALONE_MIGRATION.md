@@ -92,7 +92,7 @@ Migration 0005 adds sales orders, picklists, delivery runs, equipment assets, im
 
 ## 11. Master-data import contract
 
-Migrations 0006 and 0008 provide the import staging/rejection/report tables and Alkes customer master. The standalone API accepts base64-encoded UTF-8 CSV for an allow-listed entity per division. It computes a source SHA-256, canonical row SHA-256, validates headers/required fields/types/dependencies, detects duplicate natural keys within a file and returns an idempotent existing batch for an exact source replay. Rejected rows are persisted with code, field and message; validation and application reports have their own SHA-256.
+Migrations 0006 and 0008 provide the import staging/rejection/report tables and Alkes customer master. The standalone API accepts base64-encoded UTF-8 CSV for an allow-listed entity per division, including Supplier Alkes suppliers/customers/UOM/categories/products/warehouses and CADAS students/tutors/services/class groups. It computes a source SHA-256, canonical row SHA-256, validates headers/required fields/types/dependencies, detects duplicate natural keys within a file and returns an idempotent existing batch for an exact source replay. Rejected rows are persisted with code, field and message; validation and application reports have their own SHA-256.
 
 Only validated rows may be applied, using division-scoped upserts. Supplier/customer imports enqueue signed/idempotent Odoo partner-master events. No opening stock, balances, historical transactions, enrollments, attendance, invoices, payments or ledger history are part of the clean-start import contract. The business import remains empty until owner-supplied source files are available.
 
@@ -107,4 +107,17 @@ The Odoo bridge addon is in `odoo_addons/lumivara_bridge`. It accepts HMAC-signe
 CI uses PostgreSQL 18, applies all eight ordered migrations to an empty database, records actual migration-file SHA-256 checksums and runs six SQL acceptance tests. This is not a Neon live migration. The latest CI run must be checked against the exact current `main` SHA before any acceptance claim.
 
 Live Neon remains blocked by the previously observed HTTP 402 quota limit. Do not create another Neon branch or use MariaDB as a workaround. After quota is restored, inspect the existing Neon `main` first, compare schema/migration catalog, then request explicit owner authorization before applying DDL. Provision one login per division runtime role and a read-only owner login; configure JWT issuer/JWKS/audience, Vercel runtime environment, Odoo webhook URL/secret and a scheduled outbox worker before live end-to-end testing.
+
+
+
+## 14. CI acceptance record — 2026-12-24
+
+GitHub Actions run #624 passed on the exact repository `main` SHA `1e54a0bc59a9f500fbd753d77c1398a6813482a9`:
+
+- `package-and-static`: PASS, including Python source compilation, runtime dependency install, FastAPI/Vercel entrypoint import, Odoo adapter import, Ruff lint and format checks.
+- `postgresql-18-migrations`: PASS, including PostgreSQL 18 clean-database migration apply, eight migration checksum records, 47 base tables, six SQL acceptance tests and the Python import-service integration test.
+- The import-service integration test ran under both Supplier Alkes and CADAS runtime roles. It exercised source checksum, exact-file replay, duplicate natural keys, rejected rows, approved apply, Alkes master upserts, CADAS master upserts/class groups, Odoo partner outbox creation and the absence of opening stock/enrollments/attendance.
+- The distribution/equipment SQL test verifies FEFO prevents allocation from a later-expiry batch while an earlier-expiry batch remains available, picked quantity posts an issue, serial equipment lifecycle events update state, and event/outbox payload history is immutable.
+
+This PASS is CI evidence only. It does not represent a live Neon migration, a Vercel deployment or a successful connection to a production Odoo instance. Neon live SQL remains blocked by the current active-time quota (6,384 seconds used against 3,600 seconds; next reset 2027-01-01). Do not attempt a live write until quota is available and the owner authorizes the migration.
 
