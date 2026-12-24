@@ -15,7 +15,7 @@ from psycopg.rows import dict_row
 from api.main import _division_connection, current_user, verified_claims
 
 router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
-VERIFIED_CLAIMS = VERIFIED_CLAIMS
+VERIFIED_CLAIMS = Depends(verified_claims)
 
 
 class StrictModel(BaseModel):
