@@ -12,7 +12,7 @@ from psycopg.rows import dict_row
 
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
 RULES: dict[str, tuple[str, tuple[str, ...], frozenset[str]]] = {
-    "supplier": ("supplier_code", ("supplier_code", "legal_name"), frozenset({
+    "customer": ("customer_code", ("customer_code", "legal_name"), frozenset({\n        "customer_code", "legal_name", "customer_type", "tax_identifier", "email", "phone", "contact_name",\n        "billing_address_json", "shipping_address_json", "external_reference"\n    })),\n    "supplier": ("supplier_code", ("supplier_code", "legal_name"), frozenset({
         "supplier_code", "legal_name", "tax_identifier", "contact_name", "email", "phone", "address_json"
     })),
     "unit_of_measure": ("code", ("code", "name"), frozenset({"code", "name", "precision"})),
@@ -33,7 +33,7 @@ RULES: dict[str, tuple[str, tuple[str, ...], frozenset[str]]] = {
         "service_code", "name", "description", "subject_name", "grade_level", "default_price", "billing_unit"
     })),
 }
-ALKES_ENTITIES = {"supplier", "unit_of_measure", "product_category", "product", "warehouse"}
+ALKES_ENTITIES = {"supplier", "customer", "unit_of_measure", "product_category", "product", "warehouse"}
 CADAS_ENTITIES = {"student", "tutor", "service"}
 
 
@@ -144,9 +144,9 @@ def stage_csv_import(
                 issues.append(("INVALID_PRICE", "default_price", "default_price must be a non-negative decimal"))
             if payload.get("billing_unit", "month") not in ("month", "session", "package"):
                 issues.append(("INVALID_BILLING_UNIT", "billing_unit", "Unsupported billing unit"))
-        if target_entity == "supplier" and payload.get("address_json"):
+        if target_entity in ("supplier", "customer") and any(payload.get(x) for x in ("address_json", "billing_address_json", "shipping_address_json")):
             try:
-                address_value = json.loads(payload["address_json"])
+                address_value = json.loads(payload.get("address_json") or payload.get("billing_address_json") or payload.get("shipping_address_json") or "{}")
                 if not isinstance(address_value, dict):
                     raise ValueError
             except (json.JSONDecodeError, ValueError):
