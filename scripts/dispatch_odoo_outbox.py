@@ -26,7 +26,7 @@ def dispatch(division: str, limit: int) -> int:
         conn.execute(f"SET ROLE {role}")
         rows = conn.execute(
             """
-            SELECT id, idempotency_key, payload, payload_sha256, attempt_count
+            SELECT id, idempotency_key, event_type, payload, payload_sha256, attempt_count
             FROM integration.odoo_outbox
             WHERE state IN ('pending','retry') AND next_attempt_at <= now()
             ORDER BY created_at
