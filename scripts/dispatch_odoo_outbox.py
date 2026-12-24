@@ -28,7 +28,7 @@ def dispatch(division: str, limit: int) -> int:
             """
             SELECT id, idempotency_key, event_type, payload, payload_sha256, attempt_count
             FROM integration.odoo_outbox
-            WHERE state IN ('pending','retry') AND next_attempt_at <= now()
+            WHERE state IN ('pending','retry','processing') AND next_attempt_at <= now()
             ORDER BY created_at
             FOR UPDATE SKIP LOCKED
             LIMIT %s
@@ -38,7 +38,7 @@ def dispatch(division: str, limit: int) -> int:
         for row in rows:
             attempt = row["attempt_count"] + 1
             conn.execute(
-                "UPDATE integration.odoo_outbox SET state='processing',attempt_count=%s WHERE id=%s",
+                "UPDATE integration.odoo_outbox SET state='processing',attempt_count=%s,\n             next_attempt_at=now()+interval '10 minutes' WHERE id=%s",
                 (attempt, row["id"]),
             )
         conn.commit()
