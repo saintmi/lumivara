@@ -1,10 +1,11 @@
 # Lumivara — NeonDB Standalone Migration
 
-Status: **FOUNDATION IMPLEMENTED IN GITHUB; LIVE NEON APPLY BLOCKED BY QUOTA**
+Status: **EIGHT MIGRATIONS APPLIED TO DEDICATED NEON MAIN; LIVE DATABASE ACCEPTANCE PASS; APPLICATION RELEASE IN PROGRESS**
 Target: Neon PostgreSQL 18, Singapore region
-Neon project: lumivara-balaka-poc-20261223 (flat-water-93355684)
-Database: lumivara_poc
-Authoritative Neon branch: main (br-young-field-bi6gp0wg)
+Neon project: lumivara-standalone (silent-tree-90780174)
+Database: lumivara
+PostgreSQL: 18.7, Singapore (aws-ap-southeast-1)
+Authoritative Neon branch: main (br-sparkling-cell-bipuumhs) — exactly one branch
 
 ## 1. Binding architecture and data decision
 
@@ -55,9 +56,11 @@ CI uses PostgreSQL 18 only. It applies all ordered migrations to an empty databa
 
 Further acceptance is required for upgrade paths, authenticated API actor context, owner cross-division read-only visibility, negative access matrix, concurrent stock reservations, idempotent receipts, audit lineage, Odoo outbox/reconciliation and backup/restore.
 
-## 6. Neon live apply blocker
+## 6. Neon live migration status
 
-The Neon project previously returned HTTP 402 quota exceeded. Do not create any Neon branch to work around quota. Use only Neon main. The SQL migration is committed to GitHub and validated in GitHub Actions, but it must not be represented as applied to Neon until read-only inspection and a live migration succeed on actual Neon main.
+The dedicated project `lumivara-standalone` was created in the same Neon account after the previous project reached its active-time quota. Exactly one branch exists: `main` (`br-sparkling-cell-bipuumhs`). All eight ordered migrations have been applied directly to this existing branch and their SHA-256 checksums are recorded in `core.schema_migrations`. Live schema verification found 47 base tables and 2 views. All six SQL acceptance suites passed against live Neon using savepoint rollback; all 45 operational base tables are empty after tests. No business master data, opening stock, historic transactions or ledger history has been imported.
+
+The old project `lumivara-balaka-poc-20261223` remains untouched and must not be deleted until application runtime, external integrations, backup/restore and final release gates pass. Do not create any branch to work around quota or for testing.
 
 ## 7. Non-negotiable controls
 
@@ -121,3 +124,14 @@ GitHub Actions run #624 passed on the exact repository `main` SHA `1e54a0bc59a9f
 
 This PASS is CI evidence only. It does not represent a live Neon migration, a Vercel deployment or a successful connection to a production Odoo instance. Neon live SQL remains blocked by the current active-time quota (6,384 seconds used against 3,600 seconds; next reset 2027-01-01). Do not attempt a live write until quota is available and the owner authorizes the migration.
 
+
+
+## 12. Current application runtime and release gaps (2026-12-24)
+
+- Live Neon database foundation is schema-ready and acceptance-tested, but the API is not yet configured for hosted runtime.
+- Current FastAPI routes include health/readiness, JWT/JWKS verification, division identity lookup and master-data import preview/apply. Operational CRUD/API workflows for all procurement, GRN, inventory, QC, sales, distribution, equipment and CADAS operations are not yet exposed in this API source. Database schema/SQL acceptance must not be represented as a complete user-facing product.
+- Vercel team inspection found a project named `lumivara-finance-dashboard-preview` with one READY production deployment but no environment variables and no Git-linked Lumivara source. It is not currently configured as the standalone Lumivara API deployment.
+- API runtime requires `DATABASE_URL_ALKES`, `DATABASE_URL_CADAS`, `JWT_JWKS_URL`, `JWT_ISSUER`, and `JWT_AUDIENCE`. The two database app-role placeholders are currently NOLOGIN until secure credentials are provisioned and stored in the intended hosting environment.
+- Odoo adapter requires `ODOO_WEBHOOK_URL` and `ODOO_WEBHOOK_SECRET`. No actual Odoo endpoint or signing secret is configured; only source-level adapter/CI validation exists. Do not activate financial posting.
+- No Vercel deployment, hosted /readyz, authenticated API E2E, Odoo live E2E, backup restore drill, or final cutover has been completed.
+- Odoo remains the sole official GL/AR/AP and tax ledger. No financial posting is permitted from Lumivara.
