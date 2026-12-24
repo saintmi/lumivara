@@ -2716,7 +2716,7 @@ This session executed a parallel repository audit across the mainline, six open 
 - The owner confirms that Lumivara's PostgreSQL work is to proceed directly on NeonDB; local Windows/Docker MariaDB is not a prerequisite or blocker for this PostgreSQL workstream.
 - Canonical Neon project: `lumivara-balaka-poc-20261223`, project ID `flat-water-93355684`, AWS Singapore (`aws-ap-southeast-1`), PostgreSQL 18.
 - Database: `lumivara_poc`.
-- Default branch: `main` (`br-young-field-bi6gp0wg`). Disposable Wave 2 final acceptance branch: `wave2-marathon-11-clean-acceptance-20261224` (`br-muddy-art-bikf2e7g`). Do not treat the default branch as a migration/test target.
+- Authorized NeonDB branches are **only `main` and `production`**. Do not create, select, or use disposable, preview, feature, testing, or any other branch. The owner explicitly requires NeonDB work to use `main` unless they direct a production operation.
 - Use a pooled Neon endpoint for application/Hikari transaction traffic and the direct endpoint for Flyway/schema migrations. With PgBouncer transaction pooling, do not rely on session-persistent SET, LISTEN/NOTIFY or session-level advisory locks; use transaction-local context and transaction-scoped locks and prove them under the actual endpoint mode.
 - Odoo remains the sole official GL/AR/AP/tax ledger. Neon PostgreSQL stores Lumivara operational/domain data and integration/outbox state; do not introduce a second official accounting ledger or dual-post.
 
@@ -2742,3 +2742,12 @@ This session executed a parallel repository audit across the mainline, six open 
 - Neon PostgreSQL is the target for the Lumivara-owned PostgreSQL workstream. Local MariaDB setup is not a dependency for that workstream.
 - Live Neon execution is currently **BLOCKED BY QUOTA (HTTP 402)**; SQL/CI historical evidence remains PASS only for the exact recorded commits and disposable test scopes.
 - Product finalization remains OPEN. Do not equate PostgreSQL CI PASS with live Neon/API/Odoo/recovery production readiness.
+
+
+### Owner policy correction — NeonDB branch restriction (2026-12-24)
+
+- The owner explicitly prohibits creating or using any NeonDB branch other than `main` or `production`.
+- For ordinary Lumivara PostgreSQL development, migrations, and acceptance, use NeonDB `main` only. Use `production` only when the owner explicitly authorizes a production operation.
+- No disposable, preview, feature, testing, or other branch may be created or used. Remove all prior roadmap recommendations to create a disposable Neon child branch; this correction supersedes them.
+- This restriction does not authorize destructive changes to `main` or `production`. Inspect schema, migration state, roles, grants, RLS and backup/recovery posture first; apply reviewed, reversible, versioned migrations only with the appropriate authorization.
+- The current Neon quota HTTP 402 remains a hard execution blocker. Do not attempt to bypass it by creating another branch or moving to another project. Resume on the authorized `main` branch when compute is available; preserve `production` unchanged unless separately authorized.
