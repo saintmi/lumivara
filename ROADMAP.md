@@ -2844,3 +2844,35 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - CI #636 must pass both jobs on its exact head SHA. If it fails, fix and rerun before claiming source CI green.
 - Runtime E2E remains gated by secure provisioning of two division DSNs, JWT issuer/JWKS/audience and actual Odoo webhook URL/secret. Configure only in Vercel encrypted environment storage, never source, roadmap or chat. Vercel project linkage/deployment must be done only after reviewing the intended target and configuration.
 - No business master-data import, opening stock, historic transaction import, Odoo accounting post, production cutover or old Neon project deletion has occurred or is authorized by this checkpoint. Stage 6 CADAS synchronization remains non-blocking.
+
+
+### 14.06 Wave 1–2 execution checkpoint (2026-12-24)
+
+**Direct-to-main implementation delivered in this session**
+- Added `api/workflows.py` and registered its router from `api/main.py`.
+- Added authenticated, division-scoped, transactional API routes for Supplier Alkes: create/submit purchase order; create/submit non-posting GRN staging; create batch and serial records; record QC inspection; query FEFO-available stock; create recall case and recall targets; post stock receipt only when GRN is submitted and matching accepted QC evidence exists.
+- Added CADAS routes: create enrollment, change enrollment status, create class session and batch upsert attendance. Database triggers enforce matching service/class group and active enrollment for attendance.
+- Mutating workflow routes require `Idempotency-Key`; transaction advisory locks serialize duplicate requests; persistent response replay and request-hash conflict detection use the new table. Each successful command writes an actor-attributed `core.audit_events` record in the same transaction.
+- Added migration `0009_api_idempotency.sql` with division-scoped RLS/FORCE RLS, explicit grants and owner read-only policy. This is source/CI migration only in this checkpoint; it has NOT been applied to live Neon `main`.
+- Added `scripts/test_workflow_api.py`; CI now expects nine ordered migrations and 48 base tables, and runs route-presence checks.
+
+**Commit sequence**
+- `4835ca5` — workflow API module.
+- `b32fd88` — persistent idempotency migration.
+- `b830e8a` — router registration.
+- `49d1590` — CI migration/table inventory and workflow route test.
+- `6e31342` — workflow API route-presence test.
+- `97bf278` — bootstrap migration count correction after CI found the old hard-coded count of eight.
+- `e688922` — QC-gated stock receipt endpoint.
+- `8d65903` — route test for stock receipt.
+
+**CI evidence and current state**
+- CI #643 on `6e31342c6248d06fabaadf2051fae16a4af998f4` exposed a bootstrap assertion still expecting eight migrations; that is fixed in `97bf278`.
+- CI #646 is currently running on exact latest SHA `8d65903e8d95da895fb9aa50d4ad11270dc107ff`: https://github.com/saintmi/lumivara/actions/runs/51579199060. PostgreSQL 18 job is in progress; package/static job is queued. Do not claim PASS until both complete.
+
+**Wave 1–2 completion boundary**
+- This is a first operational API slice, NOT complete Wave 1/2. Current implemented commands cover procurement PO/GRN, batch/serial setup, QC, FEFO query, recall creation/targeting, QC-gated receipt, CADAS enrollment/session/attendance.
+- Still missing before Wave 1/2 can be called complete: stock issue/transfer/adjustment and quarantine release APIs; GRN line-to-batch/serial creation orchestration and receipt reconciliation; inventory balance/reversal safeguards; full purchase-order/GRN read/update/cancel endpoints; CADAS session completion/cancellation and attendance correction audit policy; negative JWT and cross-division API tests; live DB role/privilege integration tests.
+- Sales order/picklist/delivery/equipment routes are not included in this Wave 1/2 slice and remain later workstream scope; do not imply those are complete.
+- No source master data or operational records were imported or written to live Neon. No live Neon migration applied, no Vercel deployment, no Odoo delivery, no accounting posting, and no production cutover occurred.
+- Neon project `silent-tree-90780174` remains exactly one branch `main`. Continue source writes only on GitHub `main`; keep live Neon unchanged until migration approval and runtime credentials are provisioned.
