@@ -18,7 +18,7 @@ def canonical_payload(payload: dict[str, Any]) -> bytes:
 
 
 def deliver_to_odoo(
-    payload: dict[str, Any], idempotency_key: str, payload_sha256: str
+    payload: dict[str, Any], idempotency_key: str, payload_sha256: str, event_type: str, division: str
 ) -> tuple[int, dict[str, Any]]:
     endpoint = os.environ.get("ODOO_WEBHOOK_URL")
     secret = os.environ.get("ODOO_WEBHOOK_SECRET")
@@ -36,7 +36,7 @@ def deliver_to_odoo(
             "Content-Type": "application/json",
             "Idempotency-Key": idempotency_key,
             "X-Lumivara-Signature": f"sha256={signature}",
-            "X-Lumivara-Payload-SHA256": actual_hash,
+            "X-Lumivara-Payload-SHA256": actual_hash,\n            "X-Lumivara-Event-Type": event_type,\n            "X-Lumivara-Division": division,
         },
         method="POST",
     )
