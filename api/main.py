@@ -9,8 +9,8 @@ import jwt
 import psycopg
 from fastapi import Depends, FastAPI, Header, HTTPException
 from jwt import PyJWKClient
-from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
+from pydantic import BaseModel, Field
 
 from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
 
