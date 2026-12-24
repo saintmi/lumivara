@@ -1,9 +1,9 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-24 (Marathon execution audit; W4 exact-SHA CI reconciled)
+Last updated: 2026-12-24 (Neon standalone replatforming; eight migrations; CI #585 pending)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
-Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consumables distributor
+Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
 
 > **Document authority:** This file is the single source of truth for product scope, delivery phases, priorities, architecture decisions, UX direction, dependencies, acceptance gates and project status. Supporting documents provide detailed specifications and evidence; if they conflict with this roadmap, this roadmap governs until an explicit decision is recorded here and the supporting documents are reconciled.
 
@@ -11,16 +11,19 @@ Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consuma
 
 ## 1. Executive direction
 
-Build Lumivara on mature Frappe/ERPNext capabilities, extending them through separately versioned Lumivara applications. Do not build a general ERP from scratch and do not fork ERPNext unless a proven blocker makes it unavoidable.
+Lumivara is a standalone application and replaces the former ERPNext/Frappe runtime. ERPNext, Frappe and MariaDB are legacy reference material only; they are not runtime, CI, staging or production dependencies. The operational database is Neon PostgreSQL 18. The application is deployed independently, with Vercel as the frontend/API hosting target and GitHub `main` as the source/migration/test authority.
 
-The product must serve two related but distinct product lifecycles:
+The product serves two isolated divisions over a shared identity, audit and authorization core:
 
-- **Medical equipment:** high-value, serialised assets sold to hospitals/clinics/labs, requiring supplier-to-customer traceability, installation, commissioning, acceptance, warranty, preventive maintenance, calibration and service history.
-- **Medical consumables:** batch/lot-managed stock with manufacturing/expiry dates, FEFO allocation, quarantine/release, returns and rapid recall traceability.
+- **Supplier Alkes:** medical equipment and consumables, suppliers/customers, purchasing, receiving evidence, QC, quarantine, inventory ledger, batch/serial traceability, FEFO, sales, distribution, delivery, recalls and equipment lifecycle.
+- **CADAS:** students/guardians, tutors, tutoring services, class groups, enrollments, sessions and attendance. CADAS is an operational tutoring-finance reporting domain, not an academic content platform.
+- **Owner:** cross-division inspection visibility with read-only database access. Operational users receive exactly one division runtime role.
 
-Finance/accounting and Indonesian tax are core product workspaces, not later add-ons. ERPNext remains the operational ERP and system of record for commercial and inventory execution; Odoo is the selected accounting and tax platform and the sole accounting General Ledger/AR/AP system of record. The integration boundary must prevent duplicate accounting postings and reconcile operational source documents to Odoo. UX and frontend are product architecture and must be designed and tested before broad module implementation.
+Odoo is the sole official accounting and tax ledger: GL, AR and AP stay in Odoo. Lumivara must not create duplicate accounting ledgers or post accounting entries locally. The integration boundary is an auditable, idempotent outbox/handoff and reconciliation reference. The current Odoo bridge synchronizes supplier/customer partner master data only; it does not post invoices, payments, journals or tax entries.
 
-**Owner-directed rapid architecture track — 2026-12-23:** prioritize Option A, an open-source foundation with Lumivara-owned custom business modules. Audit Balaka first as the candidate Indonesian accounting/tax foundation, while designing Supplier Alkes and CADAS as separate domain modules over a shared company/division/security core and evaluating NeonDB PostgreSQL compatibility. This is an evaluation direction, not yet a platform-selection or migration approval. Until the proof-of-concept decision gate passes and the owner explicitly approves a change, the existing operational ERPNext baseline and Odoo's sole-official-ledger boundary remain unchanged. Preserve all existing Lumivara implementation, tests, CI evidence and architecture decisions as reusable assets; do not discard, overwrite, migrate or dual-post them.
+The clean-start database begins empty. Import only verified Supplier Alkes and CADAS master data supplied by the owner. Do not import opening balances, opening stock, historical POs/GRNs, sales, invoices, payments, enrollments, attendance or accounting history unless the owner separately authorizes a specific dataset.
+
+**Superseding architecture decision — 2026-12-24:** this standalone Neon architecture supersedes historical sections below that describe ERPNext/Frappe as the operational system of record, MariaDB, or a migration that is awaiting a future platform decision. Preserve historical notes as evidence only; do not restore the legacy runtime.
 
 ### Product success principles
 
@@ -33,17 +36,19 @@ Finance/accounting and Indonesian tax are core product workspaces, not later add
 
 ## 2. Non-negotiable constraints
 
-- Keep upstream Frappe/ERPNext close to upstream; custom behavior belongs in Lumivara app(s).
-- Pin exact compatible versions before any reproducible build or production deployment; do not follow moving branches in production.
-- Treat all release/version claims as candidates until verified in an installable POC and CI.
-- Use Odoo as the sole accounting and tax ledger/platform; ERPNext remains the operational/commercial/inventory system. Do not maintain parallel GL or AR/AP ledgers. Define and test a one-way, idempotent operational-event/accounting integration before enabling financial posting in either system.
-- Isolate Indonesian tax rules and Coretax exchange from ERPNext core. Treat EIL as an optional, independently audited code reference/adapter—not a required dependency. Coretax exchange is workflow-specific and may require official XML, Excel workbooks, converter output or other DJP-prescribed files. Determine the exact format per document/report from current official specifications; never assume Excel is universal. Authorized users perform final manual import/upload and submission in Coretax. Do not build or assume a DJP/Coretax API.
-- Separate physical receipt, quality/administrative release and commercial availability where the risk profile requires it.
-- Never let expired, quarantined, recalled or otherwise blocked stock be picked by a normal workflow.
-- Every approval, override, stock movement, tax change and cancellation must be attributable and auditable.
-- No production deployment, production migration or destructive data action is authorized by this roadmap.
-- XML/file generation is not proof of Coretax submission or acceptance.
+- Use only the existing Neon project/database and the existing Neon `main` branch. Never create or use preview, disposable, test, feature or other Neon branches.
+- Use only GitHub repository branch `main` for source work. Do not create or use feature, test or temporary branches.
+- No MariaDB, Frappe or ERPNext runtime in local development, CI, staging or production.
+- Do not run live Neon SQL while quota is exhausted. No live migration, production deployment, cutover, destructive DDL or data write without explicit owner authorization.
+- Enforce division isolation in PostgreSQL RLS using separate database runtime roles. Do not trust client-supplied division identifiers or custom session GUCs for authorization. Ordinary database logins must inherit exactly one division role; owner inspection uses a read-only role.
+- All stock movement must be append-only and attributable. Never allow expired, quarantined, recalled or blocked stock to be picked or dispatched. Batch/serial identity must survive receipt, QC, storage, allocation, issue, return and recall.
+- QC acceptance is required before ordinary stock is released. GRN staging alone is not a stock movement or balance.
+- Odoo remains the sole official GL/AR/AP and tax ledger. Use idempotency keys, payload hashes, signed transport, retries and reconciliation evidence. Never duplicate accounting postings in Lumivara.
+- Master-data import must validate file SHA-256, row SHA-256, required fields, references, duplicate natural keys and source replay. Every rejected row must have a structured rejection record and report. Apply only validated master data; no historical transactions or opening balances at clean start.
+- Keep customer/guardian data division-scoped and collect only fields required by the approved workflow.
+- Coretax/DJP submissions remain manual by authorized users. Do not build or assume a DJP/Coretax API. File generation is not proof of submission or acceptance.
 - Do not claim CDAKB, AKL/AKD/NIE or other regulatory compliance without current official requirement mapping and evidence.
+- No teacher/student review, academic approval or human intervention is a technical development blocker. CADAS-Cara-Cerdas Stage 6 remains future scope and cannot block Lumivara.
 - Do not copy Digikes proprietary code, branding or assets.
 
 ## 3. Business scope and module map
@@ -2684,3 +2689,26 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - Review statis migration 0003 menemukan subquery langsung dalam CHECK constraint jadwal, yang tidak didukung PostgreSQL.
 - Mengganti pemeriksaan hari pertemuan dengan fungsi SQL IMMUTABLE yang divalidasi oleh CHECK; memastikan hari 1–7, tidak null, dan tidak duplikat.
 - Acceptance CI pada exact SHA baru tetap wajib sebelum migration 0003 dianggap lulus.
+
+
+### 14.01 Standalone Neon modules and operational workflows (2026-12-24)
+
+- Replaced the former Frappe/ERPNext/MariaDB CI target with standalone Python API source and PostgreSQL 18 migrations. The active schema contains eight ordered migrations and 47 base tables across `core`, `alkes`, `cadas` and `integration`.
+- Migration 0004 adds an append-only inventory ledger, batch and serial identities, QC disposition, quarantine and recall events, inventory balance views and FEFO availability. Outbound movements check available stock under transaction advisory locks; expired, unreleased, recalled and quarantine stock is blocked.
+- Migration 0005 adds sales orders, FEFO/serial-aware picklist allocation, picked-quantity stock issue, delivery runs, equipment assets, immutable lifecycle events/service orders and an Odoo outbox with retry attempts. Migration 0008 adds Supplier Alkes customer master and sales/qualification references.
+- Migration 0006 adds source-file and row SHA-256 fields, idempotent file replay, natural-key duplicate detection, field/reference validation, row-level rejection details, validation/application reports and controlled apply for approved master entities.
+- The standalone API in `api/main.py` verifies JWTs through configured JWKS/issuer/audience, resolves division membership against PostgreSQL RLS and exposes division-admin-only master import preview/apply endpoints. Runtime database connections are separate per division and explicitly `SET ROLE` to the matching runtime role.
+- `scripts/dispatch_odoo_outbox.py` sends signed, idempotent partner master events to the Odoo addon under `odoo_addons/lumivara_bridge`. The addon accepts supplier/customer partner upserts only; it does not create accounting entries. Outbox retries use exponential backoff and stale-processing recovery.
+- CI #575 failed on a missing composite unique key for GRN QC references and an earlier Python syntax error; these defects were corrected on subsequent `main` commits. CI #581/#583 are superseded by the latest validation attempt. CI #585 is the current exact-head run for SHA `37e49f6eedfc65b8432022d939c4bb75a84292a6`; do not mark acceptance PASS until both package/static and PostgreSQL 18 jobs, including all six SQL test files, complete successfully.
+- CI migration checksums are calculated from the actual migration file SHA-256, not a placeholder. CI is an isolated PostgreSQL 18 acceptance environment only.
+
+**Batas bukti dan blocker**
+- Tidak ada master data bisnis yang diimpor; file sumber resmi belum diberikan. Import API dan tabel staging sudah disiapkan, tetapi import bisnis tetap kosong.
+- Tidak ada migration, DDL atau data yang ditulis ke Neon live. Pemeriksaan langsung Neon `main` masih tertahan HTTP 402 quota exceeded; CI PostgreSQL 18 bukan bukti live Neon.
+- Backend/API dan Odoo addon adalah source implementation, belum di-deploy atau diuji terhadap akun/instance Odoo aktual. Neon login roles/credentials, JWT issuer/JWKS, Vercel deployment variables, Odoo webhook URL/secret dan scheduler worker masih perlu dikonfigurasi sebelum end-to-end live acceptance.
+- Tidak ada deployment, production cutover, accounting posting atau destructive action.
+
+**Aturan eksekusi**
+- Semua perubahan dilakukan langsung pada GitHub `main`; roadmap ini diedit langsung di GitHub, bukan disalin dari laptop.
+- Tidak membuat branch baru di GitHub atau Neon. Stage 6 CADAS tetap non-blocking.
+
