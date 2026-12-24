@@ -58,6 +58,9 @@ END $$;
 CREATE TRIGGER trg_guard_serial_state BEFORE INSERT OR UPDATE ON alkes.serial_units
 FOR EACH ROW EXECUTE FUNCTION alkes.guard_serial_state();
 
+ALTER TABLE alkes.grn_staging_lines
+ ADD CONSTRAINT uq_grn_staging_lines_division_id UNIQUE(division_id,id);
+
 CREATE TABLE alkes.qc_inspections (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
