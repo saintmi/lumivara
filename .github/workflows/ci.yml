@@ -72,8 +72,8 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 4
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration') AND table_type='BASE TABLE';" | grep -qx 31
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 6
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration') AND table_type='BASE TABLE';" | grep -qx 46
       - name: Verify clean start and division RLS isolation
         run: psql -v ON_ERROR_STOP=1 -f db/tests/001_core_foundation.sql
       - name: Verify Alkes procurement and non-posting GRN staging
@@ -82,3 +82,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/003_cadas_learning_operations.sql
       - name: Verify Alkes inventory ledger, QC, recall and FEFO
         run: psql -v ON_ERROR_STOP=1 -f db/tests/004_alkes_inventory_quality_traceability.sql
+      - name: Verify distribution, equipment and Odoo handoff
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/005_distribution_equipment_odoo.sql
+      - name: Verify master data import validation and rejection reports
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/006_master_data_import_pipeline.sql
