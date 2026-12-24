@@ -8,7 +8,6 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import psycopg
-from psycopg.rows import dict_row
 
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
 RULES: dict[str, tuple[str, tuple[str, ...], frozenset[str]]] = {
