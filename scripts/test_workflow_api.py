@@ -18,6 +18,7 @@ required = {
     ("PUT", "/v1/{division}/class-sessions/{session_id}/attendance"),
 }
 actual = {(method, route.path) for route in app.routes for method in getattr(route, "methods", set())}
+print("registered workflow routes:", sorted(x for x in actual if "purchase-orders" in x[1] or "class-sessions" in x[1]))
 missing = sorted(required - actual)
 assert not missing, f"Missing workflow routes: {missing}"
 
