@@ -57,6 +57,11 @@ jobs:
       PGPASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install standalone API runtime
+        run: python -m pip install -r requirements-runtime.txt
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
@@ -90,3 +95,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/005_distribution_equipment_odoo.sql
       - name: Verify master data import validation and rejection reports
         run: psql -v ON_ERROR_STOP=1 -f db/tests/006_master_data_import_pipeline.sql
+      - name: Verify authenticated master-data import service
+        run: python scripts/test_master_import_api.py
