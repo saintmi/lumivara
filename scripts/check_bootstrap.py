@@ -14,9 +14,11 @@ def main() -> None:
         assert dependency.lower() in runtime.lower(), f"Missing runtime dependency: {dependency}"
 
     api_entrypoint = ROOT / "api" / "main.py"
+    vercel_entrypoint = ROOT / "api" / "index.py"
     odoo_adapter = ROOT / "api" / "odoo.py"
     outbox_worker = ROOT / "scripts" / "dispatch_odoo_outbox.py"
     assert api_entrypoint.is_file(), "Standalone API entrypoint is missing"
+    assert vercel_entrypoint.is_file(), "Vercel Python entrypoint is missing"
     assert odoo_adapter.is_file(), "Odoo adapter is missing"
     assert outbox_worker.is_file(), "Odoo outbox worker is missing"
 
