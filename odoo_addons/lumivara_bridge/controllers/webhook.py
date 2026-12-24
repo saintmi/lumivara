@@ -45,7 +45,7 @@ class LumivaraWebhookController(http.Controller):
             return self._response({"error": "unsupported_division"}, 400)
         try:
             payload = json.loads(raw)
-        except UnicodeDecodeError, json.JSONDecodeError:
+        except (UnicodeDecodeError, json.JSONDecodeError):
             return self._response({"error": "invalid_json"}, 400)
         if not isinstance(payload, dict):
             return self._response({"error": "object_payload_required"}, 400)
