@@ -1,39 +1,30 @@
-# Lumivara Frappe App
+# Lumivara — Standalone Application
 
-Custom Frappe app for Lumivara distribution, batch/serial traceability and medical-equipment service workflows.
+<aside>
+**Migration status: IN PROGRESS.** Lumivara's required database is NeonDB PostgreSQL 18. MariaDB, ERPNext and Frappe are not the target runtime. The current Frappe app code is retained temporarily as a business-rule and data-model reference while the standalone application is built.
+</aside>
 
-## Compatibility baseline
+## Target architecture
 
-- Frappe Framework: `v16.66.0`
-- ERPNext: `v16.63.0`
-- Python: `3.14.x`
-- Node.js: `24.x`
+- Frontend: Vercel.
+- Backend/API: server-side Vercel functions or a separately deployed API service when required.
+- Operational database: Neon PostgreSQL 18.
+- Database migrations: versioned SQL in GitHub, applied to Neon `main`.
+- Business divisions: Supplier Alkes and CADAS, with separate operational access and owner cross-division inspection.
+- Accounting: Odoo is the sole official GL/AR/AP ledger. Lumivara stores Odoo references, handoff state and reconciliation evidence only.
 
-These are the verified P1 CI baseline pins in the control-plane repository, not production deployment approval.
+## Database authority
 
-## Install in a disposable bench
+Neon project: `lumivara-balaka-poc-20261223`  
+Database: `lumivara_poc`  
+Authoritative branch: `main`
 
-```bash
-bench get-app https://github.com/saintmi/lumivara.git --branch main
-bench --site <site-name> install-app lumivara
-bench --site <site-name> migrate
-bench --site <site-name> run-tests --app lumivara
-```
+Only Neon branch `main` is to be used. Do not create or use preview, disposable, testing, feature or other database branches. Do not use MariaDB for local development, CI, staging or production.
 
-## Architecture invariants
+## Migration status and acceptance
 
-- ERPNext remains the operational system of record for distribution, physical stock, batch/serial, delivery and service events.
-- Odoo remains the sole GL/AR/AP/accounting system of record.
-- Lumivara owns ERPNext↔Odoo mapping, idempotency, retries, reconciliation, exceptions and audit evidence.
-- No accounting posting integration is enabled in this bootstrap.
-- Coretax workflows are file-based and workflow-specific; portal upload/submission is an authorized human action.
-- Unknown customer qualification, credit, FEFO override and tax rules must not be invented or enabled by default.
+The existing code in this repository was pinned to Frappe `v16.66.0` and ERPNext `v16.63.0`, with a MariaDB-based install workflow. That stack cannot be moved to Neon by changing a connection string. It is legacy reference material and is not an accepted Neon runtime.
 
-## Current scope
+The standalone replacement must implement PostgreSQL schema, row-level security, server-side authorization, division isolation, transactional inventory lifecycles, idempotent Odoo handoff, audit lineage, and backup/restore. Do not claim completion until the new application and migrations pass PostgreSQL 18 acceptance against Neon.
 
-The application contains merged Lumivara-owned distribution/inventory implementation slices and equipment-lifecycle foundations. Their merged status is not operational acceptance: integrated workflow proofs, role/permission trials and owner acceptance remain governed by the authoritative ROADMAP.md. P4 accounting integration and P5 Indonesian tax workflows remain gated and must not be treated as enabled production posting or submission.
-
-The app license is provisionally set to GPL-3.0-or-later for compatibility review against the ERPNext GPL-3.0 dependency. Final legal review and distribution policy remain open.
-
-See the control-plane repository for the authoritative roadmap, evidence matrix, P4 posting boundary and P5 tax fit-gap:
-https://github.com/saintmi/lumivara-erp
+See [NeonDB standalone migration plan](docs/NEONDB_STANDALONE_MIGRATION.md) and the [authoritative roadmap](ROADMAP.md).
