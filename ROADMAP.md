@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-24 (Neon standalone replatforming; CI #624 PASS on exact main SHA)
+Last updated: 2026-12-24 (dedicated Neon project provisioned; strict single-main-branch policy; CI #627 PASS on exact main SHA)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -36,8 +36,8 @@ The clean-start database begins empty. Import only verified Supplier Alkes and C
 
 ## 2. Non-negotiable constraints
 
-- Use only the existing Neon project/database and the existing Neon `main` branch. Never create or use preview, disposable, test, feature or other Neon branches.
-- Use only GitHub repository branch `main` for source work. Do not create or use feature, test or temporary branches.
+- **ABSOLUTE BRANCH POLICY: exactly one Neon branch named `main` per Lumivara project. Never create, clone, restore, use, or retain any additional branch for any reason (wave, parallel work, test, preview, acceptance, security, verification, recovery, or otherwise). All work must run against the single `main`. Before any Neon operation, verify the branch inventory contains exactly one branch and it is the default `main`. If a tool/workflow proposes another branch, stop and do not proceed.**
+- **GitHub source control also uses only `main`; never create or use another branch. Parallel work must be coordinated on the same `main`, not implemented through branch proliferation.**
 - No MariaDB, Frappe or ERPNext runtime in local development, CI, staging or production.
 - Do not run live Neon SQL while quota is exhausted. No live migration, production deployment, cutover, destructive DDL or data write without explicit owner authorization.
 - Enforce division isolation in PostgreSQL RLS using separate database runtime roles. Do not trust client-supplied division identifiers or custom session GUCs for authorization. Ordinary database logins must inherit exactly one division role; owner inspection uses a read-only role.
@@ -2715,3 +2715,52 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - Semua perubahan dilakukan langsung pada GitHub `main`; roadmap ini diedit langsung di GitHub, bukan disalin dari laptop.
 - Tidak membuat branch baru di GitHub atau Neon. Stage 6 CADAS tetap non-blocking.
 
+
+
+### 14.02 Dedicated Neon project provisioned; strict single-branch policy and product-finalization plan (2026-12-24)
+
+**Owner instruction — absolute and non-negotiable**
+- Lumivara must have exactly one Neon branch: `main`. No second branch may ever be added, regardless of reason. This includes feature, wave, marathon, parallel, preview, disposable, test, acceptance, security, verification, backup, recovery or temporary branches.
+- The same single-branch rule applies to GitHub source work: use only repository `main`. Parallelism is task-level coordination on the same mainline, never branch-based.
+- No automation, CI workflow, migration tool, developer instruction or agent may create a branch implicitly. If an operation requires a new branch, stop and redesign it to use the existing main branch.
+- New Neon project branch inventory was verified immediately after creation: exactly one branch, `main`, default=true, primary=true, status=ready. Project ID: `silent-tree-90780174`; branch ID: `br-sparkling-cell-bipuumhs`.
+- Do not delete old Neon project `lumivara-balaka-poc-20261223` (ID `flat-water-93355684`) until the new project has completed live migration, runtime configuration, full acceptance and owner-facing cutover evidence. Owner will then delete the old project manually.
+
+**New dedicated Neon target**
+- Created in the same Neon account: project `lumivara-standalone`, ID `silent-tree-90780174`.
+- PostgreSQL 18, Singapore region `aws-ap-southeast-1`; database configured as `lumivara`; only branch `main`.
+- Neon project creation initially rejected a requested custom suspend interval because the account does not permit changing that setting. Creation was retried without overriding the interval and succeeded. The resulting project is ready.
+- This is a new project boundary, not a separate Neon account. Do not assume project-level creation grants additional account quota or billing allowance; inspect actual usage/limits before sustained live acceptance.
+- No application migrations, business data, secrets, deployment or cutover have yet been applied to this new project. Creation of the project and default branch is the only completed Neon write in this step.
+- The old project remains untouched. Do not delete or alter it as part of this migration without explicit authorization.
+
+**Existing implementation and CI evidence**
+- The standalone application source currently contains eight ordered PostgreSQL migrations and 47 base tables across `core`, `alkes`, `cadas` and `integration`.
+- CI #627 passed on exact GitHub `main` SHA `1007e533fb4072a7dba5af13dc89b76170b984cd`: `package-and-static` PASS and `postgresql-18-migrations` PASS. Run: https://github.com/saintmi/lumivara/actions/runs/51499460093
+- CI applies all eight migrations to a clean PostgreSQL 18 CI database, verifies schema inventory and migration checksums, runs six SQL acceptance suites and the Python master-data import integration test. This is CI evidence only; it does not prove the new live Neon project has been migrated.
+- The application source includes FastAPI/JWT/JWKS authentication and division-aware database role routing, master-data preview/validation/apply, inventory/QC/recall/FEFO workflows, CADAS class/enrollment/session/attendance operations, and a signed/idempotent Odoo partner-master outbox.
+- Odoo remains the sole official GL/AR/AP and tax ledger. The currently implemented bridge supports supplier/customer partner master upserts only; financial document handoff and actual Odoo-instance E2E remain open.
+
+**Current blockers and evidence boundaries**
+- New Neon project's live schema has not yet been applied or inspected. No migration DDL, runtime role creation, data import, Vercel configuration, deployment or production cutover has occurred.
+- Previous project was quota-blocked (active-time quota exceeded). New project creation succeeded, but available account/project quota for sustained migration and runtime testing has not yet been confirmed. Do not assume a fresh project resets shared account quota.
+- No official Supplier Alkes/CADAS master-data source files have been supplied. Keep the new operational database clean; do not fabricate or import opening stock, balances, historic transactions, enrollments, attendance, invoices, payments, AR/AP or ledger history.
+- Runtime secrets and connection settings, JWT issuer/JWKS/audience, division-specific login roles, Vercel environment variables, Odoo endpoint/secret and outbox scheduler still require secure configuration and tests.
+- Backup/restore rehearsal, runtime authorization matrix, browser UX checks, operational workflow E2E, Odoo live E2E, observability/alerts and release/cutover evidence remain open.
+
+**Product-finalization work plan — execute sequentially on the single `main`**
+1. **Gate A — target integrity and quota:** verify project ID, PostgreSQL version, region, database and exact one-branch inventory; verify usable compute/quota. Never create another branch to unblock work.
+2. **Gate B — migration rehearsal and live schema:** compare the eight committed migration files/checksums with CI evidence; apply them in order to the new project's existing `main` only after owner authorization for live DDL; verify migration catalog, 47 expected base tables, indexes, constraints, triggers, extensions and grants. Re-run non-destructive schema assertions.
+3. **Gate C — security/RLS:** create least-privilege login roles mapped to exactly one division runtime role; owner role read-only; verify cross-division SELECT/INSERT/UPDATE/DELETE denial, JWT actor mapping, fail-closed behavior, secret handling, connection pooling and SQL injection boundaries. No client-controlled division authorization.
+4. **Gate D — API and hosting:** configure Vercel project/runtime against the new Neon database using encrypted environment secrets; verify health/readiness, migrations compatibility, connection pooling, request timeouts, logs, error handling, CORS and deployment rollback procedure. No production deployment or secret mutation without authorization.
+5. **Gate E — workflow E2E:** test Supplier Alkes master data, PO lifecycle, GRN evidence/non-posting, batch/serial capture, QC release/quarantine, append-only stock movements, FEFO allocation, sales/picking/delivery, recall traceability and equipment lifecycle. Test CADAS student/tutor/service/class-group masters, enrollment, sessions and attendance. Verify all division boundaries.
+6. **Gate F — import readiness:** validate owner-provided CSVs for source/file SHA-256, row hashes, natural-key duplicates, required fields, foreign keys and rejection reports. Preview first; import only approved master data. Confirm zero opening stock, transaction history, enrollment or attendance imports.
+7. **Gate G — Odoo integration:** configure actual Odoo endpoint and signing secret; test idempotent supplier/customer partner sync, retry/replay/dead-letter behavior and reconciliation evidence. Keep invoices, payments, journals, GL/AR/AP and tax posting disabled until mappings and posting ownership are explicitly approved. Odoo remains sole ledger.
+8. **Gate H — resilience and security:** backup/PITR policy verification, restore drill to the same existing `main` in a controlled manner without creating a branch, audit log verification, dependency/SBOM scan, rate limiting, session/token expiry, vulnerability review and operational alerting.
+9. **Gate I — release candidate:** run full CI on the exact latest GitHub `main` SHA; run live Neon acceptance on the existing single `main`; verify Vercel deployment SHA/config, smoke tests, role matrix, core workflows, monitoring and rollback readiness. Report each gate with evidence and unresolved exceptions.
+10. **Gate J — owner cutover decision:** provide a written cutover report comparing old and new project, schema/migration checksums, test evidence, deployment/runtime status and data-import scope. Only after all gates PASS, explicitly notify the owner that the old project can be deleted manually. Do not delete the old project.
+
+**Execution policy**
+- Work may be parallelized by independent tasks only if all writes are serialized safely on the same GitHub `main` and the same Neon `main`; avoid concurrent conflicting migrations or writes.
+- No branch creation, no branch switching, no implicit preview environments, no destructive cleanup, no old-project deletion, no production deployment/cutover, and no financial posting without explicit owner authorization.
+- Stage 6 CADAS-Cara-Cerdas synchronization remains future scope and is not a Lumivara finalization blocker.
