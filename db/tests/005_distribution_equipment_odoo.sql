@@ -1,5 +1,6 @@
 BEGIN;
-DO $$
+DO $
+#variable_conflict use_variable
 DECLARE div_id uuid;
 DECLARE uom_id uuid;
 DECLARE supplier_id uuid;
