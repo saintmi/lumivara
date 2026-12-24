@@ -30,7 +30,11 @@ def main() -> None:
     tests = sorted((ROOT / "db" / "tests").glob("*.sql"))
     assert len(tests) == 6, f"Expected 6 database acceptance tests, found {len(tests)}"
 
-    python_files = (\n        list((ROOT / "api").rglob("*.py"))\n        + list((ROOT / "scripts").rglob("*.py"))\n        + list((ROOT / "odoo_addons").rglob("*.py"))\n    )
+    python_files = (
+        list((ROOT / "api").rglob("*.py"))
+        + list((ROOT / "scripts").rglob("*.py"))
+        + list((ROOT / "odoo_addons").rglob("*.py"))
+    )
     for path in python_files:
         compile(path.read_text(), str(path), "exec")
 
