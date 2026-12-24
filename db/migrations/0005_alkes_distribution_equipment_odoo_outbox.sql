@@ -177,7 +177,17 @@ BEGIN
   EXECUTE format('CREATE POLICY division_runtime_scope ON %s FOR ALL USING (%s) WITH CHECK (%s)',t,p,p);
   EXECUTE format('CREATE POLICY owner_read_scope ON %s FOR SELECT USING (current_user=%L)',t,'lumivara_owner_readonly');
  END LOOP;
-END $$;
+END $;
+CREATE POLICY division_runtime_scope_cadas ON integration.odoo_outbox FOR ALL
+ USING (current_user='lumivara_cadas_runtime'
+  AND division_id=(SELECT id FROM core.divisions WHERE code='cadas'))
+ WITH CHECK (current_user='lumivara_cadas_runtime'
+  AND division_id=(SELECT id FROM core.divisions WHERE code='cadas'));
+CREATE POLICY division_runtime_scope_cadas ON integration.odoo_sync_attempts FOR ALL
+ USING (current_user='lumivara_cadas_runtime'
+  AND division_id=(SELECT id FROM core.divisions WHERE code='cadas'))
+ WITH CHECK (current_user='lumivara_cadas_runtime'
+  AND division_id=(SELECT id FROM core.divisions WHERE code='cadas'));
 GRANT SELECT,INSERT,UPDATE ON alkes.sales_orders,alkes.sales_order_lines,alkes.distribution_picklists,
  alkes.distribution_picklist_lines,alkes.delivery_runs,alkes.delivery_run_orders,alkes.equipment_assets,
  alkes.equipment_lifecycle_events,alkes.equipment_service_orders TO lumivara_supplier_alkes_runtime;
