@@ -1,1 +1,1 @@
-from . import integration_event
+from . import integration_event as integration_event
