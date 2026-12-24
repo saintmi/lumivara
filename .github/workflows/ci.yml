@@ -68,8 +68,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$migration"
             version="$(basename "$migration" .sql)"
             checksum="$(sha256sum "$migration" | awk '{print $1}')"
-            psql -v ON_ERROR_STOP=1 -v version="$version" -v checksum="$checksum" \
-              -c "UPDATE core.schema_migrations SET checksum_sha256 = :'checksum' WHERE version = :'version';"
+            psql -v ON_ERROR_STOP=1 -c "UPDATE core.schema_migrations SET checksum_sha256 = '$checksum' WHERE version = '$version';"
           done
       - name: Verify migration catalog and schema inventory
         run: |
