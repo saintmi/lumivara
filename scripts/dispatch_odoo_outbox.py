@@ -38,7 +38,8 @@ def dispatch(division: str, limit: int) -> int:
         for row in rows:
             attempt = row["attempt_count"] + 1
             conn.execute(
-                "UPDATE integration.odoo_outbox SET state='processing',attempt_count=%s,\n             next_attempt_at=now()+interval '10 minutes' WHERE id=%s",
+                "UPDATE integration.odoo_outbox SET state='processing',attempt_count=%s,
+             next_attempt_at=now()+interval '10 minutes' WHERE id=%s",
                 (attempt, row["id"]),
             )
         conn.commit()
