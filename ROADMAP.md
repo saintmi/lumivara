@@ -2667,3 +2667,13 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - Baris GRN hanya dapat ditambah/diubah ketika header masih draft; fakta penerimaan dan baris terkunci setelah submit.
 - Uji CI diperluas untuk membuktikan PO/GRN submitted tidak dapat diubah dan GRN tetap non-posting.
 - Perubahan menunggu uji ulang PostgreSQL 18 pada exact SHA terbaru.
+
+
+### 13.99 CADAS learning operations foundation (2026-12-24)
+
+- Menambahkan migration 0003: class groups, student enrollments, class sessions, dan session attendance.
+- Composite foreign keys menjaga konsistensi siswa, tutor, layanan, kelas, sesi dan divisi CADAS.
+- Attendance hanya dapat dicatat untuk siswa dengan enrollment aktif pada kelas dan tanggal sesi terkait.
+- RLS memisahkan role CADAS dari Supplier Alkes; owner hanya read-only.
+- CI ditambah test end-to-end pada PostgreSQL 18. Total target 3 migration dan 24 tabel.
+- Clean-start tetap tidak mengimpor enrollment, attendance, transaksi, atau data historis.

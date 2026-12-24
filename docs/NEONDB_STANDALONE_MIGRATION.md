@@ -77,3 +77,8 @@ Sales evidence registers are review-first. Extracted document payloads are store
 
 
 Procurement lifecycle guards enforce draft-only PO line edits, immutable submitted PO commercial fields, submitted-PO prerequisite for GRN submission, a delivery-note object/hash, at least one GRN line, and immutability of receipt facts/lines after submission. GRN staging remains evidence-only; it does not post inventory.
+
+
+## 9. CADAS learning operations
+
+Migration 0003 adds class groups, student enrollments, scheduled sessions and attendance. Composite foreign keys keep students, tutors, services, class groups and sessions within CADAS. Attendance requires an active enrollment in the session's class group on the session date. These are operational records only; no historical enrollments, attendance, invoices, payments, receivables, tutor payables or ledger records are imported at clean start.
