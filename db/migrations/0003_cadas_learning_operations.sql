@@ -1,11 +1,10 @@
 BEGIN;
 CREATE OR REPLACE FUNCTION cadas.valid_meeting_days(days smallint[])
-RETURNS boolean LANGUAGE sql IMMUTABLE AS $
+RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
  SELECT count(*)=count(DISTINCT d)
   AND count(*)=count(d)
   AND COALESCE(bool_and(d BETWEEN 1 AND 7),true)
- FROM unnest(COALESCE(days,ARRAY[]::smallint[])) AS x(d)
-$;
+ FROM unnest(COALESCE(days,ARRAY[]::smallint[])) AS x(d)$$;
 CREATE TABLE cadas.class_groups (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
