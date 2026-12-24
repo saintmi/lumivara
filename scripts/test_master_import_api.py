@@ -128,7 +128,7 @@ def main() -> None:
                 "class_group",
                 "group_code,name,service_code,tutor_code,meeting_days,start_time,end_time,"
                 "delivery_mode,capacity\n"
-                "GRP-CI,Grade 9 Group,SRV-CI,TUT-CI,1,3,17:00,18:00,hybrid,12\n",
+                "GRP-CI,Grade 9 Group,SRV-CI,TUT-CI,\"1,3\",17:00,18:00,hybrid,12\n",
             )
             assert group["applied_rows"] == 1
             assert conn.execute(
