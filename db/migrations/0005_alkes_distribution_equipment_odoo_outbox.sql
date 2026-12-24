@@ -192,7 +192,7 @@ CREATE TABLE alkes.equipment_assets (
  CHECK(warranty_end IS NULL OR warranty_start IS NULL OR warranty_end>=warranty_start)
 );
 CREATE OR REPLACE FUNCTION alkes.guard_equipment_asset_state()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE serial_state text;
 DECLARE serial_product uuid;
 DECLARE serial_tracking boolean;
@@ -212,7 +212,7 @@ BEGIN
   RAISE EXCEPTION 'Equipment lifecycle state must change through lifecycle events';
  END IF;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trg_guard_equipment_asset_state BEFORE INSERT OR UPDATE ON alkes.equipment_assets
 FOR EACH ROW EXECUTE FUNCTION alkes.guard_equipment_asset_state();
 
@@ -226,13 +226,13 @@ CREATE TABLE alkes.equipment_lifecycle_events (
  CHECK(evidence_sha256 IS NULL OR evidence_sha256 ~ '^[0-9a-f]{64}$')
 );
 CREATE OR REPLACE FUNCTION alkes.prevent_equipment_event_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $
-BEGIN RAISE EXCEPTION 'Equipment lifecycle history is append-only'; END $;
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'Equipment lifecycle history is append-only'; END $$;
 CREATE TRIGGER trg_equipment_event_immutable BEFORE UPDATE OR DELETE ON alkes.equipment_lifecycle_events
 FOR EACH ROW EXECUTE FUNCTION alkes.prevent_equipment_event_mutation();
 
 CREATE OR REPLACE FUNCTION alkes.apply_equipment_lifecycle_event()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE next_state text;
 BEGIN
  next_state := CASE NEW.event_type
@@ -252,7 +252,7 @@ BEGIN
  UPDATE alkes.equipment_assets SET lifecycle_state=next_state,updated_at=now()
  WHERE division_id=NEW.division_id AND id=NEW.asset_id;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trg_apply_equipment_lifecycle_event AFTER INSERT ON alkes.equipment_lifecycle_events
 FOR EACH ROW EXECUTE FUNCTION alkes.apply_equipment_lifecycle_event();
 
