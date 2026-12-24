@@ -120,6 +120,17 @@ class QCInspection(StrictModel):
     notes: str | None = None
 
 
+class StockReceipt(StrictModel):
+    movement_number: str = Field(min_length=1, max_length=100)
+    product_id: UUID
+    warehouse_id: UUID
+    batch_id: UUID | None = None
+    serial_unit_id: UUID | None = None
+    quantity: Decimal = Field(gt=0)
+    grn_line_id: UUID
+    qc_inspection_id: UUID
+
+
 class RecallCreate(StrictModel):
     recall_number: str = Field(min_length=1, max_length=100)
     source_type: str = Field(pattern=r"^(manufacturer|regulator|internal|customer)$")
@@ -632,3 +643,62 @@ def record_attendance(
             return response
     except HTTPException:raise
     except psycopg.Error as exc:raise HTTPException(status_code=409,detail="Attendance rejected; session and active enrollment are required") from exc
+
+
+@router.post("/inventory/receipts", status_code=201)
+def record_qc_released_receipt(
+    division: str, request: StockReceipt, claims: dict[str, Any] = Depends(verified_claims),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "inventory:receipt:create"
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, request.model_dump(mode="json"))
+            if isinstance(digest, dict):
+                return digest
+            eligible = conn.execute(
+                """
+                SELECT gs.status AS grn_status, q.result, gl.received_qty,
+                       pol.product_id, gl.serial_numbers
+                FROM alkes.grn_staging_lines gl
+                JOIN alkes.grn_staging gs ON gs.division_id=gl.division_id AND gs.id=gl.grn_staging_id
+                JOIN alkes.purchase_order_lines pol ON pol.division_id=gl.division_id
+                  AND pol.purchase_order_id=gl.purchase_order_id AND pol.id=gl.purchase_order_line_id
+                JOIN alkes.qc_inspections q ON q.division_id=gl.division_id AND q.grn_line_id=gl.id
+                WHERE gl.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND gl.id=%s AND q.id=%s
+                """,
+                (division, str(request.grn_line_id), str(request.qc_inspection_id)),
+            ).fetchone()
+            if not eligible or eligible["grn_status"] != "submitted" or eligible["result"] != "accepted":
+                raise HTTPException(status_code=409, detail="Receipt requires submitted GRN and accepted QC evidence")
+            if str(eligible["product_id"]) != str(request.product_id):
+                raise HTTPException(status_code=422, detail="Receipt product does not match GRN line")
+            if request.serial_unit_id and request.quantity != Decimal("1"):
+                raise HTTPException(status_code=422, detail="Serial receipt quantity must equal one per serial")
+            row = conn.execute(
+                """
+                INSERT INTO alkes.inventory_ledger
+                  (division_id,movement_number,product_id,warehouse_id,batch_id,serial_unit_id,
+                   movement_type,quantity_delta,source_type,source_id,qc_inspection_id,recorded_by_subject,correlation_id)
+                VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,%s,%s,
+                  'receipt',%s,'grn_staging_line',%s,%s,%s,%s)
+                RETURNING id,movement_number,quantity_delta,occurred_at
+                """,
+                (division, request.movement_number, str(request.product_id), str(request.warehouse_id),
+                 str(request.batch_id) if request.batch_id else None,
+                 str(request.serial_unit_id) if request.serial_unit_id else None,
+                 request.quantity, str(request.grn_line_id), str(request.qc_inspection_id),
+                 user["subject"], idempotency_key),
+            ).fetchone()
+            response = {"id": str(row["id"]), "movement_number": row["movement_number"],
+                        "quantity_delta": str(row["quantity_delta"]), "occurred_at": row["occurred_at"].isoformat()}
+            _audit(conn, division, user["user_id"], "inventory.receipt.posted", "alkes.inventory_ledger", str(row["id"]), idempotency_key)
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Receipt rejected by stock, batch, serial or QC constraints") from exc
