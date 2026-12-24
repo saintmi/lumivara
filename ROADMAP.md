@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-24 (Neon standalone replatforming; eight migrations; CI #585 pending)
+Last updated: 2026-12-24 (Neon standalone replatforming; CI #624 PASS on exact main SHA)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -2699,13 +2699,16 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - Migration 0006 adds source-file and row SHA-256 fields, idempotent file replay, natural-key duplicate detection, field/reference validation, row-level rejection details, validation/application reports and controlled apply for approved master entities.
 - The standalone API in `api/main.py` verifies JWTs through configured JWKS/issuer/audience, resolves division membership against PostgreSQL RLS and exposes division-admin-only master import preview/apply endpoints. Runtime database connections are separate per division and explicitly `SET ROLE` to the matching runtime role.
 - `scripts/dispatch_odoo_outbox.py` sends signed, idempotent partner master events to the Odoo addon under `odoo_addons/lumivara_bridge`. The addon accepts supplier/customer partner upserts only; it does not create accounting entries. Outbox retries use exponential backoff and stale-processing recovery.
-- CI #575 failed on a missing composite unique key for GRN QC references and an earlier Python syntax error; these defects were corrected on subsequent `main` commits. CI #581/#583 are superseded by the latest validation attempt. CI #585 is the current exact-head run for SHA `37e49f6eedfc65b8432022d939c4bb75a84292a6`; do not mark acceptance PASS until both package/static and PostgreSQL 18 jobs, including all six SQL test files, complete successfully.
-- CI migration checksums are calculated from the actual migration file SHA-256, not a placeholder. CI is an isolated PostgreSQL 18 acceptance environment only.
+- CI #624 is **PASS** on the exact current `main` SHA `1e54a0bc59a9f500fbd753d77c1398a6813482a9`: `package-and-static` PASS and `postgresql-18-migrations` PASS. It applies all eight migrations to a clean PostgreSQL 18 database, verifies 47 base tables and migration checksums, runs six SQL acceptance files, and runs the Python master-import integration test under both division runtime roles.
+- The SQL acceptance suite covers clean start/RLS, Alkes PO and non-posting GRN, CADAS groups/enrollments/sessions/attendance, batch/serial inventory and QC/recall/FEFO, distribution/equipment/Odoo outbox, and import staging/rejection reports. The Python integration test verifies source SHA-256, exact replay idempotency, duplicate/rejection handling, validated apply, Supplier Alkes and CADAS master upserts, Odoo partner outbox creation, and that clean-start imports create no inventory ledger, enrollment or attendance history.
+- CI migration checksums are calculated from the actual migration file SHA-256, not a placeholder. CI is an isolated PostgreSQL 18 acceptance environment only; it does not prove that live Neon has been migrated.
 
 **Batas bukti dan blocker**
-- Tidak ada master data bisnis yang diimpor; file sumber resmi belum diberikan. Import API dan tabel staging sudah disiapkan, tetapi import bisnis tetap kosong.
-- Tidak ada migration, DDL atau data yang ditulis ke Neon live. Pemeriksaan langsung Neon `main` masih tertahan HTTP 402 quota exceeded; CI PostgreSQL 18 bukan bukti live Neon.
-- Backend/API dan Odoo addon adalah source implementation, belum di-deploy atau diuji terhadap akun/instance Odoo aktual. Neon login roles/credentials, JWT issuer/JWKS, Vercel deployment variables, Odoo webhook URL/secret dan scheduler worker masih perlu dikonfigurasi sebelum end-to-end live acceptance.
+- Tidak ada master data bisnis yang diimpor; file sumber resmi belum diberikan. Template sudah diterbitkan di `docs/MASTER_DATA_IMPORT_TEMPLATE.md`. Import API dan tes integrasi sudah siap, tetapi database bisnis tetap kosong sampai file resmi diberikan dan disetujui untuk diimpor.
+- Pemeriksaan Neon menunjukkan active-time usage 6,384 detik terhadap kuota 3,600 detik; kuota berjalan telah terlampaui dan periode reset berikutnya 2027-01-01. Tidak ada migration, DDL atau data yang ditulis ke Neon live. CI PostgreSQL 18 bukan bukti live Neon.
+- Metadata Neon juga memperlihatkan beberapa branch non-`main` yang sudah ada sebelum pemeriksaan ini. Tidak ada branch baru dibuat atau branch lain yang digunakan dalam pekerjaan ini; tidak ada branch yang dihapus karena itu tindakan destruktif yang memerlukan persetujuan pemilik.
+- FastAPI backend, Vercel entrypoint, Odoo addon dan outbox worker sudah berada di source, tetapi belum di-deploy atau diuji terhadap instance Odoo aktual. Login credentials untuk dua runtime role, JWT issuer/JWKS/audience, Vercel environment variables, Odoo webhook URL/secret dan scheduler worker masih harus dikonfigurasi sebelum live end-to-end acceptance.
+- Odoo bridge saat ini mengupsert master partner supplier/customer secara signed/idempotent. Draft invoice/vendor bill/payment handoff belum diaktifkan; mapping akun, pajak, jurnal, produk dan aturan posting harus disepakati pada instance Odoo sebelum transaksi finansial dikirim. Odoo tetap satu-satunya GL/AR/AP ledger.
 - Tidak ada deployment, production cutover, accounting posting atau destructive action.
 
 **Aturan eksekusi**
