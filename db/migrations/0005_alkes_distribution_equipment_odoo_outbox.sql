@@ -42,7 +42,7 @@ CREATE TABLE alkes.distribution_picklist_lines (
  CHECK(batch_id IS NULL OR serial_unit_id IS NULL)
 );
 CREATE OR REPLACE FUNCTION alkes.validate_picklist_allocation()
-RETURNS trigger LANGUAGE plpgsql AS $$
+RETURNS trigger LANGUAGE plpgsql AS $$$
 DECLARE prod uuid; needs_batch boolean; needs_serial boolean; available numeric; header_order uuid;
 BEGIN
  SELECT sol.product_id,p.requires_batch,p.requires_serial,ph.sales_order_id
@@ -110,7 +110,7 @@ CREATE TRIGGER trg_validate_picklist_allocation BEFORE INSERT OR UPDATE OF sales
 FOR EACH ROW EXECUTE FUNCTION alkes.validate_picklist_allocation();
 
 CREATE OR REPLACE FUNCTION alkes.post_picked_quantity()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE picked_delta numeric(18,4);
 DECLARE product uuid;
 BEGIN
@@ -124,19 +124,19 @@ BEGIN
    NEW.batch_id,NEW.serial_unit_id,'issue',-picked_delta,'distribution_picklist',NEW.id::text,'distribution-service');
  END IF;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trg_post_picked_quantity AFTER UPDATE OF picked_qty ON alkes.distribution_picklist_lines
 FOR EACH ROW EXECUTE FUNCTION alkes.post_picked_quantity();
 
 CREATE OR REPLACE FUNCTION alkes.mark_serial_issued()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF NEW.serial_unit_id IS NOT NULL AND NEW.movement_type='issue' THEN
   UPDATE alkes.serial_units SET lifecycle_state='sold'
    WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id;
  END IF;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trg_mark_serial_issued AFTER INSERT ON alkes.inventory_ledger
 FOR EACH ROW EXECUTE FUNCTION alkes.mark_serial_issued();
 
@@ -216,7 +216,7 @@ CREATE TABLE integration.odoo_sync_attempts (
  FOREIGN KEY(division_id,outbox_id) REFERENCES integration.odoo_outbox(division_id,id) ON DELETE RESTRICT
 );
 CREATE OR REPLACE FUNCTION integration.prevent_outbox_payload_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $$
+RETURNS trigger LANGUAGE plpgsql AS $$$
 BEGIN
  IF (NEW.division_id,NEW.idempotency_key,NEW.event_type,NEW.source_schema,NEW.source_table,NEW.source_id,NEW.payload,NEW.payload_sha256)
  IS DISTINCT FROM
@@ -247,7 +247,7 @@ BEGIN
   EXECUTE format('CREATE POLICY division_runtime_scope ON %s FOR ALL USING (%s) WITH CHECK (%s)',t,p,p);
   EXECUTE format('CREATE POLICY owner_read_scope ON %s FOR SELECT USING (current_user=%L)',t,'lumivara_owner_readonly');
  END LOOP;
-END $;
+END $$;
 CREATE POLICY division_runtime_scope_cadas ON integration.odoo_outbox FOR ALL
  USING (current_user='lumivara_cadas_runtime'
   AND division_id=(SELECT id FROM core.divisions WHERE code='cadas'))
