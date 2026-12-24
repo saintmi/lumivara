@@ -2632,3 +2632,12 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 
 **Branch dan keselamatan**
 - Semua file dikomit langsung ke GitHub main; tidak membuat atau memakai branch lain. Tidak ada PR merge, deployment, production cutover, atau posting ledger.
+
+
+### 13.95 Penguatan RLS berbasis role database (2026-12-24)
+
+- CI #493 pada SHA a5040a9f158d27e3f050fa89291445b23f0ed6e1: package-and-static PASS dan postgresql-18-migrations PASS.
+- Audit keamanan menemukan kelemahan desain awal: RLS yang mempercayai custom session GUC untuk division/owner dapat dipalsukan oleh koneksi database yang memiliki hak SQL.
+- Mengganti desain dengan tiga role database NOLOGIN terpisah: lumivara_supplier_alkes_runtime, lumivara_cadas_runtime, dan lumivara_owner_readonly. Policy menggunakan current_user; owner hanya SELECT. Login Neon harus dipetakan ke tepat satu role divisi.
+- Memperluas CI untuk uji pemisahan role, penolakan insert lintas divisi, dan batas read-only owner.
+- Tidak ada perubahan live Neon; perubahan ini menunggu CI pada SHA terbaru.

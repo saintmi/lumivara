@@ -15,23 +15,45 @@ INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
 SELECT id,'CI-SUPPLIER-1','CI Supplier One' FROM core.divisions WHERE code='supplier_alkes';
 INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
 SELECT id,'CI-CADAS-1','CI Isolation Probe' FROM core.divisions WHERE code='cadas';
-SET LOCAL ROLE lumivara_app_runtime;
-SELECT set_config('lumivara.is_owner','false',true);
-SELECT set_config('lumivara.division_id',(SELECT id::text FROM core.divisions WHERE code='supplier_alkes'),true);
+
+SET LOCAL ROLE lumivara_supplier_alkes_runtime;
 DO $$
 BEGIN
- IF (SELECT count(*) FROM alkes.suppliers)<>1 THEN RAISE EXCEPTION 'division read isolation failed'; END IF;
+ IF (SELECT count(*) FROM alkes.suppliers)<>1 THEN
+  RAISE EXCEPTION 'Supplier Alkes role can see rows outside its division';
+ END IF;
  BEGIN
   INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
   SELECT id,'CI-CROSS-BLOCKED','Must fail' FROM core.divisions WHERE code='cadas';
   RAISE EXCEPTION 'cross-division insert unexpectedly succeeded';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
-END $$;
-SELECT set_config('lumivara.division_id',(SELECT id::text FROM core.divisions WHERE code='cadas'),true);
+ BEGIN
+  PERFORM set_config('role','lumivara_owner_readonly',true);
+  RAISE EXCEPTION 'division role unexpectedly switched to owner';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+RESET ROLE;
+SET LOCAL ROLE lumivara_cadas_runtime;
 DO $$
 BEGIN
- IF (SELECT count(*) FROM alkes.suppliers)<>1 THEN RAISE EXCEPTION 'second division read isolation failed'; END IF;
+ IF (SELECT count(*) FROM cadas.students)<>0 THEN
+  RAISE EXCEPTION 'unexpected CADAS fixture rows';
+ END IF;
+END $$;
+RESET ROLE;
+SET LOCAL ROLE lumivara_owner_readonly;
+DO $$
+BEGIN
+ IF (SELECT count(*) FROM alkes.suppliers)<>2 THEN
+  RAISE EXCEPTION 'owner read-only role cannot inspect both divisions';
+ END IF;
+ BEGIN
+  INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
+  SELECT id,'CI-OWNER-WRITE-BLOCKED','Must fail' FROM core.divisions WHERE code='supplier_alkes';
+  RAISE EXCEPTION 'owner read-only unexpectedly wrote data';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
 END $$;
 RESET ROLE;
 ROLLBACK;

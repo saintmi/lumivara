@@ -30,7 +30,7 @@ Migration 0001_core_foundation.sql creates:
 - cadas: students, tutors and tutoring service masters.
 - integration: Odoo record references, never ledger postings.
 
-The migration seeds exactly two division identity rows and no business master or transactional rows. Division-scoped tables enable and force RLS. API service must authenticate the actor, resolve membership server-side, and set transaction-local division context before each operation. Never trust a client-provided division ID or owner flag. The runtime role is non-login; provision a secret-bearing Neon login role separately and grant membership.
+The migration seeds exactly two division identity rows and no business master or transactional rows. Division-scoped tables enable and force RLS. Access uses three distinct non-login database roles: Supplier Alkes runtime, CADAS runtime, and owner read-only. Ordinary application logins must receive exactly one division role; never grant both division roles to an ordinary login. The owner role is SELECT-only. Policies use current_user, not client-editable session variables. Provision secret-bearing Neon login roles separately and grant only the matching non-login role.
 
 The first migration is a foundation, not the complete operational schema. Follow-up migrations add procurement/GRN, inventory ledger, batches/serials, QC/recall, sales/dispatch, equipment/service, Odoo outbox/inbox, idempotency and reporting after domain contracts are reviewed.
 
@@ -51,7 +51,7 @@ Import only columns supported by verified source files. Minimize sensitive stude
 
 ## 5. CI acceptance
 
-CI uses PostgreSQL 18 only. It applies all ordered migrations to an empty database and runs clean-start/RLS tests. The test verifies two required division rows, no business master data at bootstrap, and cross-division row isolation for the non-owner runtime role. PostgreSQL connectivity smoke checks alone are not schema acceptance.
+CI uses PostgreSQL 18 only. It applies all ordered migrations to an empty database and runs clean-start/RLS tests. The test verifies two required division rows, no business master data at bootstrap, division-specific runtime roles, cross-division write rejection, and owner read-only visibility. PostgreSQL connectivity smoke checks alone are not schema acceptance.
 
 Further acceptance is required for upgrade paths, authenticated API actor context, owner cross-division read-only visibility, negative access matrix, concurrent stock reservations, idempotent receipts, audit lineage, Odoo outbox/reconciliation and backup/restore.
 

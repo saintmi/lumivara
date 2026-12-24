@@ -143,42 +143,66 @@ CREATE TABLE integration.odoo_references (
  UNIQUE(division_id,entity_schema,entity_table,entity_id)
 );
 
-DO $$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='lumivara_app_runtime') THEN
-  EXECUTE 'CREATE ROLE lumivara_app_runtime NOLOGIN';
+DO $$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='lumivara_supplier_alkes_runtime') THEN
+  EXECUTE 'CREATE ROLE lumivara_supplier_alkes_runtime NOLOGIN';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='lumivara_cadas_runtime') THEN
+  EXECUTE 'CREATE ROLE lumivara_cadas_runtime NOLOGIN';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='lumivara_owner_readonly') THEN
+  EXECUTE 'CREATE ROLE lumivara_owner_readonly NOLOGIN';
  END IF;
 END $$;
-GRANT USAGE ON SCHEMA core,alkes,cadas,integration TO lumivara_app_runtime;
-GRANT SELECT,INSERT,UPDATE ON core.app_users,core.division_memberships TO lumivara_app_runtime;
-GRANT SELECT,INSERT ON core.audit_events TO lumivara_app_runtime;
-GRANT SELECT,INSERT,UPDATE ON alkes.units_of_measure,alkes.suppliers,alkes.product_categories,
- alkes.products,alkes.warehouses,cadas.students,cadas.tutors,cadas.services,
- integration.odoo_references TO lumivara_app_runtime;
-GRANT SELECT ON core.divisions TO lumivara_app_runtime;
 
-CREATE OR REPLACE FUNCTION core.request_is_owner()
-RETURNS boolean LANGUAGE sql STABLE AS $$
- SELECT COALESCE(current_setting('lumivara.is_owner',true),'false')='true'
-$$;
-CREATE OR REPLACE FUNCTION core.request_division_id()
-RETURNS uuid LANGUAGE sql STABLE AS $$
- SELECT NULLIF(current_setting('lumivara.division_id',true),'')::uuid
-$$;
+GRANT USAGE ON SCHEMA core,alkes,cadas,integration
+ TO lumivara_supplier_alkes_runtime,lumivara_cadas_runtime,lumivara_owner_readonly;
+GRANT SELECT ON core.divisions TO lumivara_supplier_alkes_runtime,lumivara_cadas_runtime,lumivara_owner_readonly;
+GRANT SELECT,INSERT,UPDATE ON core.division_memberships,core.audit_events
+ TO lumivara_supplier_alkes_runtime,lumivara_cadas_runtime;
+GRANT SELECT ON core.division_memberships,core.audit_events TO lumivara_owner_readonly;
+
+GRANT USAGE ON SCHEMA alkes TO lumivara_supplier_alkes_runtime;
+GRANT SELECT,INSERT,UPDATE ON alkes.units_of_measure,alkes.suppliers,alkes.product_categories,
+ alkes.products,alkes.warehouses TO lumivara_supplier_alkes_runtime;
+GRANT USAGE ON SCHEMA cadas TO lumivara_cadas_runtime;
+GRANT SELECT,INSERT,UPDATE ON cadas.students,cadas.tutors,cadas.services TO lumivara_cadas_runtime;
+GRANT SELECT,INSERT,UPDATE ON integration.odoo_references
+ TO lumivara_supplier_alkes_runtime,lumivara_cadas_runtime;
+GRANT SELECT ON ALL TABLES IN SCHEMA core,alkes,cadas,integration TO lumivara_owner_readonly;
+
 DO $$
 DECLARE t text;
+DECLARE policy_expr text;
 BEGIN
  FOREACH t IN ARRAY ARRAY[
- 'core.division_memberships','core.audit_events',
- 'alkes.units_of_measure','alkes.suppliers','alkes.product_categories',
- 'alkes.products','alkes.warehouses','cadas.students','cadas.tutors',
- 'cadas.services','integration.odoo_references'
+  'core.division_memberships','core.audit_events',
+  'alkes.units_of_measure','alkes.suppliers','alkes.product_categories',
+  'alkes.products','alkes.warehouses',
+  'cadas.students','cadas.tutors','cadas.services',
+  'integration.odoo_references'
  ] LOOP
   EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY',t);
   EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY',t);
-  EXECUTE format('CREATE POLICY division_scope ON %s USING (core.request_is_owner() OR division_id=core.request_division_id()) WITH CHECK (core.request_is_owner() OR division_id=core.request_division_id())',t);
+  policy_expr := $policy$
+   (
+    (current_user = 'lumivara_supplier_alkes_runtime'
+     AND division_id = (SELECT id FROM core.divisions WHERE code='supplier_alkes'))
+    OR
+    (current_user = 'lumivara_cadas_runtime'
+     AND division_id = (SELECT id FROM core.divisions WHERE code='cadas'))
+   )
+  $policy$;
+  EXECUTE format('CREATE POLICY division_runtime_scope ON %s FOR ALL USING %s WITH CHECK %s',
+    t,policy_expr,policy_expr);
+  EXECUTE format('CREATE POLICY owner_read_scope ON %s FOR SELECT USING (current_user = %L)',
+    t,'lumivara_owner_readonly');
  END LOOP;
 END $$;
-GRANT EXECUTE ON FUNCTION core.request_is_owner(),core.request_division_id() TO lumivara_app_runtime;
+
+-- Provision separate secret-bearing Neon login roles. Each ordinary login
+-- must inherit exactly one division role; never grant both division roles.
 INSERT INTO core.schema_migrations(version,checksum_sha256)
 VALUES('0001_core_foundation','recorded-by-ci')
 ON CONFLICT(version) DO NOTHING;
