@@ -4,6 +4,7 @@ import csv
 import hashlib
 import io
 import json
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import psycopg
@@ -124,6 +125,32 @@ def stage_csv_import(
                 issues.append(("TRACKING_CONFLICT", "requires_batch", "Product cannot require both batch and serial tracking"))
         if target_entity == "warehouse" and payload.get("is_quarantine", "").lower() not in ("", "true", "false"):
             issues.append(("INVALID_BOOLEAN", "is_quarantine", "is_quarantine must be true or false"))
+        if target_entity == "unit_of_measure":
+            try:
+                precision = int(payload.get("precision") or 0)
+                if not 0 <= precision <= 6:
+                    raise ValueError
+            except ValueError:
+                issues.append(("INVALID_PRECISION", "precision", "precision must be an integer from 0 to 6"))
+        if target_entity == "tutor" and payload.get("compensation_basis", "per_session") not in (
+            "per_session", "monthly", "per_hour"
+        ):
+            issues.append(("INVALID_COMPENSATION_BASIS", "compensation_basis", "Unsupported compensation basis"))
+        if target_entity == "service":
+            try:
+                if Decimal(payload.get("default_price") or "0") < 0:
+                    raise InvalidOperation
+            except InvalidOperation:
+                issues.append(("INVALID_PRICE", "default_price", "default_price must be a non-negative decimal"))
+            if payload.get("billing_unit", "month") not in ("month", "session", "package"):
+                issues.append(("INVALID_BILLING_UNIT", "billing_unit", "Unsupported billing unit"))
+        if target_entity == "supplier" and payload.get("address_json"):
+            try:
+                address_value = json.loads(payload["address_json"])
+                if not isinstance(address_value, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                issues.append(("INVALID_JSON", "address_json", "address_json must be a JSON object"))
         duplicate_of = first_keys.get(natural_key)
         if duplicate_of is not None:
             issues.append(("DUPLICATE_NATURAL_KEY", key_field, "Duplicate natural key within source file"))
@@ -160,6 +187,8 @@ def stage_csv_import(
                 row_status, duplicate_of if row_status == "duplicate" else None,
             ),
         ).fetchone()
+        if duplicate_of is None:
+            first_keys[natural_key] = inserted["id"]
         for code, field, message in issues:
             conn.execute(
                 """
@@ -338,7 +367,7 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
             RETURNING id
             """,
             (division_id,p["service_code"],p["name"],p.get("description") or None,p.get("subject_name") or None,
-             p.get("grade_level") or None,float(p.get("default_price") or 0),p.get("billing_unit") or "month"),
+             p.get("grade_level") or None,Decimal(p.get("default_price") or "0"),p.get("billing_unit") or "month"),
         ).fetchone()["id"]
     raise ImportValidationError(f"Unsupported import entity: {entity}")
 
