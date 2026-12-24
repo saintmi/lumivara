@@ -25,7 +25,9 @@ class LumivaraWebhookController(http.Controller):
         event_type = request.httprequest.headers.get("X-Lumivara-Event-Type", "")
         division = request.httprequest.headers.get("X-Lumivara-Division", "")
         actual_hash = hashlib.sha256(raw).hexdigest()
-        signing_message = (division + "|" + event_type + "|" + idempotency_key + "|" + actual_hash).encode()
+        signing_message = (
+            division + "|" + event_type + "|" + idempotency_key + "|" + actual_hash
+        ).encode()
         expected_signature = (
             "sha256=" + hmac.new(secret.encode(), signing_message, hashlib.sha256).hexdigest()
             if secret
@@ -43,7 +45,7 @@ class LumivaraWebhookController(http.Controller):
             return self._response({"error": "unsupported_division"}, 400)
         try:
             payload = json.loads(raw)
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except UnicodeDecodeError, json.JSONDecodeError:
             return self._response({"error": "invalid_json"}, 400)
         if not isinstance(payload, dict):
             return self._response({"error": "object_payload_required"}, 400)
