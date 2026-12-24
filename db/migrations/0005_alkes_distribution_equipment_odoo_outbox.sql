@@ -48,7 +48,7 @@ BEGIN
  WHERE sol.division_id=NEW.division_id AND sol.id=NEW.sales_order_line_id;
  IF prod IS NULL THEN RAISE EXCEPTION 'Picklist line must reference a valid sales order line'; END IF;
  IF needs_batch AND NEW.batch_id IS NULL THEN RAISE EXCEPTION 'Batch-managed products require FEFO batch allocation'; END IF;
- IF NOT needs_batch AND NEW.batch_id IS NOT NULL THEN RAISE EXCEPTION 'Batch supplied for non-batch-managed product'; END IF;
+ IF NOT needs_batch AND NEW.batch_id IS NOT NULL THEN RAISE EXCEPTION 'Batch supplied for non-batch-managed product'; END IF;\n IF needs_serial AND (NEW.serial_unit_id IS NULL OR NEW.allocated_qty<>1) THEN\n  RAISE EXCEPTION 'Serial-tracked equipment must be allocated one serial per picklist line';\n END IF;\n IF NOT needs_serial AND NEW.serial_unit_id IS NOT NULL THEN RAISE EXCEPTION 'Serial supplied for non-serial-tracked product'; END IF;\n IF NEW.serial_unit_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM alkes.serial_units su\n  WHERE su.division_id=NEW.division_id AND su.id=NEW.serial_unit_id AND su.product_id=prod\n   AND su.lifecycle_state='available' AND EXISTS(SELECT 1 FROM alkes.inventory_ledger il\n    WHERE il.division_id=su.division_id AND il.serial_unit_id=su.id AND il.warehouse_id=NEW.warehouse_id\n    GROUP BY il.serial_unit_id HAVING sum(il.quantity_delta)=1)) THEN\n  RAISE EXCEPTION 'Serial unit is not available at the selected warehouse';\n END IF;
  IF NEW.batch_id IS NOT NULL THEN
   SELECT COALESCE(sum(quantity_delta),0) INTO available
   FROM alkes.inventory_ledger WHERE division_id=NEW.division_id AND product_id=prod
@@ -69,6 +69,37 @@ BEGIN
 END $$;
 CREATE TRIGGER trg_validate_picklist_allocation BEFORE INSERT OR UPDATE ON alkes.distribution_picklist_lines
 FOR EACH ROW EXECUTE FUNCTION alkes.validate_picklist_allocation();
+
+CREATE OR REPLACE FUNCTION alkes.post_picked_quantity()
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE picked_delta numeric(18,4);
+DECLARE product uuid;
+BEGIN
+ picked_delta := NEW.picked_qty-OLD.picked_qty;
+ IF picked_delta>0 THEN
+  SELECT product_id INTO product FROM alkes.sales_order_lines
+   WHERE division_id=NEW.division_id AND id=NEW.sales_order_line_id;
+  INSERT INTO alkes.inventory_ledger(division_id,movement_number,product_id,warehouse_id,batch_id,
+   serial_unit_id,movement_type,quantity_delta,source_type,source_id,recorded_by_subject)
+  VALUES(NEW.division_id,'PICK-'||replace(gen_random_uuid()::text,'-',''),product,NEW.warehouse_id,
+   NEW.batch_id,NEW.serial_unit_id,'issue',-picked_delta,'distribution_picklist',NEW.id::text,'distribution-service');
+ END IF;
+ RETURN NEW;
+END $;
+CREATE TRIGGER trg_post_picked_quantity AFTER UPDATE OF picked_qty ON alkes.distribution_picklist_lines
+FOR EACH ROW EXECUTE FUNCTION alkes.post_picked_quantity();
+
+CREATE OR REPLACE FUNCTION alkes.mark_serial_issued()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+ IF NEW.serial_unit_id IS NOT NULL AND NEW.movement_type='issue' THEN
+  UPDATE alkes.serial_units SET lifecycle_state='sold'
+   WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id;
+ END IF;
+ RETURN NEW;
+END $;
+CREATE TRIGGER trg_mark_serial_issued AFTER INSERT ON alkes.inventory_ledger
+FOR EACH ROW EXECUTE FUNCTION alkes.mark_serial_issued();
 
 CREATE TABLE alkes.delivery_runs (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), division_id uuid NOT NULL,
