@@ -36,7 +36,9 @@ def deliver_to_odoo(
             "Content-Type": "application/json",
             "Idempotency-Key": idempotency_key,
             "X-Lumivara-Signature": f"sha256={signature}",
-            "X-Lumivara-Payload-SHA256": actual_hash,\n            "X-Lumivara-Event-Type": event_type,\n            "X-Lumivara-Division": division,
+            "X-Lumivara-Payload-SHA256": actual_hash,
+            "X-Lumivara-Event-Type": event_type,
+            "X-Lumivara-Division": division,
         },
         method="POST",
     )
