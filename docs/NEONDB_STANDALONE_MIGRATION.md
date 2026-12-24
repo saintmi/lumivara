@@ -74,3 +74,6 @@ The Neon project previously returned HTTP 402 quota exceeded. Do not create any 
 Migration 0002 adds purchase orders/lines, non-posting GRN staging/lines, customer qualification evidence, and sales-document intake. GRN staging captures physical receipt evidence, supplier batch/expiry/serial details, and a delivery-note object reference/hash. Batch/serial requirements are enforced by a database trigger. Inspection remains pending; this migration does not release stock, create stock balances/movements, create invoices, or post to Odoo.
 
 Sales evidence registers are review-first. Extracted document payloads are stored as JSON for review and never auto-submitted into an order or accounting workflow. Attachments remain in object storage; PostgreSQL stores object keys and SHA-256 metadata.
+
+
+Procurement lifecycle guards enforce draft-only PO line edits, immutable submitted PO commercial fields, submitted-PO prerequisite for GRN submission, a delivery-note object/hash, at least one GRN line, and immutability of receipt facts/lines after submission. GRN staging remains evidence-only; it does not post inventory.

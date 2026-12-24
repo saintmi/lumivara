@@ -2658,3 +2658,12 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - GRN staging tetap Pending Inspection dan tidak membuat stock movement/balance, Purchase Receipt, invoice, atau Odoo ledger entry.
 - Menambahkan test PostgreSQL 18 untuk tracking batch, validasi GRN, role RLS, dan owner read-only.
 - CI menguji dua migration dan total 20 tabel. Belum ada data master bisnis yang di-seed atau diimpor.
+
+
+### 13.98 Penguatan lifecycle PO dan GRN (2026-12-24)
+
+- Menambahkan guard database untuk PO: dibuat sebagai draft, wajib memiliki minimal satu baris sebelum submit, baris hanya dapat diubah saat draft, data komersial terkunci setelah submit, transisi status dibatasi.
+- Menambahkan guard GRN: harus terkait PO submitted yang sama, memiliki minimal satu baris, delivery note object dan SHA-256, serta timestamp submit.
+- Baris GRN hanya dapat ditambah/diubah ketika header masih draft; fakta penerimaan dan baris terkunci setelah submit.
+- Uji CI diperluas untuk membuktikan PO/GRN submitted tidak dapat diubah dan GRN tetap non-posting.
+- Perubahan menunggu uji ulang PostgreSQL 18 pada exact SHA terbaru.

@@ -51,6 +51,13 @@ BEGIN
  SELECT p.requires_batch,p.requires_serial INTO tracking_batch,tracking_serial
  FROM alkes.purchase_order_lines pol JOIN alkes.products p ON p.division_id=pol.division_id AND p.id=pol.product_id
  WHERE pol.division_id=NEW.division_id AND pol.purchase_order_id=NEW.purchase_order_id AND pol.id=NEW.purchase_order_line_id;
+ IF NOT EXISTS(
+  SELECT 1 FROM alkes.grn_staging gs
+  WHERE gs.division_id=NEW.division_id AND gs.id=NEW.grn_staging_id
+    AND gs.purchase_order_id=NEW.purchase_order_id AND gs.status='draft'
+ ) THEN
+  RAISE EXCEPTION 'GRN line PO must match a draft GRN header';
+ END IF;
  IF tracking_batch IS NULL THEN RAISE EXCEPTION 'GRN line does not resolve to a valid product'; END IF;
  IF tracking_batch AND (NULLIF(btrim(NEW.supplier_batch_no),'') IS NULL OR NEW.expiry_date IS NULL) THEN
   RAISE EXCEPTION 'Batch-tracked product requires batch number and expiry date';
@@ -90,6 +97,93 @@ CREATE TABLE alkes.sales_document_intake (
  (review_state IN ('verified','rejected') AND reviewed_at IS NOT NULL AND reviewed_by_subject IS NOT NULL)),
  CHECK(review_state<>'rejected' OR NULLIF(btrim(review_notes),'') IS NOT NULL)
 );
+
+CREATE OR REPLACE FUNCTION alkes.guard_purchase_order_line()
+RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE parent_status text;
+BEGIN
+ SELECT status INTO parent_status FROM alkes.purchase_orders
+ WHERE division_id=NEW.division_id AND id=NEW.purchase_order_id;
+ IF parent_status IS DISTINCT FROM 'draft' THEN
+  RAISE EXCEPTION 'Purchase order lines can only be changed while the PO is draft';
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER trg_guard_purchase_order_line
+BEFORE INSERT OR UPDATE ON alkes.purchase_order_lines
+FOR EACH ROW EXECUTE FUNCTION alkes.guard_purchase_order_line();
+
+CREATE OR REPLACE FUNCTION alkes.guard_purchase_order_header()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF TG_OP='INSERT' THEN
+  IF NEW.status<>'draft' THEN RAISE EXCEPTION 'Purchase orders must be created as draft'; END IF;
+ ELSE
+  IF OLD.status IN ('cancelled','closed') AND NEW IS DISTINCT FROM OLD THEN
+   RAISE EXCEPTION 'Cancelled or closed purchase orders are terminal';
+  END IF;
+  IF OLD.status='draft' AND NEW.status NOT IN ('draft','submitted','cancelled') THEN
+   RAISE EXCEPTION 'Invalid purchase order state transition';
+  END IF;
+  IF OLD.status='submitted' AND NEW.status NOT IN ('submitted','closed','cancelled') THEN
+   RAISE EXCEPTION 'Invalid purchase order state transition';
+  END IF;
+  IF OLD.status<>'draft' AND
+   (NEW.po_number,NEW.supplier_id,NEW.order_date,NEW.expected_delivery_date,NEW.currency_code,
+    NEW.supplier_quote_reference,NEW.notes)
+   IS DISTINCT FROM
+   (OLD.po_number,OLD.supplier_id,OLD.order_date,OLD.expected_delivery_date,OLD.currency_code,
+    OLD.supplier_quote_reference,OLD.notes) THEN
+   RAISE EXCEPTION 'Submitted purchase order commercial fields are immutable';
+  END IF;
+ END IF;
+ IF NEW.status='submitted' THEN
+  IF NEW.submitted_at IS NULL OR NOT EXISTS(
+   SELECT 1 FROM alkes.purchase_order_lines WHERE division_id=NEW.division_id AND purchase_order_id=NEW.id
+  ) THEN RAISE EXCEPTION 'Purchase order requires lines and submitted timestamp'; END IF;
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER trg_guard_purchase_order_header
+BEFORE INSERT OR UPDATE ON alkes.purchase_orders
+FOR EACH ROW EXECUTE FUNCTION alkes.guard_purchase_order_header();
+
+CREATE OR REPLACE FUNCTION alkes.guard_grn_staging_header()
+RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE po_status text;
+BEGIN
+ IF TG_OP='INSERT' AND NEW.status<>'draft' THEN
+  RAISE EXCEPTION 'GRN staging must be created as draft';
+ END IF;
+ IF TG_OP='UPDATE' AND OLD.status<>'draft' THEN
+  IF OLD.status IN ('submitted','cancelled') AND NEW.status NOT IN (OLD.status,'cancelled') THEN
+   RAISE EXCEPTION 'Invalid GRN staging state transition';
+  END IF;
+  IF (NEW.grn_number,NEW.purchase_order_id,NEW.received_by_subject,NEW.received_at)
+   IS DISTINCT FROM (OLD.grn_number,OLD.purchase_order_id,OLD.received_by_subject,OLD.received_at) THEN
+   RAISE EXCEPTION 'Submitted GRN header identity and receipt facts are immutable';
+  END IF;
+ END IF;
+ IF NEW.status='submitted' THEN
+  SELECT status INTO po_status FROM alkes.purchase_orders
+   WHERE division_id=NEW.division_id AND id=NEW.purchase_order_id;
+  IF po_status IS DISTINCT FROM 'submitted' THEN
+   RAISE EXCEPTION 'GRN can only be submitted against a submitted purchase order';
+  END IF;
+  IF NEW.submitted_at IS NULL OR NEW.delivery_note_object_key IS NULL OR NEW.delivery_note_sha256 IS NULL THEN
+   RAISE EXCEPTION 'Submitted GRN requires delivery note object and SHA-256';
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM alkes.grn_staging_lines
+    WHERE division_id=NEW.division_id AND grn_staging_id=NEW.id) THEN
+   RAISE EXCEPTION 'GRN requires at least one receiving line';
+  END IF;
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER trg_guard_grn_staging_header
+BEFORE INSERT OR UPDATE ON alkes.grn_staging
+FOR EACH ROW EXECUTE FUNCTION alkes.guard_grn_staging_header();
+
 CREATE INDEX idx_alkes_po_supplier_status ON alkes.purchase_orders(division_id,supplier_id,status);
 CREATE INDEX idx_alkes_po_lines_product ON alkes.purchase_order_lines(division_id,product_id);
 CREATE INDEX idx_alkes_grn_po_status ON alkes.grn_staging(division_id,purchase_order_id,status);

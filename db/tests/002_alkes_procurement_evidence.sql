@@ -18,6 +18,22 @@ BEGIN
  END;
  INSERT INTO alkes.grn_staging_lines(division_id,grn_staging_id,purchase_order_id,purchase_order_line_id,received_qty,supplier_batch_no,expiry_date)
  VALUES(division,grn,po,pol,2,'CI-BATCH-001',CURRENT_DATE+365);
+ UPDATE alkes.purchase_orders SET status='submitted',submitted_at=now() WHERE id=po;
+ BEGIN
+  UPDATE alkes.purchase_order_lines SET ordered_qty=11 WHERE id=pol;
+  RAISE EXCEPTION 'submitted PO line unexpectedly mutable';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='submitted PO line unexpectedly mutable' THEN RAISE; END IF;
+ END;
+ UPDATE alkes.grn_staging SET status='submitted',submitted_at=now(),
+  delivery_note_object_key='ci/grn/delivery-note.pdf',
+  delivery_note_sha256=repeat('a',64) WHERE id=grn;
+ BEGIN
+  UPDATE alkes.grn_staging_lines SET discrepancy_reason='tamper attempt' WHERE grn_staging_id=grn;
+  RAISE EXCEPTION 'submitted GRN line unexpectedly mutable';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='submitted GRN line unexpectedly mutable' THEN RAISE; END IF;
+ END;
  IF to_regclass('alkes.stock_movements') IS NOT NULL OR to_regclass('alkes.stock_balances') IS NOT NULL THEN
   RAISE EXCEPTION 'GRN staging must not create stock ledger/balance tables';
  END IF;
