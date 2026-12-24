@@ -23,7 +23,7 @@ CREATE TABLE alkes.serial_units (
  batch_id uuid,
  serial_number text NOT NULL,
  lifecycle_state text NOT NULL DEFAULT 'quarantine'
-  CHECK(lifecycle_state IN ('quarantine','available','allocated','sold','returned','recalled','scrapped')),
+  CHECK(lifecycle_state IN ('quarantine','available','allocated','sold','returned','recalled','scrapped','rejected')),
  created_at timestamptz NOT NULL DEFAULT now(),
  UNIQUE(division_id,id),
  UNIQUE(division_id,product_id,serial_number),
@@ -34,6 +34,8 @@ CREATE TABLE alkes.qc_inspections (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
  grn_line_id uuid NOT NULL,
+ batch_id uuid,
+ serial_unit_id uuid,
  inspection_number text NOT NULL,
  result text NOT NULL CHECK(result IN ('accepted','quarantined','rejected')),
  inspected_by_subject text NOT NULL,
@@ -44,9 +46,29 @@ CREATE TABLE alkes.qc_inspections (
  UNIQUE(division_id,id),
  UNIQUE(division_id,inspection_number),
  FOREIGN KEY(division_id,grn_line_id) REFERENCES alkes.grn_staging_lines(division_id,id) ON DELETE RESTRICT,
+ FOREIGN KEY(division_id,batch_id) REFERENCES alkes.inventory_batches(division_id,id) ON DELETE RESTRICT,
+ FOREIGN KEY(division_id,serial_unit_id) REFERENCES alkes.serial_units(division_id,id) ON DELETE RESTRICT,
+ CHECK((batch_id IS NOT NULL)::int + (serial_unit_id IS NOT NULL)::int = 1),
  CHECK(evidence_sha256 IS NULL OR evidence_sha256 ~ '^[0-9a-f]{64}$'),
  CHECK(result<>'rejected' OR NULLIF(btrim(notes),'') IS NOT NULL)
 );
+CREATE OR REPLACE FUNCTION alkes.apply_qc_disposition()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+ IF NEW.batch_id IS NOT NULL THEN
+  UPDATE alkes.inventory_batches SET quality_state =
+   CASE NEW.result WHEN 'accepted' THEN 'released' WHEN 'quarantined' THEN 'quarantine' ELSE 'rejected' END
+  WHERE division_id=NEW.division_id AND id=NEW.batch_id;
+ ELSIF NEW.serial_unit_id IS NOT NULL THEN
+  UPDATE alkes.serial_units SET lifecycle_state =
+   CASE NEW.result WHEN 'accepted' THEN 'available' WHEN 'quarantined' THEN 'quarantine' ELSE 'rejected' END
+  WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id;
+ END IF;
+ RETURN NEW;
+END $;
+CREATE TRIGGER trg_apply_qc_disposition AFTER INSERT ON alkes.qc_inspections
+FOR EACH ROW EXECUTE FUNCTION alkes.apply_qc_disposition();
+
 CREATE TABLE alkes.quarantine_events (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
@@ -84,6 +106,19 @@ CREATE TABLE alkes.recall_cases (
  FOREIGN KEY(division_id) REFERENCES core.divisions(id) ON DELETE RESTRICT,
  CHECK((status='closed' AND closed_at IS NOT NULL AND closed_by_subject IS NOT NULL AND closure_notes IS NOT NULL) OR status<>'closed')
 );
+CREATE OR REPLACE FUNCTION alkes.apply_recall_target()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+ IF NEW.batch_id IS NOT NULL THEN
+  UPDATE alkes.inventory_batches SET quality_state='recalled'
+   WHERE division_id=NEW.division_id AND id=NEW.batch_id;
+ ELSE
+  UPDATE alkes.serial_units SET lifecycle_state='recalled'
+   WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id;
+ END IF;
+ RETURN NEW;
+END $;
+
 CREATE TABLE alkes.recall_targets (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
@@ -103,6 +138,9 @@ CREATE TABLE alkes.recall_targets (
  CHECK((batch_id IS NOT NULL)::int + (serial_unit_id IS NOT NULL)::int = 1),
  CHECK(affected_quantity IS NULL OR affected_quantity>0)
 );
+CREATE TRIGGER trg_apply_recall_target AFTER INSERT ON alkes.recall_targets
+FOR EACH ROW EXECUTE FUNCTION alkes.apply_recall_target();
+
 CREATE TABLE alkes.inventory_ledger (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
