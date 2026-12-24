@@ -2887,3 +2887,34 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - Prior CI #646 failed at the route-presence test because router registration was not visible from the Vercel entrypoint. That failure is addressed in the latest commits and must be rechecked on #651 exact SHA.
 - Persistent idempotency migration 0009 and all workflow APIs remain source/CI only. Do not apply migration 0009 to live Neon until explicit live-migration approval, secure runtime DSNs, and authentication configuration are available.
 - Wave 1–2 remains incomplete: the new endpoints are an initial command slice. Inventory issue/transfer/adjustment/quarantine-release, richer PO/GRN lifecycle and line-to-stock orchestration, CADAS session close/cancel/correction, end-to-end transaction tests, and cross-division security tests remain open. Sales/picklist/delivery/equipment APIs are outside this slice and remain subsequent scope.
+
+
+### 14.08 Wave 1–2 maraton execution update (2026-12-24)
+
+**Execution evidence (GitHub main only)**
+- Repository head at start of this pass: `0f8c3e17aed6088c4591b9bb5fe72e7a9629d758`.
+- Corrected the workflow route test: APIRouter route objects already contain their registered prefix, so the test must compare `route.path` directly rather than prepend `router.prefix` a second time.
+- Fix committed directly to `main`: `3aed63967e465ec4851e7535364b7d1a17b5d8d7`.
+- CI #655: https://github.com/saintmi/lumivara/actions/runs/51580278514
+  - PostgreSQL 18 job: PASS. Nine migrations applied to an empty PostgreSQL 18 database; schema inventory and clean-start/RLS checks passed; all six SQL acceptance suites passed, including procurement, CADAS, inventory/QC/recall/FEFO, distribution/equipment/Odoo handoff, and master-data import checks.
+  - Package/static job: route test now PASS; lint then FAIL with 39 Ruff findings in `api/workflows.py` (import ordering, unused `DIVISION_CONFIG`, B008 dependency-default pattern, E701 one-line statements). Ruff format step was skipped because lint failed.
+- CI #654 was also red on route assertion; its PostgreSQL 18 job had passed. #655 improves the route assertion but does not make the overall CI green.
+
+**Wave 1–2 implementation reality**
+- Existing source endpoints cover PO create/submit, GRN create/submit, batch/serial creation, QC inspection, QC-gated receipt, FEFO query, recall and target creation, CADAS enrollment/status/session/attendance.
+- Database migrations and SQL acceptance tests already provide broad business-rule coverage for procurement, inventory, quality, recall, FEFO, distribution/equipment and CADAS.
+- The API command surface is still incomplete relative to the database capabilities: PO approval/cancel/close and read/update, GRN update/cancel and receipt orchestration, inventory issue/transfer/adjustment/quarantine release, complete recall containment/reconciliation, distribution sales-order/picklist/delivery/equipment lifecycle endpoints, CADAS session completion/cancellation and audited attendance corrections.
+- The API has not yet undergone end-to-end transaction tests against disposable PostgreSQL with real JWT/JWKS claims and least-privilege runtime logins. Existing route-presence checks do not establish transactional correctness or authorization correctness.
+- Security and reliability acceptance for JWT negative cases, cross-division API/RLS, idempotency replay/payload conflict/concurrency and rollback behavior remains outstanding.
+
+**Safe-state and constraints**
+- Neon project `silent-tree-90780174` branch listing reconfirmed exactly one branch: `main` (`br-sparkling-cell-bipuumhs`). No other Neon branch created or used.
+- Migration `0009_api_idempotency.sql` remains unapplied to live Neon. No production database writes, master-data imports, Odoo financial postings, Vercel deployment, or cutover performed.
+- Do not declare Wave 1/2 complete until the API lifecycle gaps above are implemented and exercised end-to-end, security and concurrency suites pass, and CI is green on one exact final SHA.
+
+**Next execution sequence**
+1. Resolve Ruff findings in `api/workflows.py` without suppressing lint/format gates; rerun package/static CI.
+2. Add endpoint contract and PostgreSQL integration tests for each existing workflow, including idempotency and RLS under runtime roles.
+3. Complete PO/GRN lifecycle and stock movement/quarantine APIs, then recall closure and CADAS corrections.
+4. Add sales/picklist/delivery/equipment and operational reporting APIs if Wave 2 scope includes the complete Supplier Alkes lifecycle.
+5. Run full E2E, security, concurrency, regression and backup/restore evidence; update this roadmap again with exact final SHA and CI links.
