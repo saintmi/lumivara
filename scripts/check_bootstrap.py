@@ -1,4 +1,3 @@
-import json
 import re
 from pathlib import Path
 
@@ -9,30 +8,36 @@ def main() -> None:
     metadata = (ROOT / "pyproject.toml").read_text()
     assert 'name = "lumivara"' in metadata
     assert 'requires-python = ">=3.14,<3.15"' in metadata
-    assert (ROOT / "lumivara" / "hooks.py").is_file()
 
-    modules_file = ROOT / "lumivara" / "modules.txt"
-    assert modules_file.is_file()
-    modules = [line.strip() for line in modules_file.read_text().splitlines() if line.strip()]
-    assert modules, "No Frappe modules declared"
-    for module_name in modules:
-        package_name = re.sub(r"[^a-z0-9]+", "_", module_name.lower()).strip("_")
-        package_init = ROOT / "lumivara" / package_name / "__init__.py"
-        assert package_init.is_file(), f"Missing Python package for Frappe module: {module_name}"
+    runtime = (ROOT / "requirements-runtime.txt").read_text()
+    for dependency in ("fastapi", "psycopg", "PyJWT", "uvicorn"):
+        assert dependency.lower() in runtime.lower(), f"Missing runtime dependency: {dependency}"
 
-    python_files = list((ROOT / "lumivara").rglob("*.py"))
-    assert python_files, "No Python source files found"
+    api_entrypoint = ROOT / "api" / "main.py"
+    odoo_adapter = ROOT / "api" / "odoo.py"
+    outbox_worker = ROOT / "scripts" / "dispatch_odoo_outbox.py"
+    assert api_entrypoint.is_file(), "Standalone API entrypoint is missing"
+    assert odoo_adapter.is_file(), "Odoo adapter is missing"
+    assert outbox_worker.is_file(), "Odoo outbox worker is missing"
+
+    migrations = sorted((ROOT / "db" / "migrations").glob("*.sql"))
+    assert len(migrations) == 7, f"Expected 7 ordered migrations, found {len(migrations)}"
+    for index, path in enumerate(migrations, start=1):
+        assert re.match(rf"^{index:04d}_[a-z0-9_]+\\.sql$", path.name), (
+            f"Migration sequence is not contiguous: {path.name}"
+        )
+
+    tests = sorted((ROOT / "db" / "tests").glob("*.sql"))
+    assert len(tests) == 6, f"Expected 6 database acceptance tests, found {len(tests)}"
+
+    python_files = list((ROOT / "api").rglob("*.py")) + list((ROOT / "scripts").rglob("*.py"))
     for path in python_files:
         compile(path.read_text(), str(path), "exec")
 
-    json_files = list((ROOT / "lumivara").rglob("*.json"))
-    for path in json_files:
-        json.loads(path.read_text())
-
     print(
-        "Bootstrap checks: PASS "
-        f"({len(python_files)} Python files compiled, "
-        f"{len(modules)} modules resolved, {len(json_files)} JSON files parsed)"
+        "Standalone bootstrap checks: PASS "
+        f"({len(migrations)} migrations, {len(tests)} SQL tests, "
+        f"{len(python_files)} Python files compiled)"
     )
 
 
