@@ -1,3 +1,4 @@
+# ruff: noqa: B018
 {
     "name": "Lumivara Integration Bridge",
     "summary": "Signed, idempotent master-data handoff from Lumivara to Odoo",
