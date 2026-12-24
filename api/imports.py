@@ -168,13 +168,27 @@ def stage_csv_import(
                 issues.append(("INVALID_PRICE", "default_price", "default_price must be a non-negative decimal"))
             if payload.get("billing_unit", "month") not in ("month", "session", "package"):
                 issues.append(("INVALID_BILLING_UNIT", "billing_unit", "Unsupported billing unit"))
-        if target_entity in ("supplier", "customer") and any(payload.get(x) for x in ("address_json", "billing_address_json", "shipping_address_json")):
-            try:
-                address_value = json.loads(payload.get("address_json") or payload.get("billing_address_json") or payload.get("shipping_address_json") or "{}")
-                if not isinstance(address_value, dict):
-                    raise ValueError
-            except (json.JSONDecodeError, ValueError):
-                issues.append(("INVALID_JSON", "address_json", "address_json must be a JSON object"))
+        address_fields = (
+            ("address_json",)
+            if target_entity == "supplier"
+            else ("billing_address_json", "shipping_address_json")
+        )
+        if target_entity in ("supplier", "customer"):
+            for address_field in address_fields:
+                if not payload.get(address_field):
+                    continue
+                try:
+                    address_value = json.loads(payload[address_field])
+                    if not isinstance(address_value, dict):
+                        raise ValueError
+                except (json.JSONDecodeError, ValueError):
+                    issues.append(
+                        (
+                            "INVALID_JSON",
+                            address_field,
+                            f"{address_field} must be a JSON object",
+                        )
+                    )
         duplicate_of = first_keys.get(natural_key)
         if duplicate_of is not None:
             issues.append(("DUPLICATE_NATURAL_KEY", key_field, "Duplicate natural key within source file"))
