@@ -2707,3 +2707,38 @@ This session executed a parallel repository audit across the mainline, six open 
 4. Only then execute integrated, adversarial, recovery and release-candidate gates. Do not merge, deploy, or touch production ledgers as a substitute for missing acceptance evidence.
 
 **Current release decision: NOT FINAL / NOT PRODUCTION-READY.** Mainline baseline CI is green, but product acceptance and external integration/recovery evidence remain open.
+
+
+## 13.94 Owner clarification — PostgreSQL execution target is NeonDB (2026-12-24)
+
+### Binding database direction
+
+- The owner confirms that Lumivara's PostgreSQL work is to proceed directly on NeonDB; local Windows/Docker MariaDB is not a prerequisite or blocker for this PostgreSQL workstream.
+- Canonical Neon project: `lumivara-balaka-poc-20261223`, project ID `flat-water-93355684`, AWS Singapore (`aws-ap-southeast-1`), PostgreSQL 18.
+- Database: `lumivara_poc`.
+- Default branch: `main` (`br-young-field-bi6gp0wg`). Disposable Wave 2 final acceptance branch: `wave2-marathon-11-clean-acceptance-20261224` (`br-muddy-art-bikf2e7g`). Do not treat the default branch as a migration/test target.
+- Use a pooled Neon endpoint for application/Hikari transaction traffic and the direct endpoint for Flyway/schema migrations. With PgBouncer transaction pooling, do not rely on session-persistent SET, LISTEN/NOTIFY or session-level advisory locks; use transaction-local context and transaction-scoped locks and prove them under the actual endpoint mode.
+- Odoo remains the sole official GL/AR/AP/tax ledger. Neon PostgreSQL stores Lumivara operational/domain data and integration/outbox state; do not introduce a second official accounting ledger or dual-post.
+
+### Live Neon availability check
+
+- This session confirmed the project metadata and branch inventory. Read-only SQL probes (`SELECT version(), current_database(), current_user`) against both the disposable Wave 2 final-acceptance branch and Neon default branch were rejected by Neon with HTTP 402: account/project quota exceeded.
+- Project metadata reports active_time_seconds=6384 against the configured quota active_time_seconds=3600. This is a Neon compute/quota availability blocker, not a SQL/schema failure.
+- No DDL/DML, migration, branch promotion or production write was attempted in response to the 402. Do not claim a new live Neon acceptance PASS from this session.
+- The previously recorded Wave 2 Neon disposable-branch acceptance remains historical evidence only. It is distinct from the current-session live probe, which could not execute because of quota.
+- PostgreSQL CI evidence remains available: Wave 2 run #65 / ID `51381052089`, exact tested SQL SHA `76c944295a6455238081c60fd50883eaa50c6306`, completed SUCCESS; Wave 3 run #23 / ID `51381415340`, exact integration SHA `a0943b8b9df6aa3e689c1bce87813ae668df46d5`, completed SUCCESS. Both ran PostgreSQL 18 service containers in GitHub Actions, not the live Neon endpoint. These prove the SQL acceptance suite on clean PostgreSQL 18, not current Neon availability or live application runtime.
+- The standard ERPNext clean-site workflow still uses MariaDB because it validates the pinned Frappe/ERPNext app install path. Keep that as a separate upstream compatibility test; it must not be used to block or substitute for Lumivara's Neon PostgreSQL acceptance.
+
+### Next Neon-first execution gate
+
+1. Restore Neon compute availability (quota reset or plan/quota increase) for project `flat-water-93355684`; do not silently move Lumivara data/tests into an unrelated CADAS or video-production project.
+2. Resume on a dedicated disposable child branch, not `main`. Verify PostgreSQL version, schema inventory, migration ledger, roles, grants, RLS policies, constraints and indexes before changing anything.
+3. Apply versioned migrations through the direct endpoint; run application/runtime queries through the pooled endpoint using the least-privilege role. Validate transaction-local actor context, division isolation, owner read-only access, idempotency, stock/payment/scholarship/outbox concurrency and PgBouncer compatibility.
+4. Run integrated application/API acceptance and migration/recovery evidence on disposable Neon branches. Record exact branch ID, migration checksum, SQL result, role, endpoint mode and test evidence.
+5. Only after all gates pass, prepare a reviewed migration/promotion plan. No default-branch mutation, PR merge, deployment or production ledger action is implied or authorized by this clarification.
+
+### Status correction
+
+- Neon PostgreSQL is the target for the Lumivara-owned PostgreSQL workstream. Local MariaDB setup is not a dependency for that workstream.
+- Live Neon execution is currently **BLOCKED BY QUOTA (HTTP 402)**; SQL/CI historical evidence remains PASS only for the exact recorded commits and disposable test scopes.
+- Product finalization remains OPEN. Do not equate PostgreSQL CI PASS with live Neon/API/Odoo/recovery production readiness.
