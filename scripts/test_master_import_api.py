@@ -9,9 +9,7 @@ from psycopg.rows import dict_row
 from api.imports import apply_validated_import, stage_csv_import
 
 
-def import_csv(
-    conn, division: str, entity: str, source: str
-) -> dict:
+def import_csv(conn, division: str, entity: str, source: str) -> dict:
     content = source.encode("utf-8")
     staged = stage_csv_import(
         conn,
@@ -34,9 +32,7 @@ def import_csv(
     )
     assert replay["idempotent_replay"] is True
     assert replay["batch_id"] == staged["batch_id"]
-    return apply_validated_import(
-        conn, division, "ci-division-admin", staged["batch_id"]
-    )
+    return apply_validated_import(conn, division, "ci-division-admin", staged["batch_id"])
 
 
 def main() -> None:
@@ -100,8 +96,7 @@ def main() -> None:
                 == 2
             )
             assert (
-                conn.execute("SELECT count(*) FROM alkes.inventory_ledger").fetchone()["count"]
-                == 0
+                conn.execute("SELECT count(*) FROM alkes.inventory_ledger").fetchone()["count"] == 0
             )
 
             conn.execute("RESET ROLE")
