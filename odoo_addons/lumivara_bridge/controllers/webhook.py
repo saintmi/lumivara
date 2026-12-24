@@ -52,17 +52,22 @@ class LumivaraWebhookController(http.Controller):
         if existing:
             if existing.payload_sha256 != actual_hash:
                 return self._response({"error": "idempotency_key_payload_conflict"}, 409)
-            return self._response(existing.response_json or {"state": existing.state}, 200)
-
-        event = Event.create(
-            {
-                "idempotency_key": idempotency_key,
-                "division": division,
-                "event_type": event_type,
-                "payload_sha256": actual_hash,
-                "state": "processing",
-            }
-        )
+            if existing.state == "done":
+                return self._response(existing.response_json or {"state": "done"}, 200)
+            if existing.state == "processing":
+                return self._response({"error": "event_already_processing"}, 409)
+            event = existing
+            event.write({"state": "processing", "response_json": False})
+        else:
+            event = Event.create(
+                {
+                    "idempotency_key": idempotency_key,
+                    "division": division,
+                    "event_type": event_type,
+                    "payload_sha256": actual_hash,
+                    "state": "processing",
+                }
+            )
         try:
             result = self._apply_master_data(event_type, payload)
             event.write(
@@ -109,7 +114,7 @@ class LumivaraWebhookController(http.Controller):
             partner.write(values)
         else:
             partner = Partner.create(values)
-        return {"model": "res.partner", "id": partner.id, "ref": code}
+        return {"model": "res.partner", "id": partner.id, "ref": partner_ref}
 
     @staticmethod
     def _response(payload, status):
