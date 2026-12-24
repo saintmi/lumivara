@@ -12,9 +12,10 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from psycopg.rows import dict_row
 
-from api.main import DIVISION_CONFIG, _division_connection, current_user, verified_claims
+from api.main import _division_connection, current_user, verified_claims
 
 router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
+VERIFIED_CLAIMS = VERIFIED_CLAIMS
 
 
 class StrictModel(BaseModel):
@@ -197,7 +198,7 @@ def _save_idempotency(conn, division: str, key: str, operation: str, digest: str
 
 @router.post("/purchase-orders", status_code=201)
 def create_purchase_order(
-    division: str, request: POCreate, claims: dict[str, Any] = Depends(verified_claims),
+    division: str, request: POCreate, claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     user, dsn, role = _context(division, claims, "supplier_alkes")
@@ -239,7 +240,7 @@ def create_purchase_order(
 
 @router.post("/purchase-orders/{po_id}/submit")
 def submit_purchase_order(
-    division: str, po_id: UUID, claims: dict[str, Any] = Depends(verified_claims),
+    division: str, po_id: UUID, claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     user, dsn, role = _context(division, claims, "supplier_alkes")
@@ -272,7 +273,7 @@ def submit_purchase_order(
 
 @router.post("/grn-staging", status_code=201)
 def create_grn(
-    division: str, request: GRNCreate, claims: dict[str, Any] = Depends(verified_claims),
+    division: str, request: GRNCreate, claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     user, dsn, role = _context(division, claims, "supplier_alkes")
@@ -323,7 +324,7 @@ def create_grn(
 
 @router.post("/grn-staging/{grn_id}/submit")
 def submit_grn(
-    division: str, grn_id: UUID, claims: dict[str, Any] = Depends(verified_claims),
+    division: str, grn_id: UUID, claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     user, dsn, role = _context(division, claims, "supplier_alkes")
@@ -356,7 +357,7 @@ def submit_grn(
 
 @router.post("/inventory/batches", status_code=201)
 def create_batch(
-    division: str, request: BatchCreate, claims: dict[str, Any] = Depends(verified_claims),
+    division: str, request: BatchCreate, claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     user, dsn, role = _context(division, claims, "supplier_alkes")
@@ -386,7 +387,7 @@ def create_batch(
 
 @router.post("/inventory/serials", status_code=201)
 def create_serial(
-    division: str, request: SerialCreate, claims: dict[str, Any] = Depends(verified_claims),
+    division: str, request: SerialCreate, claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     user, dsn, role = _context(division, claims, "supplier_alkes")
@@ -395,7 +396,8 @@ def create_serial(
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             digest = _idempotency(conn,division,idempotency_key,operation,request.model_dump(mode="json"))
-            if isinstance(digest,dict): return digest
+            if isinstance(digest,dict):
+                return digest
             row=conn.execute(
                 """
                 INSERT INTO alkes.serial_units(division_id,product_id,batch_id,serial_number)
@@ -415,7 +417,7 @@ def create_serial(
 
 @router.post("/inventory/qc-inspections", status_code=201)
 def create_qc_inspection(
-    division: str, request: QCInspection, claims: dict[str, Any] = Depends(verified_claims),
+    division: str, request: QCInspection, claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     user,dsn,role=_context(division,claims,"supplier_alkes")
@@ -424,7 +426,8 @@ def create_qc_inspection(
         with psycopg.connect(dsn,row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             digest=_idempotency(conn,division,idempotency_key,operation,request.model_dump(mode="json"))
-            if isinstance(digest,dict): return digest
+            if isinstance(digest,dict):
+                return digest
             row=conn.execute(
                 """
                 INSERT INTO alkes.qc_inspections(division_id,grn_line_id,batch_id,serial_unit_id,inspection_number,
@@ -448,10 +451,11 @@ def create_qc_inspection(
 @router.get("/inventory/fefo")
 def list_fefo_stock(
     division: str, product_id: UUID, warehouse_id: UUID | None = None,
-    claims: dict[str, Any] = Depends(verified_claims), limit: int = 100,
+    claims: dict[str, Any] = VERIFIED_CLAIMS, limit: int = 100,
 ):
     _context(division,claims,"supplier_alkes")
-    if limit<1 or limit>200: raise HTTPException(status_code=422,detail="Invalid limit")
+    if limit<1 or limit>200:
+        raise HTTPException(status_code=422,detail="Invalid limit")
     dsn,role,_=_division_connection(division)
     try:
         with psycopg.connect(dsn,row_factory=dict_row) as conn:
@@ -472,7 +476,7 @@ def list_fefo_stock(
 
 @router.post("/recalls",status_code=201)
 def create_recall(
-    division:str,request:RecallCreate,claims:dict[str,Any]=Depends(verified_claims),
+    division:str,request:RecallCreate,claims:dict[str,Any]=VERIFIED_CLAIMS,
     idempotency_key:str|None=Header(default=None,alias="Idempotency-Key"),
 ):
     user,dsn,role=_context(division,claims,"supplier_alkes")
@@ -481,7 +485,8 @@ def create_recall(
         with psycopg.connect(dsn,row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             digest=_idempotency(conn,division,idempotency_key,operation,request.model_dump(mode="json"))
-            if isinstance(digest,dict):return digest
+            if isinstance(digest,dict):
+                return digest
             row=conn.execute(
                 """
                 INSERT INTO alkes.recall_cases(division_id,recall_number,source_type,source_reference,reason,opened_by_subject)
@@ -493,13 +498,15 @@ def create_recall(
             _audit(conn,division,user["user_id"],"recall.created","alkes.recall_cases",str(row["id"]),idempotency_key)
             _save_idempotency(conn,division,idempotency_key,operation,digest,response)
             return response
-    except HTTPException:raise
-    except psycopg.Error as exc:raise HTTPException(status_code=409,detail="Recall rejected by constraints") from exc
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409,detail="Recall rejected by constraints") from exc
 
 
 @router.post("/recalls/{recall_id}/targets",status_code=201)
 def add_recall_target(
-    division:str,recall_id:UUID,request:RecallTarget,claims:dict[str,Any]=Depends(verified_claims),
+    division:str,recall_id:UUID,request:RecallTarget,claims:dict[str,Any]=VERIFIED_CLAIMS,
     idempotency_key:str|None=Header(default=None,alias="Idempotency-Key"),
 ):
     user,dsn,role=_context(division,claims,"supplier_alkes")
@@ -509,7 +516,8 @@ def add_recall_target(
         with psycopg.connect(dsn,row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             digest=_idempotency(conn,division,idempotency_key,operation,body)
-            if isinstance(digest,dict):return digest
+            if isinstance(digest,dict):
+                return digest
             row=conn.execute(
                 """
                 INSERT INTO alkes.recall_targets(division_id,recall_case_id,batch_id,serial_unit_id,customer_name,customer_reference,affected_quantity,notes)
@@ -522,13 +530,15 @@ def add_recall_target(
             _audit(conn,division,user["user_id"],"recall.target.created","alkes.recall_targets",str(row["id"]),idempotency_key)
             _save_idempotency(conn,division,idempotency_key,operation,digest,response)
             return response
-    except HTTPException:raise
-    except psycopg.Error as exc:raise HTTPException(status_code=409,detail="Recall target rejected by constraints") from exc
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409,detail="Recall target rejected by constraints") from exc
 
 
 @router.post("/enrollments",status_code=201)
 def create_enrollment(
-    division:str,request:EnrollmentCreate,claims:dict[str,Any]=Depends(verified_claims),
+    division:str,request:EnrollmentCreate,claims:dict[str,Any]=VERIFIED_CLAIMS,
     idempotency_key:str|None=Header(default=None,alias="Idempotency-Key"),
 ):
     user,dsn,role=_context(division,claims,"cadas")
@@ -537,7 +547,8 @@ def create_enrollment(
         with psycopg.connect(dsn,row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             digest=_idempotency(conn,division,idempotency_key,operation,request.model_dump(mode="json"))
-            if isinstance(digest,dict):return digest
+            if isinstance(digest,dict):
+                return digest
             row=conn.execute(
                 """
                 INSERT INTO cadas.student_enrollments(division_id,enrollment_code,student_id,service_id,class_group_id,start_date,end_date,agreed_price,notes)
@@ -550,13 +561,15 @@ def create_enrollment(
             _audit(conn,division,user["user_id"],"cadas.enrollment.created","cadas.student_enrollments",str(row["id"]),idempotency_key)
             _save_idempotency(conn,division,idempotency_key,operation,digest,response)
             return response
-    except HTTPException:raise
-    except psycopg.Error as exc:raise HTTPException(status_code=409,detail="Enrollment rejected by constraints") from exc
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409,detail="Enrollment rejected by constraints") from exc
 
 
 @router.patch("/enrollments/{enrollment_id}/status")
 def change_enrollment_status(
-    division:str,enrollment_id:UUID,request:EnrollmentStatus,claims:dict[str,Any]=Depends(verified_claims),
+    division:str,enrollment_id:UUID,request:EnrollmentStatus,claims:dict[str,Any]=VERIFIED_CLAIMS,
     idempotency_key:str|None=Header(default=None,alias="Idempotency-Key"),
 ):
     user,dsn,role=_context(division,claims,"cadas")
@@ -566,7 +579,8 @@ def change_enrollment_status(
         with psycopg.connect(dsn,row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             digest=_idempotency(conn,division,idempotency_key,operation,body)
-            if isinstance(digest,dict):return digest
+            if isinstance(digest,dict):
+                return digest
             row=conn.execute(
                 """
                 UPDATE cadas.student_enrollments SET status=%s,updated_at=now()
@@ -574,18 +588,21 @@ def change_enrollment_status(
                 RETURNING id,enrollment_code,status
                 """,(request.status,division,str(enrollment_id))
             ).fetchone()
-            if not row:raise HTTPException(status_code=404,detail="Enrollment not found")
+            if not row:
+                raise HTTPException(status_code=404,detail="Enrollment not found")
             response={"id":str(row["id"]),"enrollment_code":row["enrollment_code"],"status":row["status"]}
             _audit(conn,division,user["user_id"],"cadas.enrollment.status_changed","cadas.student_enrollments",str(row["id"]),idempotency_key)
             _save_idempotency(conn,division,idempotency_key,operation,digest,response)
             return response
-    except HTTPException:raise
-    except psycopg.Error as exc:raise HTTPException(status_code=409,detail="Enrollment status transition rejected") from exc
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409,detail="Enrollment status transition rejected") from exc
 
 
 @router.post("/class-sessions",status_code=201)
 def create_class_session(
-    division:str,request:SessionCreate,claims:dict[str,Any]=Depends(verified_claims),
+    division:str,request:SessionCreate,claims:dict[str,Any]=VERIFIED_CLAIMS,
     idempotency_key:str|None=Header(default=None,alias="Idempotency-Key"),
 ):
     user,dsn,role=_context(division,claims,"cadas")
@@ -594,7 +611,8 @@ def create_class_session(
         with psycopg.connect(dsn,row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             digest=_idempotency(conn,division,idempotency_key,operation,request.model_dump(mode="json"))
-            if isinstance(digest,dict):return digest
+            if isinstance(digest,dict):
+                return digest
             row=conn.execute(
                 """
                 INSERT INTO cadas.class_sessions(division_id,session_code,class_group_id,scheduled_start,scheduled_end,delivery_mode,topic,meeting_url,tutor_notes)
@@ -607,13 +625,15 @@ def create_class_session(
             _audit(conn,division,user["user_id"],"cadas.class_session.created","cadas.class_sessions",str(row["id"]),idempotency_key)
             _save_idempotency(conn,division,idempotency_key,operation,digest,response)
             return response
-    except HTTPException:raise
-    except psycopg.Error as exc:raise HTTPException(status_code=409,detail="Class session rejected by constraints") from exc
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409,detail="Class session rejected by constraints") from exc
 
 
 @router.put("/class-sessions/{session_id}/attendance")
 def record_attendance(
-    division:str,session_id:UUID,request:AttendanceBatch,claims:dict[str,Any]=Depends(verified_claims),
+    division:str,session_id:UUID,request:AttendanceBatch,claims:dict[str,Any]=VERIFIED_CLAIMS,
     idempotency_key:str|None=Header(default=None,alias="Idempotency-Key"),
 ):
     user,dsn,role=_context(division,claims,"cadas")
@@ -623,7 +643,8 @@ def record_attendance(
         with psycopg.connect(dsn,row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             digest=_idempotency(conn,division,idempotency_key,operation,body)
-            if isinstance(digest,dict):return digest
+            if isinstance(digest,dict):
+                return digest
             saved=[]
             for item in request.records:
                 row=conn.execute(
@@ -641,13 +662,15 @@ def record_attendance(
             _audit(conn,division,user["user_id"],"cadas.attendance.recorded","cadas.session_attendance",str(session_id),idempotency_key)
             _save_idempotency(conn,division,idempotency_key,operation,digest,response)
             return response
-    except HTTPException:raise
-    except psycopg.Error as exc:raise HTTPException(status_code=409,detail="Attendance rejected; session and active enrollment are required") from exc
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409,detail="Attendance rejected; session and active enrollment are required") from exc
 
 
 @router.post("/inventory/receipts", status_code=201)
 def record_qc_released_receipt(
-    division: str, request: StockReceipt, claims: dict[str, Any] = Depends(verified_claims),
+    division: str, request: StockReceipt, claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     user, dsn, role = _context(division, claims, "supplier_alkes")
