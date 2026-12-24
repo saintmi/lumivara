@@ -2918,3 +2918,13 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 3. Complete PO/GRN lifecycle and stock movement/quarantine APIs, then recall closure and CADAS corrections.
 4. Add sales/picklist/delivery/equipment and operational reporting APIs if Wave 2 scope includes the complete Supplier Alkes lifecycle.
 5. Run full E2E, security, concurrency, regression and backup/restore evidence; update this roadmap again with exact final SHA and CI links.
+
+
+### 14.09 Execution continuation — lint remediation checkpoint (2026-12-24)
+
+- Current source remediation commit: `0e9418520e75ce2b7c16bd84256c0748cd7eaee3` (directly on `main`).
+- Ruff findings from CI #656 were traced to one unused import, repeated FastAPI `Depends` defaults, and one-line control-flow statements in `api/workflows.py`. The source was updated to use a module-level verified-claims dependency singleton, remove the unused import, and expand one-line control flow. A first follow-up attempt exposed a self-reference typo in that singleton; it was corrected in the subsequent commit above.
+- CI #657 caught that typo during API import; it is not a passing run. CI #658 was triggered for the correction and must be checked on exact SHA before any lint claim.
+- Ruff format has not yet been proven clean. Do not relax the Ruff format gate or add file/rule exclusions to conceal findings.
+- No new workflow lifecycle endpoints or PostgreSQL endpoint integration/security suites have been completed in this continuation checkpoint. The prior database-level acceptance suites remain green, but do not substitute for endpoint E2E evidence.
+- The Wave 1–2 completion criteria and gaps in section 14.08 remain open. Neon continues to have exactly one branch `main`; no live migration, data import, Odoo posting, deployment, or cutover was performed.
