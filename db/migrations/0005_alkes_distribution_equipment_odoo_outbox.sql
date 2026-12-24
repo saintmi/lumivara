@@ -191,6 +191,31 @@ CREATE TABLE alkes.equipment_assets (
  FOREIGN KEY(division_id) REFERENCES core.divisions(id) ON DELETE RESTRICT,
  CHECK(warranty_end IS NULL OR warranty_start IS NULL OR warranty_end>=warranty_start)
 );
+CREATE OR REPLACE FUNCTION alkes.guard_equipment_asset_state()
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE serial_state text;
+DECLARE serial_product uuid;
+DECLARE serial_tracking boolean;
+BEGIN
+ SELECT su.lifecycle_state,su.product_id,p.requires_serial
+ INTO serial_state,serial_product,serial_tracking
+ FROM alkes.serial_units su JOIN alkes.products p
+  ON p.division_id=su.division_id AND p.id=su.product_id
+ WHERE su.division_id=NEW.division_id AND su.id=NEW.serial_unit_id;
+ IF serial_product IS NULL OR serial_product<>NEW.product_id OR NOT serial_tracking THEN
+  RAISE EXCEPTION 'Equipment asset must reference a serial-tracked product serial';
+ END IF;
+ IF serial_state NOT IN ('available','sold','returned') THEN
+  RAISE EXCEPTION 'Serial unit is not eligible for equipment asset registration';
+ END IF;
+ IF TG_OP='UPDATE' AND NEW.lifecycle_state IS DISTINCT FROM OLD.lifecycle_state AND pg_trigger_depth()<=1 THEN
+  RAISE EXCEPTION 'Equipment lifecycle state must change through lifecycle events';
+ END IF;
+ RETURN NEW;
+END $;
+CREATE TRIGGER trg_guard_equipment_asset_state BEFORE INSERT OR UPDATE ON alkes.equipment_assets
+FOR EACH ROW EXECUTE FUNCTION alkes.guard_equipment_asset_state();
+
 CREATE TABLE alkes.equipment_lifecycle_events (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), division_id uuid NOT NULL, asset_id uuid NOT NULL,
  event_type text NOT NULL CHECK(event_type IN ('received','allocated','sold','delivered','installed','commissioned','warranty_started','maintenance','calibration','repair','decommissioned','returned')),
@@ -200,6 +225,37 @@ CREATE TABLE alkes.equipment_lifecycle_events (
  FOREIGN KEY(division_id,asset_id) REFERENCES alkes.equipment_assets(division_id,id) ON DELETE RESTRICT,
  CHECK(evidence_sha256 IS NULL OR evidence_sha256 ~ '^[0-9a-f]{64}$')
 );
+CREATE OR REPLACE FUNCTION alkes.prevent_equipment_event_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN RAISE EXCEPTION 'Equipment lifecycle history is append-only'; END $;
+CREATE TRIGGER trg_equipment_event_immutable BEFORE UPDATE OR DELETE ON alkes.equipment_lifecycle_events
+FOR EACH ROW EXECUTE FUNCTION alkes.prevent_equipment_event_mutation();
+
+CREATE OR REPLACE FUNCTION alkes.apply_equipment_lifecycle_event()
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE next_state text;
+BEGIN
+ next_state := CASE NEW.event_type
+  WHEN 'received' THEN 'received'
+  WHEN 'allocated' THEN 'allocated'
+  WHEN 'sold' THEN 'sold'
+  WHEN 'delivered' THEN 'sold'
+  WHEN 'installed' THEN 'installed'
+  WHEN 'commissioned' THEN 'commissioned'
+  WHEN 'warranty_started' THEN 'in_service'
+  WHEN 'maintenance' THEN 'under_maintenance'
+  WHEN 'calibration' THEN 'in_service'
+  WHEN 'repair' THEN 'in_service'
+  WHEN 'decommissioned' THEN 'decommissioned'
+  WHEN 'returned' THEN 'returned'
+ END;
+ UPDATE alkes.equipment_assets SET lifecycle_state=next_state,updated_at=now()
+ WHERE division_id=NEW.division_id AND id=NEW.asset_id;
+ RETURN NEW;
+END $;
+CREATE TRIGGER trg_apply_equipment_lifecycle_event AFTER INSERT ON alkes.equipment_lifecycle_events
+FOR EACH ROW EXECUTE FUNCTION alkes.apply_equipment_lifecycle_event();
+
 CREATE TABLE alkes.equipment_service_orders (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), division_id uuid NOT NULL, asset_id uuid NOT NULL,
  service_number text NOT NULL, service_type text NOT NULL CHECK(service_type IN ('preventive','corrective','calibration','installation')),
