@@ -96,4 +96,4 @@ jobs:
       - name: Verify master data import validation and rejection reports
         run: psql -v ON_ERROR_STOP=1 -f db/tests/006_master_data_import_pipeline.sql
       - name: Verify authenticated master-data import service
-        run: python scripts/test_master_import_api.py
+        run: PYTHONPATH=. python scripts/test_master_import_api.py
