@@ -12,7 +12,11 @@ from psycopg.rows import dict_row
 
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
 RULES: dict[str, tuple[str, tuple[str, ...], frozenset[str]]] = {
-    "customer": ("customer_code", ("customer_code", "legal_name"), frozenset({\n        "customer_code", "legal_name", "customer_type", "tax_identifier", "email", "phone", "contact_name",\n        "billing_address_json", "shipping_address_json", "external_reference"\n    })),\n    "supplier": ("supplier_code", ("supplier_code", "legal_name"), frozenset({
+    "customer": ("customer_code", ("customer_code", "legal_name"), frozenset({
+        "customer_code", "legal_name", "customer_type", "tax_identifier", "email", "phone", "contact_name",
+        "billing_address_json", "shipping_address_json", "external_reference"
+    })),
+    "supplier": ("supplier_code", ("supplier_code", "legal_name"), frozenset({
         "supplier_code", "legal_name", "tax_identifier", "contact_name", "email", "phone", "address_json"
     })),
     "unit_of_measure": ("code", ("code", "name"), frozenset({"code", "name", "precision"})),
