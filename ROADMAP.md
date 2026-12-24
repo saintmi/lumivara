@@ -2609,3 +2609,26 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 
 Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produksi yang dilakukan dalam pekerjaan ini.
 
+
+
+### 13.94 Keputusan clean-start dan implementasi fondasi NeonDB (2026-12-24)
+
+**Keputusan pemilik**
+- Pemilik menyetujui database operasional Lumivara dimulai kosong. Hanya master data Supplier Alkes dan CADAS yang masih diperlukan boleh diimpor setelah sumber, kolom, duplikasi, dan hasil rekonsiliasi divalidasi.
+- Tidak ada transaksi historis ERPNext/MariaDB, opening balance, saldo stok, batch/serial historis, invoice, pembayaran, piutang, utang atau posting ledger yang dipindahkan.
+- MariaDB tetap retired; tidak boleh dipakai ulang untuk local, CI, staging atau production.
+
+**Implementasi pada main**
+- Menambahkan db/migrations/0001_core_foundation.sql: skema core, alkes, cadas, integration; dua identitas divisi wajib; identity/membership; audit event; master unit, supplier, kategori, produk, gudang, siswa, tutor, layanan; referensi Odoo; RLS per divisi dan role runtime non-login.
+- Menambahkan db/tests/001_core_foundation.sql: clean-start, hanya dua baris divisi sistem, fixture sementara untuk uji isolasi RLS, serta penolakan insert lintas divisi.
+- Mengganti PostgreSQL smoke job dengan CI migration acceptance PostgreSQL 18: apply ordered migrations ke database kosong, cek migration catalog/schema inventory, lalu clean-start dan RLS test.
+- Memperbarui docs/NEONDB_STANDALONE_MIGRATION.md sesuai keputusan clean-start dan batas master data import.
+
+**Batas bukti**
+- CI hanya membuktikan migrasi dan uji RLS pada PostgreSQL 18 di GitHub Actions; bukan bukti live Neon.
+- Neon project tetap quota-blocked berdasarkan pemeriksaan terakhir. Tidak ada DDL atau data yang ditulis ke Neon main dalam pekerjaan ini.
+- Belum ada master data yang diimpor karena file sumber resmi belum disediakan. Database operasional tetap kosong sampai import terverifikasi dan disetujui.
+- Fondasi belum sama dengan aplikasi standalone lengkap. API autentikasi/actor-context, UI Vercel, domain workflows, Odoo adapter, restore drill dan live Neon acceptance tetap terbuka.
+
+**Branch dan keselamatan**
+- Semua file dikomit langsung ke GitHub main; tidak membuat atau memakai branch lain. Tidak ada PR merge, deployment, production cutover, atau posting ledger.

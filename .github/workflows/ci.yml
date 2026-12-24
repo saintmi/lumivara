@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lumivara-app-ci-${{ github.event.pull_request.number || github.ref }}
+  group: lumivara-app-ci-\${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -31,25 +31,25 @@ jobs:
       - name: Ruff format check
         run: ruff format --check lumivara scripts
 
-  postgresql-18-smoke:
+  postgresql-18-migrations:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18
         env:
           POSTGRES_DB: lumivara_ci
-          POSTGRES_USER: lumivara_ci
+          POSTGRES_USER: postgres
           POSTGRES_PASSWORD: ci-only-password
         ports: ["5432:5432"]
         options: >-
-          --health-cmd="pg_isready -U lumivara_ci -d lumivara_ci"
+          --health-cmd="pg_isready -U postgres -d lumivara_ci"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
       PGHOST: 127.0.0.1
       PGPORT: "5432"
       PGDATABASE: lumivara_ci
-      PGUSER: lumivara_ci
+      PGUSER: postgres
       PGPASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v4
@@ -57,14 +57,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - name: Verify PostgreSQL 18 service
+      - name: Verify PostgreSQL 18
         run: |
           psql -v ON_ERROR_STOP=1 -Atc "SELECT current_setting('server_version_num')::int >= 180000;" | grep -qx t
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT current_database(), current_user;"
-      - name: Report migration inventory
+      - name: Apply ordered migrations to empty database
         run: |
-          if [ -d db/migrations ]; then
-            find db/migrations -maxdepth 1 -type f -name '*.sql' -print | sort
-          else
-            echo "BLOCKED: db/migrations is not implemented yet; PostgreSQL smoke is not schema acceptance."
-          fi
+          test -n "$(find db/migrations -maxdepth 1 -type f -name '*.sql' -print -quit)"
+          for migration in $(find db/migrations -maxdepth 1 -type f -name '*.sql' -print | sort); do
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Verify migration catalog and schema inventory
+        run: |
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 1
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration') AND table_type='BASE TABLE';" | grep -qx 13
+      - name: Verify clean start and division RLS isolation
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/001_core_foundation.sql
