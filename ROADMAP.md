@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-24 (Wave 2 POC exit and Wave 3 parallel integration)
+Last updated: 2026-12-24 (Marathon execution audit; W4 exact-SHA CI reconciled)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Self-hosted ERP for an Indonesian medical-equipment and medical-consumables distributor
@@ -2484,3 +2484,51 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - Frappe Company permissions remain the source of application-level company visibility; the new API does not accept caller-supplied actor IDs or replace the authorization engine.
 - Supplier Alkes and CADAS remain division-scoped; owner inspection visibility remains subject to the established owner/role design.
 - Odoo remains the official accounting/tax ledger. No DJP/Coretax API. CADAS-Cara-Cerdas Stage 6 remains future scope and non-blocking.
+
+## 13.90 Finalization Marathon execution audit and exact-SHA reconciliation (2026-12-24)
+
+### What was actually verified in this session
+
+- Authoritative repository remains `saintmi/lumivara`; authoritative roadmap remains this file. The historical `saintmi/lumivara-erp` repository is not a second roadmap.
+- Mainline application baseline at audit start: `6a151495b1f5e6f13634eb7b7760dc918cb796c9`; push workflow #473 / run ID `51437975655` completed SUCCESS with both `package-and-static` and `clean-site-install` PASS.
+- W4-A PR #68 exact head `db795c6c2069611e12ffdba75bc3201913ac8e96`; run #470 / ID `51436648399` completed SUCCESS, both jobs PASS.
+- W4-B PR #69 exact head `b4d38e305098a948c7c24bfc2b5f81e27ae777de`; run #472 / ID `51437021174` completed SUCCESS, both jobs PASS. Earlier formatting failure #471 is retained as superseded diagnostic evidence.
+- P6 PR #67 exact head `1f290814b52fd872d948cb1037cccee1e111e187`; historical run #446 / ID `51274181772` completed SUCCESS for both standard CI jobs. Live non-production HTTPS role/field acceptance remains OPEN; no endpoint or real role sessions were supplied.
+- Roadmap refresh PR #70 exact head `52029bd289e0d999e47b7392a1642348733fc12a`; run #51476885241 completed SUCCESS with both standard jobs PASS. Its documentation branch remains unmerged; this audit reconciles the verified status directly into authoritative `main`.
+- Wave 2 database/service POC and Wave 3 integration POC retain their previously recorded PASS evidence. These are bounded POC gates, not production product acceptance.
+
+### Code-review findings and follow-up actions recorded
+
+- Added audit comments to PR #68 (comment ID `8015457003`): W4-A is not complete until the helper is wired into the real authenticated API host, runtime actor/company context is tested, restricted-credential PostgreSQL RLS is proven, privileged-pool bypass is excluded, and audit events are asserted.
+- Added audit comments to PR #69 (comment ID `8015457625`): W4-B is not complete from one regression test; prove guard configuration/fail-closed behavior, all outbound paths and blocked states, serial/batch custody through delivery/returns/recall, and retry/concurrency/ledger reconciliation.
+- Added audit comment to PR #67 (comment ID `8015458375`): P6 remains OPEN until live HTTPS acceptance runs against the actual non-production proxy/application using real role sessions across all restricted fields, with redirect/cache/public-file checks.
+- Added audit comment to PR #65 (comment ID `8015459250`): PR #65 remains non-mergeable and leaves native P3 receipt/locking/idempotency/QC/MariaDB proof and P6 live HTTP acceptance OPEN; do not use it as a shortcut integration merge.
+- No PR was merged, no branch was created, no application code or production configuration was changed, and no production database, inventory, invoice, Odoo ledger or tax/Coretax write was performed.
+
+### Current release status — partial, not final
+
+- **PASS:** Mainline packaging/static and clean-site installation baseline on the recorded main SHA; W4-A and W4-B exact-head standard CI; PR #70 documentation exact-head standard CI; previously recorded Wave 2 and Wave 3 bounded POC acceptance.
+- **OPEN / BLOCKING:** P3 native PO → GRN → Purchase Receipt/Batch/Serial/QC flow with transactional locking, idempotency, released-warehouse identity, zero-GL proof and disposable MariaDB evidence; P6 live HTTPS acceptance; W4-A API-host/RLS runtime integration; W4-B complete end-to-end custody/recall/delivery proof.
+- **OPEN:** W4-C CADAS Finance reporting and internal audit acceptance; W4-D real Odoo sandbox adapter, posting/read-back/reconciliation and retry/dead-letter proof; W4-E forward/rollback migration, backup/restore and interrupted-deployment rehearsal.
+- **OPEN:** P5 official source-fixture/format validation for each Coretax workflow and tax-to-GL reconciliation; do not infer one universal Excel format or claim Coretax acceptance.
+- **OPEN:** P2 end-to-end browser role/workspace acceptance and UX verification where not yet evidenced; P7 complete security, recovery and release-runbook acceptance.
+- Option A/Balaka remains an evaluation candidate only. No platform switch, data migration, dual posting or replacement of the ERPNext/Odoo boundary is authorized.
+- CADAS-Cara-Cerdas Stage 6 synchronization remains future scope and is not a Lumivara finalization blocker.
+
+### Marathon continuation — one controlled integration lane
+
+1. W4-A: complete API host and trusted actor middleware, restricted-runtime PostgreSQL RLS tests, owner read-only cross-division access, negative cross-division tests and auditable correlation IDs.
+2. W4-B + P3: complete native receipt and full serial/batch lifecycle; use disposable MariaDB business-flow proof and assert stock ledger/balances reconcile with zero ERPNext GL entries for the approved receipt path.
+3. W4-C: complete CADAS-only finance reports, scholarship/tutor payable/expense reconciliation and role isolation.
+4. W4-D + P4: implement and test the real Odoo sandbox adapter with owner-approved mapping, idempotent event consumption, posting/read-back, reversal/retry/dead-letter and source-to-ledger reconciliation. Odoo remains the sole official GL/AR/AP and accounting/tax ledger.
+5. P5: validate official fixtures and workflow-specific XML/Excel/converter outputs; prove tax register and tax-to-GL reconciliation.
+6. P6 + P7 + W4-E: execute live HTTPS role matrix when a non-production endpoint and authorized role sessions are available; complete threat/security checks, backup/restore, migration rollback and interrupted-deployment rehearsals.
+7. Marathon 13 integration, Marathon 14 adversarial/concurrency hardening, Marathon 15 clean-environment release-candidate rehearsal. Record exact code SHA, workflow run and both required job conclusions for every code gate; repeat mainline CI after any authorized integration.
+
+### Governance and execution constraints reaffirmed
+
+- Use only the owner-authorized `main` or `production` branch for new work; do not create or use feature, disposable, marathon, docs or test branches. Existing historical PR/branch refs are recorded evidence only and are not authorization to continue work on those branches. Do not delete or rewrite historical refs without explicit direction.
+- Serialize all authoritative roadmap edits on `main`; do not sync or overwrite this roadmap from a local laptop or another repository.
+- Do not merge PRs or promote to production without owner authorization. No production migration, deployment, financial posting or stock posting is authorized by this audit.
+- Human academic/teacher/student review is not a technical development gate. Owner-controlled product decisions remain separate from automated technical acceptance.
+
