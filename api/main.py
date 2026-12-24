@@ -82,7 +82,9 @@ def current_user(
     env_name, role = config
     dsn = os.environ.get(env_name)
     if not dsn:
-        raise HTTPException(status_code=503, detail="Division database connection is not configured")
+        raise HTTPException(
+            status_code=503, detail="Division database connection is not configured"
+        )
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
@@ -145,7 +147,12 @@ def preview_import(
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             result = stage_csv_import(
-                conn, division, user["subject"], request.target_entity, request.source_filename, content
+                conn,
+                division,
+                user["subject"],
+                request.target_entity,
+                request.source_filename,
+                content
             )
     except ImportValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
