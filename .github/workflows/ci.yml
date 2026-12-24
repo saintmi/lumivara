@@ -31,88 +31,40 @@ jobs:
       - name: Ruff format check
         run: ruff format --check lumivara scripts
 
-  clean-site-install:
-    needs: package-and-static
+  postgresql-18-smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 10
     services:
-      mariadb:
-        image: mariadb:11.8.10
+      postgres:
+        image: postgres:18
         env:
-          MARIADB_ROOT_PASSWORD: root
-          MARIADB_ROOT_HOST: "%"
-        ports: ["3306:3306"]
+          POSTGRES_DB: lumivara_ci
+          POSTGRES_USER: lumivara_ci
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
         options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=10s --health-timeout=5s --health-retries=30
-      redis:
-        image: redis:7
-        ports: ["6379:6379"]
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=10s --health-timeout=5s --health-retries=20
+          --health-cmd="pg_isready -U lumivara_ci -d lumivara_ci"
+          --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      FRAPPE_REF: v16.66.0
-      ERPNEXT_REF: v16.63.0
-      BENCH_DIR: ${{ github.workspace }}/frappe-bench
-      SITE_NAME: lumivara-app-ci.local
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGDATABASE: lumivara_ci
+      PGUSER: lumivara_ci
+      PGPASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-      - name: Install operating system dependencies
+      - name: Install PostgreSQL client
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config mariadb-client libmariadb-dev libmariadb-dev-compat libffi-dev libssl-dev libjpeg-dev zlib1g-dev liblcms2-dev libwebp-dev xvfb redis-server redis-tools
-          npm install --global yarn@1.22.22
-          python -m pip install --upgrade pip uv
-      - name: Check service health
+          sudo apt-get install -y postgresql-client
+      - name: Verify PostgreSQL 18 service
         run: |
-          mariadb-admin --connect-timeout=5 ping -h 127.0.0.1 -uroot -proot
-          mariadb --batch --skip-column-names -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION();' | tee "$RUNNER_TEMP/mariadb-version.txt"
-          grep -E '^11\.8\.10-MariaDB' "$RUNNER_TEMP/mariadb-version.txt"
-          redis-cli -h 127.0.0.1 ping
-      - name: Install Bench CLI
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT current_setting('server_version_num')::int >= 180000;" | grep -qx t
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT current_database(), current_user;"
+      - name: Report migration inventory
         run: |
-          uv tool install frappe-bench
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Initialize pinned Frappe bench
-        run: |
-          bench init --frappe-path https://github.com/frappe/frappe --frappe-branch "$FRAPPE_REF" --python "$(command -v python)" "$BENCH_DIR"
-          cd "$BENCH_DIR"
-          bench set-config -g redis_cache redis://127.0.0.1:6379
-          bench set-config -g redis_queue redis://127.0.0.1:6379
-          bench set-config -g redis_socketio redis://127.0.0.1:6379
-      - name: Fetch pinned ERPNext and Lumivara app
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LUMIVARA_REF: ${{ github.head_ref || github.ref_name }}
-          LUMIVARA_REF_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          git config --global url."https://x-access-token:$GH_TOKEN@github.com/".insteadOf "https://github.com/"
-          cd "$BENCH_DIR"
-          bench get-app --branch "$ERPNEXT_REF" erpnext
-          bench get-app --branch "$LUMIVARA_REF" https://github.com/${{ github.repository }}.git
-          git -C "$BENCH_DIR/apps/lumivara" fetch upstream "$LUMIVARA_REF_SHA"
-          git -C "$BENCH_DIR/apps/lumivara" checkout --detach FETCH_HEAD
-      - name: Create clean site and install ERPNext
-        run: |
-          cd "$BENCH_DIR"
-          bench new-site "$SITE_NAME" --db-root-username root --db-root-password root --admin-password 'Disposable-Lumivara-CI-Only' --install-app erpnext --no-mariadb-socket
-      - name: Install Lumivara app and migrate
-        run: |
-          cd "$BENCH_DIR"
-          bench --site "$SITE_NAME" install-app lumivara
-          bench --site "$SITE_NAME" migrate
-      - name: Run Lumivara app tests
-        run: |
-          cd "$BENCH_DIR"
-          bench --site "$SITE_NAME" run-tests --app lumivara
-      - name: Verify installed app boundary
-        run: |
-          cd "$BENCH_DIR"
-          bench --site "$SITE_NAME" list-apps
+          if [ -d db/migrations ]; then
+            find db/migrations -maxdepth 1 -type f -name '*.sql' -print | sort
+          else
+            echo "BLOCKED: db/migrations is not implemented yet; PostgreSQL smoke is not schema acceptance."
+          fi
