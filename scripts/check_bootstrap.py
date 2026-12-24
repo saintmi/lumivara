@@ -21,7 +21,7 @@ def main() -> None:
     assert outbox_worker.is_file(), "Odoo outbox worker is missing"
 
     migrations = sorted((ROOT / "db" / "migrations").glob("*.sql"))
-    assert len(migrations) == 7, f"Expected 7 ordered migrations, found {len(migrations)}"
+    assert len(migrations) == 8, f"Expected 8 ordered migrations, found {len(migrations)}"
     for index, path in enumerate(migrations, start=1):
         assert re.match(rf"^{index:04d}_[a-z0-9_]+\\.sql$", path.name), (
             f"Migration sequence is not contiguous: {path.name}"
