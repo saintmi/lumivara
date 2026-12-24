@@ -18,7 +18,11 @@ def canonical_payload(payload: dict[str, Any]) -> bytes:
 
 
 def deliver_to_odoo(
-    payload: dict[str, Any], idempotency_key: str, payload_sha256: str, event_type: str, division: str
+    payload: dict[str, Any],
+    idempotency_key: str,
+    payload_sha256: str,
+    event_type: str,
+    division: str,
 ) -> tuple[int, dict[str, Any]]:
     endpoint = os.environ.get("ODOO_WEBHOOK_URL")
     secret = os.environ.get("ODOO_WEBHOOK_SECRET")
@@ -28,7 +32,9 @@ def deliver_to_odoo(
     actual_hash = hashlib.sha256(body).hexdigest()
     if not hmac.compare_digest(actual_hash, payload_sha256):
         raise OdooDeliveryError("Outbox payload checksum mismatch")
-    signing_message = (division + "|" + event_type + "|" + idempotency_key + "|" + actual_hash).encode()
+    signing_message = (
+        division + "|" + event_type + "|" + idempotency_key + "|" + actual_hash
+    ).encode()
     signature = hmac.new(secret.encode(), signing_message, hashlib.sha256).hexdigest()
     request = urllib.request.Request(
         endpoint,
