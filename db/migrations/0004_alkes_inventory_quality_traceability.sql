@@ -17,7 +17,7 @@ CREATE TABLE alkes.inventory_batches (
  CHECK(manufacture_date IS NULL OR manufacture_date<=expiry_date)
 );
 CREATE OR REPLACE FUNCTION alkes.guard_batch_quality_state()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF TG_OP='INSERT' AND NEW.quality_state<>'quarantine' THEN
   RAISE EXCEPTION 'New batches must enter quarantine pending QC';
@@ -26,7 +26,7 @@ BEGIN
   RAISE EXCEPTION 'Batch quality state can only change through QC, quarantine or recall workflows';
  END IF;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trg_guard_batch_quality_state BEFORE INSERT OR UPDATE ON alkes.inventory_batches
 FOR EACH ROW EXECUTE FUNCTION alkes.guard_batch_quality_state();
 
@@ -45,7 +45,7 @@ CREATE TABLE alkes.serial_units (
  FOREIGN KEY(division_id,batch_id) REFERENCES alkes.inventory_batches(division_id,id) ON DELETE RESTRICT
 );
 CREATE OR REPLACE FUNCTION alkes.guard_serial_state()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF TG_OP='INSERT' AND NEW.lifecycle_state<>'quarantine' THEN
   RAISE EXCEPTION 'New serial units must enter quarantine pending QC';
@@ -54,7 +54,7 @@ BEGIN
   RAISE EXCEPTION 'Serial state can only change through QC, quarantine or recall workflows';
  END IF;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trg_guard_serial_state BEFORE INSERT OR UPDATE ON alkes.serial_units
 FOR EACH ROW EXECUTE FUNCTION alkes.guard_serial_state();
 
@@ -81,7 +81,7 @@ CREATE TABLE alkes.qc_inspections (
  CHECK(result<>'rejected' OR NULLIF(btrim(notes),'') IS NOT NULL)
 );
 CREATE OR REPLACE FUNCTION alkes.validate_qc_target()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE expected_product uuid;
 DECLARE requires_batch boolean;
 DECLARE requires_serial boolean;
@@ -107,12 +107,12 @@ BEGIN
   RAISE EXCEPTION 'QC serial must match the GRN product';
  END IF;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trg_validate_qc_target BEFORE INSERT ON alkes.qc_inspections
 FOR EACH ROW EXECUTE FUNCTION alkes.validate_qc_target();
 
 CREATE OR REPLACE FUNCTION alkes.apply_qc_disposition()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF NEW.batch_id IS NOT NULL THEN
   UPDATE alkes.inventory_batches SET quality_state =
@@ -124,7 +124,7 @@ BEGIN
   WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id;
  END IF;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trg_apply_qc_disposition AFTER INSERT ON alkes.qc_inspections
 FOR EACH ROW EXECUTE FUNCTION alkes.apply_qc_disposition();
 
@@ -148,7 +148,7 @@ CREATE TABLE alkes.quarantine_events (
        (released_at IS NOT NULL AND released_by_subject IS NOT NULL AND NULLIF(btrim(release_notes),'') IS NOT NULL))
 );
 CREATE OR REPLACE FUNCTION alkes.apply_quarantine_event()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF NEW.batch_id IS NOT NULL THEN
   UPDATE alkes.inventory_batches SET quality_state='quarantine'
@@ -158,7 +158,7 @@ BEGIN
    WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id;
  END IF;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trg_apply_quarantine_event AFTER INSERT ON alkes.quarantine_events
 FOR EACH ROW EXECUTE FUNCTION alkes.apply_quarantine_event();
 
@@ -181,7 +181,7 @@ CREATE TABLE alkes.recall_cases (
  CHECK((status='closed' AND closed_at IS NOT NULL AND closed_by_subject IS NOT NULL AND closure_notes IS NOT NULL) OR status<>'closed')
 );
 CREATE OR REPLACE FUNCTION alkes.apply_recall_target()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF NEW.batch_id IS NOT NULL THEN
   UPDATE alkes.inventory_batches SET quality_state='recalled'
@@ -191,7 +191,7 @@ BEGIN
    WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id;
  END IF;
  RETURN NEW;
-END $;
+END $$;
 
 CREATE TABLE alkes.recall_targets (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
