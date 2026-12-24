@@ -60,6 +60,8 @@ BEGIN
   AND w.id=NEW.warehouse_id AND NOT w.is_quarantine) THEN
   RAISE EXCEPTION 'Distribution cannot allocate from a quarantine warehouse';
  END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(NEW.division_id::text||':'||prod::text||':'||
+  NEW.warehouse_id::text||':'||COALESCE(NEW.batch_id::text,NEW.serial_unit_id::text,'untracked'),0));
  IF needs_batch AND NEW.batch_id IS NULL THEN
   RAISE EXCEPTION 'Batch-managed products require FEFO batch allocation';
  END IF;
