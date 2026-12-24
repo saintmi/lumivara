@@ -28,7 +28,7 @@ CREATE TABLE alkes.distribution_picklists (
 );
 CREATE TABLE alkes.distribution_picklist_lines (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), division_id uuid NOT NULL, picklist_id uuid NOT NULL,
- sales_order_line_id uuid NOT NULL, warehouse_id uuid NOT NULL, batch_id uuid,
+ sales_order_line_id uuid NOT NULL, warehouse_id uuid NOT NULL, batch_id uuid, serial_unit_id uuid,
  allocated_qty numeric(18,4) NOT NULL CHECK(allocated_qty>0),
  picked_qty numeric(18,4) NOT NULL DEFAULT 0 CHECK(picked_qty>=0 AND picked_qty<=allocated_qty),
  created_at timestamptz NOT NULL DEFAULT now(),
@@ -36,7 +36,9 @@ CREATE TABLE alkes.distribution_picklist_lines (
  FOREIGN KEY(division_id,picklist_id) REFERENCES alkes.distribution_picklists(division_id,id) ON DELETE RESTRICT,
  FOREIGN KEY(division_id,sales_order_line_id) REFERENCES alkes.sales_order_lines(division_id,id) ON DELETE RESTRICT,
  FOREIGN KEY(division_id,warehouse_id) REFERENCES alkes.warehouses(division_id,id) ON DELETE RESTRICT,
- FOREIGN KEY(division_id,batch_id) REFERENCES alkes.inventory_batches(division_id,id) ON DELETE RESTRICT
+ FOREIGN KEY(division_id,batch_id) REFERENCES alkes.inventory_batches(division_id,id) ON DELETE RESTRICT,
+ FOREIGN KEY(division_id,serial_unit_id) REFERENCES alkes.serial_units(division_id,id) ON DELETE RESTRICT,
+ CHECK(batch_id IS NULL OR serial_unit_id IS NULL)
 );
 CREATE OR REPLACE FUNCTION alkes.validate_picklist_allocation()
 RETURNS trigger LANGUAGE plpgsql AS $$
@@ -48,7 +50,18 @@ BEGIN
  WHERE sol.division_id=NEW.division_id AND sol.id=NEW.sales_order_line_id;
  IF prod IS NULL THEN RAISE EXCEPTION 'Picklist line must reference a valid sales order line'; END IF;
  IF needs_batch AND NEW.batch_id IS NULL THEN RAISE EXCEPTION 'Batch-managed products require FEFO batch allocation'; END IF;
- IF NOT needs_batch AND NEW.batch_id IS NOT NULL THEN RAISE EXCEPTION 'Batch supplied for non-batch-managed product'; END IF;\n IF needs_serial AND (NEW.serial_unit_id IS NULL OR NEW.allocated_qty<>1) THEN\n  RAISE EXCEPTION 'Serial-tracked equipment must be allocated one serial per picklist line';\n END IF;\n IF NOT needs_serial AND NEW.serial_unit_id IS NOT NULL THEN RAISE EXCEPTION 'Serial supplied for non-serial-tracked product'; END IF;\n IF NEW.serial_unit_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM alkes.serial_units su\n  WHERE su.division_id=NEW.division_id AND su.id=NEW.serial_unit_id AND su.product_id=prod\n   AND su.lifecycle_state='available' AND EXISTS(SELECT 1 FROM alkes.inventory_ledger il\n    WHERE il.division_id=su.division_id AND il.serial_unit_id=su.id AND il.warehouse_id=NEW.warehouse_id\n    GROUP BY il.serial_unit_id HAVING sum(il.quantity_delta)=1)) THEN\n  RAISE EXCEPTION 'Serial unit is not available at the selected warehouse';\n END IF;
+ IF NOT needs_batch AND NEW.batch_id IS NOT NULL THEN RAISE EXCEPTION 'Batch supplied for non-batch-managed product'; END IF;
+ IF needs_serial AND (NEW.serial_unit_id IS NULL OR NEW.allocated_qty<>1) THEN
+  RAISE EXCEPTION 'Serial-tracked equipment must be allocated one serial per picklist line';
+ END IF;
+ IF NOT needs_serial AND NEW.serial_unit_id IS NOT NULL THEN RAISE EXCEPTION 'Serial supplied for non-serial-tracked product'; END IF;
+ IF NEW.serial_unit_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM alkes.serial_units su
+  WHERE su.division_id=NEW.division_id AND su.id=NEW.serial_unit_id AND su.product_id=prod
+   AND su.lifecycle_state='available' AND EXISTS(SELECT 1 FROM alkes.inventory_ledger il
+    WHERE il.division_id=su.division_id AND il.serial_unit_id=su.id AND il.warehouse_id=NEW.warehouse_id
+    GROUP BY il.serial_unit_id HAVING sum(il.quantity_delta)=1)) THEN
+  RAISE EXCEPTION 'Serial unit is not available at the selected warehouse';
+ END IF;\n IF needs_serial AND (NEW.serial_unit_id IS NULL OR NEW.allocated_qty<>1) THEN\n  RAISE EXCEPTION 'Serial-tracked equipment must be allocated one serial per picklist line';\n END IF;\n IF NOT needs_serial AND NEW.serial_unit_id IS NOT NULL THEN RAISE EXCEPTION 'Serial supplied for non-serial-tracked product'; END IF;\n IF NEW.serial_unit_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM alkes.serial_units su\n  WHERE su.division_id=NEW.division_id AND su.id=NEW.serial_unit_id AND su.product_id=prod\n   AND su.lifecycle_state='available' AND EXISTS(SELECT 1 FROM alkes.inventory_ledger il\n    WHERE il.division_id=su.division_id AND il.serial_unit_id=su.id AND il.warehouse_id=NEW.warehouse_id\n    GROUP BY il.serial_unit_id HAVING sum(il.quantity_delta)=1)) THEN\n  RAISE EXCEPTION 'Serial unit is not available at the selected warehouse';\n END IF;
  IF NEW.batch_id IS NOT NULL THEN
   SELECT COALESCE(sum(quantity_delta),0) INTO available
   FROM alkes.inventory_ledger WHERE division_id=NEW.division_id AND product_id=prod
