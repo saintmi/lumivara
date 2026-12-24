@@ -1,13 +1,19 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import os
 from typing import Annotated, Any
+
+from pydantic import BaseModel, Field
 
 import jwt
 import psycopg
 from fastapi import Depends, FastAPI, Header, HTTPException
 from jwt import PyJWKClient
 from psycopg.rows import dict_row
+
+from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
 
 app = FastAPI(title="Lumivara API", version="0.1.0", docs_url=None, redoc_url=None)
 
@@ -103,3 +109,68 @@ def current_user(
         "role": row["role_code"],
         "division": row["division"],
     }
+
+
+class ImportPreviewRequest(BaseModel):
+    target_entity: str = Field(min_length=1, max_length=64)
+    source_filename: str = Field(min_length=1, max_length=255)
+    source_content_base64: str = Field(min_length=1, max_length=14_000_000)
+
+
+def _division_connection(division: str) -> tuple[str, str, str]:
+    config = DIVISION_CONFIG.get(division)
+    if config is None:
+        raise HTTPException(status_code=404, detail="Unknown division")
+    env_name, role = config
+    dsn = os.environ.get(env_name)
+    if not dsn:
+        raise HTTPException(status_code=503, detail="Division database connection is not configured")
+    return dsn, role, env_name
+
+
+@app.post("/v1/{division}/imports/preview")
+def preview_import(
+    division: str,
+    request: ImportPreviewRequest,
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+) -> dict[str, Any]:
+    user = current_user(division, claims)
+    if user["role"] != "division_admin":
+        raise HTTPException(status_code=403, detail="Division administrator role required")
+    dsn, role, _ = _division_connection(division)
+    try:
+        content = base64.b64decode(request.source_content_base64, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="Source content must be valid base64") from exc
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            result = stage_csv_import(
+                conn, division, user["subject"], request.target_entity, request.source_filename, content
+            )
+    except ImportValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Import staging failed") from exc
+    return result
+
+
+@app.post("/v1/{division}/imports/{batch_id}/apply")
+def apply_import(
+    division: str,
+    batch_id: str,
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+) -> dict[str, Any]:
+    user = current_user(division, claims)
+    if user["role"] != "division_admin":
+        raise HTTPException(status_code=403, detail="Division administrator role required")
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            result = apply_validated_import(conn, division, user["subject"], batch_id)
+    except ImportValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Import application failed") from exc
+    return result
