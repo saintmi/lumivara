@@ -25,7 +25,7 @@ class LumivaraWebhookController(http.Controller):
         event_type = request.httprequest.headers.get("X-Lumivara-Event-Type", "")
         division = request.httprequest.headers.get("X-Lumivara-Division", "")
         actual_hash = hashlib.sha256(raw).hexdigest()
-        signing_message = f"{division}\n{event_type}\n{idempotency_key}\n{actual_hash}".encode()
+        signing_message = (division + "|" + event_type + "|" + idempotency_key + "|" + actual_hash).encode()
         expected_signature = (
             "sha256=" + hmac.new(secret.encode(), signing_message, hashlib.sha256).hexdigest()
             if secret
