@@ -24,6 +24,19 @@ DECLARE serial_grn_line_id uuid;
 DECLARE serial_qc_id uuid;
 DECLARE asset_id uuid;
 DECLARE outbox_id uuid;
+DECLARE v_batch_product_id uuid;
+DECLARE v_batch_po_id uuid;
+DECLARE v_batch_po_line_id uuid;
+DECLARE v_batch_grn_id uuid;
+DECLARE v_grn_early_line_id uuid;
+DECLARE v_grn_late_line_id uuid;
+DECLARE v_early_batch_id uuid;
+DECLARE v_late_batch_id uuid;
+DECLARE v_early_qc_id uuid;
+DECLARE v_late_qc_id uuid;
+DECLARE v_batch_order_id uuid;
+DECLARE v_batch_order_line_id uuid;
+DECLARE v_batch_picklist_id uuid;
 BEGIN
  SELECT id INTO div_id FROM core.divisions WHERE code='supplier_alkes';
  INSERT INTO alkes.units_of_measure(division_id,code,name) VALUES(div_id,'CI-EA','Each') RETURNING id INTO uom_id;
@@ -67,6 +80,64 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM='Picked quantity was allowed to decrease' THEN RAISE; END IF;
  END;
+
+ INSERT INTO alkes.products(division_id,sku,name,base_uom_id,requires_batch)
+ VALUES(div_id,'CI-BATCH-FEFO','CI FEFO Product',uom_id,true) RETURNING id INTO v_batch_product_id;
+ INSERT INTO alkes.purchase_orders(division_id,po_number,supplier_id)
+ VALUES(div_id,'CI-PO-FEFO',supplier_id) RETURNING id INTO v_batch_po_id;
+ INSERT INTO alkes.purchase_order_lines(division_id,purchase_order_id,line_no,product_id,uom_id,ordered_qty)
+ VALUES(div_id,v_batch_po_id,1,v_batch_product_id,uom_id,10) RETURNING id INTO v_batch_po_line_id;
+ UPDATE alkes.purchase_orders SET status='submitted',submitted_at=now() WHERE id=v_batch_po_id;
+ INSERT INTO alkes.grn_staging(division_id,grn_number,purchase_order_id,delivery_note_object_key,
+  delivery_note_sha256,received_by_subject)
+ VALUES(div_id,'CI-GRN-FEFO',v_batch_po_id,'ci/dn-fefo',repeat('2',64),'ci-test')
+ RETURNING id INTO v_batch_grn_id;
+ INSERT INTO alkes.grn_staging_lines(division_id,grn_staging_id,purchase_order_id,purchase_order_line_id,
+  received_qty,supplier_batch_no,expiry_date)
+ VALUES(div_id,v_batch_grn_id,v_batch_po_id,v_batch_po_line_id,5,'LOT-EARLY',CURRENT_DATE+60)
+ RETURNING id INTO v_grn_early_line_id;
+ INSERT INTO alkes.grn_staging_lines(division_id,grn_staging_id,purchase_order_id,purchase_order_line_id,
+  received_qty,supplier_batch_no,expiry_date)
+ VALUES(div_id,v_batch_grn_id,v_batch_po_id,v_batch_po_line_id,5,'LOT-LATE',CURRENT_DATE+120)
+ RETURNING id INTO v_grn_late_line_id;
+ UPDATE alkes.grn_staging SET status='submitted',submitted_at=now() WHERE id=v_batch_grn_id;
+ INSERT INTO alkes.inventory_batches(division_id,product_id,warehouse_id,batch_number,expiry_date)
+ VALUES(div_id,v_batch_product_id,warehouse_id,'LOT-EARLY',CURRENT_DATE+60)
+ RETURNING id INTO v_early_batch_id;
+ INSERT INTO alkes.inventory_batches(division_id,product_id,warehouse_id,batch_number,expiry_date)
+ VALUES(div_id,v_batch_product_id,warehouse_id,'LOT-LATE',CURRENT_DATE+120)
+ RETURNING id INTO v_late_batch_id;
+ INSERT INTO alkes.qc_inspections(division_id,grn_line_id,batch_id,inspection_number,result,inspected_by_subject)
+ VALUES(div_id,v_grn_early_line_id,v_early_batch_id,'CI-QC-EARLY','accepted','ci-inspector')
+ RETURNING id INTO v_early_qc_id;
+ INSERT INTO alkes.qc_inspections(division_id,grn_line_id,batch_id,inspection_number,result,inspected_by_subject)
+ VALUES(div_id,v_grn_late_line_id,v_late_batch_id,'CI-QC-LATE','accepted','ci-inspector')
+ RETURNING id INTO v_late_qc_id;
+ INSERT INTO alkes.inventory_ledger(division_id,movement_number,product_id,warehouse_id,batch_id,
+  movement_type,quantity_delta,source_type,source_id,qc_inspection_id,recorded_by_subject)
+ VALUES(div_id,'CI-FEFO-EARLY',v_batch_product_id,warehouse_id,v_early_batch_id,'receipt',5,
+  'ci_test','ci-fefo-early',v_early_qc_id,'ci-test');
+ INSERT INTO alkes.inventory_ledger(division_id,movement_number,product_id,warehouse_id,batch_id,
+  movement_type,quantity_delta,source_type,source_id,qc_inspection_id,recorded_by_subject)
+ VALUES(div_id,'CI-FEFO-LATE',v_batch_product_id,warehouse_id,v_late_batch_id,'receipt',5,
+  'ci_test','ci-fefo-late',v_late_qc_id,'ci-test');
+ INSERT INTO alkes.sales_orders(division_id,order_number,customer_name,created_by_subject)
+ VALUES(div_id,'CI-SO-FEFO','CI Hospital','ci-test') RETURNING id INTO v_batch_order_id;
+ INSERT INTO alkes.sales_order_lines(division_id,sales_order_id,line_no,product_id,ordered_qty)
+ VALUES(div_id,v_batch_order_id,1,v_batch_product_id,5) RETURNING id INTO v_batch_order_line_id;
+ INSERT INTO alkes.distribution_picklists(division_id,picklist_number,sales_order_id,created_by_subject)
+ VALUES(div_id,'CI-PICK-FEFO',v_batch_order_id,'ci-picker') RETURNING id INTO v_batch_picklist_id;
+ BEGIN
+  INSERT INTO alkes.distribution_picklist_lines(division_id,picklist_id,sales_order_line_id,
+   warehouse_id,batch_id,allocated_qty)
+  VALUES(div_id,v_batch_picklist_id,v_batch_order_line_id,warehouse_id,v_late_batch_id,1);
+  RAISE EXCEPTION 'FEFO allocation unexpectedly allowed a later-expiry batch first';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='FEFO allocation unexpectedly allowed a later-expiry batch first' THEN RAISE; END IF;
+ END;
+ INSERT INTO alkes.distribution_picklist_lines(division_id,picklist_id,sales_order_line_id,
+  warehouse_id,batch_id,allocated_qty)
+ VALUES(div_id,v_batch_picklist_id,v_batch_order_line_id,warehouse_id,v_early_batch_id,5);
 
  INSERT INTO alkes.products(division_id,sku,name,base_uom_id,requires_serial)
  VALUES(div_id,'CI-SERIAL','CI Serial Equipment',uom_id,true) RETURNING id INTO serial_product_id;
