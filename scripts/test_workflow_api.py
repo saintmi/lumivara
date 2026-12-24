@@ -8,6 +8,7 @@ required = {
     ("POST", "/v1/{division}/inventory/batches"),
     ("POST", "/v1/{division}/inventory/serials"),
     ("POST", "/v1/{division}/inventory/qc-inspections"),
+    ("POST", "/v1/{division}/inventory/receipts"),
     ("GET", "/v1/{division}/inventory/fefo"),
     ("POST", "/v1/{division}/recalls"),
     ("POST", "/v1/{division}/recalls/{recall_id}/targets"),
