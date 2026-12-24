@@ -145,7 +145,7 @@ CREATE TABLE integration.odoo_references (
 
 DO $$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='lumivara_app_runtime') THEN
-  CREATE ROLE lumivara_app_runtime NOLOGIN;
+  EXECUTE 'CREATE ROLE lumivara_app_runtime NOLOGIN';
  END IF;
 END $$;
 GRANT USAGE ON SCHEMA core,alkes,cadas,integration TO lumivara_app_runtime;
