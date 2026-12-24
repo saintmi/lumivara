@@ -9,7 +9,7 @@ DECLARE po_id uuid;
 DECLARE po_line_id uuid;
 DECLARE grn_id uuid;
 DECLARE grn_line_id uuid;
-DECLARE batch_id uuid;
+DECLARE v_batch_id uuid;
 DECLARE qc_id uuid;
 DECLARE movement_id uuid;
 DECLARE recall_id uuid;
@@ -32,17 +32,17 @@ BEGIN
  VALUES(div_id,grn_id,po_id,po_line_id,5,'LOT-CI',CURRENT_DATE+180) RETURNING id INTO grn_line_id;
  UPDATE alkes.grn_staging SET status='submitted',submitted_at=now() WHERE id=grn_id;
  INSERT INTO alkes.inventory_batches(division_id,product_id,warehouse_id,batch_number,expiry_date)
- VALUES(div_id,product_id,warehouse_id,'LOT-CI',CURRENT_DATE+180) RETURNING id INTO batch_id;
- INSERT INTO alkes.qc_inspections(division_id,grn_line_id,batch_id,inspection_number,result,inspected_by_subject)
- VALUES(div_id,grn_line_id,batch_id,'CI-QC','accepted','ci-inspector') RETURNING id INTO qc_id;
- IF (SELECT quality_state FROM alkes.inventory_batches WHERE id=batch_id)<>'released' THEN
+ VALUES(div_id,product_id,warehouse_id,'LOT-CI',CURRENT_DATE+180) RETURNING id INTO v_batch_id;
+ INSERT INTO alkes.qc_inspections(division_id,grn_line_id,v_batch_id,inspection_number,result,inspected_by_subject)
+ VALUES(div_id,grn_line_id,v_batch_id,'CI-QC','accepted','ci-inspector') RETURNING id INTO qc_id;
+ IF (SELECT quality_state FROM alkes.inventory_batches WHERE id=v_batch_id)<>'released' THEN
   RAISE EXCEPTION 'Accepted QC did not release batch';
  END IF;
- INSERT INTO alkes.inventory_ledger(division_id,movement_number,product_id,warehouse_id,batch_id,
+ INSERT INTO alkes.inventory_ledger(division_id,movement_number,product_id,warehouse_id,v_batch_id,
   movement_type,quantity_delta,source_type,source_id,qc_inspection_id,recorded_by_subject)
- VALUES(div_id,'CI-MOVE',product_id,warehouse_id,batch_id,'receipt',5,'ci_test','ci-receipt',qc_id,'ci-test')
+ VALUES(div_id,'CI-MOVE',product_id,warehouse_id,v_batch_id,'receipt',5,'ci_test','ci-receipt',qc_id,'ci-test')
  RETURNING id INTO movement_id;
- IF NOT EXISTS(SELECT 1 FROM alkes.fefo_available_stock WHERE batch_id=batch_id AND on_hand_quantity=5) THEN
+ IF NOT EXISTS(SELECT 1 FROM alkes.fefo_available_stock WHERE v_batch_id=v_batch_id AND on_hand_quantity=5) THEN
   RAISE EXCEPTION 'Released, unexpired stock missing from FEFO availability';
  END IF;
  BEGIN
@@ -53,12 +53,12 @@ BEGIN
  END;
  INSERT INTO alkes.recall_cases(division_id,recall_number,source_type,reason,opened_by_subject)
  VALUES(div_id,'CI-RECALL','manufacturer','CI recall test','ci-test') RETURNING id INTO recall_id;
- INSERT INTO alkes.recall_targets(division_id,recall_case_id,batch_id,containment_state)
- VALUES(div_id,recall_id,batch_id,'blocked');
- IF (SELECT quality_state FROM alkes.inventory_batches WHERE id=batch_id)<>'recalled' THEN
+ INSERT INTO alkes.recall_targets(division_id,recall_case_id,v_batch_id,containment_state)
+ VALUES(div_id,recall_id,v_batch_id,'blocked');
+ IF (SELECT quality_state FROM alkes.inventory_batches WHERE id=v_batch_id)<>'recalled' THEN
   RAISE EXCEPTION 'Recall did not block the batch';
  END IF;
- IF EXISTS(SELECT 1 FROM alkes.fefo_available_stock WHERE batch_id=batch_id) THEN
+ IF EXISTS(SELECT 1 FROM alkes.fefo_available_stock WHERE v_batch_id=v_batch_id) THEN
   RAISE EXCEPTION 'Recalled stock remains in FEFO availability';
  END IF;
 END $$;
