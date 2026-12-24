@@ -2819,3 +2819,28 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - No Vercel deployment or secret configuration was attempted: database passwords and JWT/Odoo secrets are not yet securely provisioned. Do not place credentials in GitHub source, roadmap, chat or client-side variables.
 - The existing Vercel finance-dashboard preview is not treated as the production Lumivara API project. Hosting linkage and deployment remain a separate release gate.
 - Single-branch invariant remains absolute: only Neon `main` and GitHub `main`; no additional branch creation or use.
+
+
+### 14.05 Marathon execution — transactional API and release hardening (2026-12-24)
+
+**Current execution evidence**
+- Latest source fix: commit `ef093ea8263fc88382a8f040664f95e395bc28f5` on GitHub `main` reformats the division catalog allowlist and SQL expression after CI #635 identified a Ruff format-only failure. CI #635 had `postgresql-18-migrations` PASS (all eight migrations, 47-table inventory, six SQL acceptance suites and master-import API integration) and `package-and-static` failed only at `ruff format --check`; lint, import, catalog route test and bootstrap all passed. New CI #636 has started for the format fix; its conclusion must be verified on the exact SHA before reporting PASS.
+- Live Neon schema was inspected read-only on project `silent-tree-90780174`, branch `main`. Confirmed operational tables include Alkes purchase orders/lines, GRN staging/lines, batches, serial units, inventory ledger, QC inspections, quarantine, recalls/targets, sales orders/lines, picklists, delivery runs and equipment assets/lifecycle/service orders; CADAS enrollments, class sessions and attendance.
+- Runtime login placeholders `lumivara_alkes_app` and `lumivara_cadas_app` remain `NOLOGIN`. Both division runtime roles are non-login roles. No passwords, JWT issuer/JWKS/audience or actual Odoo webhook endpoint/secret are available in the hosting environment at this checkpoint.
+- Neon branch inventory remains exactly one branch: `main`. No new branch was created or used. No operational rows were written during schema inspection.
+
+**Six workstreams — status at this checkpoint**
+1. Supplier Alkes transaction/procurement APIs: database schema and existing acceptance coverage verified; authenticated read-only catalog exists. Full PO/GRN create, update and lifecycle endpoints plus idempotent request persistence and API E2E remain in implementation.
+2. Inventory/batch/serial/QC/recall/FEFO APIs: live table contract and SQL acceptance suite verified; full authenticated command/query API layer and state-transition/API tests remain open.
+3. Sales/distribution/delivery/equipment APIs: live table contract and SQL acceptance suite verified; full authenticated API layer and workflow E2E remain open.
+4. CADAS enrollment/class-session/attendance APIs: live table contract and SQL acceptance suite verified; full authenticated API layer and workflow E2E remain open.
+5. JWT/RLS/audit/idempotency: JWT/JWKS verification and division membership checks exist in source; live cross-division authorization matrix, actor-to-audit attribution, replay/concurrency idempotency API tests and negative JWT tests remain open. Do not mark complete based on SQL acceptance alone.
+6. Odoo/Vercel integration: Odoo partner-master signed/idempotent outbox adapter exists; no actual Odoo endpoint/secret, no production Vercel runtime configuration, no JWT settings or division DB login credentials are provisioned. E2E is explicitly pending credentials. No financial posting is enabled.
+
+**Execution constraints and next gates**
+- Continue all source work directly on GitHub `main`; parallelize analysis/tests but serialize conflicting writes. Neon remains the single existing `main` branch only.
+- Use the verified live schema; do not invent columns or enum/status transitions. Keep procurement GRN as non-posting evidence until QC release creates traceable inventory movements under the approved workflow. Keep Odoo as the sole GL/AR/AP/tax ledger.
+- Add persisted idempotency semantics and actor-attributed audit coverage before enabling mutating API operations. Add negative tests for invalid/expired/wrong-issuer/wrong-audience tokens and cross-division resource IDs.
+- CI #636 must pass both jobs on its exact head SHA. If it fails, fix and rerun before claiming source CI green.
+- Runtime E2E remains gated by secure provisioning of two division DSNs, JWT issuer/JWKS/audience and actual Odoo webhook URL/secret. Configure only in Vercel encrypted environment storage, never source, roadmap or chat. Vercel project linkage/deployment must be done only after reviewing the intended target and configuration.
+- No business master-data import, opening stock, historic transaction import, Odoo accounting post, production cutover or old Neon project deletion has occurred or is authorized by this checkpoint. Stage 6 CADAS synchronization remains non-blocking.
