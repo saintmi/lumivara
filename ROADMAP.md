@@ -2928,3 +2928,26 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - Ruff format has not yet been proven clean. Do not relax the Ruff format gate or add file/rule exclusions to conceal findings.
 - No new workflow lifecycle endpoints or PostgreSQL endpoint integration/security suites have been completed in this continuation checkpoint. The prior database-level acceptance suites remain green, but do not substitute for endpoint E2E evidence.
 - The Wave 1–2 completion criteria and gaps in section 14.08 remain open. Neon continues to have exactly one branch `main`; no live migration, data import, Odoo posting, deployment, or cutover was performed.
+
+
+### 14.10 Maraton continuation — CI format remediation (2026-12-24)
+
+**Execution and CI evidence (GitHub main only)**
+- Corrected the import order in `api/workflows.py` after CI #659 showed the remaining Ruff I001 finding. Commit: `b67fec98a5e32d025f4fb0a850174add4db180ac`.
+- CI for that commit (run `51591228055`): PostgreSQL 18 migrations and all six SQL acceptance suites **PASS**. Package/static job **FAIL** at Ruff format check; Ruff lint itself passed. API import, catalog API check, and the 15-route workflow presence check passed.
+- Ruff format identified three files requiring formatting: `api/main.py`, `api/workflows.py`, and `scripts/test_workflow_api.py`. No lint rules or format exclusions were relaxed.
+- Applied the formatter's reported one-line comprehension layout in `scripts/test_workflow_api.py` in commit `4c3783d8e045a608b0e241c61d3c5908f38f30b3`. This commit has not yet been verified by CI at this checkpoint.
+- `api/main.py` and `api/workflows.py` still need the exact Ruff formatting changes reported by CI. Do not claim Ruff format clean until the check passes.
+- A lookup of the six guessed migration filenames returned 404; no migration file was modified as a result.
+
+**Implementation boundary / gap report**
+- This continuation made no new business lifecycle API implementation. Existing 15 workflow routes remain the current API command surface.
+- PO approval/cancel/close/read/update, GRN correction/reconciliation and receipt orchestration, stock issue/transfer/adjustment/quarantine release, full recall closure, sales/picklist/delivery/returns, equipment lifecycle, and CADAS session closure/correction remain unimplemented or unverified at API level.
+- PostgreSQL migration/SQL acceptance coverage remains green, but endpoint transaction integration tests with JWT/JWKS, least-privilege runtime logins, cross-division negative cases, audit immutability, idempotency replay/conflict/concurrency, and rollback remain outstanding.
+- Do not infer that database-level distribution/equipment SQL tests mean corresponding API lifecycle endpoints exist.
+
+**Safety and release controls**
+- Neon project `silent-tree-90780174` remains a single-branch project: only `main` (`br-sparkling-cell-bipuumhs`) is present.
+- No live Neon migration 0009, operational data import, Odoo financial posting, Vercel deployment, production cutover, or deletion of the old Neon project occurred.
+- Continue all source work directly on GitHub `main`. Do not create any other branch.
+- Next steps: complete Ruff formatting in the two remaining source files; verify the latest commit's exact-SHA CI; then implement lifecycle routes in bounded slices with PostgreSQL endpoint tests and security tests added alongside each slice. Finish with full regression and record one final exact SHA only when every required job is green.
