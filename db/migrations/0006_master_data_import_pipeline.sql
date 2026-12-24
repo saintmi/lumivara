@@ -3,7 +3,7 @@ CREATE TABLE integration.master_import_batches (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
  target_entity text NOT NULL CHECK(target_entity IN
-  ('supplier','unit_of_measure','product_category','product','warehouse','student','tutor','service')),
+  ('supplier','customer','unit_of_measure','product_category','product','warehouse','student','tutor','service','class_group')),
  source_filename text NOT NULL,
  source_sha256 char(64) NOT NULL CHECK(source_sha256 ~ '^[0-9a-f]{64}$'),
  source_size_bytes bigint NOT NULL CHECK(source_size_bytes>0),
