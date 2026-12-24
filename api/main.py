@@ -125,7 +125,9 @@ def _division_connection(division: str) -> tuple[str, str, str]:
     env_name, role = config
     dsn = os.environ.get(env_name)
     if not dsn:
-        raise HTTPException(status_code=503, detail="Division database connection is not configured")
+        raise HTTPException(
+            status_code=503, detail="Division database connection is not configured"
+        )
     return dsn, role, env_name
 
 
@@ -152,7 +154,7 @@ def preview_import(
                 user["subject"],
                 request.target_entity,
                 request.source_filename,
-                content
+                content,
             )
     except ImportValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
