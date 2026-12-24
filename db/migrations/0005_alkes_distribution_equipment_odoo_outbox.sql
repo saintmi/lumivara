@@ -115,6 +115,7 @@ DECLARE picked_delta numeric(18,4);
 DECLARE product uuid;
 BEGIN
  picked_delta := NEW.picked_qty-OLD.picked_qty;
+ IF picked_delta<0 THEN RAISE EXCEPTION 'Picked quantity cannot be reduced; use a controlled return workflow'; END IF;
  IF picked_delta>0 THEN
   SELECT product_id INTO product FROM alkes.sales_order_lines
    WHERE division_id=NEW.division_id AND id=NEW.sales_order_line_id;
