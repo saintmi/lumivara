@@ -42,7 +42,7 @@ CREATE TABLE alkes.distribution_picklist_lines (
  CHECK(batch_id IS NULL OR serial_unit_id IS NULL)
 );
 CREATE OR REPLACE FUNCTION alkes.validate_picklist_allocation()
-RETURNS trigger LANGUAGE plpgsql AS $$$
+RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE prod uuid; needs_batch boolean; needs_serial boolean; available numeric; header_order uuid; header_status text;
 BEGIN
  SELECT sol.product_id,p.requires_batch,p.requires_serial,ph.sales_order_id,ph.status
@@ -232,7 +232,7 @@ CREATE TABLE integration.odoo_sync_attempts (
  FOREIGN KEY(division_id,outbox_id) REFERENCES integration.odoo_outbox(division_id,id) ON DELETE RESTRICT
 );
 CREATE OR REPLACE FUNCTION integration.prevent_outbox_payload_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $$$
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF (NEW.division_id,NEW.idempotency_key,NEW.event_type,NEW.source_schema,NEW.source_table,NEW.source_id,NEW.payload,NEW.payload_sha256)
  IS DISTINCT FROM
