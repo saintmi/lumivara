@@ -180,8 +180,7 @@ def stage_csv_import(
             issues.append(("DUPLICATE_NATURAL_KEY", key_field, "Duplicate natural key within source file"))
         row_hash = hashlib.sha256(_canonical(payload)).hexdigest()
         row_status = "rejected" if any(x[0] != "DUPLICATE_NATURAL_KEY" for x in issues) else "duplicate"
-        if duplicate_of is not None and row_status != "rejected":
-            row_status = "duplicate"
+        if duplicate_of is not None:
             stored_key = f"{natural_key}#duplicate-row-{row_number}"
         else:
             stored_key = natural_key
