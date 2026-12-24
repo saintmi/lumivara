@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lumivara-app-ci-\${{ github.event.pull_request.number || github.ref }}
+  group: lumivara-app-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -63,8 +63,13 @@ jobs:
       - name: Apply ordered migrations to empty database
         run: |
           test -n "$(find db/migrations -maxdepth 1 -type f -name '*.sql' -print -quit)"
+          set -euo pipefail
           for migration in $(find db/migrations -maxdepth 1 -type f -name '*.sql' -print | sort); do
             psql -v ON_ERROR_STOP=1 -f "$migration"
+            version="$(basename "$migration" .sql)"
+            checksum="$(sha256sum "$migration" | awk '{print $1}')"
+            psql -v ON_ERROR_STOP=1 -v version="$version" -v checksum="$checksum" \
+              -c "UPDATE core.schema_migrations SET checksum_sha256 = :'checksum' WHERE version = :'version';"
           done
       - name: Verify migration catalog and schema inventory
         run: |
