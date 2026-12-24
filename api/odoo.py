@@ -28,7 +28,7 @@ def deliver_to_odoo(
     actual_hash = hashlib.sha256(body).hexdigest()
     if not hmac.compare_digest(actual_hash, payload_sha256):
         raise OdooDeliveryError("Outbox payload checksum mismatch")
-    signature = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    signing_message = f"{division}\n{event_type}\n{idempotency_key}\n{actual_hash}".encode()\n    signature = hmac.new(secret.encode(), signing_message, hashlib.sha256).hexdigest()
     request = urllib.request.Request(
         endpoint,
         data=body,
