@@ -62,6 +62,10 @@ BEGIN
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.division_id::text||':'||prod::text||':'||
   NEW.warehouse_id::text||':'||COALESCE(NEW.batch_id::text,NEW.serial_unit_id::text,'untracked'),0));
+ IF needs_batch THEN
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+   NEW.division_id::text||':'||prod::text||':'||NEW.warehouse_id::text||':fefo',0));
+ END IF;
  IF needs_batch AND NEW.batch_id IS NULL THEN
   RAISE EXCEPTION 'Batch-managed products require FEFO batch allocation';
  END IF;
@@ -102,6 +106,20 @@ BEGIN
     OR available<NEW.allocated_qty THEN
    RAISE EXCEPTION 'Allocation exceeds released, unexpired and unreserved batch stock';
   END IF;
+  IF EXISTS(
+   SELECT 1 FROM alkes.fefo_available_stock earlier
+   WHERE earlier.division_id=NEW.division_id AND earlier.product_id=prod
+    AND earlier.warehouse_id=NEW.warehouse_id
+    AND earlier.fefo_rank < (SELECT chosen.fefo_rank FROM alkes.fefo_available_stock chosen
+      WHERE chosen.division_id=NEW.division_id AND chosen.product_id=prod
+       AND chosen.warehouse_id=NEW.warehouse_id AND chosen.batch_id=NEW.batch_id)
+    AND earlier.on_hand_quantity-COALESCE((SELECT sum(pl.allocated_qty-pl.picked_qty)
+      FROM alkes.distribution_picklist_lines pl
+      JOIN alkes.distribution_picklists ph ON ph.division_id=pl.division_id AND ph.id=pl.picklist_id
+      WHERE pl.division_id=NEW.division_id AND pl.batch_id=earlier.batch_id
+       AND pl.warehouse_id=NEW.warehouse_id AND ph.status IN ('reserved','picked')
+       AND pl.id<>NEW.id),0)>0
+  ) THEN RAISE EXCEPTION 'FEFO requires allocating earlier-expiring available batches first'; END IF;
  ELSIF NEW.serial_unit_id IS NULL THEN
   SELECT COALESCE(sum(quantity_delta),0) INTO available
   FROM alkes.inventory_ledger WHERE division_id=NEW.division_id AND product_id=prod
