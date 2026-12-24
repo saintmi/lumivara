@@ -255,6 +255,7 @@ DECLARE batch_expiry date;
 DECLARE serial_state text;
 DECLARE warehouse_quarantine boolean;
 DECLARE on_hand numeric;
+DECLARE reserved_qty numeric;
 DECLARE outbound boolean;
 DECLARE lock_key bigint;
 BEGIN
@@ -306,7 +307,19 @@ BEGIN
   WHERE division_id=NEW.division_id AND product_id=NEW.product_id AND warehouse_id=NEW.warehouse_id
    AND batch_id IS NOT DISTINCT FROM NEW.batch_id
    AND serial_unit_id IS NOT DISTINCT FROM NEW.serial_unit_id;
-  IF on_hand<abs(NEW.quantity_delta) THEN RAISE EXCEPTION 'Insufficient on-hand stock'; END IF;
+  SELECT COALESCE(sum(pl.allocated_qty-pl.picked_qty),0) INTO reserved_qty
+  FROM alkes.distribution_picklist_lines pl
+  JOIN alkes.distribution_picklists ph ON ph.division_id=pl.division_id AND ph.id=pl.picklist_id
+  JOIN alkes.sales_order_lines sol ON sol.division_id=pl.division_id AND sol.id=pl.sales_order_line_id
+  WHERE pl.division_id=NEW.division_id AND sol.product_id=NEW.product_id
+   AND pl.warehouse_id=NEW.warehouse_id
+   AND pl.batch_id IS NOT DISTINCT FROM NEW.batch_id
+   AND pl.serial_unit_id IS NOT DISTINCT FROM NEW.serial_unit_id
+   AND ph.status IN ('reserved','picked')
+   AND (NEW.source_type<>'distribution_picklist' OR pl.id::text<>NEW.source_id);
+  IF on_hand-reserved_qty<abs(NEW.quantity_delta) THEN
+   RAISE EXCEPTION 'Insufficient unreserved on-hand stock';
+  END IF;
  END IF;
  RETURN NEW;
 END $$;
