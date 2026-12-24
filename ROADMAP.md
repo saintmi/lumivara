@@ -2560,3 +2560,14 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 
 - This session used GitHub repository inspection and documentation/review operations; it did not have an attached local VS Code workspace or a disposable MariaDB/Odoo/staging endpoint with authorized credentials. Therefore code execution, live external integration tests, and environment-dependent remediation could not safely be performed here. The concrete missing proofs and next work are recorded above rather than fabricated.
 
+
+### 13.92 Lanjutan maraton — antrean CI dan verifikasi ulang workstream (2026-12-24)
+
+- Main tetap pada SHA `b7154f4b0cc7de17c737cc409dcdd1213a9cecb8`. Workflow run #484 (ID `51479093053`) pada exact SHA tersebut masih `pending` dan belum membuat job; belum ada hasil PASS/FAIL untuk SHA terbaru.
+- Run #481 (ID `51478961925`) pada SHA sebelumnya `024282884a84df1a8875b45f176456d1742d70bd` masih `in_progress`: `package-and-static` PASS, sedangkan `clean-site-install` masih menjalankan langkah `Initialize pinned Frappe bench`; seluruh langkah instalasi dan tes setelahnya belum mulai. Karena itu run ini bukan bukti green CI lengkap.
+- Verifikasi ulang check-runs PR #68 pada exact head `db795c6c2069611e12ffdba75bc3201913ac8e96`: `package-and-static` PASS dan `clean-site-install` PASS. PR tetap draft/open; helper `lumivara/api/access.py` belum terhubung ke API host/middleware autentikasi, sehingga dua job CI tersebut tidak menutup gap runtime actor-context/RLS yang dicatat pada review.
+- Verifikasi ulang check-runs PR #69 pada exact head `b4d38e305098a948c7c24bfc2b5f81e27ae777de`: kedua job PASS. PR tetap draft/open; perubahan yang diajukan menambah regression test untuk batch Recalled, bukan bukti universal fail-closed ketika guard konfigurasi dimatikan atau bukti alur stok lengkap.
+- Audit file PR #65 mengonfirmasi isinya berupa perubahan roadmap/kontrak P3, harness HTTP P6 dan unit tests; tidak ada implementasi native GRN/Purchase Receipt runtime pada PR tersebut. P3 tetap OPEN sampai native MariaDB transaction membuktikan stock ledger effects tanpa ERPNext GL, rollback, locking dan idempotency.
+- Tidak ada PR yang di-merge, branch baru yang dibuat/dipakai, atau perubahan data produksi. Tidak ada credential, endpoint staging HTTPS, disposable MariaDB, atau Odoo sandbox yang tersedia pada sesi ini; live P2/P3/P4/P5/P6/P7 acceptance tidak boleh diklaim selesai.
+- Lanjutan wajib: biarkan clean-site run #481 selesai; periksa run #484 pada SHA main terbaru sampai kedua job selesai; jika gagal, perbaiki pada jalur main/production yang diizinkan dan rerun. Setelah itu tutup gap runtime W4-A/W4-B, P3 native receipt, P2 browser roles, P4 Odoo, P5 fixture/exporter, P6 live HTTPS matrix, dan P7 backup/restore/security. Jangan merge PR draft atau melakukan migrasi/deployment produksi tanpa otorisasi pemilik.
+
