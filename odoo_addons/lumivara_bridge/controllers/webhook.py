@@ -51,7 +51,11 @@ class LumivaraWebhookController(http.Controller):
         Event = request.env["lumivara.integration.event"].sudo()
         existing = Event.search([("idempotency_key", "=", idempotency_key)], limit=1)
         if existing:
-            if existing.payload_sha256 != actual_hash:
+            if (
+                existing.payload_sha256 != actual_hash
+                or existing.event_type != event_type
+                or existing.division != division
+            ):
                 return self._response({"error": "idempotency_key_payload_conflict"}, 409)
             if existing.state == "done":
                 return self._response(existing.response_json or {"state": "done"}, 200)
