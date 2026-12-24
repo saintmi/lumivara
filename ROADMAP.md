@@ -2764,3 +2764,43 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - Work may be parallelized by independent tasks only if all writes are serialized safely on the same GitHub `main` and the same Neon `main`; avoid concurrent conflicting migrations or writes.
 - No branch creation, no branch switching, no implicit preview environments, no destructive cleanup, no old-project deletion, no production deployment/cutover, and no financial posting without explicit owner authorization.
 - Stage 6 CADAS-Cara-Cerdas synchronization remains future scope and is not a Lumivara finalization blocker.
+
+
+### 14.03 Live Neon migration and marathon execution checkpoint (2026-12-24)
+
+**Completed on the new Neon target**
+- Project: `lumivara-standalone` (`silent-tree-90780174`), PostgreSQL 18.7, Singapore.
+- Neon branch inventory was rechecked before and after migration: exactly one branch, default `main` (`br-sparkling-cell-bipuumhs`), state ready. No temporary or additional Neon branch was created.
+- All eight ordered migrations from GitHub `main` were applied directly to the existing Neon `main`, in order. The source-file SHA-256 checksums were computed and recorded in `core.schema_migrations`.
+- Live schema verification: 47 base tables across `core`, `alkes`, `cadas`, `integration`, plus 2 views. All eight migration records and checksums are present.
+- All six SQL acceptance suites (core/RLS, Alkes procurement, CADAS learning operations, inventory/QC/recall/FEFO, distribution/equipment/Odoo outbox, master-data import pipeline) passed against live Neon. Test data and temporary role-membership elevation were rolled back with savepoints.
+- Final clean-start verification: all 45 operational base tables are empty; only the two required division seed rows and eight migration records remain. No master data, opening stock, historic transactions, enrollment, attendance, invoices, payments, AR/AP or ledger history has been imported.
+- RLS and FORCE RLS are enabled on all operational data tables and identity/audit tables. `core.divisions` is the shared reference lookup; `core.schema_migrations` is migration metadata.
+- Division login-role placeholders `lumivara_alkes_app` and `lumivara_cadas_app` exist but are deliberately `NOLOGIN` until credentials are securely provisioned and stored in the intended hosting environment. Each is mapped only to its matching division runtime role, with explicit SET membership and no inherited cross-division access. No passwords or connection strings are recorded in source or this roadmap.
+
+**CI evidence**
+- CI #628 PASS on exact GitHub `main` SHA `20061fdc922789ed54f994de8c58bbbda412674a`: `package-and-static` PASS and `postgresql-18-migrations` PASS. The latter includes all six SQL suites and the Python master-import integration test. Run: https://github.com/saintmi/lumivara/actions/runs/51507132528
+- This CI evidence is separate from the live Neon verification above.
+
+**Marathon 1–5 status**
+- Marathon 1 / audit: Neon target, migrations, schema, source CI and core module structure verified. Remaining audit includes Vercel runtime configuration, external JWT issuer/JWKS details, actual Odoo endpoint, backups/PITR and production observability.
+- Marathon 2 / code and regression: current standalone API and Odoo adapter pass static/import checks; all database acceptance suites pass. Remaining runtime configuration and actual external-system E2E cannot be inferred from CI.
+- Marathon 3 / Neon migration: eight migrations applied and verified on the single existing Neon `main`; database remains clean.
+- Marathon 4 / integration: blocked pending a Lumivara Vercel project/environment configuration, JWT issuer/JWKS/audience, actual Odoo endpoint/signing secret, and division login credentials. No Vercel deployment or Odoo live E2E has been performed.
+- Marathon 5 / release/cutover: not ready. Backup/restore rehearsal, hosted API readiness, authentication E2E, Odoo live E2E, owner-approved master-data import and final release smoke tests remain open.
+
+**Repository branch inventory note**
+- The Neon project has exactly one branch, `main`, and no branch has been added during this execution.
+- The GitHub repository API currently exposes legacy branch refs beyond `main` from earlier work. This execution did not create, switch to, or use any of those refs; all current source reads/writes were against `main`. No legacy branch was deleted because that is a destructive cleanup requiring explicit owner direction. Do not create further refs.
+
+**Immediate next actions**
+1. Securely provision the two division login credentials and configure `DATABASE_URL_ALKES` / `DATABASE_URL_CADAS` only in the authorized hosting secret store.
+2. Establish the intended JWT issuer, JWKS URL and audience; validate token claims and division membership against live API.
+3. Link/deploy the `saintmi/lumivara` repository to the intended Vercel team/project on `main`, then run `/healthz`, `/readyz`, authenticated identity and import-preview/apply tests.
+4. Obtain the actual Odoo endpoint and signing secret; run signed/idempotent partner-master outbox delivery, retry and reconciliation E2E. Keep financial posting disabled.
+5. Complete backup/PITR and restore rehearsal, observability/security checks, and a release-candidate report. Only then issue the explicit old-project deletion notice.
+
+**Owner safety boundary**
+- The old Neon project `lumivara-balaka-poc-20261223` remains untouched and must not be deleted yet.
+- No production cutover, financial posting or business master-data import has occurred.
+- The new Neon project is schema-ready and live database-acceptance-tested, but not yet application-runtime or production-release ready.
