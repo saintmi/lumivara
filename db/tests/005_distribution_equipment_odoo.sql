@@ -56,8 +56,8 @@ BEGIN
  VALUES(div_id,picklist_id,order_line_id,warehouse_id,4) RETURNING id INTO picklist_line_id;
  UPDATE alkes.distribution_picklists SET status='reserved' WHERE id=picklist_id;
  UPDATE alkes.distribution_picklist_lines SET picked_qty=2 WHERE id=picklist_line_id;
- IF (SELECT sum(quantity_delta) FROM alkes.inventory_ledger
-   WHERE division_id=div_id AND product_id=product_id AND warehouse_id=warehouse_id)<>3 THEN
+ IF (SELECT sum(l.quantity_delta) FROM alkes.inventory_ledger l
+   WHERE l.division_id=div_id AND l.product_id=product_id AND l.warehouse_id=warehouse_id)<>3 THEN
   RAISE EXCEPTION 'Picking did not post the expected inventory issue';
  END IF;
  BEGIN
@@ -95,11 +95,11 @@ BEGIN
  VALUES(div_id,serial_product_id,serial_unit_id,'CI-ASSET-001','CI Hospital') RETURNING id INTO asset_id;
  INSERT INTO alkes.equipment_lifecycle_events(division_id,asset_id,event_type,performed_by)
  VALUES(div_id,asset_id,'installed','ci-technician');
- IF (SELECT lifecycle_state FROM alkes.equipment_assets WHERE id=asset_id)<>'installed' THEN
+ IF (SELECT e.lifecycle_state FROM alkes.equipment_assets e WHERE e.id=asset_id)<>'installed' THEN
   RAISE EXCEPTION 'Equipment lifecycle event did not update asset state';
  END IF;
  BEGIN
-  UPDATE alkes.equipment_lifecycle_events SET notes='tamper' WHERE asset_id=asset_id;
+  UPDATE alkes.equipment_lifecycle_events e SET notes='tamper' WHERE e.asset_id=asset_id;
   RAISE EXCEPTION 'Equipment lifecycle event was mutable';
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM='Equipment lifecycle event was mutable' THEN RAISE; END IF;
