@@ -19,7 +19,7 @@ required = {
     ("PUT", "/v1/{division}/class-sessions/{session_id}/attendance"),
 }
 actual = {
-    (method, router.prefix + route.path)
+    (method, route.path)
     for route in router.routes
     for method in getattr(route, "methods", set())
 }
