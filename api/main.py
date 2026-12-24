@@ -112,6 +112,68 @@ def current_user(
     }
 
 
+# Read-only operational master-data endpoints. Table and column names are
+# selected exclusively from this server-side allowlist, never from user SQL.
+CATALOGS: dict[str, dict[str, tuple[str, ...]]] = {
+    "supplier_alkes": {
+        "suppliers": ("alkes.suppliers", ("id", "supplier_code", "legal_name", "tax_identifier", "contact_name", "email", "phone", "is_active")),
+        "products": ("alkes.products", ("id", "sku", "name", "description", "manufacturer", "brand", "barcode", "requires_batch", "requires_serial", "is_active")),
+        "warehouses": ("alkes.warehouses", ("id", "code", "name", "location_text", "is_quarantine", "is_active")),
+        "units": ("alkes.units_of_measure", ("id", "code", "name", "precision", "is_active")),
+        "categories": ("alkes.product_categories", ("id", "code", "name", "parent_id", "is_active")),
+    },
+    "cadas": {
+        "students": ("cadas.students", ("id", "student_code", "full_name", "guardian_name", "guardian_phone", "email", "school_name", "grade_level", "is_active")),
+        "tutors": ("cadas.tutors", ("id", "tutor_code", "full_name", "email", "phone", "expertise", "compensation_basis", "is_active")),
+        "services": ("cadas.services", ("id", "service_code", "name", "description", "subject_name", "grade_level", "default_price", "billing_unit", "is_active")),
+        "class_groups": ("cadas.class_groups", ("id", "group_code", "name", "service_id", "tutor_id", "delivery_mode", "capacity", "is_active")),
+    },
+}
+
+
+@app.get("/v1/{division}/catalog/{resource}")
+def list_catalog(
+    division: str,
+    resource: str,
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+    limit: int = 100,
+    offset: int = 0,
+    include_inactive: bool = False,
+) -> dict[str, Any]:
+    if limit < 1 or limit > 200 or offset < 0:
+        raise HTTPException(status_code=422, detail="Invalid pagination")
+    user = current_user(division, claims)
+    division_catalogs = CATALOGS.get(division)
+    if division_catalogs is None:
+        raise HTTPException(status_code=404, detail="Unknown division")
+    definition = division_catalogs.get(resource)
+    if definition is None:
+        raise HTTPException(status_code=404, detail="Unknown catalog resource")
+    table, columns = definition
+    dsn, role, _ = _division_connection(division)
+    selected = ", ".join(columns)
+    active_filter = "" if include_inactive else " AND is_active"
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                f"SELECT {selected} FROM {table} WHERE division_id = "
+                "(SELECT id FROM core.divisions WHERE code = %s)" +
+                active_filter + " ORDER BY 2 LIMIT %s OFFSET %s",
+                (division, limit, offset),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Catalog query failed") from exc
+    return {
+        "division": division,
+        "resource": resource,
+        "items": [{**row, "id": str(row["id"])} for row in rows],
+        "limit": limit,
+        "offset": offset,
+        "requested_by": user["subject"],
+    }
+
+
 class ImportPreviewRequest(BaseModel):
     target_entity: str = Field(min_length=1, max_length=64)
     source_filename: str = Field(min_length=1, max_length=255)
