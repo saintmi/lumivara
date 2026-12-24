@@ -2876,3 +2876,14 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - Sales order/picklist/delivery/equipment routes are not included in this Wave 1/2 slice and remain later workstream scope; do not imply those are complete.
 - No source master data or operational records were imported or written to live Neon. No live Neon migration applied, no Vercel deployment, no Odoo delivery, no accounting posting, and no production cutover occurred.
 - Neon project `silent-tree-90780174` remains exactly one branch `main`. Continue source writes only on GitHub `main`; keep live Neon unchanged until migration approval and runtime credentials are provisioned.
+
+
+### 14.07 Wave 1–2 API hardening follow-up (2026-12-24)
+
+- CI #646 found that the new workflow router was not registered when importing the app entrypoint. Fixed by moving registration out of `api.main` into `api.index` after the base app module is fully initialized; this removes the circular registration path.
+- Restricted all operational mutation endpoints to `division_admin` and `operator`; owner access remains read-only and cannot use division runtime write credentials through these endpoints.
+- Added route diagnostic to `scripts/test_workflow_api.py` while validating the entrypoint registration issue.
+- CI #651 is running on exact head SHA `f73fed1c594ce888db6c8ffd8024589da5ad742b`: https://github.com/saintmi/lumivara/actions/runs/51579509486. Both package/static and PostgreSQL 18 jobs are queued/in progress at this checkpoint; no PASS claim yet.
+- Prior CI #646 failed at the route-presence test because router registration was not visible from the Vercel entrypoint. That failure is addressed in the latest commits and must be rechecked on #651 exact SHA.
+- Persistent idempotency migration 0009 and all workflow APIs remain source/CI only. Do not apply migration 0009 to live Neon until explicit live-migration approval, secure runtime DSNs, and authentication configuration are available.
+- Wave 1–2 remains incomplete: the new endpoints are an initial command slice. Inventory issue/transfer/adjustment/quarantine-release, richer PO/GRN lifecycle and line-to-stock orchestration, CADAS session close/cancel/correction, end-to-end transaction tests, and cross-division security tests remain open. Sales/picklist/delivery/equipment APIs are outside this slice and remain subsequent scope.
