@@ -2571,3 +2571,41 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - Tidak ada PR yang di-merge, branch baru yang dibuat/dipakai, atau perubahan data produksi. Tidak ada credential, endpoint staging HTTPS, disposable MariaDB, atau Odoo sandbox yang tersedia pada sesi ini; live P2/P3/P4/P5/P6/P7 acceptance tidak boleh diklaim selesai.
 - Lanjutan wajib: biarkan clean-site run #481 selesai; periksa run #484 pada SHA main terbaru sampai kedua job selesai; jika gagal, perbaiki pada jalur main/production yang diizinkan dan rerun. Setelah itu tutup gap runtime W4-A/W4-B, P3 native receipt, P2 browser roles, P4 Odoo, P5 fixture/exporter, P6 live HTTPS matrix, dan P7 backup/restore/security. Jangan merge PR draft atau melakukan migrasi/deployment produksi tanpa otorisasi pemilik.
 
+
+### 13.93 Perubahan keputusan database: NeonDB sebagai satu-satunya target Lumivara (2026-12-24)
+
+**Keputusan arsitektur yang mengikat**
+- Lumivara wajib memakai Neon PostgreSQL 18 sebagai satu-satunya database operasional. MariaDB tidak digunakan lagi untuk local development, CI, staging maupun production.
+- Runtime Lumivara diarahkan menjadi aplikasi standalone: frontend Vercel, API server-side Vercel atau layanan API terpisah bila diperlukan, Neon PostgreSQL sebagai database. Keputusan sebelumnya untuk mengganti runtime ERPNext/Frappe dengan aplikasi standalone dipertegas.
+- ERPNext/Frappe v16 bukan target runtime Neon. Repository `saintmi/lumivara` masih berisi app Frappe v16.66.0/ERPNext v16.63.0 dan CI lama menginstal ERPNext di MariaDB. Ini adalah source/reference legacy yang harus direplatform, bukan sistem yang boleh sekadar diberi connection string Neon.
+- Odoo tetap satu-satunya ledger GL/AR/AP resmi; Lumivara hanya menyimpan workflow operasional, Odoo references/handoff, status dan bukti rekonsiliasi.
+
+**Target Neon yang ditemukan**
+- Project `lumivara-balaka-poc-20261223`, ID `flat-water-93355684`, region `aws-ap-southeast-1`, PostgreSQL 18.
+- Database `lumivara_poc`; satu-satunya branch yang boleh dipakai untuk pekerjaan adalah `main`, ID `br-young-field-bi6gp0wg`.
+- Project masih berstatus POC; jangan menganggapnya production-ready sebelum schema, RLS, data, runtime, backup/restore dan cutover acceptance selesai.
+- Pada 2026-12-24, akses live SQL gagal HTTP 402 karena quota account/project terlampaui. Pemeriksaan schema, DDL dan data migration belum dapat dijalankan. Catatan kuota yang tersedia menyebut pemakaian active-time 6.384 detik dibanding batas 3.600 detik dan reset 2027-01-01T00:00Z.
+- Wave 2/Wave 3 PostgreSQL 18 schema/RLS/lifecycle/concurrency checks sebelumnya PASS di GitHub Actions; ini bukan bukti bahwa Neon main live schema telah terinspeksi atau termigrasi.
+
+**Perubahan repository yang sudah dilakukan langsung pada main**
+- Menambahkan `docs/NEONDB_STANDALONE_MIGRATION.md` (commit `6403524c23c18d7054ecd94bd21e14f3d87343bd`) sebagai runbook target, klasifikasi data, model divisi/RLS, migrasi, replatform, acceptance dan safety gates.
+- Mengubah `README.md` agar menyatakan NeonDB standalone target dan Frappe/ERPNext sebagai legacy reference (commit `a670e1b0cb0806681f4bad164bbb0c857ce05e2d`).
+- Mengubah `docs/APP_ARCHITECTURE.md` ke arsitektur standalone NeonDB (commit `529ab5cd8d83d60497f0668dfb3751fe1f28716c`).
+- Mengubah `.github/workflows/ci.yml` untuk menghapus service MariaDB/bench/ERPNext clean-site install dan menggantinya dengan PostgreSQL 18 smoke job (commit `0f8585fa4ffb7753f8f30ba1cf737005cbd0b5dd`). Smoke job hanya memverifikasi koneksi/version PostgreSQL dan tidak boleh diklaim sebagai schema migration acceptance.
+
+**Status eksekusi**
+- Mainline run #481 pada SHA lama `024282884a84df1a8875b45f176456d1742d70bd` akhirnya SUCCESS; run #485 pada SHA `6de181201a60437ecf98111c5b41ae9738fffef7` juga SUCCESS. Keduanya menggunakan workflow sebelum penghapusan MariaDB dan bukan bukti Neon acceptance.
+- Mainline run #489 pada SHA terbaru `0f8585fa4ffb7753f8f30ba1cf737005cbd0b5dd` masih PENDING saat catatan ini dibuat. Verifikasi kedua job baru harus dilakukan pada exact SHA tersebut.
+- Belum ada schema/data yang ditulis ke Neon. Tidak ada data MariaDB yang dihidupkan atau diakses. Tidak ada cutover, produksi deploy, atau posting ledger.
+
+**Pekerjaan wajib berikutnya**
+1. Pulihkan akses quota Neon (atau tunggu reset yang tercatat) sebelum mencoba live SQL; gunakan Neon `main` saja.
+2. Inventarisasi seluruh DocTypes/workflows Frappe sebagai sumber kebutuhan; jangan menyalin framework/system tables.
+3. Finalisasi model PostgreSQL dan SQL migrations versioned untuk identity/division/RLS, procurement/GRN, stock/batch/serial, sales/dispatch, QC/recall, equipment/service, tax artifact metadata, Odoo handoff dan audit.
+4. Replatform API/domain services dan frontend sebagai aplikasi standalone; ganti semua Frappe ORM/hooks/permissions/jobs.
+5. Bangun PostgreSQL 18 CI yang menjalankan migration-from-empty/upgrade, RLS role matrix, concurrency, idempotency, lifecycle, audit dan backup/restore. Smoke test saja bukan acceptance.
+6. Jika ada historical data yang perlu dibawa, hanya impor dari export/backup terverifikasi yang disediakan pemilik; bila tidak ada, inisialisasi Neon dari approved master data. Jangan mengarang saldo, stok, lot/serial atau transaksi.
+7. Jalankan verifikasi live Neon `main`, sinkronisasi Vercel secrets/pooled connection, dan cutover hanya setelah seluruh bukti PASS serta otorisasi pemilik.
+
+Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produksi yang dilakukan dalam pekerjaan ini.
+
