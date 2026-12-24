@@ -19,9 +19,7 @@ required = {
     ("PUT", "/v1/{division}/class-sessions/{session_id}/attendance"),
 }
 actual = {
-    (method, route.path)
-    for route in router.routes
-    for method in getattr(route, "methods", set())
+    (method, route.path) for route in router.routes for method in getattr(route, "methods", set())
 }
 missing = sorted(required - actual)
 assert not missing, f"Missing workflow routes: {missing}"
