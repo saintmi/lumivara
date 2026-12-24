@@ -1,7 +1,7 @@
 # Lumivara — Standalone Application
 
 <aside>
-**Migration status: IN PROGRESS.** Lumivara's required database is NeonDB PostgreSQL 18. MariaDB, ERPNext and Frappe are not the target runtime. The current Frappe app code is retained temporarily as a business-rule and data-model reference while the standalone application is built.
+**Migration status: DATABASE FOUNDATION APPLIED; APPLICATION RUNTIME FINALIZATION IN PROGRESS.** Lumivara's required database is Neon PostgreSQL 18. The eight ordered migrations are applied to the dedicated Neon project and the six live SQL acceptance suites pass. The API hosting, JWT provider, division login credentials, Odoo live integration and full product UI/runtime acceptance are still open. MariaDB, ERPNext and Frappe are not target runtime dependencies.
 </aside>
 
 ## Target architecture
@@ -15,11 +15,12 @@
 
 ## Database authority
 
-Neon project: `lumivara-balaka-poc-20261223`  
-Database: `lumivara_poc`  
-Authoritative branch: `main`
+Neon project: `lumivara-standalone` (`silent-tree-90780174`)  
+Database: `lumivara`  
+PostgreSQL: `18.7`, Singapore (`aws-ap-southeast-1`)  
+Authoritative branch: `main` (`br-sparkling-cell-bipuumhs`) — exactly one branch
 
-Only Neon branch `main` is to be used. Do not create or use preview, disposable, testing, feature or other database branches. Do not use MariaDB for local development, CI, staging or production.
+**Absolute Neon branch policy: exactly one branch named `main`; never create or use another branch for any reason.** Do not use MariaDB for local development, CI, staging or production.
 
 ## Migration status and acceptance
 
