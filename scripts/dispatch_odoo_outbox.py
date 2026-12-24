@@ -49,7 +49,11 @@ def dispatch(division: str, limit: int) -> int:
             request_hash = hashlib.sha256(payload_bytes).hexdigest()
             try:
                 status, response = deliver_to_odoo(
-                    row["payload"], row["idempotency_key"], row["payload_sha256"], row["event_type"], division
+                    row["payload"],
+                    row["idempotency_key"],
+                    row["payload_sha256"],
+                    row["event_type"],
+                    division,
                 )
                 response_hash = hashlib.sha256(canonical_payload(response)).hexdigest()
                 conn.execute(
@@ -68,7 +72,11 @@ def dispatch(division: str, limit: int) -> int:
                         odoo_model=%s,odoo_record_id=%s
                     WHERE id=%s
                     """,
-                    (response.get("model"), str(response.get("id")) if response.get("id") else None, row["id"]),
+                    (
+                        response.get("model"),
+                        str(response.get("id")) if response.get("id") else None,
+                        row["id"],
+                    ),
                 )
                 sent += 1
             except OdooDeliveryError as exc:
@@ -97,7 +105,9 @@ def dispatch(division: str, limit: int) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Deliver idempotent Lumivara outbox events to Odoo.")
+    parser = argparse.ArgumentParser(
+        description="Deliver idempotent Lumivara outbox events to Odoo."
+    )
     parser.add_argument("--division", choices=DIVISIONS, required=True)
     parser.add_argument("--limit", type=int, default=25)
     args = parser.parse_args()
