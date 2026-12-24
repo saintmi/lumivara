@@ -4,8 +4,6 @@ import argparse
 import hashlib
 import json
 import os
-from datetime import UTC, datetime
-from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
