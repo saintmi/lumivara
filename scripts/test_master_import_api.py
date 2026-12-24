@@ -9,7 +9,9 @@ from psycopg.rows import dict_row
 from api.imports import apply_validated_import, stage_csv_import
 
 
-def import_csv(conn, division: str, entity: str, source: str) -> dict:
+def import_csv(
+    conn, division: str, entity: str, source: str
+) -> dict:
     content = source.encode("utf-8")
     staged = stage_csv_import(
         conn,
@@ -93,12 +95,14 @@ def main() -> None:
                 "warehouse",
                 "code,name,is_quarantine\nWH-CI,Main Warehouse,false\n",
             )
-            assert conn.execute(
-                "SELECT count(*) FROM integration.odoo_outbox"
-            ).fetchone()["count"] == 2
-            assert conn.execute(
-                "SELECT count(*) FROM alkes.inventory_ledger"
-            ).fetchone()["count"] == 0
+            assert (
+                conn.execute("SELECT count(*) FROM integration.odoo_outbox").fetchone()["count"]
+                == 2
+            )
+            assert (
+                conn.execute("SELECT count(*) FROM alkes.inventory_ledger").fetchone()["count"]
+                == 0
+            )
 
             conn.execute("RESET ROLE")
             conn.execute("SET ROLE lumivara_cadas_runtime")
@@ -128,15 +132,17 @@ def main() -> None:
                 "class_group",
                 "group_code,name,service_code,tutor_code,meeting_days,start_time,end_time,"
                 "delivery_mode,capacity\n"
-                "GRP-CI,Grade 9 Group,SRV-CI,TUT-CI,\"1,3\",17:00,18:00,hybrid,12\n",
+                'GRP-CI,Grade 9 Group,SRV-CI,TUT-CI,"1,3",17:00,18:00,hybrid,12\n',
             )
             assert group["applied_rows"] == 1
-            assert conn.execute(
-                "SELECT count(*) FROM cadas.student_enrollments"
-            ).fetchone()["count"] == 0
-            assert conn.execute(
-                "SELECT count(*) FROM cadas.session_attendance"
-            ).fetchone()["count"] == 0
+            assert (
+                conn.execute("SELECT count(*) FROM cadas.student_enrollments").fetchone()["count"]
+                == 0
+            )
+            assert (
+                conn.execute("SELECT count(*) FROM cadas.session_attendance").fetchone()["count"]
+                == 0
+            )
             conn.rollback()
         except Exception:
             conn.rollback()
