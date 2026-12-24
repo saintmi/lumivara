@@ -2648,3 +2648,13 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - CI #494 pada SHA cc4991e5e673aae76d7011de9d41c0f33bc76f6c: package-and-static PASS; PostgreSQL migration apply dan inventory PASS; RLS test FAIL karena blok DO PL/pgSQL tidak ditutup sebelum pergantian role.
 - Memperbaiki batas DO block dan menghapus uji SET ROLE melalui set_config yang tidak valid untuk simulasi koneksi superuser CI. Eskalasi diuji melalui katalog role membership; owner write denial diuji dengan grant read-only.
 - Uji ulang harus berjalan pada exact head SHA berikutnya. Tidak mengklaim RLS acceptance PASS sampai seluruh job hijau.
+
+
+### 13.97 Supplier Alkes procurement dan GRN evidence foundation (2026-12-24)
+
+- Menambahkan migration 0002: purchase orders/lines, GRN staging/lines non-posting, customer qualification evidence, sales document intake.
+- Composite foreign keys memastikan supplier, PO, PO line, produk dan UOM berasal dari divisi serta PO yang sama.
+- Trigger mewajibkan nomor batch dan expiry untuk produk batch-tracked; jumlah serial harus sama dengan kuantitas fisik untuk serial-tracked; expired batch ditolak.
+- GRN staging tetap Pending Inspection dan tidak membuat stock movement/balance, Purchase Receipt, invoice, atau Odoo ledger entry.
+- Menambahkan test PostgreSQL 18 untuk tracking batch, validasi GRN, role RLS, dan owner read-only.
+- CI menguji dua migration dan total 20 tabel. Belum ada data master bisnis yang di-seed atau diimpor.

@@ -68,7 +68,9 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 1
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration') AND table_type='BASE TABLE';" | grep -qx 14
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 2
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration') AND table_type='BASE TABLE';" | grep -qx 20
       - name: Verify clean start and division RLS isolation
         run: psql -v ON_ERROR_STOP=1 -f db/tests/001_core_foundation.sql
+      - name: Verify Alkes procurement and non-posting GRN staging
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/002_alkes_procurement_evidence.sql

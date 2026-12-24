@@ -67,3 +67,10 @@ The Neon project previously returned HTTP 402 quota exceeded. Do not create any 
 - No production cutover, destructive DDL, import or Odoo ledger posting without explicit owner authorization.
 - Teacher/student review is not a technical development blocker.
 - CADAS-Cara-Cerdas Stage 6 remains future scope and cannot block Lumivara.
+
+
+## 8. Supplier Alkes procurement and evidence slice
+
+Migration 0002 adds purchase orders/lines, non-posting GRN staging/lines, customer qualification evidence, and sales-document intake. GRN staging captures physical receipt evidence, supplier batch/expiry/serial details, and a delivery-note object reference/hash. Batch/serial requirements are enforced by a database trigger. Inspection remains pending; this migration does not release stock, create stock balances/movements, create invoices, or post to Odoo.
+
+Sales evidence registers are review-first. Extracted document payloads are stored as JSON for review and never auto-submitted into an order or accounting workflow. Attachments remain in object storage; PostgreSQL stores object keys and SHA-256 metadata.
