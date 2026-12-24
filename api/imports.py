@@ -35,9 +35,13 @@ RULES: dict[str, tuple[str, tuple[str, ...], frozenset[str]]] = {
     "service": ("service_code", ("service_code", "name"), frozenset({
         "service_code", "name", "description", "subject_name", "grade_level", "default_price", "billing_unit"
     })),
+    "class_group": ("group_code", ("group_code", "name", "service_code"), frozenset({
+        "group_code", "name", "service_code", "tutor_code", "meeting_days", "start_time",
+        "end_time", "delivery_mode", "capacity"
+    })),
 }
 ALKES_ENTITIES = {"supplier", "customer", "unit_of_measure", "product_category", "product", "warehouse"}
-CADAS_ENTITIES = {"student", "tutor", "service"}
+CADAS_ENTITIES = {"student", "tutor", "service", "class_group"}
 
 
 class ImportValidationError(ValueError):
@@ -159,6 +163,35 @@ def stage_csv_import(
             "hospital", "clinic", "laboratory", "pharmacy", "distributor", "government", "institution", "other"
         ):
             issues.append(("INVALID_CUSTOMER_TYPE", "customer_type", "Unsupported customer type"))
+        if target_entity == "class_group":
+            if payload.get("service_code") and not conn.execute(
+                "SELECT 1 FROM cadas.services WHERE division_id=%s AND service_code=%s AND is_active",
+                (division_id, payload["service_code"]),
+            ).fetchone():
+                issues.append(("UNKNOWN_SERVICE", "service_code", "Service must exist before class group import"))
+            if payload.get("tutor_code") and not conn.execute(
+                "SELECT 1 FROM cadas.tutors WHERE division_id=%s AND tutor_code=%s AND is_active",
+                (division_id, payload["tutor_code"]),
+            ).fetchone():
+                issues.append(("UNKNOWN_TUTOR", "tutor_code", "Tutor must exist before class group import"))
+            days = [x.strip() for x in payload.get("meeting_days", "").split(",") if x.strip()]
+            try:
+                parsed_days = [int(x) for x in days]
+                if len(parsed_days) != len(set(parsed_days)) or any(x < 1 or x > 7 for x in parsed_days):
+                    raise ValueError
+            except ValueError:
+                issues.append(("INVALID_MEETING_DAYS", "meeting_days", "Use unique weekday numbers from 1 to 7"))
+            if payload.get("delivery_mode", "in_person") not in ("in_person", "online", "hybrid"):
+                issues.append(("INVALID_DELIVERY_MODE", "delivery_mode", "Unsupported delivery mode"))
+            try:
+                if int(payload.get("capacity") or 1) < 1:
+                    raise ValueError
+            except ValueError:
+                issues.append(("INVALID_CAPACITY", "capacity", "Capacity must be a positive integer"))
+            if bool(payload.get("start_time")) != bool(payload.get("end_time")):
+                issues.append(("INVALID_TIME_RANGE", "start_time", "Provide both start_time and end_time"))
+            elif payload.get("start_time") and payload.get("end_time") <= payload.get("start_time"):
+                issues.append(("INVALID_TIME_RANGE", "end_time", "end_time must be later than start_time"))
         if target_entity == "service":
             try:
                 price = Decimal(payload.get("default_price") or "0")
@@ -409,6 +442,38 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
             """,
             (division_id,p["tutor_code"],p["full_name"],p.get("email") or None,p.get("phone") or None,
              expertise,p.get("compensation_basis") or "per_session"),
+        ).fetchone()["id"]
+    if entity == "class_group":
+        service = conn.execute(
+            "SELECT id FROM cadas.services WHERE division_id=%s AND service_code=%s AND is_active",
+            (division_id,p["service_code"]),
+        ).fetchone()
+        if not service:
+            raise ImportValidationError(f"Unknown service: {p['service_code']}")
+        tutor_id = None
+        if p.get("tutor_code"):
+            tutor = conn.execute(
+                "SELECT id FROM cadas.tutors WHERE division_id=%s AND tutor_code=%s AND is_active",
+                (division_id,p["tutor_code"]),
+            ).fetchone()
+            if not tutor:
+                raise ImportValidationError(f"Unknown tutor: {p['tutor_code']}")
+            tutor_id = tutor["id"]
+        meeting_days = [int(x.strip()) for x in p.get("meeting_days","").split(",") if x.strip()]
+        return conn.execute(
+            """
+            INSERT INTO cadas.class_groups(division_id,group_code,name,service_id,tutor_id,meeting_days,
+             start_time,end_time,delivery_mode,capacity)
+            VALUES(%s,%s,%s,%s,%s,%s::smallint[],%s::time,%s::time,%s,%s)
+            ON CONFLICT(division_id,group_code) DO UPDATE SET name=EXCLUDED.name,
+             service_id=EXCLUDED.service_id,tutor_id=EXCLUDED.tutor_id,meeting_days=EXCLUDED.meeting_days,
+             start_time=EXCLUDED.start_time,end_time=EXCLUDED.end_time,
+             delivery_mode=EXCLUDED.delivery_mode,capacity=EXCLUDED.capacity,updated_at=now()
+            RETURNING id
+            """,
+            (division_id,p["group_code"],p["name"],service["id"],tutor_id,meeting_days,
+             p.get("start_time") or None,p.get("end_time") or None,
+             p.get("delivery_mode") or "in_person",int(p.get("capacity") or 1)),
         ).fetchone()["id"]
     if entity == "service":
         return conn.execute(
