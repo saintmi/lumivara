@@ -2532,3 +2532,31 @@ Marathons 4–6 have advanced the Wave 2 POC from schema/domain foundations into
 - Do not merge PRs or promote to production without owner authorization. No production migration, deployment, financial posting or stock posting is authorized by this audit.
 - Human academic/teacher/student review is not a technical development gate. Owner-controlled product decisions remain separate from automated technical acceptance.
 
+## 13.91 Supporting-document reconciliation and source-code audit (2026-12-24)
+
+### Documentation consistency fixes applied on main
+
+- Updated `docs/DEVELOPMENT_PLAN.md` to point to this repository's `ROADMAP.md` as the sole authoritative roadmap; removed its stale reference to `saintmi/lumivara-erp` as roadmap authority.
+- Updated `docs/CI_STATUS.md` to require exact-head `package-and-static` and `clean-site-install` for code changes, reaffirm the owner-authorized `main`/`production` branch policy, and remove the obsolete instruction about merging a finalization integration branch.
+- These were documentation-only changes. No application code, production settings, stock, finance, Odoo or tax data were changed.
+
+### Additional mainline source audit findings
+
+- `lumivara/api` on main contains the authenticated health endpoint only; the W4-A actor-context helper from PR #68 is not yet part of main and no actual API-host/trusted middleware integration is evidenced.
+- `lumivara/hooks.py` wires the outbound quality guard to Delivery Note, Sales Invoice and Stock Entry, and a separate guard to Stock Reconciliation. The outbound and reconciliation controls are opt-in site flags. Do not claim universal fail-closed protection while the flags are disabled; activation requires legacy-stock disposition and owner authorization.
+- `lumivara/inventory_control/fefo.py` uses ERPNext v16 native `get_batch_qty` with reservation handling and filters for Released QC, disabled/quarantined/recalled and expired batches. This is a read-only selection helper, not proof of the full PO/GRN-to-native-receipt-to-QC-transfer-to-delivery lifecycle.
+- `docs/P3_GRN_RECEIPT_CONVERSION_CONTRACT.md` remains a design contract. It explicitly requires native Purchase Receipt creation, PO/staging transactional locks, idempotent conversion, quarantine-first receipt, native QC release transfer and clean MariaDB business-flow proof. The actual conversion workflow remains OPEN.
+- `docs/P3_STOCK_RECONCILIATION_DECISION.md` records residual risk while the reconciliation guard flag is off, and no serial-only QC record exists. Keep this risk visible in any trial/release assessment.
+- `docs/P6-CONTROLLED-MAINTENANCE-TRIAL.md` is a prepared protocol with an empty evidence register; all five scenarios and role-specific direct-private-file checks remain unexecuted.
+- `docs/release/RELEASE_READINESS_RUNBOOK.md` is preparation-only and continues to prohibit production deployment until P2–P7 evidence, recovery rehearsal and exact release authorization are complete.
+- `docs/release/RELEASE_MANIFEST.md` is a candidate CI baseline, not a production image/dependency attestation. Exact image digests, app/dependency SHAs, backup/restore evidence and SBOM are still required.
+
+### Current exact-main CI after documentation reconciliation
+
+- Roadmap audit commit `024282884a84df1a8875b45f176456d1742d70bd` triggered main workflow run #51478961925. At the time of this entry, `package-and-static` was PASS and `clean-site-install` was still in progress. This run is not evidence for later main commits; verify the post-update exact main SHA separately.
+- No final product or production-readiness claim is made. Remaining gates in §13.90 remain authoritative.
+
+### Execution boundary
+
+- This session used GitHub repository inspection and documentation/review operations; it did not have an attached local VS Code workspace or a disposable MariaDB/Odoo/staging endpoint with authorized credentials. Therefore code execution, live external integration tests, and environment-dependent remediation could not safely be performed here. The concrete missing proofs and next work are recorded above rather than fabricated.
+
