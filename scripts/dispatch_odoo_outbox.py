@@ -49,7 +49,7 @@ def dispatch(division: str, limit: int) -> int:
             request_hash = hashlib.sha256(payload_bytes).hexdigest()
             try:
                 status, response = deliver_to_odoo(
-                    row["payload"], row["idempotency_key"], row["payload_sha256"]
+                    row["payload"], row["idempotency_key"], row["payload_sha256"], row["event_type"], division
                 )
                 response_hash = hashlib.sha256(canonical_payload(response)).hexdigest()
                 conn.execute(
