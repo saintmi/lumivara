@@ -25,7 +25,7 @@ actual = {
 }
 missing = sorted(required - actual)
 assert not missing, f"Missing workflow routes: {missing}"
-assert callable(router)
+assert router.prefix == "/v1/{division}"
 assert app.title == "Lumivara API"
 assert any(route.path == "/healthz" for route in app.routes)
 print(f"workflow API route checks: PASS ({len(required)} required routes)")
