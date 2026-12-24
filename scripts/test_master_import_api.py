@@ -135,7 +135,7 @@ def main() -> None:
                 "SELECT count(*) FROM cadas.student_enrollments"
             ).fetchone()["count"] == 0
             assert conn.execute(
-                "SELECT count(*) FROM cadas.attendance_records"
+                "SELECT count(*) FROM cadas.session_attendance"
             ).fetchone()["count"] == 0
             conn.rollback()
         except Exception:
