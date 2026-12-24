@@ -2641,3 +2641,10 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - Mengganti desain dengan tiga role database NOLOGIN terpisah: lumivara_supplier_alkes_runtime, lumivara_cadas_runtime, dan lumivara_owner_readonly. Policy menggunakan current_user; owner hanya SELECT. Login Neon harus dipetakan ke tepat satu role divisi.
 - Memperluas CI untuk uji pemisahan role, penolakan insert lintas divisi, dan batas read-only owner.
 - Tidak ada perubahan live Neon; perubahan ini menunggu CI pada SHA terbaru.
+
+
+### 13.96 Perbaikan CI RLS role test (2026-12-24)
+
+- CI #494 pada SHA cc4991e5e673aae76d7011de9d41c0f33bc76f6c: package-and-static PASS; PostgreSQL migration apply dan inventory PASS; RLS test FAIL karena blok DO PL/pgSQL tidak ditutup sebelum pergantian role.
+- Memperbaiki batas DO block dan menghapus uji SET ROLE melalui set_config yang tidak valid untuk simulasi koneksi superuser CI. Eskalasi diuji melalui katalog role membership; owner write denial diuji dengan grant read-only.
+- Uji ulang harus berjalan pada exact head SHA berikutnya. Tidak mengklaim RLS acceptance PASS sampai seluruh job hijau.

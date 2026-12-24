@@ -11,6 +11,7 @@ BEGIN
  OR EXISTS(SELECT 1 FROM cadas.students) OR EXISTS(SELECT 1 FROM cadas.tutors)
  OR EXISTS(SELECT 1 FROM cadas.services) THEN RAISE EXCEPTION 'fresh database is not empty'; END IF;
 END $$;
+
 INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
 SELECT id,'CI-SUPPLIER-1','CI Supplier One' FROM core.divisions WHERE code='supplier_alkes';
 INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
@@ -18,6 +19,7 @@ SELECT id,'CI-CADAS-1','CI Isolation Probe' FROM core.divisions WHERE code='cada
 
 SET LOCAL ROLE lumivara_supplier_alkes_runtime;
 DO $$
+DECLARE alkes_role oid; owner_role oid;
 BEGIN
  IF (SELECT count(*) FROM alkes.suppliers)<>1 THEN
   RAISE EXCEPTION 'Supplier Alkes role can see rows outside its division';
@@ -28,11 +30,13 @@ BEGIN
   RAISE EXCEPTION 'cross-division insert unexpectedly succeeded';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
- BEGIN
-  PERFORM set_config('role','lumivara_owner_readonly',true);
-  RAISE EXCEPTION 'division role unexpectedly switched to owner';
- EXCEPTION WHEN insufficient_privilege THEN NULL;
- END;
+ SELECT oid INTO alkes_role FROM pg_roles WHERE rolname='lumivara_supplier_alkes_runtime';
+ SELECT oid INTO owner_role FROM pg_roles WHERE rolname='lumivara_owner_readonly';
+ IF EXISTS(SELECT 1 FROM pg_auth_members WHERE member=alkes_role AND roleid=owner_role) THEN
+  RAISE EXCEPTION 'division role must not inherit owner role';
+ END IF;
+END $$;
+
 RESET ROLE;
 SET LOCAL ROLE lumivara_cadas_runtime;
 DO $$
@@ -41,6 +45,7 @@ BEGIN
   RAISE EXCEPTION 'unexpected CADAS fixture rows';
  END IF;
 END $$;
+
 RESET ROLE;
 SET LOCAL ROLE lumivara_owner_readonly;
 DO $$
