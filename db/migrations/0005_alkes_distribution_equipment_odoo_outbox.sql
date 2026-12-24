@@ -43,10 +43,10 @@ CREATE TABLE alkes.distribution_picklist_lines (
 );
 CREATE OR REPLACE FUNCTION alkes.validate_picklist_allocation()
 RETURNS trigger LANGUAGE plpgsql AS $$$
-DECLARE prod uuid; needs_batch boolean; needs_serial boolean; available numeric; header_order uuid;
+DECLARE prod uuid; needs_batch boolean; needs_serial boolean; available numeric; header_order uuid; header_status text;
 BEGIN
- SELECT sol.product_id,p.requires_batch,p.requires_serial,ph.sales_order_id
- INTO prod,needs_batch,needs_serial,header_order
+ SELECT sol.product_id,p.requires_batch,p.requires_serial,ph.sales_order_id,ph.status
+ INTO prod,needs_batch,needs_serial,header_order,header_status
  FROM alkes.sales_order_lines sol
  JOIN alkes.products p ON p.division_id=sol.division_id AND p.id=sol.product_id
  JOIN alkes.distribution_picklists ph ON ph.division_id=sol.division_id
@@ -54,6 +54,11 @@ BEGIN
  WHERE sol.division_id=NEW.division_id AND sol.id=NEW.sales_order_line_id;
  IF prod IS NULL OR header_order IS NULL THEN
   RAISE EXCEPTION 'Picklist line and sales order line must belong to the same order';
+ END IF;
+ IF header_status<>'draft' THEN RAISE EXCEPTION 'Picklist allocations are immutable after reservation'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM alkes.warehouses w WHERE w.division_id=NEW.division_id
+  AND w.id=NEW.warehouse_id AND NOT w.is_quarantine) THEN
+  RAISE EXCEPTION 'Distribution cannot allocate from a quarantine warehouse';
  END IF;
  IF needs_batch AND NEW.batch_id IS NULL THEN
   RAISE EXCEPTION 'Batch-managed products require FEFO batch allocation';
@@ -71,6 +76,10 @@ BEGIN
   SELECT 1 FROM alkes.serial_units su
   WHERE su.division_id=NEW.division_id AND su.id=NEW.serial_unit_id AND su.product_id=prod
    AND su.lifecycle_state='available'
+   AND NOT EXISTS(SELECT 1 FROM alkes.distribution_picklist_lines pl
+    JOIN alkes.distribution_picklists ph ON ph.division_id=pl.division_id AND ph.id=pl.picklist_id
+    WHERE pl.division_id=NEW.division_id AND pl.serial_unit_id=NEW.serial_unit_id
+     AND ph.status IN ('reserved','picked') AND pl.id<>NEW.id)
    AND (SELECT COALESCE(sum(il.quantity_delta),0) FROM alkes.inventory_ledger il
     WHERE il.division_id=su.division_id AND il.serial_unit_id=su.id AND il.warehouse_id=NEW.warehouse_id)=1
  ) THEN
@@ -113,7 +122,13 @@ CREATE OR REPLACE FUNCTION alkes.post_picked_quantity()
 RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE picked_delta numeric(18,4);
 DECLARE product uuid;
+DECLARE parent_status text;
 BEGIN
+ SELECT status INTO parent_status FROM alkes.distribution_picklists
+  WHERE division_id=NEW.division_id AND id=NEW.picklist_id;
+ IF parent_status IS DISTINCT FROM 'reserved' THEN
+  RAISE EXCEPTION 'Picklist must be reserved before confirming picked quantities';
+ END IF;
  picked_delta := NEW.picked_qty-OLD.picked_qty;
  IF picked_delta<0 THEN RAISE EXCEPTION 'Picked quantity cannot be reduced; use a controlled return workflow'; END IF;
  IF picked_delta>0 THEN
