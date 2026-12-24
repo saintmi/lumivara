@@ -4,6 +4,7 @@ import csv
 import hashlib
 import io
 import json
+from datetime import time
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -190,8 +191,14 @@ def stage_csv_import(
                 issues.append(("INVALID_CAPACITY", "capacity", "Capacity must be a positive integer"))
             if bool(payload.get("start_time")) != bool(payload.get("end_time")):
                 issues.append(("INVALID_TIME_RANGE", "start_time", "Provide both start_time and end_time"))
-            elif payload.get("start_time") and payload.get("end_time") <= payload.get("start_time"):
-                issues.append(("INVALID_TIME_RANGE", "end_time", "end_time must be later than start_time"))
+            elif payload.get("start_time"):
+                try:
+                    start_value = time.fromisoformat(payload["start_time"])
+                    end_value = time.fromisoformat(payload["end_time"])
+                    if end_value <= start_value:
+                        raise ValueError
+                except ValueError:
+                    issues.append(("INVALID_TIME_RANGE", "end_time", "Use valid ISO times and ensure end_time is later"))
         if target_entity == "service":
             try:
                 price = Decimal(payload.get("default_price") or "0")
