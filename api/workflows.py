@@ -9,8 +9,8 @@ from uuid import UUID
 
 import psycopg
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
 from psycopg.rows import dict_row
+from pydantic import BaseModel, ConfigDict, Field
 
 from api.main import _division_connection, current_user, verified_claims
 
