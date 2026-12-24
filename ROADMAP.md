@@ -2804,3 +2804,18 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - The old Neon project `lumivara-balaka-poc-20261223` remains untouched and must not be deleted yet.
 - No production cutover, financial posting or business master-data import has occurred.
 - The new Neon project is schema-ready and live database-acceptance-tested, but not yet application-runtime or production-release ready.
+
+
+### 14.04 Parallel marathon continuation — division catalog API (2026-12-24)
+
+- Added authenticated, division-scoped, read-only master-data catalog endpoint: `GET /v1/{division}/catalog/{resource}`.
+- Supplier Alkes allowlist: suppliers, products, warehouses, units of measure, product categories.
+- CADAS allowlist: students, tutors, services and class groups.
+- Resource/table/column selection is server-side allowlisted; caller-supplied SQL identifiers are never accepted. Queries enforce division_id, default active-only filtering and bounded pagination (1–200).
+- Added `scripts/test_catalog_api.py` to assert route presence and the exact per-division allowlist; CI now runs this regression check.
+- Commit sequence: API `1b61af5`, regression script `6d46ddc`, CI wiring `df168c6` (all direct to GitHub `main`).
+- CI #634 is pending for exact head SHA `df168c6db7f0fde8adc5b734b246400592239dbd`; do not report PASS until both jobs finish on that exact SHA.
+- This is an initial read-only API slice, not completion of all operational workflows. Procurement, GRN, inventory movement, QC, sales/distribution, equipment lifecycle, CADAS enrollment/session/attendance mutation APIs and UI remain open.
+- No Vercel deployment or secret configuration was attempted: database passwords and JWT/Odoo secrets are not yet securely provisioned. Do not place credentials in GitHub source, roadmap, chat or client-side variables.
+- The existing Vercel finance-dashboard preview is not treated as the production Lumivara API project. Hosting linkage and deployment remain a separate release gate.
+- Single-branch invariant remains absolute: only Neon `main` and GitHub `main`; no additional branch creation or use.
