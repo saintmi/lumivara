@@ -32,6 +32,8 @@ jobs:
         run: python -c "from api.index import app; from api.odoo import deliver_to_odoo; assert app.title == 'Lumivara API'"
       - name: Verify division-scoped catalog API allowlist
         run: PYTHONPATH=. python scripts/test_catalog_api.py
+      - name: Verify transactional workflow API routes and idempotency
+        run: PYTHONPATH=. python scripts/test_workflow_api.py
       - name: Ruff lint
         run: ruff check api scripts odoo_addons
       - name: Ruff format check
@@ -83,8 +85,8 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 8
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration') AND table_type='BASE TABLE';" | grep -qx 47
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 9
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration') AND table_type='BASE TABLE';" | grep -qx 48
       - name: Verify clean start and division RLS isolation
         run: psql -v ON_ERROR_STOP=1 -f db/tests/001_core_foundation.sql
       - name: Verify Alkes procurement and non-posting GRN staging
