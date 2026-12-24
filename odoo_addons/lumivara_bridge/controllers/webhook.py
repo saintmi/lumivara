@@ -96,9 +96,11 @@ class LumivaraWebhookController(http.Controller):
         name = str(payload.get("name") or "").strip()
         if not code or not name:
             raise ValueError("partner_code_and_name_required")
+        partner_prefix = "SUP" if partner_type == "supplier" else "CUS"
+        partner_ref = f"LUMIVARA-{partner_prefix}-{code}"
         values = {
             "name": name,
-            "ref": code,
+            "ref": partner_ref,
             "vat": payload.get("tax_identifier") or False,
             "email": payload.get("email") or False,
             "phone": payload.get("phone") or False,
@@ -109,7 +111,7 @@ class LumivaraWebhookController(http.Controller):
             "company_type": "company",
         }
         Partner = request.env["res.partner"].sudo()
-        partner = Partner.search([("ref", "=", code)], limit=1)
+        partner = Partner.search([("ref", "=", partner_ref)], limit=1)
         if partner:
             partner.write(values)
         else:
