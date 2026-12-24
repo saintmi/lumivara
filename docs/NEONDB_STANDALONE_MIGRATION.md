@@ -82,3 +82,29 @@ Procurement lifecycle guards enforce draft-only PO line edits, immutable submitt
 ## 9. CADAS learning operations
 
 Migration 0003 adds class groups, student enrollments, scheduled sessions and attendance. Composite foreign keys keep students, tutors, services, class groups and sessions within CADAS. Attendance requires an active enrollment in the session's class group on the session date. These are operational records only; no historical enrollments, attendance, invoices, payments, receivables, tutor payables or ledger records are imported at clean start.
+
+
+## 10. Inventory ledger, distribution and equipment
+
+Migration 0004 introduces the append-only stock ledger, batch/serial identities, QC dispositions, quarantine events, recall targets and FEFO availability views. Stock leaving a warehouse is checked against on-hand quantity under a transaction advisory lock. Expired, unreleased, recalled and quarantine stock is not eligible for outbound movement. Batch/serial identity is required according to the product master tracking flags.
+
+Migration 0005 adds sales orders, picklists, delivery runs, equipment assets, immutable lifecycle events, service orders and Odoo outbox/retry records. Picklist allocation checks FEFO or serial availability; confirming picked quantities posts an inventory issue. GRN staging remains non-posting until QC and a controlled stock movement. Equipment lifecycle state changes must be represented by append-only lifecycle events.
+
+## 11. Master-data import contract
+
+Migrations 0006 and 0008 provide the import staging/rejection/report tables and Alkes customer master. The standalone API accepts base64-encoded UTF-8 CSV for an allow-listed entity per division. It computes a source SHA-256, canonical row SHA-256, validates headers/required fields/types/dependencies, detects duplicate natural keys within a file and returns an idempotent existing batch for an exact source replay. Rejected rows are persisted with code, field and message; validation and application reports have their own SHA-256.
+
+Only validated rows may be applied, using division-scoped upserts. Supplier/customer imports enqueue signed/idempotent Odoo partner-master events. No opening stock, balances, historical transactions, enrollments, attendance, invoices, payments or ledger history are part of the clean-start import contract. The business import remains empty until owner-supplied source files are available.
+
+## 12. Standalone backend and Odoo handoff
+
+The FastAPI application in `api/main.py` validates JWT signatures through configured JWKS, issuer and audience, then resolves the token subject to a division membership in PostgreSQL. It uses separate Alkes and CADAS database connection strings, each inheriting only its corresponding runtime role, and explicitly sets that role before querying. Import preview/apply is restricted to division administrators.
+
+The Odoo bridge addon is in `odoo_addons/lumivara_bridge`. It accepts HMAC-signed partner master events with the event type, division, idempotency key and payload hash included in the signed envelope. It only upserts `res.partner` supplier/customer master data. The Lumivara outbox worker retries failures with backoff, dead-letters repeated failures and recovers stale processing claims. It does not post GL, AR, AP, invoices, payments or tax entries.
+
+## 13. Acceptance and live configuration
+
+CI uses PostgreSQL 18, applies all eight ordered migrations to an empty database, records actual migration-file SHA-256 checksums and runs six SQL acceptance tests. This is not a Neon live migration. The latest CI run must be checked against the exact current `main` SHA before any acceptance claim.
+
+Live Neon remains blocked by the previously observed HTTP 402 quota limit. Do not create another Neon branch or use MariaDB as a workaround. After quota is restored, inspect the existing Neon `main` first, compare schema/migration catalog, then request explicit owner authorization before applying DDL. Provision one login per division runtime role and a read-only owner login; configure JWT issuer/JWKS/audience, Vercel runtime environment, Odoo webhook URL/secret and a scheduled outbox worker before live end-to-end testing.
+
