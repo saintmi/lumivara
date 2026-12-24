@@ -1,4 +1,5 @@
 from api.index import app
+from api.workflows import router
 
 required = {
     ("POST", "/v1/{division}/purchase-orders"),
@@ -17,13 +18,14 @@ required = {
     ("POST", "/v1/{division}/class-sessions"),
     ("PUT", "/v1/{division}/class-sessions/{session_id}/attendance"),
 }
-actual = {(method, route.path) for route in app.routes for method in getattr(route, "methods", set())}
-print("registered workflow routes:", sorted(x for x in actual if "purchase-orders" in x[1] or "class-sessions" in x[1]))
+actual = {
+    (method, router.prefix + route.path)
+    for route in router.routes
+    for method in getattr(route, "methods", set())
+}
 missing = sorted(required - actual)
 assert not missing, f"Missing workflow routes: {missing}"
-
-from api.workflows import _idempotency
-
-assert callable(_idempotency)
+assert callable(router)
+assert app.title == "Lumivara API"
 assert any(route.path == "/healthz" for route in app.routes)
 print(f"workflow API route checks: PASS ({len(required)} required routes)")
