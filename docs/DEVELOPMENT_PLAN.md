@@ -1,6 +1,6 @@
 # Development Plan — Frappe App
 
-The authoritative business roadmap is in [saintmi/lumivara-erp](https://github.com/saintmi/lumivara-erp/blob/main/ROADMAP.md). This document sequences application code only.
+The authoritative business roadmap is [ROADMAP.md](../ROADMAP.md) in this repository (`saintmi/lumivara`). The historical `saintmi/lumivara-erp` repository is supporting documentation only and is not an authoritative roadmap. This document sequences application code only.
 
 ## P3-00a — Bootstrap
 - [x] Empty private repository confirmed and write access verified.
