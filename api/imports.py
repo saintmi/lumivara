@@ -247,6 +247,24 @@ def _as_bool(value: str | None) -> bool:
 
 
 def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: dict[str, str]) -> Any:
+    if entity == "customer":
+        billing = json.loads(p.get("billing_address_json") or "{}")
+        shipping = json.loads(p.get("shipping_address_json") or "{}")
+        return conn.execute(
+            """
+            INSERT INTO alkes.customers(division_id,customer_code,legal_name,customer_type,tax_identifier,
+             email,phone,contact_name,billing_address,shipping_address,external_reference)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s)
+            ON CONFLICT(division_id,customer_code) DO UPDATE SET legal_name=EXCLUDED.legal_name,
+             customer_type=EXCLUDED.customer_type,tax_identifier=EXCLUDED.tax_identifier,email=EXCLUDED.email,
+             phone=EXCLUDED.phone,contact_name=EXCLUDED.contact_name,billing_address=EXCLUDED.billing_address,
+             shipping_address=EXCLUDED.shipping_address,external_reference=EXCLUDED.external_reference,updated_at=now()
+            RETURNING id
+            """,
+            (division_id,p["customer_code"],p["legal_name"],p.get("customer_type") or "institution",
+             p.get("tax_identifier") or None,p.get("email") or None,p.get("phone") or None,
+             p.get("contact_name") or None,json.dumps(billing),json.dumps(shipping),p.get("external_reference") or None),
+        ).fetchone()["id"]
     if entity == "supplier":
         address = json.loads(p.get("address_json") or "{}")
         return conn.execute(
