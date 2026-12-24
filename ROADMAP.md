@@ -2677,3 +2677,10 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - RLS memisahkan role CADAS dari Supplier Alkes; owner hanya read-only.
 - CI ditambah test end-to-end pada PostgreSQL 18. Total target 3 migration dan 24 tabel.
 - Clean-start tetap tidak mengimpor enrollment, attendance, transaksi, atau data historis.
+
+
+### 14.00 Perbaikan constraint jadwal CADAS sebelum acceptance (2026-12-24)
+
+- Review statis migration 0003 menemukan subquery langsung dalam CHECK constraint jadwal, yang tidak didukung PostgreSQL.
+- Mengganti pemeriksaan hari pertemuan dengan fungsi SQL IMMUTABLE yang divalidasi oleh CHECK; memastikan hari 1–7, tidak null, dan tidak duplikat.
+- Acceptance CI pada exact SHA baru tetap wajib sebelum migration 0003 dianggap lulus.

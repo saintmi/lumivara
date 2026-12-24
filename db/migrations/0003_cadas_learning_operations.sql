@@ -1,4 +1,11 @@
 BEGIN;
+CREATE OR REPLACE FUNCTION cadas.valid_meeting_days(days smallint[])
+RETURNS boolean LANGUAGE sql IMMUTABLE AS $
+ SELECT count(*)=count(DISTINCT d)
+  AND count(*)=count(d)
+  AND COALESCE(bool_and(d BETWEEN 1 AND 7),true)
+ FROM unnest(COALESCE(days,ARRAY[]::smallint[])) AS x(d)
+$;
 CREATE TABLE cadas.class_groups (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
@@ -20,9 +27,7 @@ CREATE TABLE cadas.class_groups (
  FOREIGN KEY(division_id,service_id) REFERENCES cadas.services(division_id,id) ON DELETE RESTRICT,
  FOREIGN KEY(division_id,tutor_id) REFERENCES cadas.tutors(division_id,id) ON DELETE RESTRICT,
  CHECK((start_time IS NULL AND end_time IS NULL) OR (start_time IS NOT NULL AND end_time>start_time)),
- CHECK(cardinality(meeting_days)=0 OR
-  (array_position(meeting_days,0) IS NULL AND array_position(meeting_days,8) IS NULL
-   AND cardinality(meeting_days)=(SELECT count(DISTINCT d) FROM unnest(meeting_days) AS d)))
+ CHECK(cadas.valid_meeting_days(meeting_days))
 );
 CREATE TABLE cadas.student_enrollments (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
