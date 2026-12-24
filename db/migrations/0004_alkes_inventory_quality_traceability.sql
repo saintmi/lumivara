@@ -16,6 +16,20 @@ CREATE TABLE alkes.inventory_batches (
  FOREIGN KEY(division_id,warehouse_id) REFERENCES alkes.warehouses(division_id,id) ON DELETE RESTRICT,
  CHECK(manufacture_date IS NULL OR manufacture_date<=expiry_date)
 );
+CREATE OR REPLACE FUNCTION alkes.guard_batch_quality_state()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+ IF TG_OP='INSERT' AND NEW.quality_state<>'quarantine' THEN
+  RAISE EXCEPTION 'New batches must enter quarantine pending QC';
+ END IF;
+ IF TG_OP='UPDATE' AND NEW.quality_state IS DISTINCT FROM OLD.quality_state AND pg_trigger_depth()<=1 THEN
+  RAISE EXCEPTION 'Batch quality state can only change through QC, quarantine or recall workflows';
+ END IF;
+ RETURN NEW;
+END $;
+CREATE TRIGGER trg_guard_batch_quality_state BEFORE INSERT OR UPDATE ON alkes.inventory_batches
+FOR EACH ROW EXECUTE FUNCTION alkes.guard_batch_quality_state();
+
 CREATE TABLE alkes.serial_units (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
@@ -30,6 +44,20 @@ CREATE TABLE alkes.serial_units (
  FOREIGN KEY(division_id,product_id) REFERENCES alkes.products(division_id,id) ON DELETE RESTRICT,
  FOREIGN KEY(division_id,batch_id) REFERENCES alkes.inventory_batches(division_id,id) ON DELETE RESTRICT
 );
+CREATE OR REPLACE FUNCTION alkes.guard_serial_state()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+ IF TG_OP='INSERT' AND NEW.lifecycle_state<>'quarantine' THEN
+  RAISE EXCEPTION 'New serial units must enter quarantine pending QC';
+ END IF;
+ IF TG_OP='UPDATE' AND NEW.lifecycle_state IS DISTINCT FROM OLD.lifecycle_state AND pg_trigger_depth()<=1 THEN
+  RAISE EXCEPTION 'Serial state can only change through QC, quarantine or recall workflows';
+ END IF;
+ RETURN NEW;
+END $;
+CREATE TRIGGER trg_guard_serial_state BEFORE INSERT OR UPDATE ON alkes.serial_units
+FOR EACH ROW EXECUTE FUNCTION alkes.guard_serial_state();
+
 CREATE TABLE alkes.qc_inspections (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
@@ -52,6 +80,30 @@ CREATE TABLE alkes.qc_inspections (
  CHECK(evidence_sha256 IS NULL OR evidence_sha256 ~ '^[0-9a-f]{64}$'),
  CHECK(result<>'rejected' OR NULLIF(btrim(notes),'') IS NOT NULL)
 );
+CREATE OR REPLACE FUNCTION alkes.validate_qc_target()
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE expected_product uuid;
+BEGIN
+ SELECT pol.product_id INTO expected_product
+ FROM alkes.grn_staging_lines gl
+ JOIN alkes.purchase_order_lines pol
+  ON pol.division_id=gl.division_id AND pol.purchase_order_id=gl.purchase_order_id
+  AND pol.id=gl.purchase_order_line_id
+ WHERE gl.division_id=NEW.division_id AND gl.id=NEW.grn_line_id;
+ IF expected_product IS NULL THEN RAISE EXCEPTION 'QC inspection must reference a valid GRN line'; END IF;
+ IF NEW.batch_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM alkes.inventory_batches
+  WHERE division_id=NEW.division_id AND id=NEW.batch_id AND product_id=expected_product) THEN
+  RAISE EXCEPTION 'QC batch must match the GRN product';
+ END IF;
+ IF NEW.serial_unit_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM alkes.serial_units
+  WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id AND product_id=expected_product) THEN
+  RAISE EXCEPTION 'QC serial must match the GRN product';
+ END IF;
+ RETURN NEW;
+END $;
+CREATE TRIGGER trg_validate_qc_target BEFORE INSERT ON alkes.qc_inspections
+FOR EACH ROW EXECUTE FUNCTION alkes.validate_qc_target();
+
 CREATE OR REPLACE FUNCTION alkes.apply_qc_disposition()
 RETURNS trigger LANGUAGE plpgsql AS $
 BEGIN
@@ -88,6 +140,21 @@ CREATE TABLE alkes.quarantine_events (
  CHECK((released_at IS NULL AND released_by_subject IS NULL) OR
        (released_at IS NOT NULL AND released_by_subject IS NOT NULL AND NULLIF(btrim(release_notes),'') IS NOT NULL))
 );
+CREATE OR REPLACE FUNCTION alkes.apply_quarantine_event()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+ IF NEW.batch_id IS NOT NULL THEN
+  UPDATE alkes.inventory_batches SET quality_state='quarantine'
+   WHERE division_id=NEW.division_id AND id=NEW.batch_id;
+ ELSE
+  UPDATE alkes.serial_units SET lifecycle_state='quarantine'
+   WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id;
+ END IF;
+ RETURN NEW;
+END $;
+CREATE TRIGGER trg_apply_quarantine_event AFTER INSERT ON alkes.quarantine_events
+FOR EACH ROW EXECUTE FUNCTION alkes.apply_quarantine_event();
+
 CREATE TABLE alkes.recall_cases (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  division_id uuid NOT NULL,
@@ -220,12 +287,12 @@ BEGIN RAISE EXCEPTION 'Inventory ledger is append-only'; END $$;
 CREATE TRIGGER trg_inventory_ledger_immutable BEFORE UPDATE OR DELETE ON alkes.inventory_ledger
 FOR EACH ROW EXECUTE FUNCTION alkes.prevent_inventory_ledger_mutation();
 
-CREATE VIEW alkes.inventory_balances AS
+CREATE VIEW alkes.inventory_balances WITH (security_invoker=true) AS
  SELECT l.division_id,l.product_id,l.warehouse_id,l.batch_id,l.serial_unit_id,
         sum(l.quantity_delta) AS on_hand_quantity
  FROM alkes.inventory_ledger l
  GROUP BY l.division_id,l.product_id,l.warehouse_id,l.batch_id,l.serial_unit_id;
-CREATE VIEW alkes.fefo_available_stock AS
+CREATE VIEW alkes.fefo_available_stock WITH (security_invoker=true) AS
  SELECT b.division_id,b.product_id,b.warehouse_id,b.batch_id,b.on_hand_quantity,
         ib.batch_number,ib.expiry_date,
         row_number() OVER(PARTITION BY b.division_id,b.product_id,b.warehouse_id
