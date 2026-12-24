@@ -128,6 +128,22 @@ def stage_csv_import(
                 issues.append(("TRACKING_CONFLICT", "requires_batch", "Product cannot require both batch and serial tracking"))
         if target_entity == "warehouse" and payload.get("is_quarantine", "").lower() not in ("", "true", "false"):
             issues.append(("INVALID_BOOLEAN", "is_quarantine", "is_quarantine must be true or false"))
+        if target_entity == "product":
+            if payload.get("base_uom_code") and not conn.execute(
+                "SELECT 1 FROM alkes.units_of_measure WHERE division_id=%s AND code=%s AND is_active",
+                (division_id, payload["base_uom_code"]),
+            ).fetchone():
+                issues.append(("UNKNOWN_BASE_UOM", "base_uom_code", "Base UOM must exist before product import"))
+            if payload.get("category_code") and not conn.execute(
+                "SELECT 1 FROM alkes.product_categories WHERE division_id=%s AND code=%s AND is_active",
+                (division_id, payload["category_code"]),
+            ).fetchone():
+                issues.append(("UNKNOWN_CATEGORY", "category_code", "Product category must exist before product import"))
+        if target_entity == "product_category" and payload.get("parent_code") and not conn.execute(
+            "SELECT 1 FROM alkes.product_categories WHERE division_id=%s AND code=%s AND is_active",
+            (division_id, payload["parent_code"]),
+        ).fetchone():
+            issues.append(("UNKNOWN_PARENT_CATEGORY", "parent_code", "Parent category must exist before import"))
         if target_entity == "unit_of_measure":
             try:
                 precision = int(payload.get("precision") or 0)
@@ -145,7 +161,8 @@ def stage_csv_import(
             issues.append(("INVALID_CUSTOMER_TYPE", "customer_type", "Unsupported customer type"))
         if target_entity == "service":
             try:
-                if Decimal(payload.get("default_price") or "0") < 0:
+                price = Decimal(payload.get("default_price") or "0")
+                if not price.is_finite() or price < 0:
                     raise InvalidOperation
             except InvalidOperation:
                 issues.append(("INVALID_PRICE", "default_price", "default_price must be a non-negative decimal"))
