@@ -276,7 +276,9 @@ BEGIN
  IF NEW.qc_inspection_id IS NOT NULL AND NOT EXISTS (
   SELECT 1 FROM alkes.qc_inspections q WHERE q.division_id=NEW.division_id
    AND q.id=NEW.qc_inspection_id AND q.result='accepted'
- ) THEN RAISE EXCEPTION 'Only accepted QC inspection can release stock'; END IF;
+   AND ((NEW.batch_id IS NOT NULL AND q.batch_id=NEW.batch_id)
+     OR (NEW.serial_unit_id IS NOT NULL AND q.serial_unit_id=NEW.serial_unit_id))
+ ) THEN RAISE EXCEPTION 'Accepted QC evidence must match the received batch or serial'; END IF;
  RETURN NEW;
 END $$;
 CREATE TRIGGER trg_validate_inventory_movement BEFORE INSERT ON alkes.inventory_ledger
