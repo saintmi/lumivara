@@ -151,7 +151,7 @@ def _context(division: str, claims: dict[str, Any], required_division: str):
     if division != required_division:
         raise HTTPException(status_code=404, detail="Unknown operational resource")
     user = current_user(division, claims)
-    if user["role"] not in {"owner", "division_admin", "operator"}:
+    if user["role"] not in {"division_admin", "operator"}:
         raise HTTPException(status_code=403, detail="Operational role required")
     dsn, role, _ = _division_connection(division)
     return user, dsn, role
