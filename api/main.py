@@ -328,8 +328,3 @@ def apply_import(
         raise HTTPException(status_code=503, detail="Import application failed") from exc
     return result
 
-
-# Operational command/query API routes are isolated in a dedicated module.
-from api.workflows import router as workflows_router  # noqa: E402
-
-app.include_router(workflows_router)
