@@ -38,7 +38,7 @@ BEGIN
  IF (SELECT quality_state FROM alkes.inventory_batches WHERE id=v_batch_id)<>'released' THEN
   RAISE EXCEPTION 'Accepted QC did not release batch';
  END IF;
- INSERT INTO alkes.inventory_ledger(division_id,movement_number,product_id,warehouse_id,v_batch_id,
+ INSERT INTO alkes.inventory_ledger(division_id,movement_number,product_id,warehouse_id,batch_id,
   movement_type,quantity_delta,source_type,source_id,qc_inspection_id,recorded_by_subject)
  VALUES(div_id,'CI-MOVE',product_id,warehouse_id,v_batch_id,'receipt',5,'ci_test','ci-receipt',qc_id,'ci-test')
  RETURNING id INTO movement_id;
@@ -58,7 +58,7 @@ BEGIN
  IF (SELECT quality_state FROM alkes.inventory_batches WHERE id=v_batch_id)<>'recalled' THEN
   RAISE EXCEPTION 'Recall did not block the batch';
  END IF;
- IF EXISTS(SELECT 1 FROM alkes.fefo_available_stock WHERE v_batch_id=v_batch_id) THEN
+ IF EXISTS(SELECT 1 FROM alkes.fefo_available_stock WHERE batch_id=v_batch_id) THEN
   RAISE EXCEPTION 'Recalled stock remains in FEFO availability';
  END IF;
 END $$;
