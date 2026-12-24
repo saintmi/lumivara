@@ -76,21 +76,28 @@ CREATE TABLE alkes.qc_inspections (
  FOREIGN KEY(division_id,grn_line_id) REFERENCES alkes.grn_staging_lines(division_id,id) ON DELETE RESTRICT,
  FOREIGN KEY(division_id,batch_id) REFERENCES alkes.inventory_batches(division_id,id) ON DELETE RESTRICT,
  FOREIGN KEY(division_id,serial_unit_id) REFERENCES alkes.serial_units(division_id,id) ON DELETE RESTRICT,
- CHECK((batch_id IS NOT NULL)::int + (serial_unit_id IS NOT NULL)::int = 1),
+ CHECK((batch_id IS NOT NULL)::int + (serial_unit_id IS NOT NULL)::int <= 1),
  CHECK(evidence_sha256 IS NULL OR evidence_sha256 ~ '^[0-9a-f]{64}$'),
  CHECK(result<>'rejected' OR NULLIF(btrim(notes),'') IS NOT NULL)
 );
 CREATE OR REPLACE FUNCTION alkes.validate_qc_target()
 RETURNS trigger LANGUAGE plpgsql AS $
 DECLARE expected_product uuid;
+DECLARE requires_batch boolean;
+DECLARE requires_serial boolean;
 BEGIN
- SELECT pol.product_id INTO expected_product
+ SELECT pol.product_id,p.requires_batch,p.requires_serial INTO expected_product,requires_batch,requires_serial
  FROM alkes.grn_staging_lines gl
  JOIN alkes.purchase_order_lines pol
   ON pol.division_id=gl.division_id AND pol.purchase_order_id=gl.purchase_order_id
   AND pol.id=gl.purchase_order_line_id
+ JOIN alkes.products p ON p.division_id=pol.division_id AND p.id=pol.product_id
  WHERE gl.division_id=NEW.division_id AND gl.id=NEW.grn_line_id;
  IF expected_product IS NULL THEN RAISE EXCEPTION 'QC inspection must reference a valid GRN line'; END IF;
+ IF requires_batch AND NEW.batch_id IS NULL THEN RAISE EXCEPTION 'Batch-tracked product QC requires a batch'; END IF;
+ IF requires_serial AND NEW.serial_unit_id IS NULL THEN RAISE EXCEPTION 'Serial-tracked product QC requires a serial'; END IF;
+ IF NOT requires_batch AND NEW.batch_id IS NOT NULL THEN RAISE EXCEPTION 'QC batch supplied for untracked product'; END IF;
+ IF NOT requires_serial AND NEW.serial_unit_id IS NOT NULL THEN RAISE EXCEPTION 'QC serial supplied for untracked product'; END IF;
  IF NEW.batch_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM alkes.inventory_batches
   WHERE division_id=NEW.division_id AND id=NEW.batch_id AND product_id=expected_product) THEN
   RAISE EXCEPTION 'QC batch must match the GRN product';
@@ -241,8 +248,12 @@ RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE needs_batch boolean;
 DECLARE needs_serial boolean;
 DECLARE batch_state text;
+DECLARE batch_expiry date;
 DECLARE serial_state text;
 DECLARE warehouse_quarantine boolean;
+DECLARE on_hand numeric;
+DECLARE outbound boolean;
+DECLARE lock_key bigint;
 BEGIN
  SELECT requires_batch,requires_serial INTO needs_batch,needs_serial
  FROM alkes.products WHERE division_id=NEW.division_id AND id=NEW.product_id;
@@ -251,24 +262,27 @@ BEGIN
  IF needs_serial AND NEW.serial_unit_id IS NULL THEN RAISE EXCEPTION 'Serial-tracked product requires a serial'; END IF;
  IF NOT needs_batch AND NEW.batch_id IS NOT NULL THEN RAISE EXCEPTION 'Batch supplied for untracked product'; END IF;
  IF NOT needs_serial AND NEW.serial_unit_id IS NOT NULL THEN RAISE EXCEPTION 'Serial supplied for untracked product'; END IF;
+ outbound := NEW.movement_type IN ('issue','transfer_out','supplier_return');
+ SELECT is_quarantine INTO warehouse_quarantine FROM alkes.warehouses
+ WHERE division_id=NEW.division_id AND id=NEW.warehouse_id;
+ IF warehouse_quarantine IS NULL THEN RAISE EXCEPTION 'Unknown warehouse'; END IF;
+ IF outbound AND warehouse_quarantine THEN RAISE EXCEPTION 'Quarantine warehouse stock cannot be dispatched'; END IF;
  IF NEW.batch_id IS NOT NULL THEN
-  SELECT quality_state INTO batch_state FROM alkes.inventory_batches
+  SELECT quality_state,expiry_date INTO batch_state,batch_expiry FROM alkes.inventory_batches
   WHERE division_id=NEW.division_id AND id=NEW.batch_id AND product_id=NEW.product_id;
   IF batch_state IS NULL THEN RAISE EXCEPTION 'Batch does not belong to product'; END IF;
-  IF NEW.movement_type IN ('issue','transfer_out','supplier_return') AND batch_state<>'released' THEN
-   RAISE EXCEPTION 'Blocked batch cannot leave stock';
+  IF outbound AND (batch_state<>'released' OR batch_expiry<=CURRENT_DATE) THEN
+   RAISE EXCEPTION 'Blocked or expired batch cannot leave stock';
   END IF;
  END IF;
  IF NEW.serial_unit_id IS NOT NULL THEN
   SELECT lifecycle_state INTO serial_state FROM alkes.serial_units
   WHERE division_id=NEW.division_id AND id=NEW.serial_unit_id AND product_id=NEW.product_id;
   IF serial_state IS NULL THEN RAISE EXCEPTION 'Serial does not belong to product'; END IF;
-  IF NEW.movement_type IN ('issue','transfer_out','supplier_return') AND serial_state<>'available' THEN
+  IF outbound AND serial_state<>'available' THEN
    RAISE EXCEPTION 'Serial is not available for outbound movement';
   END IF;
  END IF;
- SELECT is_quarantine INTO warehouse_quarantine FROM alkes.warehouses
- WHERE division_id=NEW.division_id AND id=NEW.warehouse_id;
  IF NEW.movement_type IN ('receipt','customer_return','adjustment_in') AND NOT warehouse_quarantine
     AND NEW.qc_inspection_id IS NULL THEN
   RAISE EXCEPTION 'Stock entering a normal warehouse requires QC evidence';
@@ -277,8 +291,20 @@ BEGIN
   SELECT 1 FROM alkes.qc_inspections q WHERE q.division_id=NEW.division_id
    AND q.id=NEW.qc_inspection_id AND q.result='accepted'
    AND ((NEW.batch_id IS NOT NULL AND q.batch_id=NEW.batch_id)
-     OR (NEW.serial_unit_id IS NOT NULL AND q.serial_unit_id=NEW.serial_unit_id))
- ) THEN RAISE EXCEPTION 'Accepted QC evidence must match the received batch or serial'; END IF;
+     OR (NEW.serial_unit_id IS NOT NULL AND q.serial_unit_id=NEW.serial_unit_id)
+     OR (NEW.batch_id IS NULL AND NEW.serial_unit_id IS NULL AND q.batch_id IS NULL AND q.serial_unit_id IS NULL))
+ ) THEN RAISE EXCEPTION 'Accepted QC evidence must match the received product, batch or serial'; END IF;
+ IF outbound THEN
+  lock_key := hashtextextended(NEW.division_id::text||':'||NEW.product_id::text||':'||
+    NEW.warehouse_id::text||':'||COALESCE(NEW.batch_id::text,NEW.serial_unit_id::text,'untracked'),0);
+  PERFORM pg_advisory_xact_lock(lock_key);
+  SELECT COALESCE(sum(quantity_delta),0) INTO on_hand
+  FROM alkes.inventory_ledger
+  WHERE division_id=NEW.division_id AND product_id=NEW.product_id AND warehouse_id=NEW.warehouse_id
+   AND batch_id IS NOT DISTINCT FROM NEW.batch_id
+   AND serial_unit_id IS NOT DISTINCT FROM NEW.serial_unit_id;
+  IF on_hand<abs(NEW.quantity_delta) THEN RAISE EXCEPTION 'Insufficient on-hand stock'; END IF;
+ END IF;
  RETURN NEW;
 END $$;
 CREATE TRIGGER trg_validate_inventory_movement BEFORE INSERT ON alkes.inventory_ledger
