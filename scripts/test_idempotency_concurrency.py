@@ -131,22 +131,22 @@ class ConcurrencyTests(unittest.TestCase):
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT count(*) FROM pg_trigger
+                SELECT count(*) AS n FROM pg_trigger
                 WHERE tgname = 'trg_validate_picklist_allocation'
                 """,
             ).fetchone()
-            self.assertGreater(row[0], 0, "Picklist allocation trigger must exist")
+            self.assertGreater(row["n"], 0, "Picklist allocation trigger must exist")
 
     def test_05_inventory_ledger_append_only_trigger(self):
         with self._conn() as conn:
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT count(*) FROM pg_trigger
+                SELECT count(*) AS n FROM pg_trigger
                 WHERE tgname = 'trg_inventory_ledger_immutable'
                 """,
             ).fetchone()
-            self.assertGreater(row[0], 0, "Inventory ledger immutable trigger must exist")
+            self.assertGreater(row["n"], 0, "Inventory ledger immutable trigger must exist")
 
 
 if __name__ == "__main__":
