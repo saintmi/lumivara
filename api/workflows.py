@@ -2456,7 +2456,7 @@ def list_workflow_records(
 ):
     if division not in WORKFLOW_READS:
         raise HTTPException(status_code=404, detail="Unknown division")
-    user, dsn, role = _context(division, claims, division)
+    _, dsn, role = _context(division, claims, division)
     definition = WORKFLOW_READS[division].get(resource)
     if definition is None:
         raise HTTPException(status_code=404, detail="Unknown workflow resource")
