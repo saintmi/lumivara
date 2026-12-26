@@ -220,9 +220,14 @@ def _probe_runtime_database(
     except HTTPException:
         raise
     except psycopg.Error as exc:
-        raise HTTPException(
-            status_code=503, detail=f"{env_name} database readiness check failed"
-        ) from exc
+        if test_mode:
+            detail = (
+                f"{env_name} database readiness check failed "
+                f"({exc.sqlstate}: {exc.diag.message_primary})"
+            )
+        else:
+            detail = f"{env_name} database readiness check failed"
+        raise HTTPException(status_code=503, detail=detail) from exc
 
 
 @app.get("/readyz")
