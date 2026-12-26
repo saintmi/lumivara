@@ -3101,3 +3101,35 @@ Validation performed against committed GitHub contents:
 **Not yet complete / not production-ready:** no canonical source binary has yet been archived and checksummed; two of nine chunks are provisional summaries; the amendment chains for KUP/PPh/PPN are incomplete; no complete OCR/text extraction, citation backtest, or legal verification has been completed. Do not use this seed as a production legal answer corpus.
 
 **Next data-only work:** acquire original official documents and attachments, checksum them, complete the amendment graph, extract verbatim article/paragraph/letter/annex text, then run structural and citation validation. Keep embeddings/vector indexes outside Git and NeonDB until corpus quality is established.
+
+
+## 14.14 GitHub branch inventory, CI failure and safe reconciliation checkpoint (2026-12-26)
+
+**Repository state inspected directly from GitHub (no local working-tree operation):**
+- Default/authoritative branch: `main`, currently at `28d9591de42f34c36e85dbee2375a22d38540a74`.
+- GitHub branch inventory: 73 branches total, comprising `main` plus 72 non-`main` branches.
+- Compared each of the 72 non-`main` refs against `main` using GitHub commit comparison.
+- Result: 3 branches are strictly behind `main` with zero commits ahead; 69 branches are diverged and contain one or more commits not reachable from `main`. Several feature/integration/wave branches contain substantial implementation and test changes. These branches are **not safe to bulk-delete**.
+- No branch was deleted, renamed, merged, or force-updated. No new branch was created. Safe consolidation requires per-branch content/reachability review and an explicit deletion decision after unique work is preserved.
+- GitHub reports `main` branch protection as disabled. This is a repository governance gap; enabling protection is a separate settings change and has not been performed.
+
+**Latest CI evidence for `main`:**
+- Run [#51937087804](https://github.com/saintmi/lumivara/actions/runs/51937087804), commit `28d9591de42f34c36e85dbee2375a22d38540a74`, completed with overall conclusion **FAILURE**.
+- `package-and-static`: FAIL at Ruff format check. Exact files reported unformatted: `api/main.py` and `api/workflows.py`. Ruff lint and preceding package metadata, source parse, standalone imports, catalog API allowlist and workflow API/idempotency checks passed.
+- `postgresql-18-migrations`: PASS. PostgreSQL 18 migration, schema inventory, clean start, division RLS isolation, Alkes procurement/GRN, CADAS class/enrollment/session/attendance, inventory/QC/recall/FEFO, distribution/equipment/Odoo handoff, master-data validation/rejection reporting and authenticated master-data import checks all completed successfully in this CI job.
+- The Ruff failure is a formatting-only CI finding based on the job log; it is not evidence that the files have been reformatted or that CI is green. No code was changed in this audit.
+
+**Local working-tree protection checkpoint (owner-confirmed):**
+- Owner created backup directory `D:\\lumivara-backup-20261226-195008`, containing status output, a binary diff patch and copies of `.gitignore`, `api/imports.py`, `api/main.py` and `api/workflows.py`.
+- After backup, local `git status --short` still showed the four expected modified files. The LF/CRLF warning for `.gitignore` is informational; no line-ending normalization was performed.
+- No pull, reset, clean, stash, rebase, checkout, local commit or local file mutation was performed by the documentation maintainer.
+
+**Next bounded actions:**
+1. Preserve the backup and compare local `main` with current `origin/main` without pulling or altering the working tree. Review the four local diffs against the backup and latest remote files before any integration.
+2. In a controlled local implementation session, apply `ruff format api/main.py api/workflows.py` to the correct current `main` versions, inspect the resulting diff, run Ruff lint/format and relevant API tests, then serialize a reviewed commit to `main`. Do not format stale local versions and overwrite newer GitHub content.
+3. Continue the 72-branch consolidation audit. Prioritize the 69 diverged branches by unique source files/commits and identify content already represented in `main`; do not delete branches merely because they are old or have many commits behind.
+4. Consider enabling `main` branch protection with required CI checks and no force-push, as a separate owner-approved repository settings change.
+5. Keep `/readyz` and division-specific runtime DSNs as an outstanding standalone deployment gate. The successful PostgreSQL CI job does not prove production Neon runtime credentials are configured.
+6. Update this roadmap directly on GitHub `main` after each verified batch. Do not synchronize this document from a stale laptop copy.
+
+**Current classification:** GitHub inventory and CI log inspection PASS; overall CI FAIL due to Ruff formatting; PostgreSQL 18 CI job PASS; 69 non-`main` branches require preservation/review; branch deletion, local reconciliation, Neon runtime configuration and deployment NOT DONE.
