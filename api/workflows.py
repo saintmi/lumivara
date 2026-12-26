@@ -14,6 +14,7 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.main import OWNER_CONFIG, _division_connection, current_user, verified_claims
+from api.owner_mfa import owner_mfa_claims
 
 router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
 VERIFIED_CLAIMS = Depends(verified_claims)
@@ -2364,7 +2365,7 @@ class OwnerInspectRequest(StrictModel):
 def owner_inspect_catalog(
     division: str,
     resource: str,
-    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    claims: dict[str, Any] = Depends(owner_mfa_claims),
     limit: int = 100,
     offset: int = 0,
 ):

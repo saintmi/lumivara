@@ -22,3 +22,12 @@ def test_frontend_is_publishable_and_honest():
     assert "JWT_JWKS_URL" not in html
     assert "Bearer " not in html
     assert "password" not in html.lower() or "kata sandi" in html.lower()
+
+
+html = open("public/index.html", encoding="utf-8").read()
+assert 'id="auth-overlay"' in html
+assert 'id="page-owner"' in html
+assert 'id="page-transactions"' in html
+assert 'id="page-imports"' in html
+assert 'owner/mfa/verify' in html
+print("Lumivara authenticated workspace shell: PASS")
