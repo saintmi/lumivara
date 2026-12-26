@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<meta name="description" content="Lumivara ERP — ruang kerja operasional Supplier Alkes dan CADAS.">
+<title>Lumivara ERP</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#142536;background:#f3f6fa;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}.shell{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
+aside{background:#102a43;color:#e8f0f7;padding:24px 16px;display:flex;flex-direction:column;gap:28px}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px}.mark{width:38px;height:38px;border-radius:12px;background:#d9a441;color:#102a43;display:grid;place-items:center;font-weight:900;font-size:18px}.brand strong{display:block;font-size:17px;letter-spacing:.02em}.brand small{color:#a9bdcf;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.nav-label{font-size:10px;font-weight:800;letter-spacing:.14em;color:#91a9bd;padding:0 10px;margin:8px 0}
+nav{display:grid;gap:5px}nav button{width:100%;border:0;background:transparent;color:#cbd8e4;text-align:left;padding:11px 12px;border-radius:9px;font:inherit;font-size:13px;display:flex;align-items:center;gap:11px;cursor:pointer}nav button:hover,nav button.active{background:#24445f;color:white}nav button:disabled{opacity:.42;cursor:not-allowed}.nav-icon{width:19px;text-align:center;font-size:15px}
+.aside-foot{margin-top:auto;border-top:1px solid #345069;padding:16px 8px;color:#9fb3c5;font-size:11px;line-height:1.6}
+main{min-width:0}.topbar{height:72px;background:#fff;border-bottom:1px solid #e3eaf0;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,4vw,48px);gap:16px}.crumb{font-size:13px;color:#6b7c8d}.user-chip{display:flex;align-items:center;gap:10px;font-size:12px;color:#415466}.avatar{width:32px;height:32px;border-radius:50%;background:#e9eff5;color:#34536b;display:grid;place-items:center;font-weight:800}
+.content{max-width:1440px;margin:auto;padding:34px clamp(18px,4vw,48px) 56px}.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#73879a;font-weight:800}.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin:8px 0 24px}.heading h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.04em;margin:0 0 8px;color:#142b3e}.heading p{margin:0;color:#718294;font-size:14px;line-height:1.6}.date{font-size:12px;color:#718294;background:#fff;border:1px solid #e2e9ef;border-radius:9px;padding:10px 13px;white-space:nowrap}
+.status{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e3eaf0;border-radius:12px;padding:14px 16px;margin-bottom:20px;font-size:13px;color:#536779}.dot{width:9px;height:9px;border-radius:50%;background:#d5a13a}.dot.ok{background:#29966d}.status strong{color:#1b354b}.status .right{margin-left:auto;color:#8393a1;font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card{background:#fff;border:1px solid #e2e9ef;border-radius:14px;padding:20px;min-width:0}.card h2{font-size:14px;margin:0 0 8px;color:#1d3448}.card p{font-size:12px;line-height:1.65;color:#728395;margin:0}.metric{font-size:27px;font-weight:750;letter-spacing:-.04em;color:#193b54;margin:16px 0 3px}.metric-sub{font-size:11px;color:#8998a6}.wide{grid-column:span 2}.division{display:flex;align-items:center;gap:13px}.division-icon{width:42px;height:42px;border-radius:12px;background:#eaf1f7;display:grid;place-items:center;font-size:19px}.division strong{display:block;font-size:13px}.division span{font-size:11px;color:#8292a0}
+.callout{background:#fff9ed;border:1px solid #f0dfbd;border-radius:14px;padding:18px 20px;margin-top:16px}.callout strong{font-size:13px;color:#77521a}.callout p{font-size:12px;line-height:1.7;color:#806a47;margin:7px 0 0}
+.page{display:none}.page.active{display:block}.module-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}.module{background:#fff;border:1px solid #e2e9ef;border-radius:12px;padding:17px}.module strong{font-size:13px}.module p{font-size:12px;color:#788999;line-height:1.6;margin:7px 0 0}.tag{display:inline-block;font-size:10px;padding:4px 7px;border-radius:99px;background:#fff3dc;color:#8a621e;margin-top:10px;font-weight:700}
+button:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+@media(max-width:900px){.shell{grid-template-columns:205px 1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:span 2}}
+@media(max-width:650px){.shell{display:block}aside{padding:14px 12px;gap:12px}.brand{padding:0 5px}.nav-label,.aside-foot{display:none}nav{display:flex;overflow:auto;padding-bottom:2px}nav button{white-space:nowrap;width:auto;padding:9px 11px}.topbar{height:58px}.content{padding-top:24px}.heading{display:block}.date{display:inline-block;margin-top:14px}.grid,.module-list{grid-template-columns:1fr}.wide{grid-column:auto}.status{align-items:flex-start}.status .right{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand"><div class="mark">L</div><div><strong>LUMIVARA</strong><small>Enterprise workspace</small></div></div>
+  <div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Navigasi utama">
+      <button class="active" data-page="overview"><span class="nav-icon">⌂</span>Ringkasan</button>
+      <button data-page="alkes"><span class="nav-icon">✚</span>Supplier Alkes</button>
+      <button data-page="cadas"><span class="nav-icon">▦</span>CADAS</button>
+      <button data-page="inventory"><span class="nav-icon">▤</span>Persediaan</button>
+      <button data-page="purchasing"><span class="nav-icon">⇄</span>Pengadaan</button>
+      <button data-page="distribution"><span class="nav-icon">➤</span>Distribusi</button>
+      <button data-page="equipment"><span class="nav-icon">⚙</span>Peralatan</button>
+      <button data-page="finance"><span class="nav-icon">▥</span>Keuangan</button>
+    </nav>
+  </div>
+  <div class="aside-foot">Lumivara ERP<br>Supplier Alkes · CADAS<br>Neon PostgreSQL 18</div>
+</aside>
+<main>
+  <header class="topbar"><div class="crumb">Lumivara <span style="color:#b2bec8">/</span> <strong id="crumb">Ringkasan</strong></div><div class="user-chip"><span>Workspace owner</span><span class="avatar">O</span></div></header>
+  <div class="content">
+    <section class="page active" id="page-overview">
+      <div class="eyebrow">OWNER WORKSPACE</div>
+      <div class="heading"><div><h1>Selamat datang di Lumivara</h1><p>Satu ruang kerja operasional untuk Supplier Alkes dan CADAS.</p></div><div class="date">Standalone ERP · Indonesia</div></div>
+      <div class="status"><span class="dot" id="api-dot"></span><span><strong id="api-state">Memeriksa layanan API…</strong> <span id="api-detail">Menghubungi backend Lumivara.</span></span><span class="right">Backend · Singapore region</span></div>
+      <div class="grid">
+        <article class="card"><div class="division"><div class="division-icon">✚</div><div><strong>Supplier Alkes</strong><span>Distribusi alat kesehatan</span></div></div><div class="metric">—</div><div class="metric-sub">Data operasional belum dimuat</div></article>
+        <article class="card"><div class="division"><div class="division-icon">▦</div><div><strong>CADAS</strong><span>Operasional bimbingan belajar</span></div></div><div class="metric">—</div><div class="metric-sub">Data operasional belum dimuat</div></article>
+        <article class="card"><div class="division"><div class="division-icon">▥</div><div><strong>Keuangan</strong><span>Integrasi Odoo</span></div></div><div class="metric">Odoo</div><div class="metric-sub">Buku besar resmi tetap di Odoo</div></article>
+        <article class="card wide"><h2>Ruang kerja operasional</h2><p>Gunakan navigasi untuk melihat cakupan modul. Data transaksi, stok, siswa, dan laporan tidak ditampilkan sebagai angka contoh. Data hanya akan muncul setelah autentikasi aplikasi dan endpoint operasional siap.</p></article>
+        <article class="card"><h2>Keamanan akses</h2><p>Isolasi divisi melalui PostgreSQL RLS. Akses pemilik lintas divisi dirancang hanya-baca.</p></article>
+      </div>
+      <div class="callout"><strong>Akses operasional sedang menunggu aktivasi autentikasi.</strong><p>Antarmuka ini sudah dipublikasikan dari repository utama. Login belum diaktifkan karena konfigurasi penyedia identitas (JWT/JWKS) belum tersedia di deployment API. Jangan masukkan kata sandi di halaman ini; belum ada endpoint login yang aman untuk menerimanya.</p></div>
+    </section>
+    <section class="page" id="page-alkes"><div class="eyebrow">DIVISI</div><div class="heading"><div><h1>Supplier Alkes</h1><p>Operasional distribusi alat kesehatan dan bahan medis.</p></div></div><div class="module-list"><div class="module"><strong>Master pemasok & pelanggan</strong><p>Data pemasok, pelanggan, principal, dan kualifikasi.</p><span class="tag">API katalog tersedia · login diperlukan</span></div><div class="module"><strong>Produk & harga</strong><p>SKU, kategori, satuan, barcode, batch, dan serial.</p><span class="tag">API katalog tersedia · login diperlukan</span></div><div class="module"><strong>Pengadaan & penerimaan</strong><p>PO, bukti penerimaan, pemeriksaan QC, dan karantina.</p><span class="tag">Workflow API parsial</span></div><div class="module"><strong>Penjualan & distribusi</strong><p>Sales order, picking FEFO, pengiriman, dan retur.</p><span class="tag">Endpoint belum lengkap</span></div></div></section>
+    <section class="page" id="page-cadas"><div class="eyebrow">DIVISI</div><div class="heading"><div><h1>CADAS</h1><p>Administrasi operasional layanan bimbingan belajar.</p></div></div><div class="module-list"><div class="module"><strong>Siswa & wali</strong><p>Data siswa dan kontak wali yang dibutuhkan untuk layanan.</p><span class="tag">API katalog tersedia · login diperlukan</span></div><div class="module"><strong>Tutor & layanan</strong><p>Data tutor, mata pelajaran, jenjang, dan layanan.</p><span class="tag">API katalog tersedia · login diperlukan</span></div><div class="module"><strong>Kelas & pendaftaran</strong><p>Kelompok kelas, enrollment, dan status layanan.</p><span class="tag">Workflow API parsial</span></div><div class="module"><strong>Sesi & kehadiran</strong><p>Penjadwalan sesi dan pencatatan kehadiran.</p><span class="tag">Workflow API parsial</span></div></div></section>
+    <section class="page" id="page-inventory"><div class="eyebrow">SUPPLIER ALKES</div><div class="heading"><div><h1>Persediaan</h1><p>Ledger stok, batch/serial, QC, FEFO, karantina, dan recall.</p></div></div><div class="callout"><strong>Data persediaan belum ditampilkan.</strong><p>API memiliki fondasi batch, serial, QC, penerimaan setelah QC, FEFO, dan recall. Autentikasi serta layar transaksi lengkap belum tersedia.</p></div></section>
+    <section class="page" id="page-purchasing"><div class="eyebrow">SUPPLIER ALKES</div><div class="heading"><div><h1>Pengadaan</h1><p>Purchase order, penerimaan barang, dan bukti inspeksi.</p></div></div><div class="callout"><strong>Workflow API tersedia sebagian.</strong><p>Pembuatan/pengajuan PO dan GRN staging tersedia di backend. UI transaksi dan akses terautentikasi belum diaktifkan.</p></div></section>
+    <section class="page" id="page-distribution"><div class="eyebrow">SUPPLIER ALKES</div><div class="heading"><div><h1>Distribusi</h1><p>Sales order, alokasi, picking, pengiriman, retur, dan recall.</p></div></div><div class="callout"><strong>Belum siap untuk transaksi.</strong><p>Endpoint distribusi lanjutan dan layar eksekusi masih menjadi pekerjaan roadmap.</p></div></section>
+    <section class="page" id="page-equipment"><div class="eyebrow">SUPPLIER ALKES</div><div class="heading"><div><h1>Peralatan & layanan</h1><p>Serial, instalasi, garansi, pemeliharaan, dan riwayat servis.</p></div></div><div class="callout"><strong>Belum siap untuk transaksi.</strong><p>Lifecycle peralatan memerlukan cakupan API dan antarmuka yang belum selesai.</p></div></section>
+    <section class="page" id="page-finance"><div class="eyebrow">INTEGRASI KEUANGAN</div><div class="heading"><div><h1>Keuangan</h1><p>Odoo adalah satu-satunya buku besar resmi GL, AR/AP, dan pajak.</p></div></div><div class="callout"><strong>Integrasi Odoo belum diverifikasi end-to-end.</strong><p>Lumivara tidak membuat buku besar ganda. Dashboard ini belum menampilkan saldo atau angka keuangan sebelum koneksi dan rekonsiliasi Odoo diverifikasi.</p></div></section>
+  </div>
+</main>
+</div>
+<script>
+const labels={overview:"Ringkasan",alkes:"Supplier Alkes",cadas:"CADAS",inventory:"Persediaan",purchasing:"Pengadaan",distribution:"Distribusi",equipment:"Peralatan",finance:"Keuangan"};
+document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>{
+ const page=button.dataset.page;
+ document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===button));
+ document.querySelectorAll(".page").forEach(item=>item.classList.toggle("active",item.id==="page-"+page));
+ document.getElementById("crumb").textContent=labels[page];
+}));
+(async()=>{
+ const dot=document.getElementById("api-dot"),state=document.getElementById("api-state"),detail=document.getElementById("api-detail");
+ try{
+  const response=await fetch("/healthz",{headers:{accept:"application/json"},cache:"no-store"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.status!=="ok")throw new Error("unexpected response");
+  dot.classList.add("ok");state.textContent="API online.";detail.textContent="Backend Lumivara merespons normal.";
+ }catch(error){state.textContent="API belum dapat dijangkau.";detail.textContent="Periksa koneksi layanan backend.";}
+})();
+</script>
+</body>
+</html>
