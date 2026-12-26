@@ -173,14 +173,14 @@ def _probe_runtime_database(
                 table_count, all_select, any_write = conn.execute(
                     """
                     SELECT count(*),
-                           coalesce(bool_and(has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'SELECT')), false),
+                           coalesce(bool_and(has_table_privilege(current_user, format('%I.%I', table_schema, table_name), 'SELECT')), false),
                            coalesce(bool_or(
-                               has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'INSERT')
-                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'UPDATE')
-                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'DELETE')
-                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'TRUNCATE')
-                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'REFERENCES')
-                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'TRIGGER')
+                               has_table_privilege(current_user, format('%I.%I', table_schema, table_name), 'INSERT')
+                               OR has_table_privilege(current_user, format('%I.%I', table_schema, table_name), 'UPDATE')
+                               OR has_table_privilege(current_user, format('%I.%I', table_schema, table_name), 'DELETE')
+                               OR has_table_privilege(current_user, format('%I.%I', table_schema, table_name), 'TRUNCATE')
+                               OR has_table_privilege(current_user, format('%I.%I', table_schema, table_name), 'REFERENCES')
+                               OR has_table_privilege(current_user, format('%I.%I', table_schema, table_name), 'TRIGGER')
                            ), false)
                     FROM information_schema.tables
                     WHERE table_schema = ANY(%s)
