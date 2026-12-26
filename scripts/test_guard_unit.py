@@ -12,7 +12,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from lumivara_test_guard import get_test_dsn, validate_test_env
+from lumivara_test_guard import get_test_dsn, is_allowed_test_server_address, validate_test_env
 
 
 class GuardEnvironmentTests(unittest.TestCase):
@@ -107,6 +107,19 @@ class GuardEnvironmentTests(unittest.TestCase):
         )
         dsn = get_test_dsn()
         self.assertIsNotNone(dsn)
+
+    def test_server_address_accepts_loopback(self):
+        self.assertTrue(is_allowed_test_server_address("127.0.0.1"))
+        self.assertTrue(is_allowed_test_server_address("::1"))
+
+    def test_private_bridge_requires_github_actions(self):
+        os.environ.pop("GITHUB_ACTIONS", None)
+        os.environ.pop("CI", None)
+        self.assertFalse(is_allowed_test_server_address("172.18.0.2"))
+        os.environ["GITHUB_ACTIONS"] = "true"
+        os.environ["CI"] = "true"
+        self.assertTrue(is_allowed_test_server_address("172.18.0.2"))
+        self.assertFalse(is_allowed_test_server_address("8.8.8.8"))
 
     def test_get_test_dsn_returns_none_when_guard_fails(self):
         os.environ["LUMIVARA_TEST_MODE"] = "1"

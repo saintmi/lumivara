@@ -15,6 +15,7 @@ Guard rules (per REVISED PROMPT Section 3):
 
 from __future__ import annotations
 
+import ipaddress
 import os
 from urllib.parse import urlparse
 
@@ -90,17 +91,40 @@ def get_test_dsn(env_name: str = "LUMIVARA_TEST_DATABASE_URL") -> str | None:
     return dsn
 
 
+def is_allowed_test_server_address(address: str | None) -> bool:
+    """Allow loopback, plus private Docker bridge IPs only inside GitHub Actions.
+
+    The DSN itself must still use a loopback hostname. GitHub Actions service
+    containers are reached through a host loopback port mapping, while
+    inet_server_addr() reports the container's private bridge address.
+    """
+    if address is None:
+        return False
+    try:
+        parsed = ipaddress.ip_address(str(address))
+    except ValueError:
+        return False
+    if parsed.is_loopback:
+        return True
+    github_actions = os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
+    ci = os.environ.get("CI", "").lower() == "true"
+    return (
+        github_actions
+        and ci
+        and parsed.is_private
+        and not parsed.is_link_local
+        and not parsed.is_multicast
+        and not parsed.is_reserved
+    )
+
+
 def verify_server_is_loopback(conn) -> bool:
-    """Verify inet_server_addr() is loopback after a connection is established."""
+    """Verify loopback server, or an isolated private GitHub Actions service IP."""
     try:
         row = conn.execute("SELECT inet_server_addr() AS addr").fetchone()
         if row is None:
             return False
-        addr = row["addr"]
-        if addr is None:
-            return False
-        addr_str = str(addr)
-        return addr_str in LOOPBACK_HOSTNAMES or addr_str in ("::1",)
+        return is_allowed_test_server_address(row["addr"])
     except Exception:
         return False
 
