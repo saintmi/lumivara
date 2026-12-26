@@ -98,3 +98,19 @@ These are coverage findings, not authorization to implement accounting-ledger po
 8. Run browser E2E, restore rehearsal and release acceptance before any production-ready claim.
 
 No production database changes or deployment are performed by this inventory.
+
+
+
+## Current source checkpoint — 2026-12-27
+
+This addendum supersedes the earlier 21-route count above. The current `main` source was inspected at `api/main.py` and `api/workflows.py`:
+
+- Six core/master-data routes remain in `api/main.py`.
+- `api/workflows.py` currently declares 34 routes, for 40 total declared routes.
+- Added Supplier Alkes workflow coverage includes sales-order create/status, picklist create/reserve/line update, delivery-run create/dispatch/complete, returns creation, equipment asset/lifecycle/service-order creation.
+- Added CADAS read endpoints include students, tutors, services, class groups, enrollment-by-service report and attendance-by-session report.
+- Added Owner endpoint: `GET /v1/{division}/owner/inspect/catalog/{resource}`. It checks a signed JWT `role=owner` claim and uses `DATABASE_URL_OWNER_READONLY` with `SET ROLE lumivara_owner_readonly`. The database role was independently verified to read both divisions and not write to the new idempotency table. This does not prove a secure Owner login, session lifecycle or MFA implementation.
+- The current route inventory still does not constitute complete ERP workflow coverage. Remaining gaps include complete procurement/RFQ lifecycle and transactional read/detail/update views; QC disposition and quarantine/release lifecycle; stock transfer/adjustment; complete delivery/returns lifecycle; equipment installation/commissioning, warranty and preventive maintenance; complete CADAS operational/financial reporting; and Odoo outbox/reconciliation monitoring APIs.
+- `public/index.html` is a published navigation/workspace shell, not a transactional frontend. It only checks `/healthz`, displays no fabricated operational figures, and explicitly leaves login disabled pending identity-provider configuration.
+- The current Vercel Production environment-variable inventory contains the three scoped database DSNs only; `JWT_JWKS_URL`, `JWT_ISSUER` and `JWT_AUDIENCE` were not present. Do not enable login until a secure identity provider and MFA design are configured and verified.
+- CI #723 passed both required jobs on commit `f42c3e7ec2e4290b158b6359147ff615937f24cd`; Vercel Production deployment for the same commit is READY. Neither result proves full browser or business E2E acceptance.
