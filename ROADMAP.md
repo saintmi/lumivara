@@ -3133,3 +3133,82 @@ Validation performed against committed GitHub contents:
 6. Update this roadmap directly on GitHub `main` after each verified batch. Do not synchronize this document from a stale laptop copy.
 
 **Current classification:** GitHub inventory and CI log inspection PASS; overall CI FAIL due to Ruff formatting; PostgreSQL 18 CI job PASS; 69 non-`main` branches require preservation/review; branch deletion, local reconciliation, Neon runtime configuration and deployment NOT DONE.
+
+
+### 14.15 ERP application completion marathon and Tax Intelligence deferral (2026-12-26)
+
+**Owner direction**
+- Resume the standalone Lumivara ERP application completion work as the active priority, using bounded parallel workstreams coordinated and serialized on GitHub `main`.
+- Tax Intelligence / AI tax data corpus, RAG, tax agents, calculation engine and tax-system implementation are explicitly deferred. The owner will discuss and authorize that work separately at a later stage. Existing Tax Intelligence specifications and provisional corpus artifacts remain historical/planning assets only; do not continue ingestion, implementation, Neon schema work, model/API integration, benchmarking or deployment until the owner reopens the work.
+- Deferral of Tax Intelligence does not defer or weaken the current ERP product's operational, security, inventory, CADAS, Odoo-boundary or release requirements.
+- This owner direction supersedes the Tax Intelligence "Immediate next sequence" in §14.12 and the "Next data-only work" in §14.13 for the current execution period. It does not delete those records or specifications.
+
+**Latest owner-reported GitHub evidence**
+- Commit `a858bbf1392722db53cf0b2377e05615111526ec` (`fix: format API main and workflow modules`) was pushed successfully to GitHub `main`.
+- CI run [#51949180084](https://github.com/saintmi/lumivara/actions/runs/51949180084), run #676, completed successfully on that commit: `package-and-static` PASS and `postgresql-18-migrations` PASS.
+- This resolves the prior Ruff format failure and the 403 push-permission blocker.
+- Owner-reported local working tree still contains uncommitted changes in `.gitignore` and `api/imports.py`; preserve both. The earlier backup directory is `D:\\lumivara-backup-20261226-195008`. No further claim is made about their current contents until the local agent rechecks them.
+- CI success is not live Neon readiness, production deployment, runtime authorization proof, full browser/workflow E2E, restore proof or production acceptance.
+
+**Active ERP completion sequence — execute in this order**
+
+1. **Repository and local safety**
+   - Fetch and read the latest authoritative roadmap/specifications from GitHub `main` before every implementation batch; record the exact SHA.
+   - Preserve the two uncommitted local files and backup. Inspect their diffs before any edit or commit.
+   - Complete the §14.12 `dist/` ignore requirement without removing existing ignore rules; inspect secret exclusions and package contents. Do not commit `.gitignore` or `api/imports.py` until their complete diffs are reviewed and the owner authorizes their inclusion.
+   - Keep all Git work on `main`; serialize writes and never force-push, reset, rebase, stash or clean unrelated work.
+
+2. **Runtime configuration and security readiness**
+   - Resolve `DATABASE_URL_ALKES` using `lumivara_supplier_alkes_runtime` and `DATABASE_URL_CADAS` using `lumivara_cadas_runtime`, through the approved secure owner configuration process.
+   - Never use owner credentials as application runtime credentials and never expose DSNs in logs, source, roadmap or chat.
+   - Verify the existing Neon project and its single `main` branch before any Neon operation. Respect quota restrictions. No live DDL, migration or data write without a reviewed plan and explicit owner authorization.
+   - Once credentials are securely configured, verify `/healthz`, `/readyz`, fail-closed authentication, actor-to-role mapping, least privilege, RLS and negative cross-division access. Owner inspection remains read-only.
+
+3. **Standalone API and master-data acceptance**
+   - Run the master-data import integration test in an isolated PostgreSQL 18 test environment, never against production Neon.
+   - Verify file and row SHA-256, required fields, references, duplicate natural keys, replay/idempotency, structured rejection reports, approved apply and audit evidence.
+   - Keep clean-start semantics: import only owner-supplied and approved Supplier Alkes/CADAS master data. Do not invent or import opening stock, balances, historical transactions, invoices, payments, enrollments or attendance.
+   - Re-run all API route, authorization, workflow, idempotency and database contract tests after relevant changes.
+
+4. **Supplier Alkes operational completion**
+   - Complete and test the end-to-end workflow: master data and supplier/customer qualification; purchase request/RFQ/PO; GRN evidence and inspection; batch/serial capture; QC acceptance/quarantine/release; append-only stock ledger; warehouse/bin movements; FEFO allocation; sales order; picking; delivery; returns/recall traceability; equipment registry, warranty and service lifecycle.
+   - Preserve controls: GRN staging is non-posting; no expired, quarantined, recalled or blocked stock may be allocated/dispatched; stock movement is append-only and attributable; batch/serial identity is preserved end-to-end.
+   - Record missing business rules as explicit owner decisions rather than inventing them.
+
+5. **CADAS operational completion**
+   - Complete and test student/guardian, tutor, service, class-group, enrollment, session and attendance operations, with strict CADAS division scoping.
+   - Keep CADAS within operational tutoring and finance-reporting scope. Academic content, CADAS-Cara-Cerdas Stage 6 synchronization and teacher/student review are not blockers.
+
+6. **Odoo boundary and reconciliation**
+   - Verify the existing signed/idempotent supplier/customer partner-master outbox, retries, replay protection, dead-letter/exception evidence and reconciliation.
+   - Odoo remains the sole official GL/AR/AP and accounting/tax ledger. Do not enable invoice, payment, journal or tax posting until a separate reviewed mapping, ownership decision, live Odoo E2E plan and explicit owner authorization exist.
+   - No Coretax/DJP API or automatic filing; authorized users perform required portal steps.
+
+7. **Frontend, deployment and operational readiness**
+   - Complete role-based Indonesian-first UI, responsive workflows, loading/empty/error states, accessible contrast/focus/keyboard support, safe bulk actions and KPI drill-downs against the roadmap UX principles.
+   - Verify Vercel environment configuration, health/readiness, connection pooling, CORS, request limits/timeouts, safe logging, monitoring/alerts and rollback procedure.
+   - No production deployment or cutover until the owner approves the reviewed release plan and all mandatory gates pass.
+
+8. **Release evidence**
+   - Use supported Python `>=3.14,<3.15`; verify build, editable install, package contents, Ruff, compile, API tests and PostgreSQL 18 migrations.
+   - Run browser-based and end-to-end tests for both divisions, role matrix, RLS, inventory lifecycle, master import, Odoo handoff and failure/retry paths.
+   - Conduct backup/restore rehearsal and document recovery evidence.
+   - Classify every gate as PASS, FAIL, BLOCKED_ENV or NOT_RUN. Do not treat environment-blocked legacy Frappe/ERPNext tests as standalone application failures or as PASS; keep Frappe/ERPNext out of runtime and CI dependencies.
+   - No production-ready claim until all applicable release gates are evidenced.
+
+**Parallel execution rules**
+- Parallelize independent audit/test/specification tasks only. Changes to shared files, migrations, runtime configuration and GitHub `main` must be serialized.
+- Every implementation batch must state scope, file boundaries, prerequisites, tests and rollback/safety boundaries before editing.
+- After each batch, report exact commit SHA, changed files, test commands/results, CI URL, environment blockers and owner actions.
+- The roadmap maintainer updates this file directly on GitHub `main) after verified milestones; local agents must not overwrite it from a laptop copy.
+- Do not create or use additional GitHub or Neon branches for parallel work.
+
+**Current status**
+- CI #676: PASS (2/2 required jobs), owner-reported.
+- Live Neon division-specific runtime readiness: BLOCKED pending secure DSN configuration and verification.
+- Master-import local PostgreSQL test: pending isolated test environment.
+- Supported Python 3.14.x packaging/editable-install verification: pending.
+- Local `.gitignore` and `api/imports.py` changes: preserved, uncommitted, pending review.
+- Supplier Alkes and CADAS complete operational E2E, Vercel deployment, Odoo live E2E and restore/observability gates: not yet evidenced as complete.
+- Tax Intelligence implementation/data work: DEFERRED by owner pending a separate discussion.
+- Product status: NOT PRODUCTION-READY.
