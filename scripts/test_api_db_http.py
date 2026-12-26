@@ -6,11 +6,11 @@ import unittest
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
 
 from api.index import app
 from api.main import verified_claims
-from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 
 DIVISION = "supplier_alkes"
 

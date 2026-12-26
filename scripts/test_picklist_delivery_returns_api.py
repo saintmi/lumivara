@@ -4,10 +4,8 @@ from __future__ import annotations
 import unittest
 from uuid import uuid4
 
-import psycopg
-from psycopg.rows import dict_row
-
 from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
+from psycopg.rows import dict_row
 
 DIVISION = "supplier_alkes"
 ROLE = "lumivara_supplier_alkes_runtime"

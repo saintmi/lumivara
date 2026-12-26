@@ -13,9 +13,10 @@ from threading import Barrier
 from uuid import uuid4
 
 import psycopg
-from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
+
 from api.workflows import _idempotency, _save_idempotency
+from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 
 DSN_ENV = "LUMIVARA_TEST_DATABASE_URL"
 DIVISION = "supplier_alkes"
