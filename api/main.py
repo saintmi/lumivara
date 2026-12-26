@@ -505,3 +505,104 @@ def apply_import(
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Import application failed") from exc
     return result
+
+
+@app.get("/v1/{division}/imports")
+def list_import_batches(
+    division: str,
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+    limit: int = 50,
+    offset: int = 0,
+    status: str | None = None,
+) -> dict[str, Any]:
+    user = current_user(division, claims)
+    if user["role"] != "division_admin":
+        raise HTTPException(status_code=403, detail="Division administrator role required")
+    if limit < 1 or limit > 200 or offset < 0:
+        raise HTTPException(status_code=422, detail="Invalid pagination")
+    dsn, role, _ = _division_connection(division)
+    status_filter = " AND status=%s" if status is not None else ""
+    params: tuple[Any, ...] = (
+        (division, status, limit, offset) if status is not None else (division, limit, offset)
+    )
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                "SELECT id,target_entity,source_filename,source_sha256,source_size_bytes,"
+                "row_count,status,created_by_subject,created_at,validated_at,completed_at "
+                "FROM integration.master_import_batches "
+                "WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)"
+                f"{status_filter} ORDER BY created_at DESC LIMIT %s OFFSET %s",
+                params,
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Import batch query failed") from exc
+    return {
+        "division": division,
+        "items": [{**row, "id": str(row["id"])} for row in rows],
+        "limit": limit,
+        "offset": offset,
+        "count": len(rows),
+    }
+
+
+@app.get("/v1/{division}/imports/{batch_id}")
+def get_import_batch(
+    division: str,
+    batch_id: str,
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+) -> dict[str, Any]:
+    user = current_user(division, claims)
+    if user["role"] != "division_admin":
+        raise HTTPException(status_code=403, detail="Division administrator role required")
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            batch = conn.execute(
+                "SELECT id,target_entity,source_filename,source_sha256,source_size_bytes,"
+                "row_count,status,created_by_subject,created_at,validated_at,completed_at "
+                "FROM integration.master_import_batches "
+                "WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s",
+                (division, batch_id),
+            ).fetchone()
+            if batch is None:
+                raise HTTPException(status_code=404, detail="Import batch not found")
+            rows = conn.execute(
+                "SELECT id,row_number,natural_key,row_sha256,status,duplicate_of,"
+                "target_record_id,created_at,applied_at "
+                "FROM integration.master_import_rows "
+                "WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND batch_id=%s "
+                "ORDER BY row_number LIMIT 500",
+                (division, batch_id),
+            ).fetchall()
+            rejections = conn.execute(
+                "SELECT r.id,ir.row_number,ir.natural_key,r.rejection_code,r.field_name,"
+                "r.message,r.severity,r.created_at "
+                "FROM integration.master_import_rejections r "
+                "JOIN integration.master_import_rows ir "
+                "ON ir.division_id=r.division_id AND ir.id=r.import_row_id "
+                "WHERE r.division_id=(SELECT id FROM core.divisions WHERE code=%s) "
+                "AND ir.batch_id=%s ORDER BY ir.row_number,r.created_at LIMIT 1000",
+                (division, batch_id),
+            ).fetchall()
+            reports = conn.execute(
+                "SELECT id,report_type,total_rows,accepted_rows,rejected_rows,duplicate_rows,"
+                "applied_rows,report_payload,report_sha256,generated_by_subject,generated_at "
+                "FROM integration.master_import_reports "
+                "WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND batch_id=%s "
+                "ORDER BY generated_at DESC",
+                (division, batch_id),
+            ).fetchall()
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Import batch detail query failed") from exc
+    return {
+        "division": division,
+        "batch": {**batch, "id": str(batch["id"])},
+        "rows": [{**row, "id": str(row["id"])} for row in rows],
+        "rejections": [{**row, "id": str(row["id"])} for row in rejections],
+        "reports": [{**row, "id": str(row["id"])} for row in reports],
+    }
