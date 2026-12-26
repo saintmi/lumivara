@@ -10,18 +10,18 @@ from api.imports import apply_validated_import, stage_csv_import
 from api.index import app
 
 required_import_routes = {
-    (\"GET\", \"/v1/{division}/imports\"),
-    (\"GET\", \"/v1/{division}/imports/{batch_id}\"),
-    (\"POST\", \"/v1/{division}/imports/preview\"),
-    (\"POST\", \"/v1/{division}/imports/{batch_id}/apply\"),
+    ("GET", "/v1/{division}/imports"),
+    ("GET", "/v1/{division}/imports/{batch_id}"),
+    ("POST", "/v1/{division}/imports/preview"),
+    ("POST", "/v1/{division}/imports/{batch_id}/apply"),
 }
 actual_import_routes = {
     (method, route.path)
     for route in app.routes
-    for method in getattr(route, \"methods\", set())
+    for method in getattr(route, "methods", set())
 }
 assert required_import_routes <= actual_import_routes, (
-    f\"Missing master-import routes: {sorted(required_import_routes - actual_import_routes)}\"
+    f"Missing master-import routes: {sorted(required_import_routes - actual_import_routes)}"
 )
 
 
