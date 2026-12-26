@@ -1,5 +1,6 @@
 from pathlib import Path
 
+
 def test_frontend_is_publishable_and_honest():
     page = Path("public/index.html")
     assert page.is_file()
