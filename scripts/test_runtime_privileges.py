@@ -131,7 +131,7 @@ class RuntimePrivilegeTests(unittest.TestCase):
                 ).fetchone()
                 self.assertIsNotNone(row, f"Required RLS table is missing: {table}")
                 self.assertTrue(row[0], f"RLS must be enabled on {table}")
-                    self.assertTrue(row[1], f"FORCE RLS must be enabled on {table}")
+                self.assertTrue(row[1], f"FORCE RLS must be enabled on {table}")
 
     def test_06_odoo_outbox_rls(self):
         if self.alkes_dsn is None:
