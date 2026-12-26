@@ -5,7 +5,6 @@ import os
 import unittest
 from uuid import uuid4
 
-import psycopg
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 

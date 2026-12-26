@@ -8,10 +8,9 @@ NeonDB production is protected by the shared guard (lumivara_test_guard).
 from __future__ import annotations
 
 import unittest
-
-import psycopg
-from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
+
+from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 
 ALKES_DSN_ENV = "LUMIVARA_TEST_DATABASE_URL"
 CADAS_DSN_ENV = "LUMIVARA_TEST_DATABASE_URL"
