@@ -56,21 +56,172 @@ def healthz() -> dict[str, str]:
     return {"status": "ok", "service": "lumivara-api"}
 
 
+RUNTIME_READINESS_CONFIG = (
+    (
+        "DATABASE_URL_ALKES",
+        "lumivara_supplier_alkes_runtime",
+        ("core", "alkes", "integration"),
+        ("alkes", "integration"),
+        False,
+    ),
+    (
+        "DATABASE_URL_CADAS",
+        "lumivara_cadas_runtime",
+        ("core", "cadas", "integration"),
+        ("cadas", "integration"),
+        False,
+    ),
+    (
+        "DATABASE_URL_OWNER_READONLY",
+        "lumivara_owner_readonly",
+        ("core", "alkes", "cadas", "integration"),
+        ("alkes", "cadas", "integration"),
+        True,
+    ),
+)
+
+
+def _probe_runtime_database(
+    env_name: str,
+    expected_role: str,
+    required_schemas: tuple[str, ...],
+    rls_schemas: tuple[str, ...],
+    read_only: bool,
+) -> dict[str, Any]:
+    dsn = os.environ.get(env_name)
+    if not dsn:
+        raise HTTPException(status_code=503, detail=f"{env_name} is not configured")
+
+    test_mode = os.environ.get("LUMIVARA_TEST_MODE") == "1"
+    try:
+        with psycopg.connect(dsn, connect_timeout=5) as conn:
+            login = conn.execute(
+                """
+                SELECT session_user, current_setting('server_version_num')::int,
+                       r.rolsuper OR r.rolbypassrls AS elevated_login,
+                       pg_has_role(session_user, %s, 'MEMBER') AS can_assume_runtime
+                FROM pg_roles r
+                WHERE r.rolname = session_user
+                """,
+                (expected_role,),
+            ).fetchone()
+            if login is None:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"{env_name} login identity is unavailable",
+                )
+            login_name, server_version_num, elevated_login, can_assume_runtime = login
+            if int(server_version_num) < 180000:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"{env_name} requires Neon PostgreSQL 18",
+                )
+            if not test_mode and (elevated_login or not can_assume_runtime):
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"{env_name} login is not least-privilege",
+                )
+
+            # Role names are fixed application constants, never request input.
+            conn.execute(f"SET ROLE {expected_role}")
+            effective = conn.execute(
+                """
+                SELECT current_user, rolsuper, rolbypassrls, rolcreatedb, rolcreaterole
+                FROM pg_roles WHERE rolname = current_user
+                """
+            ).fetchone()
+            if effective is None or effective[0] != expected_role:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"{env_name} did not assume its runtime role",
+                )
+            if any(bool(value) for value in effective[1:]):
+                raise HTTPException(status_code=503, detail=f"{env_name} runtime role has elevated privileges")
+
+            schema_usage = conn.execute(
+                """
+                SELECT bool_and(has_schema_privilege(current_user, schema_name, 'USAGE'))
+                FROM unnest(%s::text[]) AS required(schema_name)
+                """,
+                (list(required_schemas),),
+            ).fetchone()[0]
+            if not schema_usage:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"{env_name} is missing required schema access",
+                )
+
+            rls_count, rls_ok = conn.execute(
+                """
+                SELECT count(*), coalesce(bool_and(c.relrowsecurity AND c.relforcerowsecurity), false)
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = ANY(%s) AND c.relkind = 'r'
+                """,
+                (list(rls_schemas),),
+            ).fetchone()
+            if not rls_count or not rls_ok:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"{env_name} RLS is not enabled and forced on all scoped tables",
+                )
+
+            if read_only:
+                table_count, all_select, any_write = conn.execute(
+                    """
+                    SELECT count(*),
+                           coalesce(bool_and(has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'SELECT')), false),
+                           coalesce(bool_or(
+                               has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'INSERT')
+                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'UPDATE')
+                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'DELETE')
+                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'TRUNCATE')
+                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'REFERENCES')
+                               OR has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'TRIGGER')
+                           ), false)
+                    FROM information_schema.tables
+                    WHERE table_schema = ANY(%s)
+                    """,
+                    (list(required_schemas),),
+                ).fetchone()
+                schema_create = conn.execute(
+                    """
+                    SELECT coalesce(bool_or(has_schema_privilege(current_user, schema_name, 'CREATE')), false)
+                    FROM unnest(%s::text[]) AS required(schema_name)
+                    """,
+                    (list(required_schemas),),
+                ).fetchone()[0]
+                database_create = conn.execute(
+                    "SELECT has_database_privilege(current_user, current_database(), 'CREATE')"
+                ).fetchone()[0]
+                if not table_count or not all_select or any_write or schema_create or database_create:
+                    raise HTTPException(status_code=503, detail=f"{env_name} is not SELECT-only")
+
+            return {
+                "connection": env_name,
+                "role": expected_role,
+                "login": login_name,
+                "postgresql": int(server_version_num),
+                "rls_tables": int(rls_count),
+                "read_only": read_only,
+            }
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail=f"{env_name} database readiness check failed") from exc
+
+
 @app.get("/readyz")
-def readyz() -> dict[str, str]:
-    for env_name, role in DIVISION_CONFIG.values():
-        dsn = os.environ.get(env_name)
-        if not dsn:
-            raise HTTPException(status_code=503, detail=f"{env_name} is not configured")
-        try:
-            with psycopg.connect(dsn, connect_timeout=5) as conn:
-                conn.execute(f"SET ROLE {role}")
-                version = conn.execute("SHOW server_version_num").fetchone()[0]
-                if int(version) < 180000:
-                    raise HTTPException(status_code=503, detail="Neon PostgreSQL 18 is required")
-        except psycopg.Error as exc:
-            raise HTTPException(status_code=503, detail="Database readiness check failed") from exc
-    return {"status": "ready", "database": "Neon PostgreSQL 18"}
+def readyz() -> dict[str, Any]:
+    checks = [
+        _probe_runtime_database(env_name, role, schemas, rls_schemas, read_only)
+        for env_name, role, schemas, rls_schemas, read_only in RUNTIME_READINESS_CONFIG
+    ]
+    return {
+        "status": "ready",
+        "database": "Neon PostgreSQL 18",
+        "checks": checks,
+    }
 
 
 @app.get("/v1/{division}/me")

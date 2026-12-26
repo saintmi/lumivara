@@ -16,7 +16,7 @@ Audit basis: GitHub `main` at commit `a90eca77eed063995c906df4ed6bcc1c97c6fce4` 
 | Method | Route | Scope | Behavior |
 |---|---|---|---|
 | GET | `/healthz` | Public | Process health response; does not prove database readiness. |
-| GET | `/readyz` | Public | Checks both division DSNs and runtime-role connectivity; returns unavailable when required configuration is missing. |
+| GET | `/readyz` | Public | Checks `DATABASE_URL_ALKES`, `DATABASE_URL_CADAS`, and `DATABASE_URL_OWNER_READONLY`; verifies PostgreSQL 18, login membership, `SET ROLE`, schema access, forced RLS, and owner SELECT-only privileges. |
 | GET | `/v1/{division}/me` | Authenticated | Resolves JWT subject to an active user and membership in the requested division. |
 | GET | `/v1/{division}/catalog/{resource}` | Authenticated | Read-only, server-allowlisted master-data catalog with limit/offset and optional inactive rows. |
 | POST | `/v1/{division}/imports/preview` | Division administrator | Accepts base64-encoded UTF-8 CSV, stages and validates an allow-listed master-data import, and records row-level rejection evidence. |

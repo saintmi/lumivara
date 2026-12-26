@@ -3278,3 +3278,14 @@ Validation performed against committed GitHub contents:
 - Odoo live E2E/scheduling/reconciliation: NOT VERIFIED.
 - Tax Intelligence: DEFERRED by owner.
 - Product status: NOT PRODUCTION-READY.
+
+
+## 25. Runtime credential and readiness closure — 2026-12-27
+
+- Neon project remains lumivara-standalone; the only branch is main (br-sparkling-cell-bipuumhs). No branch was created.
+- Existing division logins lumivara_alkes_login and lumivara_cadas_login were verified as real Neon password logins. Each inherits only its matching non-login runtime role and cannot query the other division's tables.
+- Created lumivara_owner_login as a password login using Neon read_only access scoped to core, alkes, cadas, and integration; granted membership in lumivara_owner_readonly. Live checks confirm SELECT on all 47 application tables and both views, with no INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER, schema CREATE, or database CREATE privileges. The role has default_transaction_read_only=on as additional defense in depth.
+- Live RLS inventory: alkes 28/28, cadas 7/7, integration 7/7 tables have RLS enabled and FORCE RLS. Core's five global identity/audit/schema tables are intentionally not division-scoped.
+- The API source now checks all three runtime DSNs in /readyz, requires PostgreSQL 18, validates login-to-runtime-role membership, executes SET ROLE, checks schema usage and forced RLS, and verifies owner SELECT-only privileges. A PostgreSQL-backed TestClient test is included in CI and can also run against the three actual Neon DSNs when supplied in a trusted runtime.
+- **Deployment configuration remains BLOCKED:** the only Vercel project visible to the connected account is lumivara-finance-dashboard-preview; its environment-variable list is empty and its deployment does not serve /readyz. It has not been established as the standalone Lumivara API backend. No Railway Lumivara service was found. Do not place database secrets in this unverified project. The correct backend deployment target must be identified before adding runtime secrets.
+- No Neon schema/data migration or production deployment was performed. No DSNs or passwords are stored in Git or reports. Production readiness remains blocked until the three encrypted DSNs are installed in the correct backend service and the deployed /readyz passes using the actual connections.
