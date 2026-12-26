@@ -2951,3 +2951,79 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - No live Neon migration 0009, operational data import, Odoo financial posting, Vercel deployment, production cutover, or deletion of the old Neon project occurred.
 - Continue all source work directly on GitHub `main`. Do not create any other branch.
 - Next steps: complete Ruff formatting in the two remaining source files; verify the latest commit's exact-SHA CI; then implement lifecycle routes in bounded slices with PostgreSQL endpoint tests and security tests added alongside each slice. Finish with full regression and record one final exact SHA only when every required job is green.
+
+### 14.11 Lumivara Tax Intelligence — architecture and trial decision (2026-12-26)
+
+**Decision and product intent**
+- Add a separately bounded **Lumivara Tax Intelligence** advisory capability covering the planned Yayasan CADAS and PT Lumivara, including each entity's tax analysis independently and legally documented transactions between them.
+- This is an advisory, research, simulation, compliance-support and document-preparation capability. It does not replace Odoo as the sole official accounting/tax ledger, does not create a second GL/AP/AR or statutory tax ledger, and must not post or alter accounting entries.
+- The system must identify lawful tax treatments and planning alternatives, explain the supporting legal basis, quantify the impact, disclose assumptions and risks, and explicitly reject fictitious transactions, artificial profit shifting, concealed related-party relationships or unsupported deductions.
+- The foundation's legal status and operating activities must be verified when established. Do not assume that a planned foundation already qualifies for any exemption, deduction or special tax treatment.
+
+**AI provider and cost policy**
+- Trial with online model APIs first; do not make Ollama or a local LLM a required component of the initial release. Local inference is deferred until a demonstrated privacy, cost or availability requirement justifies it.
+- Gemini is the preferred initial trial provider, using the free tier where currently available and permitted. The exact model identifier, free-tier eligibility, quotas, rate limits, data-use terms and regional availability MUST be verified against current official provider documentation at implementation time. Do not hard-code or assume that a model label such as "Gemini 3.8 Flash" exists or is available.
+- Keep provider/model selection behind a provider adapter and configuration so the model can be changed without changing RAG, case data, memory or calculation logic.
+- Paid API use is disabled for the trial. No automatic paid fallback, billing activation or paid-model upgrade without explicit owner decision after quality, usage and cost evidence are reviewed.
+- Free-tier prompts must use synthetic or anonymized data only. Never send NPWP, NIK, bank details, payroll, tax returns, confidential contracts or identifiable taxpayer records to an external model without explicit authorization and an approved data-protection assessment.
+
+**Open-source foundation candidates (audit before adoption)**
+1. LangGraph — candidate for stateful multi-agent orchestration, checkpointing and controlled workflow.
+2. LlamaIndex — candidate for regulatory document ingestion, indexing, retrieval and citation-grounded RAG.
+3. Indonesian Business Agent Skills — candidate source of Indonesian tax/legal/finance skills and test cases; conduct repository, dependency, provenance and AGPL-3.0 license compatibility review before reuse. No direct code incorporation until legal/license review is complete.
+4. Asadeltek Indo Tax & Audit 3B and Ollama — optional local-model experiment only; not required for the initial online-first trial and not assumed production-accurate.
+5. Any candidate must be pinned to an audited version/commit and pass security, license, quality and reproducibility checks before adoption.
+
+**Required knowledge and memory architecture**
+- Build the regulatory knowledge base (RAG) as a first-class system asset, not as model fine-tuning or unstructured chat history. Use official, traceable Indonesian sources including DJP, Ministry of Finance/JDIH, current statutes and regulations, official Coretax guidance, and relevant court decisions.
+- Store document identity, issuing authority, regulation number/title, source URL, retrieval timestamp, publication/effective dates, tax period applicability, status (active/amended/revoked), amendment/replacement links, article/paragraph structure, checksum and ingestion/verification provenance.
+- Retrieval must be effective-date and tax-period aware. A revoked or superseded provision may be retrieved for historical analysis but must never be represented as current law. Every legal conclusion must cite the exact source/article and applicable version; if authoritative evidence is missing or conflicting, the agent must say so and abstain from a definitive conclusion.
+- Build a structured Tax Case Knowledge Base distinguishing official court decisions, verified professional/internal cases, synthetic test cases, and unverified AI analyses. Never present synthetic or AI-generated cases as real precedent.
+- Each case should preserve facts, entity type, transaction type, tax year/period, assumptions, source regulations, calculation inputs/outputs, analysis, alternatives, risk, conclusion, verification status, reviewer/decision metadata where applicable, and later outcome.
+- Persist analysis memory, recommendations, scenarios, decisions and audit events in Neon PostgreSQL. Memory is a searchable historical reference, not legal authority: prior conclusions must be revalidated against current law and changed facts before reuse.
+- Use PostgreSQL full-text and pgvector retrieval where appropriate. Keep structured tax rules and deterministic calculations separate from LLM-generated prose.
+
+**Initial logical data domains (same existing Neon project and main branch)**
+- Regulatory: tax_regulations, tax_articles, tax_rule_versions, tax_sources, regulation_relationships.
+- Case library: tax_cases, tax_case_facts, tax_case_documents, tax_case_analysis, tax_case_outcomes, tax_case_validation.
+- AI memory and decisions: tax_conversations, tax_analysis_memory, tax_recommendations, tax_scenarios, tax_decisions, tax_audit_trail.
+- Calculations and compliance: tax_calculations, tax_calculation_rules, tax_compliance_tasks, tax_validation_results.
+- These are logical design names, not a claim that tables have already been created. Final schema, tenant/entity scoping, retention, RLS, grants, encryption and migration plan require a separate reviewed design. Do not execute live Neon DDL or writes under this roadmap update.
+
+**Entity scope and safeguards**
+- Support two separately identified entities: PT Lumivara and the planned Yayasan CADAS. Maintain separate entity profiles, tax periods, source documents, transactions, case facts, calculations, obligations and recommendations.
+- Add a dedicated inter-entity analysis capability for contracts, services, software/IP licensing, procurement, facilities, grants/donations, scholarships and other genuine transactions. Assess related-party status, arm's-length pricing, withholding, VAT, deductibility, recipient treatment, documentation and governance as applicable to the facts and current law.
+- Never presume that a payment from PT to the foundation is automatically deductible, or that an amount received by the foundation is automatically exempt. Evaluate payer and recipient separately under current rules and conditions.
+- Preserve Odoo as the official ledger and accounting/tax execution system. Tax Intelligence may read approved, least-privilege Odoo reports/documents and prepare reconciliations or export files; it may not post journals, alter invoices, submit returns or access Coretax automatically.
+- No cross-entity data visibility by default. Enforce entity/division access controls, least privilege, RLS and actor-attributed audit. Cross-entity analysis is an explicit authorized workflow with a logged purpose and only the minimum necessary data.
+
+**Agent responsibilities**
+- Tax Research Agent: authoritative source retrieval, effective-date analysis and legal citations.
+- Corporate Tax Advisor: PT tax analysis and scenario modeling.
+- Foundation Tax Advisor: foundation income, education activities, donations/grants, scholarships and applicable special rules.
+- Inter-Entity Tax Planner: genuine related-party transaction and arm's-length analysis.
+- Tax Optimization Agent: lawful alternatives with comparative tax/cash-flow/administrative impact and risk.
+- Compliance and Audit Agent: obligations, exceptions, document completeness, reconciliation and audit preparation.
+- Agents must use deterministic, versioned calculation/rule tools for numeric outputs; an LLM must not invent tax rates, thresholds, formulas or legal citations.
+
+**Validation and release gates**
+- Start with a 100-case pilot benchmark; expand to at least 500 curated cases before claiming broad capability. Include PPh, PPN, withholding, foundation/education, PT–foundation transactions, related parties, tax periods, amended/revoked rules, compliance and audit scenarios.
+- Maintain independently verified expected answers and calculation fixtures. Require exact expected numeric outputs for deterministic calculation tests, source/article traceability for legal claims, correct effective-date handling, and explicit abstention for insufficient evidence.
+- Run regression tests whenever the model, prompt, retrieval/index, regulation corpus, calculation rules or source documents change.
+- Compare free Gemini trial models and any fallback on the same benchmark. Report accuracy by task, unsupported-claim rate, citation validity, abstention quality, latency, quota use and cost. Do not use a small vendor benchmark as proof of production readiness.
+- No production recommendation or tax filing action may be marked complete solely because an LLM generated an answer. High-impact cases require authorized review by the responsible tax/legal professional.
+
+**Implementation sequence**
+1. P0 — repository/license/security audit of candidate open-source projects; verify official Gemini model IDs and current free-tier terms; write provider adapter contract.
+2. P1 — regulatory source registry, document ingestion/versioning, article-level RAG and citation/effective-date tests.
+3. P2 — structured case library, analysis memory, provenance, entity scoping and audit trail.
+4. P3 — deterministic tax rule/calculation engine with versioned rules and test fixtures.
+5. P4 — single-agent research prototype, then multi-agent orchestration after RAG and calculation gates pass.
+6. P5 — PT Lumivara and Yayasan CADAS profiles plus controlled inter-entity scenario analysis.
+7. P6 — read-only Odoo integration and export/document preparation; no accounting or Coretax write actions.
+8. P7 — 100-case pilot, then 500-case benchmark, security/RLS regression and cost/quality review. Only then decide whether to enable paid API models.
+
+**Execution boundaries**
+- This section records architecture and roadmap decisions only. No Tax Intelligence source code, Neon schema, data ingestion, API credentials, paid billing, Odoo integration or production deployment is claimed as implemented.
+- All future repository changes must be made directly on GitHub `main`; do not create or use another branch. All Neon work must respect the existing single-`main`-branch policy. Do not update this roadmap from a local laptop copy.
+- Build Tax Intelligence as a separately bounded module/workstream so it does not block or destabilize current Lumivara ERP hardening. Odoo remains official accounting/tax ledger; CADAS-Cara-Cerdas synchronization remains future scope and is not a blocker.
