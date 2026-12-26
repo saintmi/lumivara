@@ -3074,3 +3074,28 @@ This is a successful local remediation/verification batch for formatting, select
 5. Re-run packaging/tests under supported Python `>=3.14,<3.15`; inspect the package contents to ensure no secrets or generated artifacts are included.
 6. Continue the separately bounded Tax Intelligence P0/P1 documentation and implementation handshake using `docs/TAX_INTELLIGENCE_RAG_SPEC.md`. Do not let it destabilize or block existing ERP hardening.
 
+
+
+## 14.13 Tax RAG data-first corpus seed (2026-12-26)
+
+**Scope completed:** initial public-law data discovery and provisional extraction only. No NeonDB writes, DDL, schema changes, local application integration, agent/API work, or deployment.
+
+Repository artifacts committed directly to `main`:
+- `knowledge/tax/README.md` — corpus rules, legal-data caveats, processing gates and counters.
+- `knowledge/tax/registry/source-registry.json` — 7 official DJP source records with source identifiers, dates, URLs, legal relationships, topic tags and capture/review states.
+- `knowledge/tax/chunks/seed-official-chunks.jsonl` — 6 initial article-oriented chunks from PP 20/2026 and PMK 114/2025.
+
+Important discoveries:
+- DJP's PP 55/2022 page explicitly identifies PP 20/2026 as an amendment; PP 20/2026 is dated and effective 22 April 2026. The corpus therefore records PP 55/2022 as amended and links the amendment rather than treating the original text as unchanged current law.
+- PMK 114/2025 was promulgated 31 December 2025. Article 24 expressly revokes PMK 245/2008, PMK 254/2010, PMK 76/2011 and PMK 90/2020. Those predecessors must not be used as current rules after the new PMK takes effect.
+- PMK 168/2023, UU 6/2023, UU 7/2021 and the base KUP statute have been discovered in official DJP pages, but amendment/consolidation status and complete source files still need review.
+
+Validation performed against committed GitHub contents:
+- Registry JSON parses.
+- JSONL parses line-by-line.
+- Chunk IDs are unique.
+- Every chunk source_id resolves to a registry entry.
+
+**Not yet complete / not production-ready:** no canonical source binary has yet been archived and checksummed; five of six chunks are provisional summaries; the amendment chains for KUP/PPh/PPN are incomplete; no complete OCR/text extraction, citation backtest, or legal verification has been completed. Do not use this seed as a production legal answer corpus.
+
+**Next data-only work:** acquire original official documents and attachments, checksum them, complete the amendment graph, extract verbatim article/paragraph/letter/annex text, then run structural and citation validation. Keep embeddings/vector indexes outside Git and NeonDB until corpus quality is established.
