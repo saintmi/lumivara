@@ -23,6 +23,31 @@ main{min-width:0}.topbar{height:72px;background:#fff;border-bottom:1px solid #e3
 button:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
 @media(max-width:900px){.shell{grid-template-columns:205px 1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:span 2}}
 @media(max-width:650px){.shell{display:block}aside{padding:14px 12px;gap:12px}.brand{padding:0 5px}.nav-label,.aside-foot{display:none}nav{display:flex;overflow:auto;padding-bottom:2px}nav button{white-space:nowrap;width:auto;padding:9px 11px}.topbar{height:58px}.content{padding-top:24px}.heading{display:block}.date{display:inline-block;margin-top:14px}.grid,.module-list{grid-template-columns:1fr}.wide{grid-column:auto}.status{align-items:flex-start}.status .right{display:none}}
+
+[hidden]{display:none!important}
+.auth-overlay{position:fixed;inset:0;z-index:1000;background:rgba(8,24,39,.78);display:grid;place-items:center;padding:18px}
+.auth-card{width:min(100%,480px);background:#fff;border-radius:18px;padding:28px;box-shadow:0 24px 90px rgba(0,0,0,.25)}
+.auth-card h2{font-size:22px;margin:0 0 8px;color:#17344b}.auth-card p{font-size:13px;line-height:1.65;color:#687d8f;margin:0 0 16px}
+.auth-field{display:grid;gap:6px;margin:12px 0}.auth-field label{font-size:11px;font-weight:800;color:#536b7e}
+.auth-field input,.panel select,.panel input,.panel textarea{width:100%;border:1px solid #d6e0e8;border-radius:9px;padding:11px 12px;font:inherit;font-size:13px;color:#1b3448;background:#fff}
+.auth-actions,.panel-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.action-btn{border:0;border-radius:9px;padding:11px 15px;background:#173b55;color:#fff;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.action-btn.secondary{background:#edf2f6;color:#2e4a60}.action-btn:disabled{opacity:.5;cursor:not-allowed}
+.auth-message{font-size:12px;color:#8a5b1d;background:#fff7e8;border:1px solid #f1dfbf;border-radius:9px;padding:10px 12px;margin-top:14px;line-height:1.6}
+.secret-box{font-family:ui-monospace,monospace;font-size:15px;letter-spacing:.1em;word-break:break-all;background:#f1f5f8;padding:14px;border-radius:9px;color:#173b55;margin:10px 0}
+.panel{background:#fff;border:1px solid #e2e9ef;border-radius:14px;padding:18px;margin:14px 0}
+.panel h2{font-size:14px;margin:0 0 10px;color:#1b354b}.panel p{font-size:12px;color:#718395;line-height:1.6}
+.panel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.panel-field{display:grid;gap:6px}.panel-field label{font-size:11px;color:#657b8e;font-weight:750}
+.data-table-wrap{overflow:auto;border:1px solid #e1e8ee;border-radius:10px;margin-top:12px}
+.data-table{border-collapse:collapse;width:100%;font-size:12px;min-width:520px}
+.data-table th,.data-table td{padding:10px 11px;border-bottom:1px solid #edf1f4;text-align:left;vertical-align:top;max-width:360px;overflow-wrap:anywhere}
+.data-table th{background:#f5f8fa;color:#526b7e;font-size:10px;text-transform:uppercase;letter-spacing:.06em;position:sticky;top:0}
+.data-table tr:last-child td{border-bottom:0}.muted{color:#7d8e9c;font-size:12px}
+.panel textarea{min-height:160px;font-family:ui-monospace,monospace;font-size:12px}
+#logout-button{border:1px solid #d9e2e9;background:#fff;color:#536b7e;border-radius:8px;padding:7px 10px;font-size:11px;cursor:pointer}
+@media(max-width:650px){.panel-grid{grid-template-columns:1fr}.auth-card{padding:22px}}
+
 </style>
 </head>
 <body>
@@ -40,12 +65,15 @@ button:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
       <button data-page="distribution"><span class="nav-icon">➤</span>Distribusi</button>
       <button data-page="equipment"><span class="nav-icon">⚙</span>Peralatan</button>
       <button data-page="finance"><span class="nav-icon">▥</span>Keuangan</button>
+      <button data-page="owner" hidden><span class="nav-icon">◈</span>Dashboard Owner</button>
+      <button data-page="transactions" hidden><span class="nav-icon">↔</span>Transaksi</button>
+      <button data-page="imports" hidden><span class="nav-icon">⇧</span>Import Data</button>
     </nav>
   </div>
   <div class="aside-foot">Lumivara ERP<br>Supplier Alkes · CADAS<br>Neon PostgreSQL 18</div>
 </aside>
 <main>
-  <header class="topbar"><div class="crumb">Lumivara <span style="color:#b2bec8">/</span> <strong id="crumb">Ringkasan</strong></div><div class="user-chip"><span>Workspace owner</span><span class="avatar">O</span></div></header>
+  <header class="topbar"><div class="crumb">Lumivara <span style="color:#b2bec8">/</span> <strong id="crumb">Ringkasan</strong></div><div class="user-chip"><span id="active-user">Belum login</span><span class="avatar" id="active-avatar">?</span><button id="logout-button" hidden>Keluar</button></div></header>
   <div class="content">
     <section class="page active" id="page-overview">
       <div class="eyebrow">OWNER WORKSPACE</div>
@@ -67,11 +95,40 @@ button:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
     <section class="page" id="page-distribution"><div class="eyebrow">SUPPLIER ALKES</div><div class="heading"><div><h1>Distribusi</h1><p>Sales order, alokasi, picking, pengiriman, retur, dan recall.</p></div></div><div class="callout"><strong>Belum siap untuk transaksi.</strong><p>Endpoint distribusi lanjutan dan layar eksekusi masih menjadi pekerjaan roadmap.</p></div></section>
     <section class="page" id="page-equipment"><div class="eyebrow">SUPPLIER ALKES</div><div class="heading"><div><h1>Peralatan & layanan</h1><p>Serial, instalasi, garansi, pemeliharaan, dan riwayat servis.</p></div></div><div class="callout"><strong>Belum siap untuk transaksi.</strong><p>Lifecycle peralatan memerlukan cakupan API dan antarmuka yang belum selesai.</p></div></section>
     <section class="page" id="page-finance"><div class="eyebrow">INTEGRASI KEUANGAN</div><div class="heading"><div><h1>Keuangan</h1><p>Odoo adalah satu-satunya buku besar resmi GL, AR/AP, dan pajak.</p></div></div><div class="callout"><strong>Integrasi Odoo belum diverifikasi end-to-end.</strong><p>Lumivara tidak membuat buku besar ganda. Dashboard ini belum menampilkan saldo atau angka keuangan sebelum koneksi dan rekonsiliasi Odoo diverifikasi.</p></div></section>
+
+    <section class="page" id="page-owner">
+      <div class="eyebrow">PRIVATE OWNER AREA</div>
+      <div class="heading"><div><h1>Dashboard Owner</h1><p>Inspeksi lintas divisi dengan akses hanya-baca dan MFA TOTP.</p></div><div class="date" id="owner-session-expiry">Sesi Owner · 15 menit</div></div>
+      <div class="panel"><div class="panel-grid">
+        <div class="panel-field"><label for="owner-division">Divisi</label><select id="owner-division"><option value="supplier_alkes">Supplier Alkes</option><option value="cadas">CADAS</option></select></div>
+        <div class="panel-field"><label for="owner-resource">Data inspeksi</label><select id="owner-resource"></select></div>
+      </div><div class="panel-actions"><button class="action-btn" id="owner-load">Muat data</button><span class="muted" id="owner-count">Belum ada data dimuat.</span></div><div id="owner-table"></div></div>
+    </section>
+    <section class="page" id="page-transactions">
+      <div class="eyebrow">DIVISION OPERATIONS</div><div class="heading"><div><h1>Transaksi operasional</h1><p>Workflow dengan validasi server, pembatasan divisi, dan idempotency key.</p></div></div>
+      <div class="panel"><div class="panel-grid">
+        <div class="panel-field"><label for="tx-division">Divisi</label><select id="tx-division"><option value="supplier_alkes">Supplier Alkes</option><option value="cadas">CADAS</option></select></div>
+        <div class="panel-field"><label for="tx-read-resource">Lihat daftar workflow</label><select id="tx-read-resource"></select></div>
+      </div><div class="panel-actions"><button class="action-btn secondary" id="tx-load">Muat daftar</button></div><div id="tx-list"></div></div>
+      <div class="panel"><h2>Buat atau ubah transaksi</h2><div class="panel-grid">
+        <div class="panel-field"><label for="tx-operation">Operasi API</label><select id="tx-operation"></select></div>
+        <div class="panel-field"><label for="tx-path-params">Parameter ID rute (JSON)</label><input id="tx-path-params" value="{}" autocomplete="off"></div>
+      </div><div class="panel-field" style="margin-top:12px"><label for="tx-payload">Payload JSON</label><textarea id="tx-payload">{}</textarea></div>
+      <div class="panel-actions"><button class="action-btn" id="tx-submit">Kirim transaksi</button><span class="muted" id="tx-status">Division admin diperlukan untuk perubahan.</span></div><pre id="tx-result" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div>
+    </section>
+    <section class="page" id="page-imports">
+      <div class="eyebrow">MASTER DATA</div><div class="heading"><div><h1>Import data master</h1><p>Preview, validasi, deduplikasi, rejection report, dan apply batch.</p></div></div>
+      <div class="panel"><div class="panel-grid">
+        <div class="panel-field"><label for="import-entity">Jenis data</label><select id="import-entity"><option value="supplier">Supplier</option><option value="customer">Customer</option><option value="unit_of_measure">Satuan</option><option value="product_category">Kategori produk</option><option value="product">Produk</option><option value="warehouse">Gudang</option><option value="student">Siswa CADAS</option><option value="tutor">Tutor CADAS</option><option value="service">Layanan CADAS</option><option value="class_group">Kelompok kelas CADAS</option></select></div>
+        <div class="panel-field"><label for="import-file">File CSV</label><input type="file" id="import-file" accept=".csv,text/csv"></div>
+      </div><div class="panel-actions"><button class="action-btn" id="import-preview">Preview & validasi</button><button class="action-btn secondary" id="import-apply" disabled>Apply batch tervalidasi</button><button class="action-btn secondary" id="import-history">Riwayat import</button></div>
+      <div id="import-status" class="muted"></div><pre id="import-result" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><div id="import-history-list"></div></div>
+    </section>
   </div>
 </main>
 </div>
 <script>
-const labels={overview:"Ringkasan",alkes:"Supplier Alkes",cadas:"CADAS",inventory:"Persediaan",purchasing:"Pengadaan",distribution:"Distribusi",equipment:"Peralatan",finance:"Keuangan"};
+const labels={overview:"Ringkasan",alkes:"Supplier Alkes",cadas:"CADAS",inventory:"Persediaan",purchasing:"Pengadaan",distribution:"Distribusi",equipment:"Peralatan",finance:"Keuangan",owner:"Dashboard Owner",transactions:"Transaksi",imports:"Import Data"};
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>{
  const page=button.dataset.page;
  document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===button));
@@ -89,5 +146,97 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
  }catch(error){state.textContent="API belum dapat dijangkau.";detail.textContent="Periksa koneksi layanan backend.";}
 })();
 </script>
+
+<div class="auth-overlay" id="auth-overlay"><div class="auth-card">
+  <div class="eyebrow">LUMIVARA · PRIVATE ACCESS</div><h2>Masuk ke Lumivara</h2>
+  <p>Email dan password diverifikasi oleh Neon Auth. Akun Owner memerlukan faktor kedua TOTP sebelum dashboard dibuka.</p>
+  <div id="auth-login-step">
+    <div class="auth-field"><label for="auth-email">Email</label><input id="auth-email" type="email" value="koenbroto@gmail.com" autocomplete="username" required></div>
+    <div class="auth-field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" required></div>
+    <div class="auth-actions"><button class="action-btn" id="auth-login">Masuk</button><button class="action-btn secondary" id="auth-reset">Kirim tautan reset password</button><button class="action-btn secondary" id="auth-verify-email">Kirim verifikasi email</button></div>
+  </div>
+  <div id="auth-enroll-step" hidden><p>Tambahkan kunci ini ke aplikasi authenticator (TOTP), lalu masukkan kode 6 digit.</p><div class="secret-box" id="totp-secret"></div><div class="muted" id="totp-uri"></div><div class="auth-field"><label for="totp-enroll-code">Kode TOTP</label><input id="totp-enroll-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><div class="auth-actions"><button class="action-btn" id="totp-confirm">Aktifkan TOTP</button></div></div>
+  <div id="auth-verify-step" hidden><p>Masukkan kode TOTP 6 digit atau salah satu recovery code.</p><div class="auth-field"><label for="totp-login-code">Kode TOTP / recovery code</label><input id="totp-login-code" autocomplete="one-time-code" maxlength="32"></div><div class="auth-actions"><button class="action-btn" id="totp-verify">Verifikasi & masuk</button></div></div>
+  <div id="recovery-codes" hidden></div><div id="auth-message" class="auth-message" aria-live="polite">Token hanya disimpan sementara di memori halaman.</div>
+</div></div>
+
+<script>
+(() => {
+  const AUTH_URL="https://ep-dark-heart-biir2zv9.neonauth.c-5.ap-southeast-1.aws.neon.tech/lumivara/auth";
+  const $=id=>document.getElementById(id);
+  let neonToken=null,ownerToken=null,divisionToken=null,activeDivision=null,activeRole=null,pendingImportBatch=null;
+  const ownerResources={supplier_alkes:["suppliers","products","warehouses","inventory_batches","sales_orders","equipment_assets"],cadas:["students","tutors","services","class_groups","enrollments"]};
+  const workflowResources={supplier_alkes:["purchase-orders","grn-staging","inventory-batches","serial-units","qc-inspections","inventory-ledger","inventory-balances","fefo-stock","recalls","sales-orders","picklists","delivery-runs","equipment-assets","equipment-service-orders"],cadas:["class-sessions","attendance"]};
+  const operations={
+    supplier_alkes:[
+      ["Buat purchase order","POST","purchase-orders",{po_number:"PO-YYYY-0001",supplier_id:"UUID",order_date:"YYYY-MM-DD",lines:[]}],
+      ["Ajukan purchase order","POST","purchase-orders/{po_id}/submit",{}],
+      ["Buat GRN staging","POST","grn-staging",{grn_number:"GRN-YYYY-0001",purchase_order_id:"UUID",lines:[]}],
+      ["Ajukan GRN","POST","grn-staging/{grn_id}/submit",{}],
+      ["Buat batch","POST","inventory/batches",{product_id:"UUID",warehouse_id:"UUID",batch_number:"BATCH-001"}],
+      ["Daftarkan serial","POST","inventory/serials",{product_id:"UUID",batch_id:"UUID",serial_number:"SERIAL-001"}],
+      ["Buat inspeksi QC","POST","inventory/qc-inspections",{grn_line_id:"UUID",result:"pass"}],
+      ["Posting penerimaan stok setelah QC","POST","inventory/receipts",{grn_staging_id:"UUID"}],
+      ["Buka recall","POST","recalls",{reason:"...",source_type:"batch",source_reference:"..."}],
+      ["Tambah target recall","POST","recalls/{recall_id}/targets",{batch_id:"UUID",affected_quantity:1}],
+      ["Buat sales order","POST","sales-orders",{order_number:"SO-YYYY-0001",customer_name:"...",order_date:"YYYY-MM-DD",lines:[]}],
+      ["Ubah status sales order","POST","sales-orders/{order_id}/status",{status:"confirmed"}],
+      ["Buat picklist","POST","picklists",{sales_order_id:"UUID"}],
+      ["Reserve picklist FEFO","POST","picklists/{picklist_id}/reserve",{}],
+      ["Update baris picklist","PATCH","picklists/{picklist_id}/lines/{line_id}",{picked_qty:1}],
+      ["Buat delivery run","POST","delivery-runs",{run_number:"DLV-001",carrier_name:"..."}],
+      ["Dispatch delivery","POST","delivery-runs/{run_id}/dispatch",{}],
+      ["Selesaikan delivery","POST","delivery-runs/{run_id}/complete",{recipient_name:"..."}],
+      ["Catat retur","POST","returns",{sales_order_id:"UUID",reason:"..."}],
+      ["Buat aset peralatan","POST","equipment/assets",{product_id:"UUID",asset_tag:"ASSET-001"}],
+      ["Catat lifecycle event","POST","equipment/assets/{asset_id}/lifecycle-events",{event_type:"installed",event_at:"YYYY-MM-DD"}],
+      ["Buat service order","POST","equipment/service-orders",{asset_id:"UUID",service_number:"SRV-001",service_type:"maintenance"}]
+    ],
+    cadas:[
+      ["Buat enrollment","POST","enrollments",{student_id:"UUID",service_id:"UUID",enrollment_code:"ENR-001"}],
+      ["Ubah status enrollment","PATCH","enrollments/{enrollment_id}/status",{status:"active"}],
+      ["Buat sesi kelas","POST","class-sessions",{session_code:"SES-001",class_group_id:"UUID",scheduled_start:"YYYY-MM-DDTHH:mm:ssZ",scheduled_end:"YYYY-MM-DDTHH:mm:ssZ"}],
+      ["Catat kehadiran","PUT","class-sessions/{session_id}/attendance",{attendance:[{student_id:"UUID",attendance_status:"present"}]}]
+    ]
+  };
+  function setMessage(message,error=false){$("auth-message").textContent=message;$("auth-message").style.background=error?"#fff0ef":"#fff7e8";$("auth-message").style.color=error?"#963f36":"#8a5b1d";}
+  async function readResponse(response){const data=await response.json().catch(()=>({detail:response.statusText}));if(!response.ok)throw new Error(data.detail||data.message||("HTTP "+response.status));return data;}
+  async function neonRequest(path,body){const r=await fetch(AUTH_URL+path,{method:body?"POST":"GET",credentials:"include",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});return readResponse(r);}
+  async function getNeonToken(){const data=await neonRequest("/token");if(!data.token)throw new Error("Neon Auth tidak mengembalikan JWT.");neonToken=data.token;return neonToken;}
+  async function apiRequest(path,token,method="GET",body){const headers={Authorization:"Bearer "+token,Accept:"application/json"};if(body!==undefined)headers["Content-Type"]="application/json";if(method==="POST")headers["X-Idempotency-Key"]=crypto.randomUUID();const r=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});return readResponse(r);}
+  function showStep(step){["login","enroll","verify"].forEach(n=>$("auth-"+n+"-step").hidden=n!==step);$("recovery-codes").hidden=true;}
+  function revealPrivateNav(role){document.querySelectorAll('[data-page="owner"],[data-page="transactions"],[data-page="imports"]').forEach(x=>x.hidden=true);if(role==="owner")document.querySelector('[data-page="owner"]').hidden=false;if(role==="division_admin"||role==="operator"){document.querySelector('[data-page="transactions"]').hidden=false;if(role==="division_admin")document.querySelector('[data-page="imports"]').hidden=false;}$("logout-button").hidden=false;}
+  function showPage(page){const button=document.querySelector('[data-page="'+page+'"]');if(button)button.click();}
+  function renderTable(target,items){target.replaceChildren();if(!items||!items.length){target.textContent="Belum ada data untuk ditampilkan.";return;}const columns=[...new Set(items.flatMap(row=>Object.keys(row)))].slice(0,16);const wrap=document.createElement("div");wrap.className="data-table-wrap";const table=document.createElement("table");table.className="data-table";const thead=document.createElement("thead"),head=document.createElement("tr");columns.forEach(key=>{const th=document.createElement("th");th.textContent=key;head.append(th);});thead.append(head);table.append(thead);const tbody=document.createElement("tbody");items.forEach(row=>{const tr=document.createElement("tr");columns.forEach(key=>{const td=document.createElement("td"),value=row[key];td.textContent=value===null||value===undefined?"—":typeof value==="object"?JSON.stringify(value):String(value);tr.append(td);});tbody.append(tr);});table.append(tbody);wrap.append(table);target.append(wrap);}
+  function populateOwnerResources(){const d=$("owner-division").value,s=$("owner-resource");s.replaceChildren();ownerResources[d].forEach(r=>{const o=document.createElement("option");o.value=r;o.textContent=r;s.append(o);});}
+  async function loadOwnerRecords(){const d=$("owner-division").value,r=$("owner-resource").value,data=await apiRequest("/v1/"+d+"/owner/inspect/catalog/"+encodeURIComponent(r)+"?limit=100",ownerToken);renderTable($("owner-table"),data.items);$("owner-count").textContent=data.items.length+" record dimuat · hanya-baca";}
+  function populateOperations(){const d=$("tx-division").value,s=$("tx-operation");s.replaceChildren();operations[d].forEach((op,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=op[0];s.append(o);});$("tx-payload").value=JSON.stringify(operations[d][0][3],null,2);$("tx-path-params").value="{}";}
+  function populateWorkflowResources(){const d=$("tx-division").value,s=$("tx-read-resource");s.replaceChildren();workflowResources[d].forEach(r=>{const o=document.createElement("option");o.value=r;o.textContent=r;s.append(o);});populateOperations();}
+  async function loadWorkflowRecords(){const r=$("tx-read-resource").value,data=await apiRequest("/v1/"+activeDivision+"/workflows/"+encodeURIComponent(r)+"?limit=100",divisionToken);renderTable($("tx-list"),data.items);}
+  async function submitTransaction(){if(activeRole!=="division_admin")throw new Error("Transaksi hanya diizinkan untuk division_admin.");const op=operations[activeDivision][Number($("tx-operation").value)],params=JSON.parse($("tx-path-params").value||"{}");let path=op[2];Object.entries(params).forEach(([k,v])=>{path=path.replace("{"+k+"}",encodeURIComponent(String(v)));});if(/\{[^}]+\}/.test(path))throw new Error("Isi semua parameter ID rute dalam JSON.");const payload=JSON.parse($("tx-payload").value||"{}"),data=await apiRequest("/v1/"+activeDivision+"/"+path,divisionToken,op[1],payload);$("tx-result").textContent=JSON.stringify(data,null,2);$("tx-status").textContent="Server menerima transaksi.";await loadWorkflowRecords().catch(()=>{});}
+  async function previewImport(){if(activeRole!=="division_admin")throw new Error("Import hanya diizinkan untuk division_admin.");const file=$("import-file").files[0];if(!file)throw new Error("Pilih file CSV terlebih dahulu.");const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));const data=await apiRequest("/v1/"+activeDivision+"/imports/preview",divisionToken,"POST",{target_entity:$("import-entity").value,source_filename:file.name,source_content_base64:btoa(binary)});pendingImportBatch=data.batch_id;$("import-apply").disabled=data.status!=="validated";$("import-status").textContent="Preview selesai · "+data.status+" · batch "+(data.batch_id||"");$("import-result").textContent=JSON.stringify(data,null,2);}
+  async function applyImport(){if(!pendingImportBatch)throw new Error("Tidak ada batch tervalidasi.");const data=await apiRequest("/v1/"+activeDivision+"/imports/"+pendingImportBatch+"/apply",divisionToken,"POST",{});$("import-apply").disabled=true;$("import-status").textContent="Batch selesai diproses.";$("import-result").textContent=JSON.stringify(data,null,2);await loadImportHistory();}
+  async function loadImportHistory(){const data=await apiRequest("/v1/"+activeDivision+"/imports?limit=50",divisionToken);renderTable($("import-history-list"),data.items);}
+  async function showOwnerDashboard(token,email){ownerToken=token;activeRole="owner";activeDivision=null;revealPrivateNav("owner");$("active-user").textContent=email;$("active-avatar").textContent="O";$("auth-overlay").hidden=true;populateOwnerResources();showPage("owner");await loadOwnerRecords();}
+  async function showDivisionWorkspace(token,division,role,email){divisionToken=token;activeDivision=division;activeRole=role;revealPrivateNav(role);$("active-user").textContent=email;$("active-avatar").textContent=division==="cadas"?"C":"A";$("auth-overlay").hidden=true;$("tx-division").value=division;populateWorkflowResources();$("tx-status").textContent=role==="division_admin"?"Akses transaksi dan import aktif.":"Akses baca saja. Division admin diperlukan untuk perubahan.";showPage("transactions");await loadWorkflowRecords();}
+  async function routeAfterLogin(token,email){try{const status=await apiRequest("/v1/owner/mfa/status",token);if(status.enabled)showStep("verify");else{const enrollment=await apiRequest("/v1/owner/mfa/enroll",token,"POST",{});$("totp-secret").textContent=enrollment.secret;$("totp-uri").textContent=enrollment.otpauth_uri;showStep("enroll");}setMessage(status.enabled?"Masukkan TOTP atau recovery code.":"Daftarkan TOTP sebelum membuka Dashboard Owner.");return;}catch(error){if(!String(error.message).includes("403")&&!String(error.message).toLowerCase().includes("owner"))throw error;}for(const d of ["supplier_alkes","cadas"]){try{const me=await apiRequest("/v1/"+d+"/me",token);await showDivisionWorkspace(token,d,me.role,email);return;}catch(error){}}throw new Error("Akun belum memiliki keanggotaan Owner atau divisi Lumivara.");}
+  async function login(){setMessage("Memverifikasi email dan password…");const email=$("auth-email").value.trim().toLowerCase(),password=$("auth-password").value;await neonRequest("/sign-in/email",{email,password});const token=await getNeonToken();await routeAfterLogin(token,email);}
+  async function verifyTotp(){const result=await apiRequest("/v1/owner/mfa/verify",neonToken,"POST",{code:$("totp-login-code").value.trim()});await showOwnerDashboard(result.owner_token,$("auth-email").value.trim());}
+  async function confirmTotp(){const result=await apiRequest("/v1/owner/mfa/confirm",neonToken,"POST",{code:$("totp-enroll-code").value.trim()});const box=document.createElement("div");box.className="auth-message";box.textContent="Simpan recovery codes secara offline; setiap kode hanya dapat dipakai sekali: "+result.recovery_codes.join(" · ");$("recovery-codes").replaceChildren(box);$("recovery-codes").hidden=false;await showOwnerDashboard(result.owner_token,$("auth-email").value.trim());}
+  async function restoreSession(){try{const token=await getNeonToken(),session=await neonRequest("/get-session"),email=session.user?.email||"";if(email)await routeAfterLogin(token,email);}catch(error){}}
+  function wire(id,fn){$(id).addEventListener("click",async()=>{try{await fn();}catch(error){setMessage(error.message||"Permintaan gagal.",true);}});}
+  wire("auth-login",login);
+  wire("auth-reset",async()=>{const email=$("auth-email").value.trim().toLowerCase();await neonRequest("/request-password-reset",{email,redirectTo:location.origin});setMessage("Jika akun terdaftar, tautan reset password akan dikirim ke email.");});
+  wire("auth-verify-email",async()=>{const email=$("auth-email").value.trim().toLowerCase();await neonRequest("/send-verification-email",{email,callbackURL:location.origin});setMessage("Permintaan verifikasi email dikirim. Periksa inbox dan folder spam.");});
+  wire("totp-confirm",confirmTotp);wire("totp-verify",verifyTotp);wire("owner-load",loadOwnerRecords);
+  $("owner-division").addEventListener("change",()=>{populateOwnerResources();$("owner-table").replaceChildren();});
+  $("tx-division").addEventListener("change",()=>{activeDivision=$("tx-division").value;populateWorkflowResources();$("tx-list").replaceChildren();});
+  $("tx-operation").addEventListener("change",()=>{$("tx-payload").value=JSON.stringify(operations[activeDivision][Number($("tx-operation").value)][3],null,2);});
+  wire("tx-load",loadWorkflowRecords);wire("tx-submit",submitTransaction);wire("import-preview",previewImport);wire("import-apply",applyImport);wire("import-history",loadImportHistory);
+  wire("logout-button",async()=>{try{await neonRequest("/sign-out",{});}catch(error){}neonToken=null;ownerToken=null;divisionToken=null;activeDivision=null;activeRole=null;$("auth-overlay").hidden=false;showStep("login");$("logout-button").hidden=true;document.querySelectorAll('[data-page="owner"],[data-page="transactions"],[data-page="imports"]').forEach(x=>x.hidden=true);showPage("overview");setMessage("Anda telah keluar. Token sesi dibersihkan dari memori halaman.");});
+  restoreSession();
+})();
+</script>
+
 </body>
 </html>

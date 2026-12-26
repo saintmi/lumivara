@@ -243,16 +243,17 @@ def owner_mfa_confirm(
             "DELETE FROM auth.owner_mfa_recovery_codes WHERE user_id = %s",
             (user["id"],),
         )
-        conn.executemany(
-            """
-            INSERT INTO auth.owner_mfa_recovery_codes (user_id, code_hash)
-            VALUES (%s, %s)
-            """,
-            [
-                (user["id"], hashlib.sha256(code.encode("ascii")).hexdigest())
-                for code in recovery_codes
-            ],
-        )
+        with conn.cursor() as cursor:
+            cursor.executemany(
+                """
+                INSERT INTO auth.owner_mfa_recovery_codes (user_id, code_hash)
+                VALUES (%s, %s)
+                """,
+                [
+                    (user["id"], hashlib.sha256(code.encode("ascii")).hexdigest())
+                    for code in recovery_codes
+                ],
+            )
     return {
         "owner_token": _issue_owner_token(user),
         "expires_in": 900,
