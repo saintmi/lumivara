@@ -65,19 +65,53 @@ class EquipmentApiTests(unittest.TestCase):
         return str(row["id"])
 
     def _create_serial(self, conn, product_id, serial_number: str = "SN-001"):
-        row = conn.execute(
-            """
-            INSERT INTO alkes.serial_units
-              (division_id, product_id, serial_number, lifecycle_state)
-            VALUES ((SELECT id FROM core.divisions WHERE code=%s), %s, %s,
-                    'available')
-            ON CONFLICT (division_id, product_id, serial_number) DO UPDATE
-              SET lifecycle_state = EXCLUDED.lifecycle_state
-            RETURNING id
-            """,
-            (DIVISION, product_id, serial_number),
+        did = self._division_id(conn)
+        uom_id = conn.execute(
+            "SELECT base_uom_id FROM alkes.products WHERE division_id=%s AND id=%s",
+            (did, product_id),
+        ).fetchone()["base_uom_id"]
+        suffix = uuid4().hex
+        supplier = conn.execute(
+            """INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
+               VALUES (%s,%s,'QC fixture supplier') RETURNING id""",
+            (did, f"EQ-SUP-{suffix}"),
         ).fetchone()
-        return str(row["id"])
+        po = conn.execute(
+            """INSERT INTO alkes.purchase_orders(division_id,po_number,supplier_id,status)
+               VALUES (%s,%s,%s,'draft') RETURNING id""",
+            (did, f"EQ-PO-{suffix}", supplier["id"]),
+        ).fetchone()
+        po_line = conn.execute(
+            """INSERT INTO alkes.purchase_order_lines
+               (division_id,purchase_order_id,line_no,product_id,uom_id,ordered_qty)
+               VALUES (%s,%s,1,%s,%s,1) RETURNING id""",
+            (did, po["id"], product_id, uom_id),
+        ).fetchone()
+        grn = conn.execute(
+            """INSERT INTO alkes.grn_staging
+               (division_id,grn_number,purchase_order_id,received_by_subject)
+               VALUES (%s,%s,%s,'integration-test') RETURNING id""",
+            (did, f"EQ-GRN-{suffix}", po["id"]),
+        ).fetchone()
+        grn_line = conn.execute(
+            """INSERT INTO alkes.grn_staging_lines
+               (division_id,grn_staging_id,purchase_order_id,purchase_order_line_id,
+                received_qty,serial_numbers)
+               VALUES (%s,%s,%s,%s,1,ARRAY[%s]::text[]) RETURNING id""",
+            (did, grn["id"], po["id"], po_line["id"], serial_number),
+        ).fetchone()
+        serial = conn.execute(
+            """INSERT INTO alkes.serial_units(division_id,product_id,serial_number)
+               VALUES (%s,%s,%s) RETURNING id""",
+            (did, product_id, serial_number),
+        ).fetchone()
+        conn.execute(
+            """INSERT INTO alkes.qc_inspections
+               (division_id,grn_line_id,serial_unit_id,inspection_number,result,inspected_by_subject)
+               VALUES (%s,%s,%s,%s,'accepted','integration-test')""",
+            (did, grn_line["id"], serial["id"], f"EQ-QC-{suffix}"),
+        )
+        return str(serial["id"])
 
     def test_01_create_equipment_asset(self):
         with self._conn() as conn:
