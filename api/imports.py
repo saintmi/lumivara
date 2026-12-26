@@ -12,36 +12,126 @@ import psycopg
 
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
 RULES: dict[str, tuple[str, tuple[str, ...], frozenset[str]]] = {
-    "customer": ("customer_code", ("customer_code", "legal_name"), frozenset({
-        "customer_code", "legal_name", "customer_type", "tax_identifier", "email", "phone", "contact_name",
-        "billing_address_json", "shipping_address_json", "external_reference"
-    })),
-    "supplier": ("supplier_code", ("supplier_code", "legal_name"), frozenset({
-        "supplier_code", "legal_name", "tax_identifier", "contact_name", "email", "phone", "address_json"
-    })),
+    "customer": (
+        "customer_code",
+        ("customer_code", "legal_name"),
+        frozenset(
+            {
+                "customer_code",
+                "legal_name",
+                "customer_type",
+                "tax_identifier",
+                "email",
+                "phone",
+                "contact_name",
+                "billing_address_json",
+                "shipping_address_json",
+                "external_reference",
+            }
+        ),
+    ),
+    "supplier": (
+        "supplier_code",
+        ("supplier_code", "legal_name"),
+        frozenset(
+            {
+                "supplier_code",
+                "legal_name",
+                "tax_identifier",
+                "contact_name",
+                "email",
+                "phone",
+                "address_json",
+            }
+        ),
+    ),
     "unit_of_measure": ("code", ("code", "name"), frozenset({"code", "name", "precision"})),
     "product_category": ("code", ("code", "name"), frozenset({"code", "name", "parent_code"})),
-    "product": ("sku", ("sku", "name", "base_uom_code"), frozenset({
-        "sku", "name", "description", "category_code", "base_uom_code", "manufacturer", "brand",
-        "barcode", "requires_batch", "requires_serial"
-    })),
-    "warehouse": ("code", ("code", "name"), frozenset({"code", "name", "location_text", "is_quarantine"})),
-    "student": ("student_code", ("student_code", "full_name"), frozenset({
-        "student_code", "full_name", "guardian_name", "guardian_phone", "email", "school_name",
-        "grade_level", "notes"
-    })),
-    "tutor": ("tutor_code", ("tutor_code", "full_name"), frozenset({
-        "tutor_code", "full_name", "email", "phone", "expertise", "compensation_basis"
-    })),
-    "service": ("service_code", ("service_code", "name"), frozenset({
-        "service_code", "name", "description", "subject_name", "grade_level", "default_price", "billing_unit"
-    })),
-    "class_group": ("group_code", ("group_code", "name", "service_code"), frozenset({
-        "group_code", "name", "service_code", "tutor_code", "meeting_days", "start_time",
-        "end_time", "delivery_mode", "capacity"
-    })),
+    "product": (
+        "sku",
+        ("sku", "name", "base_uom_code"),
+        frozenset(
+            {
+                "sku",
+                "name",
+                "description",
+                "category_code",
+                "base_uom_code",
+                "manufacturer",
+                "brand",
+                "barcode",
+                "requires_batch",
+                "requires_serial",
+            }
+        ),
+    ),
+    "warehouse": (
+        "code",
+        ("code", "name"),
+        frozenset({"code", "name", "location_text", "is_quarantine"}),
+    ),
+    "student": (
+        "student_code",
+        ("student_code", "full_name"),
+        frozenset(
+            {
+                "student_code",
+                "full_name",
+                "guardian_name",
+                "guardian_phone",
+                "email",
+                "school_name",
+                "grade_level",
+                "notes",
+            }
+        ),
+    ),
+    "tutor": (
+        "tutor_code",
+        ("tutor_code", "full_name"),
+        frozenset({"tutor_code", "full_name", "email", "phone", "expertise", "compensation_basis"}),
+    ),
+    "service": (
+        "service_code",
+        ("service_code", "name"),
+        frozenset(
+            {
+                "service_code",
+                "name",
+                "description",
+                "subject_name",
+                "grade_level",
+                "default_price",
+                "billing_unit",
+            }
+        ),
+    ),
+    "class_group": (
+        "group_code",
+        ("group_code", "name", "service_code"),
+        frozenset(
+            {
+                "group_code",
+                "name",
+                "service_code",
+                "tutor_code",
+                "meeting_days",
+                "start_time",
+                "end_time",
+                "delivery_mode",
+                "capacity",
+            }
+        ),
+    ),
 }
-ALKES_ENTITIES = {"supplier", "customer", "unit_of_measure", "product_category", "product", "warehouse"}
+ALKES_ENTITIES = {
+    "supplier",
+    "customer",
+    "unit_of_measure",
+    "product_category",
+    "product",
+    "warehouse",
+}
 CADAS_ENTITIES = {"student", "tutor", "service", "class_group"}
 
 
@@ -100,7 +190,9 @@ def stage_csv_import(
     rows = list(reader)
     if not rows:
         raise ImportValidationError("CSV contains no data rows")
-    division_id = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (division,)).fetchone()["id"]
+    division_id = conn.execute(
+        "SELECT id FROM core.divisions WHERE code=%s", (division,)
+    ).fetchone()["id"]
     batch = conn.execute(
         """
         INSERT INTO integration.master_import_batches
@@ -127,70 +219,156 @@ def stage_csv_import(
             for field in ("requires_batch", "requires_serial"):
                 if payload.get(field, "").lower() not in ("", "true", "false"):
                     issues.append(("INVALID_BOOLEAN", field, f"{field} must be true or false"))
-            if payload.get("requires_batch", "false").lower() == "true" and payload.get(
-                "requires_serial", "false"
-            ).lower() == "true":
-                issues.append(("TRACKING_CONFLICT", "requires_batch", "Product cannot require both batch and serial tracking"))
-        if target_entity == "warehouse" and payload.get("is_quarantine", "").lower() not in ("", "true", "false"):
-            issues.append(("INVALID_BOOLEAN", "is_quarantine", "is_quarantine must be true or false"))
+            if (
+                payload.get("requires_batch", "false").lower() == "true"
+                and payload.get("requires_serial", "false").lower() == "true"
+            ):
+                issues.append(
+                    (
+                        "TRACKING_CONFLICT",
+                        "requires_batch",
+                        "Product cannot require both batch and serial tracking",
+                    )
+                )
+        if target_entity == "warehouse" and payload.get("is_quarantine", "").lower() not in (
+            "",
+            "true",
+            "false",
+        ):
+            issues.append(
+                ("INVALID_BOOLEAN", "is_quarantine", "is_quarantine must be true or false")
+            )
         if target_entity == "product":
-            if payload.get("base_uom_code") and not conn.execute(
-                "SELECT 1 FROM alkes.units_of_measure WHERE division_id=%s AND code=%s AND is_active",
-                (division_id, payload["base_uom_code"]),
-            ).fetchone():
-                issues.append(("UNKNOWN_BASE_UOM", "base_uom_code", "Base UOM must exist before product import"))
-            if payload.get("category_code") and not conn.execute(
+            if (
+                payload.get("base_uom_code")
+                and not conn.execute(
+                    "SELECT 1 FROM alkes.units_of_measure WHERE division_id=%s AND code=%s AND is_active",
+                    (division_id, payload["base_uom_code"]),
+                ).fetchone()
+            ):
+                issues.append(
+                    (
+                        "UNKNOWN_BASE_UOM",
+                        "base_uom_code",
+                        "Base UOM must exist before product import",
+                    )
+                )
+            if (
+                payload.get("category_code")
+                and not conn.execute(
+                    "SELECT 1 FROM alkes.product_categories WHERE division_id=%s AND code=%s AND is_active",
+                    (division_id, payload["category_code"]),
+                ).fetchone()
+            ):
+                issues.append(
+                    (
+                        "UNKNOWN_CATEGORY",
+                        "category_code",
+                        "Product category must exist before product import",
+                    )
+                )
+        if (
+            target_entity == "product_category"
+            and payload.get("parent_code")
+            and not conn.execute(
                 "SELECT 1 FROM alkes.product_categories WHERE division_id=%s AND code=%s AND is_active",
-                (division_id, payload["category_code"]),
-            ).fetchone():
-                issues.append(("UNKNOWN_CATEGORY", "category_code", "Product category must exist before product import"))
-        if target_entity == "product_category" and payload.get("parent_code") and not conn.execute(
-            "SELECT 1 FROM alkes.product_categories WHERE division_id=%s AND code=%s AND is_active",
-            (division_id, payload["parent_code"]),
-        ).fetchone():
-            issues.append(("UNKNOWN_PARENT_CATEGORY", "parent_code", "Parent category must exist before import"))
+                (division_id, payload["parent_code"]),
+            ).fetchone()
+        ):
+            issues.append(
+                (
+                    "UNKNOWN_PARENT_CATEGORY",
+                    "parent_code",
+                    "Parent category must exist before import",
+                )
+            )
         if target_entity == "unit_of_measure":
             try:
                 precision = int(payload.get("precision") or 0)
                 if not 0 <= precision <= 6:
                     raise ValueError
             except ValueError:
-                issues.append(("INVALID_PRECISION", "precision", "precision must be an integer from 0 to 6"))
+                issues.append(
+                    ("INVALID_PRECISION", "precision", "precision must be an integer from 0 to 6")
+                )
         if target_entity == "tutor" and payload.get("compensation_basis", "per_session") not in (
-            "per_session", "monthly", "per_hour"
+            "per_session",
+            "monthly",
+            "per_hour",
         ):
-            issues.append(("INVALID_COMPENSATION_BASIS", "compensation_basis", "Unsupported compensation basis"))
+            issues.append(
+                (
+                    "INVALID_COMPENSATION_BASIS",
+                    "compensation_basis",
+                    "Unsupported compensation basis",
+                )
+            )
         if target_entity == "customer" and payload.get("customer_type", "institution") not in (
-            "hospital", "clinic", "laboratory", "pharmacy", "distributor", "government", "institution", "other"
+            "hospital",
+            "clinic",
+            "laboratory",
+            "pharmacy",
+            "distributor",
+            "government",
+            "institution",
+            "other",
         ):
             issues.append(("INVALID_CUSTOMER_TYPE", "customer_type", "Unsupported customer type"))
         if target_entity == "class_group":
-            if payload.get("service_code") and not conn.execute(
-                "SELECT 1 FROM cadas.services WHERE division_id=%s AND service_code=%s AND is_active",
-                (division_id, payload["service_code"]),
-            ).fetchone():
-                issues.append(("UNKNOWN_SERVICE", "service_code", "Service must exist before class group import"))
-            if payload.get("tutor_code") and not conn.execute(
-                "SELECT 1 FROM cadas.tutors WHERE division_id=%s AND tutor_code=%s AND is_active",
-                (division_id, payload["tutor_code"]),
-            ).fetchone():
-                issues.append(("UNKNOWN_TUTOR", "tutor_code", "Tutor must exist before class group import"))
+            if (
+                payload.get("service_code")
+                and not conn.execute(
+                    "SELECT 1 FROM cadas.services WHERE division_id=%s AND service_code=%s AND is_active",
+                    (division_id, payload["service_code"]),
+                ).fetchone()
+            ):
+                issues.append(
+                    (
+                        "UNKNOWN_SERVICE",
+                        "service_code",
+                        "Service must exist before class group import",
+                    )
+                )
+            if (
+                payload.get("tutor_code")
+                and not conn.execute(
+                    "SELECT 1 FROM cadas.tutors WHERE division_id=%s AND tutor_code=%s AND is_active",
+                    (division_id, payload["tutor_code"]),
+                ).fetchone()
+            ):
+                issues.append(
+                    ("UNKNOWN_TUTOR", "tutor_code", "Tutor must exist before class group import")
+                )
             days = [x.strip() for x in payload.get("meeting_days", "").split(",") if x.strip()]
             try:
                 parsed_days = [int(x) for x in days]
-                if len(parsed_days) != len(set(parsed_days)) or any(x < 1 or x > 7 for x in parsed_days):
+                if len(parsed_days) != len(set(parsed_days)) or any(
+                    x < 1 or x > 7 for x in parsed_days
+                ):
                     raise ValueError
             except ValueError:
-                issues.append(("INVALID_MEETING_DAYS", "meeting_days", "Use unique weekday numbers from 1 to 7"))
+                issues.append(
+                    (
+                        "INVALID_MEETING_DAYS",
+                        "meeting_days",
+                        "Use unique weekday numbers from 1 to 7",
+                    )
+                )
             if payload.get("delivery_mode", "in_person") not in ("in_person", "online", "hybrid"):
-                issues.append(("INVALID_DELIVERY_MODE", "delivery_mode", "Unsupported delivery mode"))
+                issues.append(
+                    ("INVALID_DELIVERY_MODE", "delivery_mode", "Unsupported delivery mode")
+                )
             try:
                 if int(payload.get("capacity") or 1) < 1:
                     raise ValueError
             except ValueError:
-                issues.append(("INVALID_CAPACITY", "capacity", "Capacity must be a positive integer"))
+                issues.append(
+                    ("INVALID_CAPACITY", "capacity", "Capacity must be a positive integer")
+                )
             if bool(payload.get("start_time")) != bool(payload.get("end_time")):
-                issues.append(("INVALID_TIME_RANGE", "start_time", "Provide both start_time and end_time"))
+                issues.append(
+                    ("INVALID_TIME_RANGE", "start_time", "Provide both start_time and end_time")
+                )
             elif payload.get("start_time"):
                 try:
                     start_value = time.fromisoformat(payload["start_time"])
@@ -198,14 +376,26 @@ def stage_csv_import(
                     if end_value <= start_value:
                         raise ValueError
                 except ValueError:
-                    issues.append(("INVALID_TIME_RANGE", "end_time", "Use valid ISO times and ensure end_time is later"))
+                    issues.append(
+                        (
+                            "INVALID_TIME_RANGE",
+                            "end_time",
+                            "Use valid ISO times and ensure end_time is later",
+                        )
+                    )
         if target_entity == "service":
             try:
                 price = Decimal(payload.get("default_price") or "0")
                 if not price.is_finite() or price < 0:
                     raise InvalidOperation
             except InvalidOperation:
-                issues.append(("INVALID_PRICE", "default_price", "default_price must be a non-negative decimal"))
+                issues.append(
+                    (
+                        "INVALID_PRICE",
+                        "default_price",
+                        "default_price must be a non-negative decimal",
+                    )
+                )
             if payload.get("billing_unit", "month") not in ("month", "session", "package"):
                 issues.append(("INVALID_BILLING_UNIT", "billing_unit", "Unsupported billing unit"))
         address_fields = (
@@ -231,9 +421,13 @@ def stage_csv_import(
                     )
         duplicate_of = first_keys.get(natural_key)
         if duplicate_of is not None:
-            issues.append(("DUPLICATE_NATURAL_KEY", key_field, "Duplicate natural key within source file"))
+            issues.append(
+                ("DUPLICATE_NATURAL_KEY", key_field, "Duplicate natural key within source file")
+            )
         row_hash = hashlib.sha256(_canonical(payload)).hexdigest()
-        row_status = "duplicate" if duplicate_of is not None else "rejected" if issues else "validated"
+        row_status = (
+            "duplicate" if duplicate_of is not None else "rejected" if issues else "validated"
+        )
         if duplicate_of is not None:
             stored_key = f"{natural_key}#duplicate-row-{row_number}"
         else:
@@ -260,8 +454,14 @@ def stage_csv_import(
             VALUES(%s,%s,%s,%s,%s::jsonb,%s,%s,%s) RETURNING id
             """,
             (
-                division_id, batch_id, row_number, stored_key, json.dumps(payload), row_hash,
-                row_status, duplicate_of if row_status == "duplicate" else None,
+                division_id,
+                batch_id,
+                row_number,
+                stored_key,
+                json.dumps(payload),
+                row_hash,
+                row_status,
+                duplicate_of if row_status == "duplicate" else None,
             ),
         ).fetchone()
         if duplicate_of is None:
@@ -275,7 +475,9 @@ def stage_csv_import(
                 """,
                 (division_id, inserted["id"], code, field, message),
             )
-            rejection_items.append({"row": row_number, "code": code, "field": field, "message": message})
+            rejection_items.append(
+                {"row": row_number, "code": code, "field": field, "message": message}
+            )
     summary = {
         "target_entity": target_entity,
         "source_sha256": source_hash,
@@ -295,8 +497,15 @@ def stage_csv_import(
         VALUES(%s,%s,'validation',%s,%s,%s,%s,0,%s::jsonb,%s,%s)
         """,
         (
-            division_id, batch_id, len(rows), accepted, rejected, duplicates,
-            json.dumps(summary), report_hash, subject,
+            division_id,
+            batch_id,
+            len(rows),
+            accepted,
+            rejected,
+            duplicates,
+            json.dumps(summary),
+            report_hash,
+            subject,
         ),
     )
     conn.execute(
@@ -319,7 +528,9 @@ def _as_bool(value: str | None) -> bool:
     return (value or "false").lower() == "true"
 
 
-def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: dict[str, str]) -> Any:
+def _upsert_master(
+    conn: psycopg.Connection, division_id: Any, entity: str, p: dict[str, str]
+) -> Any:
     if entity == "customer":
         billing = json.loads(p.get("billing_address_json") or "{}")
         shipping = json.loads(p.get("shipping_address_json") or "{}")
@@ -334,9 +545,19 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              shipping_address=EXCLUDED.shipping_address,external_reference=EXCLUDED.external_reference,updated_at=now()
             RETURNING id
             """,
-            (division_id,p["customer_code"],p["legal_name"],p.get("customer_type") or "institution",
-             p.get("tax_identifier") or None,p.get("email") or None,p.get("phone") or None,
-             p.get("contact_name") or None,json.dumps(billing),json.dumps(shipping),p.get("external_reference") or None),
+            (
+                division_id,
+                p["customer_code"],
+                p["legal_name"],
+                p.get("customer_type") or "institution",
+                p.get("tax_identifier") or None,
+                p.get("email") or None,
+                p.get("phone") or None,
+                p.get("contact_name") or None,
+                json.dumps(billing),
+                json.dumps(shipping),
+                p.get("external_reference") or None,
+            ),
         ).fetchone()["id"]
     if entity == "supplier":
         address = json.loads(p.get("address_json") or "{}")
@@ -349,8 +570,16 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              email=EXCLUDED.email,phone=EXCLUDED.phone,address=EXCLUDED.address,updated_at=now()
             RETURNING id
             """,
-            (division_id,p["supplier_code"],p["legal_name"],p.get("tax_identifier") or None,
-             p.get("contact_name") or None,p.get("email") or None,p.get("phone") or None,json.dumps(address)),
+            (
+                division_id,
+                p["supplier_code"],
+                p["legal_name"],
+                p.get("tax_identifier") or None,
+                p.get("contact_name") or None,
+                p.get("email") or None,
+                p.get("phone") or None,
+                json.dumps(address),
+            ),
         ).fetchone()["id"]
     if entity == "unit_of_measure":
         return conn.execute(
@@ -360,14 +589,14 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              SET name=EXCLUDED.name,precision=EXCLUDED.precision
             RETURNING id
             """,
-            (division_id,p["code"],p["name"],int(p.get("precision") or 0)),
+            (division_id, p["code"], p["name"], int(p.get("precision") or 0)),
         ).fetchone()["id"]
     if entity == "product_category":
         parent_id = None
         if p.get("parent_code"):
             parent = conn.execute(
                 "SELECT id FROM alkes.product_categories WHERE division_id=%s AND code=%s",
-                (division_id,p["parent_code"]),
+                (division_id, p["parent_code"]),
             ).fetchone()
             if not parent:
                 raise ImportValidationError(f"Unknown parent category: {p['parent_code']}")
@@ -379,12 +608,12 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              SET name=EXCLUDED.name,parent_id=EXCLUDED.parent_id
             RETURNING id
             """,
-            (division_id,p["code"],p["name"],parent_id),
+            (division_id, p["code"], p["name"], parent_id),
         ).fetchone()["id"]
     if entity == "product":
         uom = conn.execute(
             "SELECT id FROM alkes.units_of_measure WHERE division_id=%s AND code=%s AND is_active",
-            (division_id,p["base_uom_code"]),
+            (division_id, p["base_uom_code"]),
         ).fetchone()
         if not uom:
             raise ImportValidationError(f"Unknown base UOM: {p['base_uom_code']}")
@@ -392,7 +621,7 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
         if p.get("category_code"):
             category = conn.execute(
                 "SELECT id FROM alkes.product_categories WHERE division_id=%s AND code=%s",
-                (division_id,p["category_code"]),
+                (division_id, p["category_code"]),
             ).fetchone()
             if not category:
                 raise ImportValidationError(f"Unknown category: {p['category_code']}")
@@ -409,8 +638,19 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              requires_serial=EXCLUDED.requires_serial,updated_at=now()
             RETURNING id
             """,
-            (division_id,p["sku"],p["name"],p.get("description") or None,category_id,uom["id"],
-             p.get("manufacturer") or None,p.get("brand") or None,p.get("barcode") or None,batch,serial),
+            (
+                division_id,
+                p["sku"],
+                p["name"],
+                p.get("description") or None,
+                category_id,
+                uom["id"],
+                p.get("manufacturer") or None,
+                p.get("brand") or None,
+                p.get("barcode") or None,
+                batch,
+                serial,
+            ),
         ).fetchone()["id"]
     if entity == "warehouse":
         return conn.execute(
@@ -420,7 +660,13 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              SET name=EXCLUDED.name,location_text=EXCLUDED.location_text,is_quarantine=EXCLUDED.is_quarantine
             RETURNING id
             """,
-            (division_id,p["code"],p["name"],p.get("location_text") or None,_as_bool(p.get("is_quarantine"))),
+            (
+                division_id,
+                p["code"],
+                p["name"],
+                p.get("location_text") or None,
+                _as_bool(p.get("is_quarantine")),
+            ),
         ).fetchone()["id"]
     if entity == "student":
         return conn.execute(
@@ -433,12 +679,20 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              school_name=EXCLUDED.school_name,grade_level=EXCLUDED.grade_level,notes=EXCLUDED.notes,updated_at=now()
             RETURNING id
             """,
-            (division_id,p["student_code"],p["full_name"],p.get("guardian_name") or None,
-             p.get("guardian_phone") or None,p.get("email") or None,p.get("school_name") or None,
-             p.get("grade_level") or None,p.get("notes") or None),
+            (
+                division_id,
+                p["student_code"],
+                p["full_name"],
+                p.get("guardian_name") or None,
+                p.get("guardian_phone") or None,
+                p.get("email") or None,
+                p.get("school_name") or None,
+                p.get("grade_level") or None,
+                p.get("notes") or None,
+            ),
         ).fetchone()["id"]
     if entity == "tutor":
-        expertise = [x.strip() for x in p.get("expertise","").split(";") if x.strip()]
+        expertise = [x.strip() for x in p.get("expertise", "").split(";") if x.strip()]
         return conn.execute(
             """
             INSERT INTO cadas.tutors(division_id,tutor_code,full_name,email,phone,expertise,compensation_basis)
@@ -447,13 +701,20 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              phone=EXCLUDED.phone,expertise=EXCLUDED.expertise,compensation_basis=EXCLUDED.compensation_basis,updated_at=now()
             RETURNING id
             """,
-            (division_id,p["tutor_code"],p["full_name"],p.get("email") or None,p.get("phone") or None,
-             expertise,p.get("compensation_basis") or "per_session"),
+            (
+                division_id,
+                p["tutor_code"],
+                p["full_name"],
+                p.get("email") or None,
+                p.get("phone") or None,
+                expertise,
+                p.get("compensation_basis") or "per_session",
+            ),
         ).fetchone()["id"]
     if entity == "class_group":
         service = conn.execute(
             "SELECT id FROM cadas.services WHERE division_id=%s AND service_code=%s AND is_active",
-            (division_id,p["service_code"]),
+            (division_id, p["service_code"]),
         ).fetchone()
         if not service:
             raise ImportValidationError(f"Unknown service: {p['service_code']}")
@@ -461,12 +722,12 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
         if p.get("tutor_code"):
             tutor = conn.execute(
                 "SELECT id FROM cadas.tutors WHERE division_id=%s AND tutor_code=%s AND is_active",
-                (division_id,p["tutor_code"]),
+                (division_id, p["tutor_code"]),
             ).fetchone()
             if not tutor:
                 raise ImportValidationError(f"Unknown tutor: {p['tutor_code']}")
             tutor_id = tutor["id"]
-        meeting_days = [int(x.strip()) for x in p.get("meeting_days","").split(",") if x.strip()]
+        meeting_days = [int(x.strip()) for x in p.get("meeting_days", "").split(",") if x.strip()]
         return conn.execute(
             """
             INSERT INTO cadas.class_groups(division_id,group_code,name,service_id,tutor_id,meeting_days,
@@ -478,9 +739,18 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              delivery_mode=EXCLUDED.delivery_mode,capacity=EXCLUDED.capacity,updated_at=now()
             RETURNING id
             """,
-            (division_id,p["group_code"],p["name"],service["id"],tutor_id,meeting_days,
-             p.get("start_time") or None,p.get("end_time") or None,
-             p.get("delivery_mode") or "in_person",int(p.get("capacity") or 1)),
+            (
+                division_id,
+                p["group_code"],
+                p["name"],
+                service["id"],
+                tutor_id,
+                meeting_days,
+                p.get("start_time") or None,
+                p.get("end_time") or None,
+                p.get("delivery_mode") or "in_person",
+                int(p.get("capacity") or 1),
+            ),
         ).fetchone()["id"]
     if entity == "service":
         return conn.execute(
@@ -493,8 +763,16 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
              billing_unit=EXCLUDED.billing_unit,updated_at=now()
             RETURNING id
             """,
-            (division_id,p["service_code"],p["name"],p.get("description") or None,p.get("subject_name") or None,
-             p.get("grade_level") or None,Decimal(p.get("default_price") or "0"),p.get("billing_unit") or "month"),
+            (
+                division_id,
+                p["service_code"],
+                p["name"],
+                p.get("description") or None,
+                p.get("subject_name") or None,
+                p.get("grade_level") or None,
+                Decimal(p.get("default_price") or "0"),
+                p.get("billing_unit") or "month",
+            ),
         ).fetchone()["id"]
     raise ImportValidationError(f"Unsupported import entity: {entity}")
 
@@ -502,7 +780,9 @@ def _upsert_master(conn: psycopg.Connection, division_id: Any, entity: str, p: d
 def apply_validated_import(
     conn: psycopg.Connection, division: str, subject: str, batch_id: str
 ) -> dict[str, Any]:
-    division_row = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (division,)).fetchone()
+    division_row = conn.execute(
+        "SELECT id FROM core.divisions WHERE code=%s", (division,)
+    ).fetchone()
     if not division_row:
         raise ImportValidationError("Unknown division")
     division_id = division_row["id"]
@@ -511,7 +791,7 @@ def apply_validated_import(
         SELECT id,target_entity,status,row_count FROM integration.master_import_batches
         WHERE division_id=%s AND id=%s FOR UPDATE
         """,
-        (division_id,batch_id),
+        (division_id, batch_id),
     ).fetchone()
     if not batch:
         raise ImportValidationError("Import batch not found")
@@ -519,7 +799,7 @@ def apply_validated_import(
         raise ImportValidationError("Only validated import batches can be applied")
     conn.execute(
         "UPDATE integration.master_import_batches SET status='applying' WHERE division_id=%s AND id=%s",
-        (division_id,batch_id),
+        (division_id, batch_id),
     )
     applied = 0
     rows = conn.execute(
@@ -528,17 +808,19 @@ def apply_validated_import(
         WHERE division_id=%s AND batch_id=%s AND status='validated'
         ORDER BY row_number FOR UPDATE
         """,
-        (division_id,batch_id),
+        (division_id, batch_id),
     ).fetchall()
     for row in rows:
-        record_id = _upsert_master(conn,division_id,batch["target_entity"],row["payload"])
+        record_id = _upsert_master(conn, division_id, batch["target_entity"], row["payload"])
         if batch["target_entity"] in ("supplier", "customer"):
             payload = row["payload"]
             address = json.loads(
                 payload.get("address_json") or payload.get("billing_address_json") or "{}"
             )
             partner_payload = {
-                "code": payload["supplier_code"] if batch["target_entity"] == "supplier" else payload["customer_code"],
+                "code": payload["supplier_code"]
+                if batch["target_entity"] == "supplier"
+                else payload["customer_code"],
                 "name": payload["legal_name"],
                 "tax_identifier": payload.get("tax_identifier") or None,
                 "email": payload.get("email") or None,
@@ -548,7 +830,8 @@ def apply_validated_import(
             }
             partner_bytes = _canonical(partner_payload)
             event_type = (
-                "supplier.partner.upsert" if batch["target_entity"] == "supplier"
+                "supplier.partner.upsert"
+                if batch["target_entity"] == "supplier"
                 else "customer.partner.upsert"
             )
             source_table = "suppliers" if batch["target_entity"] == "supplier" else "customers"
@@ -575,7 +858,7 @@ def apply_validated_import(
             SET status='applied',target_record_id=%s,applied_at=now()
             WHERE division_id=%s AND id=%s
             """,
-            (record_id,division_id,row["id"]),
+            (record_id, division_id, row["id"]),
         )
         applied += 1
     counts = conn.execute(
@@ -584,12 +867,15 @@ def apply_validated_import(
                count(*) FILTER(WHERE status='duplicate') AS duplicates
         FROM integration.master_import_rows WHERE division_id=%s AND batch_id=%s
         """,
-        (division_id,batch_id),
+        (division_id, batch_id),
     ).fetchone()
     summary = {
-        "batch_id": str(batch_id), "target_entity": batch["target_entity"],
-        "total_rows": batch["row_count"], "applied_rows": applied,
-        "rejected_rows": counts["rejected"], "duplicate_rows": counts["duplicates"],
+        "batch_id": str(batch_id),
+        "target_entity": batch["target_entity"],
+        "total_rows": batch["row_count"],
+        "applied_rows": applied,
+        "rejected_rows": counts["rejected"],
+        "duplicate_rows": counts["duplicates"],
     }
     report_hash = hashlib.sha256(_canonical(summary)).hexdigest()
     conn.execute(
@@ -600,16 +886,26 @@ def apply_validated_import(
         VALUES(%s,%s,'application',%s,%s,%s,%s,%s,%s::jsonb,%s,%s)
         """,
         (
-            division_id,batch_id,batch["row_count"],applied,counts["rejected"],counts["duplicates"],
-            applied,json.dumps(summary),report_hash,subject,
+            division_id,
+            batch_id,
+            batch["row_count"],
+            applied,
+            counts["rejected"],
+            counts["duplicates"],
+            applied,
+            json.dumps(summary),
+            report_hash,
+            subject,
         ),
     )
-    final_status = "completed_with_rejections" if counts["rejected"] or counts["duplicates"] else "completed"
+    final_status = (
+        "completed_with_rejections" if counts["rejected"] or counts["duplicates"] else "completed"
+    )
     conn.execute(
         """
         UPDATE integration.master_import_batches
         SET status=%s,completed_at=now() WHERE division_id=%s AND id=%s
         """,
-        (final_status,division_id,batch_id),
+        (final_status, division_id, batch_id),
     )
-    return {**summary,"status":final_status}
+    return {**summary, "status": final_status}

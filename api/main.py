@@ -21,6 +21,8 @@ DIVISION_CONFIG = {
     "cadas": ("DATABASE_URL_CADAS", "lumivara_cadas_runtime"),
 }
 
+OWNER_CONFIG = ("DATABASE_URL_OWNER_READONLY", "lumivara_owner_readonly")
+
 
 def verified_claims(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
     if not authorization or not authorization.startswith("Bearer "):

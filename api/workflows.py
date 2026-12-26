@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -12,7 +13,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
 
-from api.main import _division_connection, current_user, verified_claims
+from api.main import OWNER_CONFIG, _division_connection, current_user, verified_claims
 
 router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
 VERIFIED_CLAIMS = Depends(verified_claims)
@@ -1138,3 +1139,1270 @@ def record_qc_released_receipt(
         raise HTTPException(
             status_code=409, detail="Receipt rejected by stock, batch, serial or QC constraints"
         ) from exc
+
+
+# =====================================================================
+# SALES ORDER — Supplier Alkes
+# =====================================================================
+
+
+class SalesOrderLineCreate(StrictModel):
+    line_no: int = Field(gt=0)
+    product_id: UUID
+    ordered_qty: Decimal = Field(gt=0)
+    unit_price: Decimal = Field(ge=0)
+    notes: str | None = None
+
+
+class SalesOrderCreate(StrictModel):
+    order_number: str = Field(min_length=1, max_length=80)
+    customer_name: str = Field(min_length=1, max_length=200)
+    customer_reference: str | None = Field(default=None, max_length=200)
+    order_date: date | None = None
+    required_date: date | None = None
+    currency_code: str = Field(default="IDR", min_length=3, max_length=3)
+    notes: str | None = None
+    lines: list[SalesOrderLineCreate] = Field(min_length=1, max_length=200)
+
+
+class SalesOrderStatusChange(StrictModel):
+    status: str = Field(pattern=r"^(confirmed|cancelled)$")
+
+
+@router.post("/sales-orders", status_code=201)
+def create_sales_order(
+    division: str,
+    request: SalesOrderCreate,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "sales-order:create"
+    body = request.model_dump(mode="json")
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            order_date = request.order_date or date.today()
+            row = conn.execute(
+                """
+                INSERT INTO alkes.sales_orders
+                  (division_id,order_number,customer_name,customer_reference,
+                   order_date,required_date,currency_code,notes,created_by_subject)
+                VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,%s,%s,%s,%s,%s)
+                RETURNING id,order_number,status,order_date
+                """,
+                (
+                    division,
+                    request.order_number,
+                    request.customer_name,
+                    request.customer_reference,
+                    order_date,
+                    request.required_date,
+                    request.currency_code,
+                    request.notes,
+                    user["subject"],
+                ),
+            ).fetchone()
+            for line in request.lines:
+                conn.execute(
+                    """
+                    INSERT INTO alkes.sales_order_lines
+                      (division_id,sales_order_id,line_no,product_id,ordered_qty,unit_price,notes)
+                    VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,%s,%s,%s)
+                    """,
+                    (
+                        division,
+                        str(row["id"]),
+                        line.line_no,
+                        str(line.product_id),
+                        line.ordered_qty,
+                        line.unit_price,
+                        line.notes,
+                    ),
+                )
+            response = {
+                "id": str(row["id"]),
+                "order_number": row["order_number"],
+                "status": row["status"],
+                "order_date": row["order_date"].isoformat(),
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "sales_order.created",
+                "alkes.sales_orders",
+                str(row["id"]),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Sales order rejected by business constraints"
+        ) from exc
+
+
+@router.post("/sales-orders/{order_id}/status")
+def change_sales_order_status(
+    division: str,
+    order_id: UUID,
+    request: SalesOrderStatusChange,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = f"sales-order:{request.status}"
+    body = {"order_id": str(order_id), "status": request.status}
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                UPDATE alkes.sales_orders SET status=%s,updated_at=now()
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                  AND status='draft'
+                RETURNING id,order_number,status
+                """,
+                (request.status, division, str(order_id)),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=409, detail="Sales order not found or not draft")
+            response = {
+                "id": str(row["id"]),
+                "order_number": row["order_number"],
+                "status": row["status"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                f"sales_order.{request.status}",
+                "alkes.sales_orders",
+                str(order_id),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Sales order status transition rejected"
+        ) from exc
+
+
+# =====================================================================
+# PICKLIST — Supplier Alkes
+# =====================================================================
+
+
+class PicklistLineCreate(StrictModel):
+    sales_order_line_id: UUID
+    warehouse_id: UUID
+    batch_id: UUID | None = None
+    serial_unit_id: UUID | None = None
+    allocated_qty: Decimal = Field(gt=0)
+
+
+class PicklistCreate(StrictModel):
+    picklist_number: str = Field(min_length=1, max_length=80)
+    sales_order_id: UUID
+    lines: list[PicklistLineCreate] = Field(min_length=1, max_length=200)
+
+
+class PicklistPick(StrictModel):
+    picked_qty: Decimal = Field(gt=0)
+
+
+@router.post("/picklists", status_code=201)
+def create_picklist(
+    division: str,
+    request: PicklistCreate,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "picklist:create"
+    body = request.model_dump(mode="json")
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            header = conn.execute(
+                """
+                INSERT INTO alkes.distribution_picklists
+                  (division_id,picklist_number,sales_order_id,status,created_by_subject)
+                VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,'draft',%s)
+                RETURNING id,picklist_number,status
+                """,
+                (
+                    division,
+                    request.picklist_number,
+                    str(request.sales_order_id),
+                    user["subject"],
+                ),
+            ).fetchone()
+            for line in request.lines:
+                conn.execute(
+                    """
+                    INSERT INTO alkes.distribution_picklist_lines
+                      (division_id,picklist_id,sales_order_line_id,warehouse_id,
+                       batch_id,serial_unit_id,allocated_qty,picked_qty)
+                    VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,%s,%s,%s,0)
+                    """,
+                    (
+                        division,
+                        str(header["id"]),
+                        str(line.sales_order_line_id),
+                        str(line.warehouse_id),
+                        str(line.batch_id) if line.batch_id else None,
+                        str(line.serial_unit_id) if line.serial_unit_id else None,
+                        line.allocated_qty,
+                    ),
+                )
+            response = {
+                "id": str(header["id"]),
+                "picklist_number": header["picklist_number"],
+                "status": header["status"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "picklist.created",
+                "alkes.distribution_picklists",
+                str(header["id"]),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Picklist rejected by allocation constraints"
+        ) from exc
+
+
+@router.post("/picklists/{picklist_id}/reserve")
+def reserve_picklist(
+    division: str,
+    picklist_id: UUID,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "picklist:reserve"
+    body = {"picklist_id": str(picklist_id)}
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                UPDATE alkes.distribution_picklists SET status='reserved',updated_at=now()
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                  AND status='draft'
+                RETURNING id,picklist_number,status
+                """,
+                (division, str(picklist_id)),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=409, detail="Picklist not found or not draft")
+            response = {
+                "id": str(row["id"]),
+                "picklist_number": row["picklist_number"],
+                "status": row["status"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "picklist.reserved",
+                "alkes.distribution_picklists",
+                str(picklist_id),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Picklist reservation rejected") from exc
+
+
+@router.patch("/picklists/{picklist_id}/lines/{line_id}")
+def pick_picklist_line(
+    division: str,
+    picklist_id: UUID,
+    line_id: UUID,
+    request: PicklistPick,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "picklist:pick"
+    body = {
+        "picklist_id": str(picklist_id),
+        "line_id": str(line_id),
+        "picked_qty": str(request.picked_qty),
+    }
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                UPDATE alkes.distribution_picklist_lines SET picked_qty=%s,updated_at=now()
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND picklist_id=%s AND id=%s
+                  AND picked_qty+%s <= allocated_qty
+                RETURNING id,picked_qty,allocated_qty
+                """,
+                (request.picked_qty, division, str(picklist_id), str(line_id), request.picked_qty),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(
+                    status_code=409, detail="Picklist line not found or insufficient allocation"
+                )
+            response = {
+                "id": str(row["id"]),
+                "picked_qty": str(row["picked_qty"]),
+                "allocated_qty": str(row["allocated_qty"]),
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "picklist.picked",
+                "alkes.distribution_picklist_lines",
+                str(line_id),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Picking rejected by stock constraints"
+        ) from exc
+
+
+# =====================================================================
+# DELIVERY RUN — Supplier Alkes
+# =====================================================================
+
+
+class DeliveryRunCreate(StrictModel):
+    run_number: str = Field(min_length=1, max_length=80)
+    carrier_name: str | None = Field(default=None, max_length=200)
+    driver_name: str | None = Field(default=None, max_length=200)
+    vehicle_reference: str | None = Field(default=None, max_length=200)
+
+
+class DeliveryDispatch(StrictModel):
+    sales_order_ids: list[UUID] = Field(min_length=1, max_length=200)
+
+
+class DeliveryComplete(StrictModel):
+    proof_object_key: str = Field(min_length=1, max_length=500)
+    proof_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+@router.post("/delivery-runs", status_code=201)
+def create_delivery_run(
+    division: str,
+    request: DeliveryRunCreate,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "delivery-run:create"
+    body = request.model_dump(mode="json")
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                INSERT INTO alkes.delivery_runs
+                  (division_id,run_number,status,carrier_name,driver_name,
+                   vehicle_reference,created_by_subject)
+                VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,'planned',%s,%s,%s,%s)
+                RETURNING id,run_number,status
+                """,
+                (
+                    division,
+                    request.run_number,
+                    request.carrier_name,
+                    request.driver_name,
+                    request.vehicle_reference,
+                    user["subject"],
+                ),
+            ).fetchone()
+            response = {
+                "id": str(row["id"]),
+                "run_number": row["run_number"],
+                "status": row["status"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "delivery_run.created",
+                "alkes.delivery_runs",
+                str(row["id"]),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Delivery run rejected by constraints") from exc
+
+
+@router.post("/delivery-runs/{run_id}/dispatch")
+def dispatch_delivery_run(
+    division: str,
+    run_id: UUID,
+    request: DeliveryDispatch,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "delivery-run:dispatch"
+    body = {"run_id": str(run_id), "sales_order_ids": [str(o) for o in request.sales_order_ids]}
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            run_row = conn.execute(
+                """
+                UPDATE alkes.delivery_runs SET status='in_transit',updated_at=now()
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                  AND status='planned'
+                RETURNING id,run_number
+                """,
+                (division, str(run_id)),
+            ).fetchone()
+            if run_row is None:
+                raise HTTPException(status_code=409, detail="Delivery run not found or not planned")
+            for so_id in request.sales_order_ids:
+                cur = conn.execute(
+                    """
+                    UPDATE alkes.sales_orders SET status='dispatched',updated_at=now()
+                    WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                      AND status='confirmed'
+                    """,
+                    (division, str(so_id)),
+                )
+                if cur.rowcount == 0:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"Sales order {so_id} not found or not confirmed",
+                    )
+                conn.execute(
+                    """
+                    INSERT INTO alkes.delivery_run_orders
+                      (division_id,delivery_run_id,sales_order_id,delivery_status)
+                    VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,'pending')
+                    ON CONFLICT (division_id,delivery_run_id,sales_order_id) DO NOTHING
+                    """,
+                    (division, str(run_id), str(so_id)),
+                )
+            response = {
+                "id": str(run_row["id"]),
+                "run_number": run_row["run_number"],
+                "status": "in_transit",
+                "orders_dispatched": len(request.sales_order_ids),
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "delivery_run.dispatched",
+                "alkes.delivery_runs",
+                str(run_id),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Dispatch rejected by constraints") from exc
+
+
+@router.post("/delivery-runs/{run_id}/complete")
+def complete_delivery_run(
+    division: str,
+    run_id: UUID,
+    request: DeliveryComplete,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "delivery-run:complete"
+    body = {"run_id": str(run_id), "proof_object_key": request.proof_object_key}
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                UPDATE alkes.delivery_runs SET status='completed',completed_at=now(),
+                  proof_object_key=%s,proof_sha256=%s,updated_at=now()
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                  AND status='in_transit'
+                RETURNING id,run_number,status
+                """,
+                (request.proof_object_key, request.proof_sha256, division, str(run_id)),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(
+                    status_code=409, detail="Delivery run not found or not in_transit"
+                )
+            cur = conn.execute(
+                """
+                UPDATE alkes.delivery_run_orders SET delivery_status='delivered',delivered_at=now()
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND delivery_run_id=%s AND delivery_status='pending'
+                """,
+                (division, str(run_id)),
+            )
+            if cur.rowcount == 0:
+                raise HTTPException(
+                    status_code=409, detail="No pending delivery run orders to complete"
+                )
+            cur = conn.execute(
+                """
+                UPDATE alkes.sales_orders SET status='delivered',updated_at=now()
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND id IN (SELECT sales_order_id FROM alkes.delivery_run_orders
+                             WHERE division_id=%s AND delivery_run_id=%s)
+                """,
+                (division, division, str(run_id)),
+            )
+            response = {
+                "id": str(row["id"]),
+                "run_number": row["run_number"],
+                "status": row["status"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "delivery_run.completed",
+                "alkes.delivery_runs",
+                str(run_id),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Delivery completion rejected by constraints"
+        ) from exc
+
+
+# =====================================================================
+# RETURNS — Supplier Alkes
+# =====================================================================
+
+
+class StockReturnCreate(StrictModel):
+    movement_number: str = Field(min_length=1, max_length=100)
+    product_id: UUID
+    warehouse_id: UUID
+    batch_id: UUID | None = None
+    serial_unit_id: UUID | None = None
+    quantity: Decimal = Field(gt=0)
+    movement_type: str = Field(pattern=r"^(customer_return|supplier_return)$")
+    source_type: str = Field(min_length=1, max_length=50)
+    source_id: str = Field(min_length=1, max_length=100)
+    notes: str | None = None
+
+
+@router.post("/returns", status_code=201)
+def create_stock_return(
+    division: str,
+    request: StockReturnCreate,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "stock-return:create"
+    body = request.model_dump(mode="json")
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                INSERT INTO alkes.inventory_ledger
+                  (division_id,movement_number,product_id,warehouse_id,batch_id,
+                   serial_unit_id,movement_type,quantity_delta,source_type,source_id,
+                   recorded_by_subject,correlation_id)
+                VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,%s,%s,
+                  %s,%s,%s,%s,%s,%s)
+                RETURNING id,movement_number,quantity_delta,occurred_at
+                """,
+                (
+                    division,
+                    request.movement_number,
+                    str(request.product_id),
+                    str(request.warehouse_id),
+                    str(request.batch_id) if request.batch_id else None,
+                    str(request.serial_unit_id) if request.serial_unit_id else None,
+                    request.movement_type,
+                    request.quantity
+                    if request.movement_type == "customer_return"
+                    else -request.quantity,
+                    request.source_type,
+                    request.source_id,
+                    user["subject"],
+                    idempotency_key,
+                ),
+            ).fetchone()
+            response = {
+                "id": str(row["id"]),
+                "movement_number": row["movement_number"],
+                "quantity_delta": str(row["quantity_delta"]),
+                "occurred_at": row["occurred_at"].isoformat(),
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                f"stock_return.{request.movement_type}",
+                "alkes.inventory_ledger",
+                str(row["id"]),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Return rejected by stock, batch, serial or QC constraints"
+        ) from exc
+
+
+# =====================================================================
+# EQUIPMENT LIFECYCLE — Supplier Alkes
+# =====================================================================
+
+
+class EquipmentAssetCreate(StrictModel):
+    product_id: UUID
+    serial_unit_id: UUID
+    customer_name: str | None = Field(default=None, max_length=200)
+    customer_site: str | None = Field(default=None, max_length=200)
+    asset_tag: str = Field(min_length=1, max_length=100)
+    installation_date: date | None = None
+    commissioning_date: date | None = None
+    warranty_start: date | None = None
+    warranty_end: date | None = None
+
+
+class EquipmentLifecycleEventCreate(StrictModel):
+    event_type: str = Field(
+        pattern=r"^(received|allocated|sold|delivered|installed|commissioned|warranty_started|maintenance|calibration|repair|decommissioned|returned)$"
+    )
+    event_at: datetime | None = None
+    location_text: str | None = None
+    performed_by: str = Field(min_length=1, max_length=200)
+    reference_number: str | None = Field(default=None, max_length=200)
+    evidence_object_key: str | None = None
+    evidence_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    notes: str | None = None
+
+
+class EquipmentServiceOrderCreate(StrictModel):
+    asset_id: UUID
+    service_number: str = Field(min_length=1, max_length=80)
+    service_type: str = Field(pattern=r"^(preventive|corrective|calibration|installation)$")
+    scheduled_at: datetime | None = None
+    assigned_to: str | None = Field(default=None, max_length=200)
+    findings: str | None = None
+    actions_taken: str | None = None
+
+
+@router.post("/equipment/assets", status_code=201)
+def create_equipment_asset(
+    division: str,
+    request: EquipmentAssetCreate,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "equipment:asset:create"
+    body = request.model_dump(mode="json")
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                INSERT INTO alkes.equipment_assets
+                  (division_id,product_id,serial_unit_id,customer_name,customer_site,
+                   asset_tag,installation_date,commissioning_date,warranty_start,warranty_end)
+                VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                RETURNING id,asset_tag,lifecycle_state
+                """,
+                (
+                    division,
+                    str(request.product_id),
+                    str(request.serial_unit_id),
+                    request.customer_name,
+                    request.customer_site,
+                    request.asset_tag,
+                    request.installation_date,
+                    request.commissioning_date,
+                    request.warranty_start,
+                    request.warranty_end,
+                ),
+            ).fetchone()
+            response = {
+                "id": str(row["id"]),
+                "asset_tag": row["asset_tag"],
+                "lifecycle_state": row["lifecycle_state"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "equipment.asset.created",
+                "alkes.equipment_assets",
+                str(row["id"]),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Equipment asset rejected by constraints"
+        ) from exc
+
+
+@router.post("/equipment/assets/{asset_id}/lifecycle-events", status_code=201)
+def create_equipment_lifecycle_event(
+    division: str,
+    asset_id: UUID,
+    request: EquipmentLifecycleEventCreate,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "equipment:lifecycle:event"
+    body = request.model_dump(mode="json")
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                INSERT INTO alkes.equipment_lifecycle_events
+                  (division_id,asset_id,event_type,event_at,location_text,performed_by,
+                   reference_number,evidence_object_key,evidence_sha256,notes)
+                VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                RETURNING id,event_type,event_at
+                """,
+                (
+                    division,
+                    str(asset_id),
+                    request.event_type,
+                    request.event_at or datetime.utcnow(),
+                    request.location_text,
+                    request.performed_by,
+                    request.reference_number,
+                    request.evidence_object_key,
+                    request.evidence_sha256,
+                    request.notes,
+                ),
+            ).fetchone()
+            response = {
+                "id": str(row["id"]),
+                "event_type": row["event_type"],
+                "event_at": row["event_at"].isoformat(),
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                f"equipment.lifecycle.{request.event_type}",
+                "alkes.equipment_lifecycle_events",
+                str(row["id"]),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Lifecycle event rejected by constraints"
+        ) from exc
+
+
+@router.post("/equipment/service-orders", status_code=201)
+def create_equipment_service_order(
+    division: str,
+    request: EquipmentServiceOrderCreate,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "equipment:service:order"
+    body = request.model_dump(mode="json")
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                INSERT INTO alkes.equipment_service_orders
+                  (division_id,asset_id,service_number,service_type,status,
+                   scheduled_at,assigned_to,findings,actions_taken)
+                VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,'open',%s,%s,%s,%s)
+                RETURNING id,service_number,status
+                """,
+                (
+                    division,
+                    str(request.asset_id),
+                    request.service_number,
+                    request.service_type,
+                    request.scheduled_at,
+                    request.assigned_to,
+                    request.findings,
+                    request.actions_taken,
+                ),
+            ).fetchone()
+            response = {
+                "id": str(row["id"]),
+                "service_number": row["service_number"],
+                "status": row["status"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "equipment.service.created",
+                "alkes.equipment_service_orders",
+                str(row["id"]),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Service order rejected by constraints"
+        ) from exc
+
+
+# =====================================================================
+# CADAS READ ENDPOINTS & OPERATIONAL REPORTING
+# =====================================================================
+
+
+@router.get("/students")
+def list_cadas_students(
+    division: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    limit: int = 100,
+    offset: int = 0,
+    include_inactive: bool = False,
+):
+    _context(division, claims, "cadas")
+    if limit < 1 or limit > 200 or offset < 0:
+        raise HTTPException(status_code=422, detail="Invalid pagination")
+    dsn, role, _ = _division_connection(division)
+    active_filter = "" if include_inactive else " AND is_active"
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                f"SELECT id,student_code,full_name,guardian_name,guardian_phone,email,school_name,grade_level,is_active "
+                f"FROM cadas.students WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)"
+                f"{active_filter} ORDER BY student_code LIMIT %s OFFSET %s",
+                (division, limit, offset),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Student catalog query failed") from exc
+    return {
+        "division": division,
+        "resource": "students",
+        "items": [{**r, "id": str(r["id"])} for r in rows],
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.get("/tutors")
+def list_cadas_tutors(
+    division: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    limit: int = 100,
+    offset: int = 0,
+    include_inactive: bool = False,
+):
+    _context(division, claims, "cadas")
+    if limit < 1 or limit > 200 or offset < 0:
+        raise HTTPException(status_code=422, detail="Invalid pagination")
+    dsn, role, _ = _division_connection(division)
+    active_filter = "" if include_inactive else " AND is_active"
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                f"SELECT id,tutor_code,full_name,email,phone,expertise,compensation_basis,is_active "
+                f"FROM cadas.tutors WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)"
+                f"{active_filter} ORDER BY tutor_code LIMIT %s OFFSET %s",
+                (division, limit, offset),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Tutor catalog query failed") from exc
+    return {
+        "division": division,
+        "resource": "tutors",
+        "items": [{**r, "id": str(r["id"])} for r in rows],
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.get("/services")
+def list_cadas_services(
+    division: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    limit: int = 100,
+    offset: int = 0,
+    include_inactive: bool = False,
+):
+    _context(division, claims, "cadas")
+    if limit < 1 or limit > 200 or offset < 0:
+        raise HTTPException(status_code=422, detail="Invalid pagination")
+    dsn, role, _ = _division_connection(division)
+    active_filter = "" if include_inactive else " AND is_active"
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                f"SELECT id,service_code,name,description,subject_name,grade_level,default_price,billing_unit,is_active "
+                f"FROM cadas.services WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)"
+                f"{active_filter} ORDER BY service_code LIMIT %s OFFSET %s",
+                (division, limit, offset),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Service catalog query failed") from exc
+    return {
+        "division": division,
+        "resource": "services",
+        "items": [{**r, "id": str(r["id"])} for r in rows],
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.get("/class-groups")
+def list_cadas_class_groups(
+    division: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    limit: int = 100,
+    offset: int = 0,
+    include_inactive: bool = False,
+):
+    _context(division, claims, "cadas")
+    if limit < 1 or limit > 200 or offset < 0:
+        raise HTTPException(status_code=422, detail="Invalid pagination")
+    dsn, role, _ = _division_connection(division)
+    active_filter = "" if include_inactive else " AND is_active"
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                f"SELECT id,group_code,name,service_id,tutor_id,delivery_mode,capacity,is_active "
+                f"FROM cadas.class_groups WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)"
+                f"{active_filter} ORDER BY group_code LIMIT %s OFFSET %s",
+                (division, limit, offset),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Class group catalog query failed") from exc
+    return {
+        "division": division,
+        "resource": "class_groups",
+        "items": [{**r, "id": str(r["id"])} for r in rows],
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.get("/reports/enrollment-by-service")
+def report_cadas_enrollment_by_service(
+    division: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+):
+    _context(division, claims, "cadas")
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                """
+                SELECT s.service_code,s.name AS service_name,
+                       COUNT(e.id) AS enrollment_count,
+                       COUNT(e.id) FILTER (WHERE e.status='active') AS active_enrollments
+                FROM cadas.services s
+                LEFT JOIN cadas.student_enrollments e
+                  ON e.division_id=s.division_id AND e.service_id=s.id
+                WHERE s.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                GROUP BY s.id,s.service_code,s.name
+                ORDER BY enrollment_count DESC
+                """,
+                (division,),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Enrollment report query failed") from exc
+    return {
+        "division": division,
+        "report": "enrollment-by-service",
+        "items": [
+            {
+                **r,
+                "enrollment_count": int(r["enrollment_count"]),
+                "active_enrollments": int(r["active_enrollments"]),
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.get("/reports/attendance-by-session")
+def report_cadas_attendance_by_session(
+    division: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    session_id: UUID | None = None,
+):
+    _context(division, claims, "cadas")
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            if session_id:
+                rows = conn.execute(
+                    """
+                    SELECT cs.session_code,sa.student_id,sa.attendance_status,sa.recorded_at
+                    FROM cadas.session_attendance sa
+                    JOIN cadas.class_sessions cs ON cs.division_id=sa.division_id AND cs.id=sa.session_id
+                    WHERE sa.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                      AND sa.session_id=%s
+                    ORDER BY cs.session_code,sa.student_id
+                    """,
+                    (division, str(session_id)),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT cs.session_code,sa.attendance_status,COUNT(*) AS count
+                    FROM cadas.session_attendance sa
+                    JOIN cadas.class_sessions cs ON cs.division_id=sa.division_id AND cs.id=sa.session_id
+                    WHERE sa.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                    GROUP BY cs.session_code,sa.attendance_status
+                    ORDER BY cs.session_code,sa.attendance_status
+                    """,
+                    (division,),
+                ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Attendance report query failed") from exc
+    return {
+        "division": division,
+        "report": "attendance-by-session",
+        "session_id": str(session_id) if session_id else None,
+        "items": rows,
+    }
+
+
+# =====================================================================
+# OWNER READ-ONLY CROSS-DIVISION INSPECTION
+# =====================================================================
+
+OWNER_INSPECT_ALLOWLIST: dict[str, tuple[str, tuple[str, ...]]] = {
+    "supplier_alkes": {
+        "suppliers": (
+            "alkes.suppliers",
+            (
+                "id",
+                "supplier_code",
+                "legal_name",
+                "tax_identifier",
+                "contact_name",
+                "email",
+                "phone",
+                "is_active",
+            ),
+        ),
+        "products": (
+            "alkes.products",
+            (
+                "id",
+                "sku",
+                "name",
+                "description",
+                "manufacturer",
+                "brand",
+                "barcode",
+                "requires_batch",
+                "requires_serial",
+                "is_active",
+            ),
+        ),
+        "warehouses": (
+            "alkes.warehouses",
+            ("id", "code", "name", "location_text", "is_quarantine", "is_active"),
+        ),
+        "inventory_batches": (
+            "alkes.inventory_batches",
+            ("id", "product_id", "warehouse_id", "batch_number", "quality_state", "expiry_date"),
+        ),
+        "sales_orders": (
+            "alkes.sales_orders",
+            ("id", "order_number", "customer_name", "order_date", "status"),
+        ),
+        "equipment_assets": (
+            "alkes.equipment_assets",
+            ("id", "asset_tag", "customer_name", "customer_site", "lifecycle_state"),
+        ),
+    },
+    "cadas": {
+        "students": (
+            "cadas.students",
+            (
+                "id",
+                "student_code",
+                "full_name",
+                "guardian_name",
+                "school_name",
+                "grade_level",
+                "is_active",
+            ),
+        ),
+        "tutors": (
+            "cadas.tutors",
+            ("id", "tutor_code", "full_name", "expertise", "compensation_basis", "is_active"),
+        ),
+        "services": (
+            "cadas.services",
+            (
+                "id",
+                "service_code",
+                "name",
+                "subject_name",
+                "grade_level",
+                "default_price",
+                "billing_unit",
+                "is_active",
+            ),
+        ),
+        "class_groups": (
+            "cadas.class_groups",
+            ("id", "group_code", "name", "delivery_mode", "capacity", "is_active"),
+        ),
+        "enrollments": (
+            "cadas.student_enrollments",
+            ("id", "enrollment_code", "student_id", "service_id", "status"),
+        ),
+    },
+}
+
+
+class OwnerInspectRequest(StrictModel):
+    division: str = Field(pattern=r"^(supplier_alkes|cadas)$")
+    resource: str = Field(min_length=1, max_length=64)
+    limit: int = Field(default=100, ge=1, le=200)
+    offset: int = Field(default=0, ge=0)
+
+
+@router.get("/owner/inspect/catalog/{resource}")
+def owner_inspect_catalog(
+    division: str,
+    resource: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    limit: int = 100,
+    offset: int = 0,
+):
+    # Owner inspection: requires owner-scoped JWT and separate owner read-only DSN.
+    # Non-owner users (Alkes, CADAS) are rejected. Owner uses DATABASE_URL_OWNER_READONLY
+    # with SET ROLE lumivara_owner_readonly (SELECT-only, RLS enforced).
+    if claims.get("role") != "owner":
+        raise HTTPException(
+            status_code=403, detail="Owner role required for cross-division inspection"
+        )
+    if division not in OWNER_INSPECT_ALLOWLIST:
+        raise HTTPException(status_code=404, detail="Unknown division")
+    definition = OWNER_INSPECT_ALLOWLIST[division].get(resource)
+    if definition is None:
+        raise HTTPException(status_code=404, detail="Unknown catalog resource")
+    if limit < 1 or limit > 200 or offset < 0:
+        raise HTTPException(status_code=422, detail="Invalid pagination")
+    env_name, _ = OWNER_CONFIG
+    dsn = os.environ.get(env_name)
+    if not dsn:
+        raise HTTPException(status_code=503, detail="Owner database connection is not configured")
+    table, columns = definition
+    selected = ", ".join(columns)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute("SET ROLE lumivara_owner_readonly")
+            rows = conn.execute(
+                f"SELECT {selected} FROM {table} LIMIT %s OFFSET %s",
+                (limit, offset),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Owner inspection query failed") from exc
+    return {
+        "division": division,
+        "resource": resource,
+        "inspected_by": claims.get("sub"),
+        "role": "lumivara_owner_readonly",
+        "items": [{**r, "id": str(r["id"])} if "id" in r else r for r in rows],
+        "limit": limit,
+        "offset": offset,
+    }
