@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import logging
 import os
 from typing import Annotated, Any
 
@@ -15,6 +16,8 @@ from pydantic import BaseModel, Field
 from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
 
 app = FastAPI(title="Lumivara API", version="0.1.0", docs_url=None, redoc_url=None)
+
+logger = logging.getLogger(__name__)
 
 DIVISION_CONFIG = {
     "supplier_alkes": ("DATABASE_URL_ALKES", "lumivara_supplier_alkes_runtime"),
@@ -231,16 +234,19 @@ def _probe_runtime_database(
 
 
 @app.get("/readyz")
-def readyz() -> dict[str, Any]:
-    checks = [
-        _probe_runtime_database(env_name, role, schemas, rls_schemas, read_only)
-        for env_name, role, schemas, rls_schemas, read_only in RUNTIME_READINESS_CONFIG
-    ]
-    return {
-        "status": "ready",
-        "database": "Neon PostgreSQL 18",
-        "checks": checks,
-    }
+def readyz() -> dict[str, str]:
+    # Keep detailed role, login, PostgreSQL and RLS checks server-side.
+    # The public endpoint exposes only an aggregate state, never internal topology.
+    for env_name, role, schemas, rls_schemas, read_only in RUNTIME_READINESS_CONFIG:
+        try:
+            _probe_runtime_database(env_name, role, schemas, rls_schemas, read_only)
+        except HTTPException:
+            logger.warning("Database readiness check failed for %s", env_name)
+            raise HTTPException(
+                status_code=503,
+                detail="Database readiness checks failed",
+            ) from None
+    return {"status": "ready"}
 
 
 @app.get("/v1/{division}/me")
