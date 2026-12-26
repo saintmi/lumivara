@@ -1,0 +1,161 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "lumivara-tax-rag-source-registry",
+  "as_of": "2026-12-26",
+  "policy": {
+    "primary_source_preference": ["DJP official regulation portal", "Ministry of Finance JDIH", "BPK legal database", "official State Gazette / State Bulletin"],
+    "secondary_sources_are_not_law": true,
+    "never_infer_current_validity_from_publication_date": true,
+    "require_effective_date_and_amendment_chain_before_current_period_answer": true,
+    "store_original_binary_outside_neondb": true,
+    "git_contains_curated_text_metadata_and_manifests": true
+  },
+  "sources": [
+    {
+      "source_id": "ID-TAX-PP-55-2022",
+      "title": "Peraturan Pemerintah Nomor 55 Tahun 2022 tentang Penyesuaian Pengaturan di Bidang Pajak Penghasilan",
+      "document_type": "PP",
+      "number": "55",
+      "year": 2022,
+      "issuer": "Presiden Republik Indonesia",
+      "published_date": "2022-12-20",
+      "official_url": "https://www.pajak.go.id/id/peraturan/XD3LYwn1km-55-tahun-2022",
+      "topics": ["PPh", "yayasan", "pendidikan", "sumbangan", "natura", "peredaran_bruto", "hubungan_istimewa"],
+      "legal_status": "amended",
+      "status_note": "DJP page explicitly identifies PP 20 Tahun 2026 as an amendment. Do not index this source as an unmodified current text. Retrieve together with the amendment and apply article-level version overlays.",
+      "relationships": [{"type":"amended_by","source_id":"ID-TAX-PP-20-2026"}],
+      "capture_status": "official_html_page_reviewed; canonical_binary_not_yet_archived",
+      "extraction_status": "partial_article_chunks",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-PP-20-2026",
+      "title": "Peraturan Pemerintah Nomor 20 Tahun 2026 tentang Perubahan atas PP Nomor 55 Tahun 2022",
+      "document_type": "PP",
+      "number": "20",
+      "year": 2026,
+      "issuer": "Presiden Republik Indonesia",
+      "published_date": "2026-04-22",
+      "effective_date": "2026-04-22",
+      "official_url": "https://www.pajak.go.id/id/peraturan/2v3qBj01rD-20-tahun-2026",
+      "topics": ["PPh", "PPh_final", "peredaran_bruto", "pekerjaan_bebas", "anti_bribery_expense"],
+      "legal_status": "amending_regulation",
+      "status_note": "Official DJP page contains the regulation text and states promulgation on 22 April 2026. It changes PP 55/2022, including Articles 20A and 56-59. Transitional rules must be retained as separate chunks.",
+      "relationships": [{"type":"amends","source_id":"ID-TAX-PP-55-2022"}],
+      "capture_status": "official_html_page_reviewed",
+      "extraction_status": "partial_article_chunks",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-PMK-114-2025",
+      "title": "Peraturan Menteri Keuangan Nomor 114 Tahun 2025 tentang Perlakuan atas Bantuan atau Sumbangan termasuk Zakat atau Sumbangan Keagamaan yang Sifatnya Wajib, serta Harta Hibahan dalam PPh",
+      "document_type": "PMK",
+      "number": "114",
+      "year": 2025,
+      "issuer": "Menteri Keuangan Republik Indonesia",
+      "published_date": "2025-12-30",
+      "promulgated_date": "2025-12-31",
+      "effective_date": "2025-12-31",
+      "official_url": "https://www.pajak.go.id/id/peraturan/DVd76Da1OM-114-tahun-2025",
+      "topics": ["PPh", "yayasan", "badan_pendidikan", "badan_sosial", "hibah", "bantuan", "sumbangan", "zakat", "infrastruktur_sosial"],
+      "legal_status": "official_page_reviewed; current_effective_status_requires_period_validation",
+      "status_note": "Article 24 expressly revokes PMK 245/PMK.03/2008, PMK 254/PMK.03/2010, PMK 76/PMK.03/2011, and PMK 90/PMK.03/2020. Do not treat those predecessor rules as current after this PMK takes effect.",
+      "relationships": [
+        {"type":"repeals","document":"PMK 245/PMK.03/2008"},
+        {"type":"repeals","document":"PMK 254/PMK.03/2010"},
+        {"type":"repeals","document":"PMK 76/PMK.03/2011"},
+        {"type":"repeals","document":"PMK 90/PMK.03/2020"},
+        {"type":"implements","document":"PP 55 Tahun 2022"}
+      ],
+      "capture_status": "official_html_page_reviewed",
+      "extraction_status": "partial_article_chunks",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-PMK-168-2023",
+      "title": "Peraturan Menteri Keuangan Nomor 168 Tahun 2023 tentang Petunjuk Pelaksanaan Pemotongan Pajak atas Penghasilan sehubungan dengan Pekerjaan, Jasa, atau Kegiatan Orang Pribadi",
+      "document_type": "PMK",
+      "number": "168",
+      "year": 2023,
+      "issuer": "Menteri Keuangan Republik Indonesia",
+      "published_date": "2023-12-29",
+      "official_url": "https://www.pajak.go.id/en/regulations/xlNYQtbpPd",
+      "topics": ["PPh21", "PPh26", "pegawai", "honorarium", "pemotongan"],
+      "legal_status": "official_page_reviewed; amendment_status_not_yet_checked",
+      "status_note": "DJP page provides regulation text and identifies the prior PMK 252/PMK.03/2008 as replaced by this regulation. Check subsequent amendments before period-specific use.",
+      "relationships": [{"type":"replaces","document":"PMK 252/PMK.03/2008"}],
+      "capture_status": "official_html_page_reviewed",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-UU-6-2023",
+      "title": "Undang-Undang Nomor 6 Tahun 2023 tentang Penetapan Perppu Nomor 2 Tahun 2022 tentang Cipta Kerja menjadi Undang-Undang",
+      "document_type": "UU",
+      "number": "6",
+      "year": 2023,
+      "issuer": "Republik Indonesia",
+      "published_date": "2023-03-31",
+      "official_url": "https://www.pajak.go.id/id/peraturan/E1GbTOwZ35",
+      "topics": ["PPh", "PPN", "KUP", "Cipta_Kerja"],
+      "legal_status": "official_page_reviewed; tax-article-delta-mapping_pending",
+      "status_note": "Use as an amending statute in the relevant tax-law amendment chain, not as a standalone consolidated PPh/PPN/KUP text.",
+      "relationships": [{"type":"amends_multiple_tax_statutes","documents":["UU 7 Tahun 1983 tentang PPh","UU 8 Tahun 1983 tentang PPN","UU 6 Tahun 1983 tentang KUP"]}],
+      "capture_status": "official_html_page_reviewed",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-UU-7-2021",
+      "title": "Undang-Undang Nomor 7 Tahun 2021 tentang Harmonisasi Peraturan Perpajakan",
+      "document_type": "UU",
+      "number": "7",
+      "year": 2021,
+      "issuer": "Republik Indonesia",
+      "published_date": "2021-10-28",
+      "official_url": "https://pajak.go.id/id/peraturan/BG15zk0dVk-uu-nomor-7-tahun-2021",
+      "topics": ["KUP", "PPh", "PPN", "bea_meterai", "cukai"],
+      "legal_status": "official_page_reviewed; source_page_has_attachment_not_inline_text",
+      "status_note": "DJP landing page says the regulation text is not available inline and provides an original-text attachment. Acquire and checksum the attachment before treating extracted text as complete.",
+      "relationships": [{"type":"amends_multiple_tax_statutes","documents":["UU 7 Tahun 1983 tentang PPh","UU 8 Tahun 1983 tentang PPN","UU 6 Tahun 1983 tentang KUP"]}],
+      "capture_status": "landing_page_reviewed; attachment_download_pending",
+      "extraction_status": "not_yet_extracted",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-UU-6-1983-KUP",
+      "title": "Undang-Undang Nomor 6 Tahun 1983 tentang Ketentuan Umum dan Tata Cara Perpajakan",
+      "document_type": "UU",
+      "number": "6",
+      "year": 1983,
+      "issuer": "Republik Indonesia",
+      "published_date": "1983-12-31",
+      "official_url": "https://pajak.go.id/id/peraturan/rlVEOC02od",
+      "topics": ["KUP", "administrasi_pajak", "hak_dan_kewajiban_wp", "pemeriksaan", "sanksi"],
+      "legal_status": "base_act; consolidated_amendment_chain_pending",
+      "status_note": "The DJP page reviewed contains the base statute. It must not be treated as the current consolidated KUP law without collecting and applying all amendments, including UU 7/2021 and UU 6/2023 and any later relevant changes.",
+      "relationships": [{"type":"amended_by","documents":["UU 7 Tahun 2021","UU 6 Tahun 2023"]}],
+      "capture_status": "official_html_page_reviewed",
+      "extraction_status": "not_yet_consolidated",
+      "review_required": true
+    }
+  ],
+  "excluded_from_current_law_retrieval": [
+    {
+      "document": "PMK 90/PMK.03/2020",
+      "reason": "Expressly revoked by Article 24 of PMK 114 Tahun 2025."
+    },
+    {
+      "document": "PMK 254/PMK.03/2010",
+      "reason": "Expressly revoked by Article 24 of PMK 114 Tahun 2025."
+    },
+    {
+      "document": "PMK 76/PMK.03/2011",
+      "reason": "Expressly revoked by Article 24 of PMK 114 Tahun 2025."
+    },
+    {
+      "document": "PMK 245/PMK.03/2008",
+      "reason": "Expressly revoked by Article 24 of PMK 114 Tahun 2025."
+    }
+  ]
+}
