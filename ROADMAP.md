@@ -3200,7 +3200,7 @@ Validation performed against committed GitHub contents:
 - Parallelize independent audit/test/specification tasks only. Changes to shared files, migrations, runtime configuration and GitHub `main` must be serialized.
 - Every implementation batch must state scope, file boundaries, prerequisites, tests and rollback/safety boundaries before editing.
 - After each batch, report exact commit SHA, changed files, test commands/results, CI URL, environment blockers and owner actions.
-- The roadmap maintainer updates this file directly on GitHub `main) after verified milestones; local agents must not overwrite it from a laptop copy.
+- The roadmap maintainer updates this file directly on GitHub `main` after verified milestones; local agents must not overwrite it from a laptop copy.
 - Do not create or use additional GitHub or Neon branches for parallel work.
 
 **Current status**
