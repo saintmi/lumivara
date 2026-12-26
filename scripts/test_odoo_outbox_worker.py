@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import unittest
 
+from api.odoo import canonical_payload
 from scripts.odoo_outbox_worker import (
     failure_state,
     payload_sha256,
     retry_delay_seconds,
 )
-from api.odoo import canonical_payload
 
 
 class OdooOutboxWorkerTests(unittest.TestCase):
