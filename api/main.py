@@ -42,7 +42,7 @@ def verified_claims(authorization: Annotated[str | None, Header()] = None) -> di
         claims = jwt.decode(
             authorization.removeprefix("Bearer ").strip(),
             signing_key.key,
-            algorithms=["RS256", "ES256"],
+            algorithms=["EdDSA"],
             issuer=issuer,
             audience=audience,
             options={"require": ["exp", "iat", "sub", "iss", "aud"]},
