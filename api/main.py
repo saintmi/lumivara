@@ -606,8 +606,3 @@ def get_import_batch(
         "rejections": [{**row, "id": str(row["id"])} for row in rejections],
         "reports": [{**row, "id": str(row["id"])} for row in reports],
     }
-
-
-from api.owner_mfa import router as owner_mfa_router
-
-app.include_router(owner_mfa_router)
