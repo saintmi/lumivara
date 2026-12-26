@@ -59,7 +59,11 @@ class ZEndpointTests(ApiHttpTestBase):
     def test_02_readyz_503_without_dsn(self):
         resp = self.client.get("/readyz")
         self.assertEqual(resp.status_code, 503)
-        self.assertIn("not configured", resp.json()["detail"])
+        self.assertEqual(
+            resp.json(),
+            {"detail": "Database readiness checks failed"},
+        )
+        self.assertNotIn("DATABASE_URL_", resp.text)
 
 
 class CatalogEndpointTests(ApiHttpTestBase):
