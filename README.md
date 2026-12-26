@@ -1,7 +1,7 @@
 # Lumivara — Standalone Application
 
 <aside>
-**Migration status: DATABASE FOUNDATION APPLIED; APPLICATION RUNTIME FINALIZATION IN PROGRESS.** The last recorded live-Neon evidence covers migrations 0001–0008 and 47 base tables. The repository now contains nine ordered migrations and CI validates all nine (48 base tables); live application of migration 0009 to Neon `main` has not yet been independently verified. API hosting, JWT provider, division login credentials, Odoo live integration and full product UI/runtime acceptance remain open. MariaDB, ERPNext and Frappe are not target runtime dependencies.
+**Migration status: DATABASE MIGRATIONS 0001–0009 APPLIED TO NEON `main`; 48 APPLICATION TABLES VERIFIED.** Live Neon PostgreSQL 18.7 now records all nine ordered migrations, including `0009_api_idempotency`, with 46 forced-RLS tables and 94 policies. CI #723 passed 2/2 on the currently deployed commit, and Vercel Production is READY. The frontend remains a workspace shell, JWT/JWKS identity configuration and secure Owner MFA are not configured, and full operational UI, Odoo live E2E/reconciliation, browser E2E and backup/restore acceptance remain open. MariaDB, ERPNext and Frappe are not target runtime dependencies.
 </aside>
 
 ## Target architecture
