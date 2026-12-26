@@ -51,7 +51,7 @@ jobs:
           POSTGRES_PASSWORD: ci-only-password
         ports: ["5432:5432"]
         options: >-
-          --health-cmd="pg_isready -U postgres -d lumivara_ci"
+          --health-cmd="pg_isready -U postgres -d lumivara_test_ci"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
       PGHOST: 127.0.0.1
@@ -72,6 +72,8 @@ jobs:
           python-version: "3.14"
       - name: Install standalone API runtime
         run: python -m pip install -r requirements-runtime.txt
+      - name: Install HTTP test client
+        run: python -m pip install httpx
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
