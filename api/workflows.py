@@ -2406,3 +2406,116 @@ def owner_inspect_catalog(
         "limit": limit,
         "offset": offset,
     }
+
+
+# Read-only operational workflow catalogs. Every identifier is a server-side
+# allowlist entry; request values are only bound parameters.
+WORKFLOW_READS: dict[str, dict[str, tuple[str, tuple[str, ...], str, bool]]] = {
+    "supplier_alkes": {
+        "purchase-orders": ("alkes.purchase_orders", ("id","po_number","supplier_id","order_date","expected_delivery_date","status","currency_code","submitted_at","created_at","updated_at"), "created_at", True),
+        "purchase-order-lines": ("alkes.purchase_order_lines", ("id","purchase_order_id","line_no","product_id","uom_id","ordered_qty","unit_price","notes","created_at"), "created_at", True),
+        "grn-staging": ("alkes.grn_staging", ("id","grn_number","purchase_order_id","status","received_at","received_by_subject","discrepancy_notes","submitted_at","created_at","updated_at"), "created_at", True),
+        "grn-lines": ("alkes.grn_staging_lines", ("id","grn_staging_id","purchase_order_id","purchase_order_line_id","received_qty","supplier_batch_no","expiry_date","serial_numbers","inspection_status","discrepancy_reason","created_at"), "created_at", True),
+        "inventory-batches": ("alkes.inventory_batches", ("id","product_id","warehouse_id","batch_number","manufacture_date","expiry_date","quality_state","created_at"), "created_at", True),
+        "serial-units": ("alkes.serial_units", ("id","product_id","batch_id","serial_number","lifecycle_state","created_at"), "created_at", True),
+        "qc-inspections": ("alkes.qc_inspections", ("id","grn_line_id","batch_id","serial_unit_id","inspection_number","result","inspected_by_subject","inspected_at","evidence_object_key","evidence_sha256","notes"), "inspected_at", True),
+        "quarantine-events": ("alkes.quarantine_events", ("id","batch_id","serial_unit_id","reason_code","reason_detail","opened_by_subject","opened_at","released_by_subject","released_at","release_notes"), "opened_at", True),
+        "inventory-ledger": ("alkes.inventory_ledger", ("id","movement_number","product_id","warehouse_id","batch_id","serial_unit_id","movement_type","quantity_delta","source_type","source_id","qc_inspection_id","occurred_at","recorded_by_subject","correlation_id"), "occurred_at", True),
+        "inventory-balances": ("alkes.inventory_balances", ("product_id","warehouse_id","batch_id","serial_unit_id","on_hand_quantity"), "product_id", False),
+        "fefo-stock": ("alkes.fefo_available_stock", ("product_id","warehouse_id","batch_id","on_hand_quantity","batch_number","expiry_date","fefo_rank"), "fefo_rank", False),
+        "recalls": ("alkes.recall_cases", ("id","recall_number","source_type","source_reference","reason","status","opened_by_subject","opened_at","closed_by_subject","closed_at","closure_notes"), "opened_at", True),
+        "recall-targets": ("alkes.recall_targets", ("id","recall_case_id","batch_id","serial_unit_id","customer_name","customer_reference","affected_quantity","containment_state","notes","created_at"), "created_at", True),
+        "sales-orders": ("alkes.sales_orders", ("id","order_number","customer_name","customer_reference","order_date","required_date","status","currency_code","notes","created_by_subject","created_at","updated_at","customer_id"), "created_at", True),
+        "sales-order-lines": ("alkes.sales_order_lines", ("id","sales_order_id","line_no","product_id","ordered_qty","unit_price","notes"), "sales_order_id", True),
+        "picklists": ("alkes.distribution_picklists", ("id","picklist_number","sales_order_id","status","created_by_subject","created_at","picked_at"), "created_at", True),
+        "picklist-lines": ("alkes.distribution_picklist_lines", ("id","picklist_id","sales_order_line_id","warehouse_id","batch_id","serial_unit_id","allocated_qty","picked_qty","created_at"), "created_at", True),
+        "delivery-runs": ("alkes.delivery_runs", ("id","run_number","status","carrier_name","driver_name","vehicle_reference","departed_at","completed_at","proof_object_key","proof_sha256","created_by_subject","created_at"), "created_at", True),
+        "delivery-run-orders": ("alkes.delivery_run_orders", ("delivery_run_id","sales_order_id","delivery_status","delivered_at","recipient_name","proof_object_key","proof_sha256","notes"), "delivered_at", False),
+        "equipment-assets": ("alkes.equipment_assets", ("id","product_id","serial_unit_id","customer_name","customer_site","asset_tag","installation_date","commissioning_date","warranty_start","warranty_end","lifecycle_state","created_at","updated_at"), "created_at", True),
+        "equipment-events": ("alkes.equipment_lifecycle_events", ("id","asset_id","event_type","event_at","location_text","performed_by","reference_number","evidence_object_key","evidence_sha256","notes"), "event_at", True),
+        "equipment-service-orders": ("alkes.equipment_service_orders", ("id","asset_id","service_number","service_type","status","scheduled_at","completed_at","assigned_to","findings","actions_taken","evidence_object_key","evidence_sha256","created_at"), "created_at", True),
+        "sales-document-intake": ("alkes.sales_document_intake", ("id","customer_name","document_type","source_object_key","source_sha256","extracted_payload","review_state","reviewed_by_subject","reviewed_at","review_notes","created_at","updated_at"), "created_at", True),
+        "customers": ("alkes.customers", ("id","customer_code","legal_name","customer_type","tax_identifier","email","phone","contact_name","billing_address","shipping_address","external_reference","is_active","created_at","updated_at"), "created_at", True),
+        "customer-qualification": ("alkes.customer_qualification_evidence", ("id","customer_id","customer_name","evidence_type","reference_number","object_key","issue_date","expiry_date","review_status","reviewed_by_subject","reviewed_at","review_notes","created_at","updated_at"), "created_at", True),
+    },
+    "cadas": {
+        "class-sessions": ("cadas.class_sessions", ("id","session_code","class_group_id","scheduled_start","scheduled_end","delivery_mode","topic","meeting_url","tutor_notes","status","created_at"), "scheduled_start", True),
+        "attendance": ("cadas.session_attendance", ("id","session_id","student_id","attendance_status","recorded_at","notes"), "recorded_at", True),
+    },
+}
+
+
+@router.get("/workflows/{resource}")
+def list_workflow_records(
+    division: str,
+    resource: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    limit: int = 100,
+    offset: int = 0,
+    status: str | None = None,
+):
+    if division not in WORKFLOW_READS:
+        raise HTTPException(status_code=404, detail="Unknown division")
+    user, dsn, role = _context(division, claims, division)
+    definition = WORKFLOW_READS[division].get(resource)
+    if definition is None:
+        raise HTTPException(status_code=404, detail="Unknown workflow resource")
+    if limit < 1 or limit > 200 or offset < 0:
+        raise HTTPException(status_code=422, detail="Invalid pagination")
+    table, columns, order_by, _ = definition
+    if status is not None and "status" not in columns:
+        raise HTTPException(status_code=422, detail="Status filtering is not supported for this resource")
+    selected = ", ".join(columns)
+    status_filter = " AND status=%s" if status is not None else ""
+    params: tuple[Any, ...] = (division, status, limit, offset) if status is not None else (division, limit, offset)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                f"SELECT {selected} FROM {table} "
+                f"WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)"
+                f"{status_filter} ORDER BY {order_by} DESC LIMIT %s OFFSET %s",
+                params,
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Workflow catalog query failed") from exc
+    return {
+        "division": division,
+        "resource": resource,
+        "items": [{**row, "id": str(row["id"])} if "id" in row else row for row in rows],
+        "limit": limit,
+        "offset": offset,
+        "count": len(rows),
+    }
+
+
+@router.get("/workflows/{resource}/{record_id}")
+def get_workflow_record(
+    division: str,
+    resource: str,
+    record_id: UUID,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+):
+    if division not in WORKFLOW_READS:
+        raise HTTPException(status_code=404, detail="Unknown division")
+    _, dsn, role = _context(division, claims, division)
+    definition = WORKFLOW_READS[division].get(resource)
+    if definition is None:
+        raise HTTPException(status_code=404, detail="Unknown workflow resource")
+    table, columns, _, has_id = definition
+    if not has_id:
+        raise HTTPException(status_code=404, detail="Resource does not expose record identifiers")
+    selected = ", ".join(columns)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            row = conn.execute(
+                f"SELECT {selected} FROM {table} "
+                "WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s",
+                (division, str(record_id)),
+            ).fetchone()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Workflow record query failed") from exc
+    if row is None:
+        raise HTTPException(status_code=404, detail="Workflow record not found")
+    return {"division": division, "resource": resource, "item": {**row, "id": str(row["id"])}}
