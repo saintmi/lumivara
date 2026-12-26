@@ -19,9 +19,7 @@ class GuardEnvironmentTests(unittest.TestCase):
     """Test guard behavior across environment variables."""
 
     def setUp(self):
-        self._original_environment = {
-            key: os.environ.get(key) for key in ("GITHUB_ACTIONS", "CI")
-        }
+        self._original_environment = {key: os.environ.get(key) for key in ("GITHUB_ACTIONS", "CI")}
         os.environ.pop("LUMIVARA_TEST_MODE", None)
         os.environ.pop("LUMIVARA_TEST_DATABASE_URL", None)
 
