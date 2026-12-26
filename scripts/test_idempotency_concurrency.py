@@ -80,7 +80,7 @@ class IdempotencyTests(unittest.TestCase):
                        request_sha256, response_json)
                     VALUES (%s, %s, 'test:op', %s, %s)
                     """,
-                    (did, key, "test:op", "b" * 64, '{"status":"ok"}'),
+                    (did, key, "b" * 64, '{"status":"ok"}'),
                 )
 
     def test_03_concurrent_same_key_replays_one_committed_response(self):
