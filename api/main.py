@@ -327,4 +327,3 @@ def apply_import(
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Import application failed") from exc
     return result
-
