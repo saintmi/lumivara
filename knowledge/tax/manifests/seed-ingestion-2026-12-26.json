@@ -1,0 +1,56 @@
+{
+  "manifest_version": "1.0.0",
+  "ingestion_run_id": "tax-rag-seed-2026-12-26-01",
+  "created_at": "2026-12-26",
+  "branch": "main",
+  "input_registry": "knowledge/tax/registry/source-registry.json",
+  "output_chunks": "knowledge/tax/chunks/seed-official-chunks.jsonl",
+  "scope": [
+    "PPh",
+    "foundation_and_education",
+    "donations_and_grants",
+    "PPh_final_turnover",
+    "PPh21"
+  ],
+  "counts": {
+    "registry_sources": 7,
+    "official_landing_pages_reviewed": 7,
+    "chunks": 9,
+    "provisional_verbatim_visible_text_chunks": 7,
+    "provisional_summary_chunks": 2,
+    "canonical_source_binaries_archived": 0,
+    "source_binary_sha256_available": 0,
+    "production_ready_chunks": 0
+  },
+  "source_capture": {
+    "method": "official_DJP_HTML_visible_text_review",
+    "capture_date": "2026-12-26",
+    "canonical_binary_downloaded": false,
+    "checksum_status": "pending",
+    "legal_review_status": "pending"
+  },
+  "validation": {
+    "registry_json_parse": "PASS",
+    "jsonl_parse": "PASS",
+    "unique_chunk_ids": "PASS",
+    "source_id_resolution": "PASS",
+    "legal_effective_date_review": "PARTIAL",
+    "amendment_chain_completeness": "FAIL_PENDING",
+    "canonical_binary_checksum": "NOT_RUN",
+    "citation_backtest": "NOT_RUN",
+    "production_readiness": "NOT_READY"
+  },
+  "high_priority_findings": [
+    "PP 55 Tahun 2022 is amended by PP 20 Tahun 2026; retrieve the amendment overlay for periods from 2026-04-22.",
+    "PMK 114 Tahun 2025 expressly revokes PMK 245/2008, PMK 254/2010, PMK 76/2011, and PMK 90/2020.",
+    "Do not use PMK 90/2020 or the other expressly revoked predecessor regulations as current law after 2025-12-31.",
+    "The base KUP statute and UU 7/2021 landing page are not consolidated current-law texts; amendment-chain collection is pending."
+  ],
+  "notes": [
+    "Visible text captures are provisional and must be compared with canonical official source files.",
+    "Summary chunks are not verbatim law and must not be presented as quotations.",
+    "No personal taxpayer data was collected.",
+    "No NeonDB storage or database operations were performed.",
+    "Embeddings and local vector indexes are intentionally not generated or committed."
+  ]
+}
