@@ -3362,3 +3362,36 @@ Validation performed against committed GitHub contents:
 - Odoo live E2E/reconciliation and backup/restore: NOT VERIFIED.
 - Existing extra GitHub branch: REVIEW REQUIRED; no use or deletion performed.
 - **Overall product status: NOT PRODUCTION-READY.**
+
+
+### 25.5 Parallel marathon checkpoint — 2026-12-27
+
+**Repository and database controls**
+- Work continued directly on GitHub `main`; Neon inventory still returns exactly one branch, `main`, in the existing `lumivara-standalone` project. No new Git branch, Neon branch or Neon project was created.
+- Neon PostgreSQL 18.7 still reports 9 migrations and 48 application tables. No production business rows were inserted or changed during this checkpoint.
+
+**Authentication lane**
+- Neon Managed Auth configuration was re-read from the existing `main` branch. Its supported plugin set includes JWT (EdDSA) and Email OTP, but Managed Auth currently does not expose MFA/Two-Factor; MFA is on the Managed Auth roadmap. A true Owner MFA requirement therefore needs a separately designed self-managed Better Auth service using the two-factor plugin, with an explicit identity cutover and data-preservation plan. Do not claim email verification OTP is equivalent to password + TOTP MFA.
+- The Neon Auth user table has no account for the requested Owner email, and `core.app_users` has no application user rows. No account, password, role membership, or MFA secret was provisioned.
+- API JWT verification now allows the Managed Auth EdDSA signing algorithm only. Production Vercel encrypted environment variables were added for `JWT_JWKS_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_JWKS_URL`, using the exact Neon Auth URL for this `main` branch. The same-origin frontend remains a workspace shell; browser sign-in/session restoration and Owner MFA have not been verified.
+- Added `scripts/test_neon_auth_jwt.py` for EdDSA success, issuer rejection and fail-closed configuration tests. CI run #730 failed because the new test was placed before installation of runtime dependencies; the workflow order was corrected in a subsequent commit. The corrected CI run is queued/pending and must be rechecked before PASS.
+
+**Operational API lane**
+- Added division-scoped, read-only workflow catalog and detail routes: `GET /v1/{division}/workflows/{resource}` and `GET /v1/{division}/workflows/{resource}/{record_id}`.
+- The static allowlist currently covers 25 Supplier Alkes resources (procurement/GRN, batches/serials/QC/quarantine, ledger/balances/FEFO, recalls, sales/picklists/delivery, equipment lifecycle/service, document intake, customers/qualification) and 2 CADAS resources (class sessions and attendance). Queries bind all user values, use server-owned table/column/order allowlists, enforce division membership and the runtime role, and cap pagination at 200.
+- Added allowlist consistency assertions to `scripts/test_workflow_api.py`. These routes do not complete missing write/update lifecycle operations or a transactional frontend.
+
+**Odoo integration lane**
+- Added `scripts/odoo_outbox_worker.py`: division-specific least-privilege database roles, `FOR UPDATE SKIP LOCKED` claiming, 5-minute processing lease/recovery, signed webhook delivery through the existing adapter, idempotency key reuse, exponential retry (30 seconds to 1 hour), attempt logging and dead-letter after 8 attempts.
+- Added unit checks for retry policy and canonical payload checksum. CI integration is in progress.
+- Live Neon inventory currently shows zero rows in `integration.odoo_outbox` and zero `odoo_sync_attempts`. Vercel Production does not yet contain `ODOO_WEBHOOK_URL` or `ODOO_WEBHOOK_SECRET`. Therefore the worker is implemented but cannot be activated or claimed as live Odoo E2E; no Odoo delivery was attempted.
+
+**Current acceptance status**
+- Neon 0001–0009 and RLS isolation: PASS (previous live evidence §25.4; rechecked 9 migrations/48 tables).
+- API EdDSA verifier: implementation committed; corrected CI pending.
+- Workflow read catalogs: implementation committed; latest CI pending.
+- Odoo worker: implementation committed; unit/CI verification pending; production endpoint/secret and live Odoo receiver E2E missing.
+- Owner email/password + TOTP MFA: BLOCKED by Managed Auth plugin support; self-managed Better Auth architecture/cutover still required. Login remains disabled.
+- Transactional frontend/browser E2E: NOT COMPLETE.
+- Master-data import apply/validation, operational lifecycle write APIs, Odoo reconciliation, backup/restore and full production acceptance: IN PROGRESS / NOT VERIFIED.
+- **Overall product status remains NOT PRODUCTION-READY.**
