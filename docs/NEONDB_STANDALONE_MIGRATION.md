@@ -1,6 +1,6 @@
 # Lumivara — NeonDB Standalone Migration
 
-Status: **EIGHT MIGRATIONS APPLIED TO DEDICATED NEON MAIN; LIVE DATABASE ACCEPTANCE PASS; APPLICATION RELEASE IN PROGRESS**
+Status: **MIGRATIONS 0001–0008 LAST RECORDED AS APPLIED TO DEDICATED NEON MAIN; REPOSITORY/CI NOW CONTAIN AND VALIDATE NINE MIGRATIONS; LIVE APPLICATION OF 0009 NOT YET VERIFIED; APPLICATION RELEASE IN PROGRESS**
 Target: Neon PostgreSQL 18, Singapore region
 Neon project: lumivara-standalone (silent-tree-90780174)
 Database: lumivara
@@ -58,7 +58,7 @@ Further acceptance is required for upgrade paths, authenticated API actor contex
 
 ## 6. Neon live migration status
 
-The dedicated project `lumivara-standalone` was created in the same Neon account after the previous project reached its active-time quota. Exactly one branch exists: `main` (`br-sparkling-cell-bipuumhs`). All eight ordered migrations have been applied directly to this existing branch and their SHA-256 checksums are recorded in `core.schema_migrations`. Live schema verification found 47 base tables and 2 views. All six SQL acceptance suites passed against live Neon using savepoint rollback; all 45 operational base tables are empty after tests. No business master data, opening stock, historic transactions or ledger history has been imported.
+The dedicated project `lumivara-standalone` was created in the same Neon account after the previous project reached its active-time quota. Exactly one branch exists: `main` (`br-sparkling-cell-bipuumhs`). The last recorded live verification states that migrations 0001–0008 were applied directly to this existing branch and that their checksums were recorded in `core.schema_migrations`; it found 47 base tables and 2 views. Six SQL acceptance suites passed against live Neon using savepoint rollback; all 45 operational base tables were empty after those tests. Migration 0009 (`api_idempotency`) was added to the repository afterward and is included in current CI, but its application to live Neon `main` is not established by the evidence recorded here. Do not apply it automatically: first inspect the existing Neon migration catalog and schema using the approved read-only process, then obtain explicit owner authorization before any DDL. No business master data, opening stock, historic transactions or ledger history has been imported.
 
 The old project `lumivara-balaka-poc-20261223` remains untouched and must not be deleted until application runtime, external integrations, backup/restore and final release gates pass. Do not create any branch to work around quota or for testing.
 
@@ -107,7 +107,7 @@ The Odoo bridge addon is in `odoo_addons/lumivara_bridge`. It accepts HMAC-signe
 
 ## 13. Acceptance and live configuration
 
-CI uses PostgreSQL 18, applies all eight ordered migrations to an empty database, records actual migration-file SHA-256 checksums and runs six SQL acceptance tests. This is not a Neon live migration. The latest CI run must be checked against the exact current `main` SHA before any acceptance claim.
+CI uses PostgreSQL 18, applies all nine ordered migration files to an empty database, records actual migration-file SHA-256 checksums, verifies nine migration-catalog rows and 48 base tables, and runs six SQL acceptance tests. This is not a Neon live migration. The latest CI run must be checked against the exact current `main` SHA before any acceptance claim.
 
 Live Neon remains blocked by the previously observed HTTP 402 quota limit. Do not create another Neon branch or use MariaDB as a workaround. After quota is restored, inspect the existing Neon `main` first, compare schema/migration catalog, then request explicit owner authorization before applying DDL. Provision one login per division runtime role and a read-only owner login; configure JWT issuer/JWKS/audience, Vercel runtime environment, Odoo webhook URL/secret and a scheduled outbox worker before live end-to-end testing.
 
@@ -118,7 +118,7 @@ Live Neon remains blocked by the previously observed HTTP 402 quota limit. Do no
 GitHub Actions run #624 passed on the exact repository `main` SHA `1e54a0bc59a9f500fbd753d77c1398a6813482a9`:
 
 - `package-and-static`: PASS, including Python source compilation, runtime dependency install, FastAPI/Vercel entrypoint import, Odoo adapter import, Ruff lint and format checks.
-- `postgresql-18-migrations`: PASS, including PostgreSQL 18 clean-database migration apply, eight migration checksum records, 47 base tables, six SQL acceptance tests and the Python import-service integration test.
+- `postgresql-18-migrations`: PASS, including PostgreSQL 18 clean-database migration apply, nine migration checksum records, 48 base tables, six SQL acceptance tests and the Python import-service integration test.
 - The import-service integration test ran under both Supplier Alkes and CADAS runtime roles. It exercised source checksum, exact-file replay, duplicate natural keys, rejected rows, approved apply, Alkes master upserts, CADAS master upserts/class groups, Odoo partner outbox creation and the absence of opening stock/enrollments/attendance.
 - The distribution/equipment SQL test verifies FEFO prevents allocation from a later-expiry batch while an earlier-expiry batch remains available, picked quantity posts an issue, serial equipment lifecycle events update state, and event/outbox payload history is immutable.
 
