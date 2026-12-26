@@ -136,7 +136,10 @@ def _probe_runtime_database(
                     detail=f"{env_name} did not assume its runtime role",
                 )
             if any(bool(value) for value in effective[1:]):
-                raise HTTPException(status_code=503, detail=f"{env_name} runtime role has elevated privileges")
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"{env_name} runtime role has elevated privileges",
+                )
 
             schema_usage = conn.execute(
                 """
@@ -195,7 +198,10 @@ def _probe_runtime_database(
                     "SELECT has_database_privilege(current_user, current_database(), 'CREATE')"
                 ).fetchone()[0]
                 if not table_count or not all_select or any_write or schema_create or database_create:
-                    raise HTTPException(status_code=503, detail=f"{env_name} is not SELECT-only")
+                    raise HTTPException(
+                        status_code=503,
+                        detail=f"{env_name} is not SELECT-only",
+                    )
 
             return {
                 "connection": env_name,

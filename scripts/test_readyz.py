@@ -53,10 +53,13 @@ class ReadyzIntegrationTests(unittest.TestCase):
                 "DATABASE_URL_OWNER_READONLY",
             },
         )
-        self.assertTrue(all(item["postgresql"] >= 180000 for item in payload["checks"]))
+        self.assertTrue(
+            all(item["postgresql"] >= 180000 for item in payload["checks"])
+        )
         self.assertTrue(all(item["role"] for item in payload["checks"]))
         owner = next(
-            item for item in payload["checks"]
+            item
+            for item in payload["checks"]
             if item["connection"] == "DATABASE_URL_OWNER_READONLY"
         )
         self.assertTrue(owner["read_only"])
