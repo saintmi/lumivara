@@ -11,6 +11,7 @@ import os
 import unittest
 from unittest.mock import patch
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from api.main import app
@@ -43,24 +44,27 @@ class ReadyzIntegrationTests(unittest.TestCase):
                 response = TestClient(app).get("/readyz")
 
         self.assertEqual(response.status_code, 200, response.text)
-        payload = response.json()
-        self.assertEqual(payload["status"], "ready")
+        self.assertEqual(response.json(), {"status": "ready"})
+
+    def test_readyz_failure_hides_internal_database_details(self):
+        internal_detail = (
+            "DATABASE_URL_OWNER_READONLY login lumivara_owner_login "
+            "role lumivara_owner_readonly failed"
+        )
+        with patch(
+            "api.main._probe_runtime_database",
+            side_effect=HTTPException(status_code=503, detail=internal_detail),
+        ):
+            response = TestClient(app).get("/readyz")
+
+        self.assertEqual(response.status_code, 503)
         self.assertEqual(
-            {item["connection"] for item in payload["checks"]},
-            {
-                "DATABASE_URL_ALKES",
-                "DATABASE_URL_CADAS",
-                "DATABASE_URL_OWNER_READONLY",
-            },
+            response.json(),
+            {"detail": "Database readiness checks failed"},
         )
-        self.assertTrue(all(item["postgresql"] >= 180000 for item in payload["checks"]))
-        self.assertTrue(all(item["role"] for item in payload["checks"]))
-        owner = next(
-            item
-            for item in payload["checks"]
-            if item["connection"] == "DATABASE_URL_OWNER_READONLY"
-        )
-        self.assertTrue(owner["read_only"])
+        self.assertNotIn("DATABASE_URL_", response.text)
+        self.assertNotIn("lumivara_owner_login", response.text)
+        self.assertNotIn("lumivara_owner_readonly", response.text)
 
 
 if __name__ == "__main__":
