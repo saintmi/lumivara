@@ -1,7 +1,7 @@
 # Lumivara — Standalone Application
 
 <aside>
-**Migration status: DATABASE FOUNDATION APPLIED; APPLICATION RUNTIME FINALIZATION IN PROGRESS.** Lumivara's required database is Neon PostgreSQL 18. The eight ordered migrations are applied to the dedicated Neon project and the six live SQL acceptance suites pass. The API hosting, JWT provider, division login credentials, Odoo live integration and full product UI/runtime acceptance are still open. MariaDB, ERPNext and Frappe are not target runtime dependencies.
+**Migration status: DATABASE FOUNDATION APPLIED; APPLICATION RUNTIME FINALIZATION IN PROGRESS.** The last recorded live-Neon evidence covers migrations 0001–0008 and 47 base tables. The repository now contains nine ordered migrations and CI validates all nine (48 base tables); live application of migration 0009 to Neon `main` has not yet been independently verified. API hosting, JWT provider, division login credentials, Odoo live integration and full product UI/runtime acceptance remain open. MariaDB, ERPNext and Frappe are not target runtime dependencies.
 </aside>
 
 ## Target architecture
@@ -28,4 +28,4 @@ The existing code in this repository was pinned to Frappe `v16.66.0` and ERPNext
 
 The standalone replacement must implement PostgreSQL schema, row-level security, server-side authorization, division isolation, transactional inventory lifecycles, idempotent Odoo handoff, audit lineage, and backup/restore. Do not claim completion until the new application and migrations pass PostgreSQL 18 acceptance against Neon.
 
-See [NeonDB standalone migration plan](docs/NEONDB_STANDALONE_MIGRATION.md) and the [authoritative roadmap](ROADMAP.md).
+See the [NeonDB standalone migration plan](docs/NEONDB_STANDALONE_MIGRATION.md), [API endpoint inventory](docs/API_ENDPOINT_INVENTORY.md) and the [authoritative roadmap](ROADMAP.md).
