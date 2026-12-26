@@ -1,8 +1,10 @@
 from api.index import app
-from api.workflows import router
+from api.workflows import WORKFLOW_READS, router
 
 required = {
     ("POST", "/v1/{division}/purchase-orders"),
+    ("GET", "/v1/{division}/workflows/{resource}"),
+    ("GET", "/v1/{division}/workflows/{resource}/{record_id}"),
     ("POST", "/v1/{division}/purchase-orders/{po_id}/submit"),
     ("POST", "/v1/{division}/grn-staging"),
     ("POST", "/v1/{division}/grn-staging/{grn_id}/submit"),
@@ -27,3 +29,12 @@ assert router.prefix == "/v1/{division}"
 assert app.title == "Lumivara API"
 assert any(route.path == "/healthz" for route in app.routes)
 print(f"workflow API route checks: PASS ({len(required)} required routes)")
+
+assert set(WORKFLOW_READS) == {"supplier_alkes", "cadas"}
+for division, resources in WORKFLOW_READS.items():
+    assert resources, f"Workflow read catalog is empty: {division}"
+    for resource, (table, columns, order_by, has_id) in resources.items():
+        assert table.startswith(("alkes.", "cadas."))
+        assert columns and order_by in columns
+        assert ("id" in columns) is has_id, f"Invalid id contract: {division}/{resource}"
+print(f"workflow read catalogs: PASS ({sum(map(len, WORKFLOW_READS.values()))} resources)")
