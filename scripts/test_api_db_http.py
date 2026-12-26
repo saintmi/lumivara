@@ -11,7 +11,7 @@ from psycopg.rows import dict_row
 
 from api.index import app
 from api.main import verified_claims
-from lumivara_test_guard import get_test_dsn, validate_test_env, verify_server_is_loopback, verify_test_database
+from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 
 DIVISION = "supplier_alkes"
 
@@ -25,10 +25,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             raise unittest.SkipTest("BLOCKED_ENV: LUMIVARA_TEST_DATABASE_URL is not configured.")
         os.environ["DATABASE_URL_ALKES"] = cls.dsn
         cls.subject = f"ci-http-{uuid4().hex}"
-        with psycopg.connect(cls.dsn, row_factory=dict_row) as conn:
-            if not verify_server_is_loopback(conn):
-                raise RuntimeError("BLOCKED_ENV: PostgreSQL server address is not loopback.")
-            verify_test_database(conn)
+        with connect_test_db(cls.dsn, row_factory=dict_row) as conn:
             did = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (DIVISION,)).fetchone()["id"]
             user = conn.execute(
                 """INSERT INTO core.app_users(auth_subject,email,display_name,is_active)
@@ -86,7 +83,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
         self.assertEqual(first.status_code, 201, first.text)
         self.assertEqual(replay.status_code, 201, replay.text)
         self.assertEqual(first.json()["id"], replay.json()["id"])
-        with psycopg.connect(self.dsn, row_factory=dict_row) as conn:
+        with connect_test_db(self.dsn, row_factory=dict_row) as conn:
             count = conn.execute(
                 "SELECT count(*) AS n FROM alkes.sales_orders WHERE order_number=%s", (number,)
             ).fetchone()["n"]
@@ -100,7 +97,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             headers={"Idempotency-Key": key},
         )
         self.assertEqual(response.status_code, 409, response.text)
-        with psycopg.connect(self.dsn, row_factory=dict_row) as conn:
+        with connect_test_db(self.dsn, row_factory=dict_row) as conn:
             order_count = conn.execute(
                 "SELECT count(*) AS n FROM alkes.sales_orders WHERE order_number=%s", (number,)
             ).fetchone()["n"]

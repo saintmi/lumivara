@@ -5,7 +5,7 @@ import unittest
 from uuid import uuid4
 
 import psycopg
-from lumivara_test_guard import get_test_dsn, validate_test_env
+from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
 
 DIVISION = "supplier_alkes"
@@ -21,7 +21,7 @@ class AlkesFixtureTests(unittest.TestCase):
             raise unittest.SkipTest("BLOCKED_ENV: LUMIVARA_TEST_DATABASE_URL is not configured.")
 
     def _conn(self):
-        conn = psycopg.connect(self.dsn, row_factory=dict_row)
+        conn = connect_test_db(self.dsn, row_factory=dict_row)
         conn.execute(f"SET ROLE {ROLE}")
         return conn
 

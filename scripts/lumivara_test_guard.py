@@ -117,3 +117,17 @@ def verify_test_database(conn, expected_prefix: str = TEST_DATABASE_PREFIX) -> s
         return db
     except Exception:
         raise
+
+
+def connect_test_db(dsn: str, row_factory=None):
+    """Open a guarded disposable test connection and verify the actual server."""
+    import psycopg
+
+    validate_test_env(dsn)
+    kwargs = {"row_factory": row_factory} if row_factory is not None else {}
+    conn = psycopg.connect(dsn, **kwargs)
+    if not verify_server_is_loopback(conn):
+        conn.close()
+        raise RuntimeError("BLOCKED_ENV: inet_server_addr() is not loopback")
+    verify_test_database(conn)
+    return conn

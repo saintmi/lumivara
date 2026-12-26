@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 
 import psycopg
-from lumivara_test_guard import get_test_dsn, validate_test_env
+from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
 
 DSN_ENV = "LUMIVARA_TEST_DATABASE_URL"
@@ -36,7 +36,7 @@ class CadasReadApiTests(unittest.TestCase):
             )
 
     def _conn(self):
-        return psycopg.connect(self.dsn, row_factory=dict_row)
+        return connect_test_db(self.dsn, row_factory=dict_row)
 
     def _role(self, conn):
         conn.execute(f"SET ROLE {ROLE}")

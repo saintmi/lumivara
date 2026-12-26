@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 
 import psycopg
-from lumivara_test_guard import get_test_dsn, validate_test_env
+from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
 
 ALKES_DSN_ENV = "LUMIVARA_TEST_DATABASE_URL"
@@ -38,7 +38,7 @@ class OwnerInspectApiTests(unittest.TestCase):
             )
 
     def _conn(self, dsn):
-        return psycopg.connect(dsn, row_factory=dict_row)
+        return connect_test_db(dsn, row_factory=dict_row)
 
     def _set_owner_role(self, conn):
         conn.execute(f"SET ROLE {OWNER_ROLE}")
@@ -158,7 +158,7 @@ class DivisionIsolationTests(unittest.TestCase):
             )
 
     def _conn(self, dsn):
-        return psycopg.connect(dsn, row_factory=dict_row)
+        return connect_test_db(dsn, row_factory=dict_row)
 
     def test_08_alkes_role_cannot_access_cadas_tables(self):
         if self.alkes_dsn is None:

@@ -13,7 +13,7 @@ from threading import Barrier
 from uuid import uuid4
 
 import psycopg
-from lumivara_test_guard import get_test_dsn, validate_test_env
+from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
 from api.workflows import _idempotency, _save_idempotency
 
@@ -40,7 +40,7 @@ class IdempotencyTests(unittest.TestCase):
             )
 
     def _conn(self):
-        return psycopg.connect(self.dsn, row_factory=dict_row)
+        return connect_test_db(self.dsn, row_factory=dict_row)
 
     def _role(self, conn):
         conn.execute(f"SET ROLE {ROLE}")
@@ -121,7 +121,7 @@ class ConcurrencyTests(unittest.TestCase):
             raise unittest.SkipTest(f"BLOCKED_ENV: {DSN_ENV} not configured.")
 
     def _conn(self):
-        return psycopg.connect(self.dsn, row_factory=dict_row)
+        return connect_test_db(self.dsn, row_factory=dict_row)
 
     def _role(self, conn):
         conn.execute(f"SET ROLE {ROLE}")
