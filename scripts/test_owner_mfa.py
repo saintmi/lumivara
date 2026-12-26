@@ -5,6 +5,7 @@ import unittest
 from api.index import app
 from api.owner_mfa import (
     OWNER_EMAIL,
+    router as owner_mfa_router,
     decrypt_totp_secret,
     encrypt_totp_secret,
     totp_code,
@@ -40,6 +41,14 @@ class OwnerTotpTests(unittest.TestCase):
             for route in app.routes
             for method in getattr(route, "methods", set())
         }
+        router_actual = {
+            (method, "/v1/owner/mfa" + route.path)
+            for route in owner_mfa_router.routes
+            for method in getattr(route, "methods", set())
+        }
+        print("Owner MFA router routes:", sorted(router_actual))
+        print("Owner MFA app routes:", sorted(x for x in actual if "owner" in x[1]))
+        self.assertTrue(required <= router_actual, sorted(required - router_actual))
         self.assertTrue(required <= actual, sorted(required - actual))
 
     def test_owner_identity_is_fixed_to_the_provisioned_email(self):
