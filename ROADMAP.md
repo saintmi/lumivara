@@ -3320,3 +3320,45 @@ Validation performed against committed GitHub contents:
 - This is a published frontend workspace shell, **not a completed transactional ERP frontend**. Authentication/JWT provider configuration, login/session lifecycle, operational read/write UI, missing API lifecycle routes, Odoo live E2E/reconciliation, browser E2E and backup/restore remain release gates. Do not claim whole-product production readiness.
 - The separate legacy `lumivara-finance-dashboard-preview` project was not deleted in this batch; it has no environment variables and was not proven to be the final ERP UI. Retain until its ownership/content and removal consequences are confirmed. Do not delete rollback deployments or unrelated CADAS/FRTS projects.
 - All source and roadmap changes were made directly on GitHub `main`. No Git branch or Neon branch/project was created. No production Neon schema/data was modified and no secrets were added to the repository.
+
+
+
+### 25.4 Live Neon migration 0009, role isolation and current release gate — 2026-12-27
+
+**Work performed directly against the existing Neon main and GitHub main; no branch/project was created.**
+
+**Neon live verification**
+- Project: `lumivara-standalone` (`silent-tree-90780174`); database `lumivara`; PostgreSQL `18.7`; only Neon branch returned by the branch inventory: `main` (`br-sparkling-cell-bipuumhs`).
+- Read-only preflight confirmed migration catalog contained exactly 0001–0008, 47 application tables, and no `core.api_idempotency` table. Migration 0009 source was inspected before application; it creates the idempotency table, applies ENABLE/FORCE RLS, adds division-runtime and owner-read policies, and grants only SELECT/INSERT to division runtime roles and SELECT to owner-readonly.
+- Applied migration `0009_api_idempotency` transactionally to the existing Neon `main` only. Recorded SHA-256: `276e438f153fc1d00a3dbf77f1ad068fcf9c6c3dcb0c62a29cb429fa4bec61cb`.
+- Post-migration live verification: 9 migration records, 48 application tables, 94 policies; 46 tables have RLS enabled and forced. The two intentionally non-division-scoped core tables are `core.divisions` and `core.schema_migrations`.
+- Runtime role checks using the actual login roles passed: Alkes login assumes only `lumivara_supplier_alkes_runtime`; CADAS login assumes only `lumivara_cadas_runtime`; owner login assumes `lumivara_owner_readonly` and can SELECT both divisions. Alkes login was denied access to `cadas.students`; CADAS login was denied access to `alkes.suppliers`. Owner-readonly has SELECT but no INSERT on the new idempotency table. No business records were inserted or changed.
+- The privileged database administration role visible to the Neon management connection is not an application role and must never be configured as an application DSN. Production application DSNs remain the three scoped login credentials.
+
+**CI and deployment**
+- GitHub Actions CI run #723 / run ID `52021420470`: SUCCESS, 2/2 required jobs (`package-and-static`, `postgresql-18-migrations`), fetched for exact commit `f42c3e7ec2e4290b158b6359147ff615937f24cd`. Both job step lists completed successfully; PostgreSQL CI validates all nine migrations and the configured workflow integration test scripts.
+- Vercel project `lumivara-api`: Production deployment `dpl_5NravX3nzRXu5JHGgiuYWxyDMhB7`, state READY, source `saintmi/lumivara` / `main`, commit `f42c3e7ec2e4290b158b6359147ff615937f24cd`. Aliases include `https://lumivara-api.vercel.app`.
+- Production environment-variable inventory (names only; values not read) contains `DATABASE_URL_ALKES`, `DATABASE_URL_CADAS`, and `DATABASE_URL_OWNER_READONLY`. No `JWT_JWKS_URL`, `JWT_ISSUER`, or `JWT_AUDIENCE` variables were present in the returned Production environment inventory. SMTP was not configured, consistent with owner direction.
+- Current-turn HTTP requests to `/healthz` and `/readyz` could not be made from the execution environment because external DNS resolution failed. Vercel deployment READY and prior §25.2 readiness evidence are not substituted for a fresh live HTTP smoke test of this deployment.
+- The repository branch search also surfaced an existing non-main branch named `docs/p6-controlled-maintenance-trial`. It was not checked out, used, changed, or deleted. No new branch was created. Review before any deletion because branch deletion could discard unmerged work.
+
+**Current source coverage and remaining gaps**
+- Current `api/workflows.py` contains 34 workflow routes, including sales-order status, picklists, delivery runs, returns, equipment asset/lifecycle/service-order creation, CADAS read/report endpoints, and an Owner read-only catalog inspection route. Together with six core/master-data routes, current source declares 40 routes. This supersedes the older 21-route count in §14.16 and the older API inventory document.
+- The Owner inspection route uses a separate `DATABASE_URL_OWNER_READONLY` connection and `SET ROLE lumivara_owner_readonly`; live DB role access to both divisions was verified. The API route still depends on an owner JWT claim and is not proof that an Owner login/session/MFA flow exists.
+- `public/index.html` is still a published workspace shell. It reports API health only, shows placeholder dashes rather than operational metrics, and explicitly says operational login is not enabled. It is not a functioning transactional ERP frontend.
+- Remaining API/product coverage includes complete list/detail/update workflows and lifecycle controls for all procurement, QC/quarantine/release, inventory transfer/adjustment, dispatch/returns, equipment warranty/preventive maintenance/service, CADAS finance/operations reporting, and Odoo outbox/reconciliation monitoring. Route declarations and database tables alone do not satisfy these workflows.
+- JWT/JWKS provider configuration, secure Owner email/password + MFA, operational user login/session UX, full browser E2E, live Odoo signed partner-master E2E/reconciliation, backup/restore rehearsal, observability and fresh production HTTP smoke tests remain unverified or incomplete.
+- No live Odoo endpoint or delivery/reconciliation evidence was inspected in this batch. No Odoo accounting posting, Coretax API, SMTP, or CADAS academic synchronization was added.
+
+**Status**
+- Neon migrations 0001–0009: PASS (live migration catalog and schema count verified).
+- Migration 0009 RLS and grants: PASS (live catalog/privilege checks).
+- Alkes/CADAS division separation: PASS for tested cross-division table access denials.
+- Owner read-only DB role: PASS for tested SELECT access across both divisions; API authentication/MFA remains incomplete.
+- CI #723: PASS (2/2) on exact deployed commit.
+- Vercel Production deployment: READY; fresh HTTP smoke test in this execution environment: BLOCKED_ENV (DNS resolution).
+- Standalone API route coverage: IN PROGRESS (40 routes declared; material lifecycle gaps remain).
+- Standalone transactional frontend and secure login/MFA: NOT COMPLETE.
+- Odoo live E2E/reconciliation and backup/restore: NOT VERIFIED.
+- Existing extra GitHub branch: REVIEW REQUIRED; no use or deletion performed.
+- **Overall product status: NOT PRODUCTION-READY.**
