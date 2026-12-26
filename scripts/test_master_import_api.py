@@ -16,9 +16,7 @@ required_import_routes = {
     ("POST", "/v1/{division}/imports/{batch_id}/apply"),
 }
 actual_import_routes = {
-    (method, route.path)
-    for route in app.routes
-    for method in getattr(route, "methods", set())
+    (method, route.path) for route in app.routes for method in getattr(route, "methods", set())
 }
 assert required_import_routes <= actual_import_routes, (
     f"Missing master-import routes: {sorted(required_import_routes - actual_import_routes)}"
