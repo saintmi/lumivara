@@ -146,7 +146,9 @@ class RuntimePrivilegeTests(unittest.TestCase):
             ).fetchone()
             self.assertIsNotNone(row, "Required RLS table is missing: integration.odoo_outbox")
             self.assertTrue(row["relrowsecurity"], "RLS must be enabled on integration.odoo_outbox")
-            self.assertTrue(row["relforcerowsecurity"], "FORCE RLS must be enabled on integration.odoo_outbox")
+            self.assertTrue(
+                row["relforcerowsecurity"], "FORCE RLS must be enabled on integration.odoo_outbox"
+            )
 
 
 if __name__ == "__main__":

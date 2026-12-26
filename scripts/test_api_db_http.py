@@ -1,4 +1,5 @@
 """Real HTTP-to-PostgreSQL transaction tests against disposable PostgreSQL 18."""
+
 from __future__ import annotations
 
 import os
@@ -25,7 +26,9 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
         os.environ["DATABASE_URL_ALKES"] = cls.dsn
         cls.subject = f"ci-http-{uuid4().hex}"
         with connect_test_db(cls.dsn, row_factory=dict_row) as conn:
-            did = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (DIVISION,)).fetchone()["id"]
+            did = conn.execute(
+                "SELECT id FROM core.divisions WHERE code=%s", (DIVISION,)
+            ).fetchone()["id"]
             user = conn.execute(
                 """INSERT INTO core.app_users(auth_subject,email,display_name,is_active)
                    VALUES (%s,%s,'CI HTTP Integration',true) RETURNING id""",
@@ -62,12 +65,14 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             "order_number": order_number,
             "customer_name": "CI transaction customer",
             "currency_code": "IDR",
-            "lines": [{
-                "line_no": 1,
-                "product_id": product_id or self.product_id,
-                "ordered_qty": 2,
-                "unit_price": 125000,
-            }],
+            "lines": [
+                {
+                    "line_no": 1,
+                    "product_id": product_id or self.product_id,
+                    "ordered_qty": 2,
+                    "unit_price": 125000,
+                }
+            ],
         }
 
     def test_http_commit_and_idempotent_replay(self):

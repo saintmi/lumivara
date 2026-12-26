@@ -87,6 +87,7 @@ class IdempotencyTests(unittest.TestCase):
         key = f"idem-concurrent-{uuid4().hex}"
         body = {"order_number": f"SO-{uuid4().hex}"}
         barrier = Barrier(2)
+
         def submit():
             with self._conn() as conn:
                 self._role(conn)
@@ -97,6 +98,7 @@ class IdempotencyTests(unittest.TestCase):
                 response = {"id": str(uuid4()), "status": "created"}
                 _save_idempotency(conn, DIVISION, key, "test:concurrent", digest, response)
                 return response
+
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: submit(), range(2)))
         self.assertEqual(results[0], results[1])

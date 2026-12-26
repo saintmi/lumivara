@@ -1,4 +1,5 @@
 """Disposable PostgreSQL integration tests for Alkes picklist, delivery and return invariants."""
+
 from __future__ import annotations
 
 import unittest
@@ -25,7 +26,9 @@ class AlkesFixtureTests(unittest.TestCase):
         return conn
 
     def _owned_order_fixture(self, conn):
-        did = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (DIVISION,)).fetchone()["id"]
+        did = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (DIVISION,)).fetchone()[
+            "id"
+        ]
         suffix = uuid4().hex
         unit = conn.execute(
             """INSERT INTO alkes.units_of_measure(division_id,code,name,precision)
