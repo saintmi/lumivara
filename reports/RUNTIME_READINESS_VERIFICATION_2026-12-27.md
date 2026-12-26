@@ -71,3 +71,14 @@ Do not mark Lumivara production-ready until the correct API service is identifie
 - The owner login's password is never written into Git or reports.
 - No Git or Neon branch was created.
 - No deployment was performed.
+
+
+## 7. Final CI and deployment verification
+
+- CI run #711: SUCCESS, 2/2 jobs, exact main commit b73c7c844096dbf5f8c4ad5248dc684aa68ad798.
+- Package/static job: Ruff lint, Ruff format, package/import and route checks all PASS.
+- PostgreSQL 18.7 job: all nine migrations, 48-table inventory, six SQL suites, and PostgreSQL-backed integration tests PASS.
+- New HTTP TestClient readiness test: 1/1 PASS. It executes the updated /readyz implementation against the disposable PostgreSQL 18 CI service. This is CI endpoint proof, not a production Neon HTTP request.
+- Separate live Neon verification: each of the three actual login roles authenticated, assumed its runtime role using SET ROLE, and completed real SELECT checks against Neon PostgreSQL 18.7. Alkes/CADAS cross-division SELECT is denied; owner can read both divisions and cannot write.
+- Deployment target search: no Vercel project is linked to saintmi/lumivara. The only project named for Lumivara is lumivara-finance-dashboard-preview; it has no environment variables and /readyz returns 404. The available Railway projects are cadas-video-production-e2e and APPMI, not Lumivara.
+- Consequently no production runtime variables were set and no deployment was made. The deployed HTTP /readyz test using actual Neon DSNs remains BLOCKED until the owner identifies or authorizes creation of the correct backend service.

@@ -3289,3 +3289,10 @@ Validation performed against committed GitHub contents:
 - The API source now checks all three runtime DSNs in /readyz, requires PostgreSQL 18, validates login-to-runtime-role membership, executes SET ROLE, checks schema usage and forced RLS, and verifies owner SELECT-only privileges. A PostgreSQL-backed TestClient test is included in CI and can also run against the three actual Neon DSNs when supplied in a trusted runtime.
 - **Deployment configuration remains BLOCKED:** the only Vercel project visible to the connected account is lumivara-finance-dashboard-preview; its environment-variable list is empty and its deployment does not serve /readyz. It has not been established as the standalone Lumivara API backend. No Railway Lumivara service was found. Do not place database secrets in this unverified project. The correct backend deployment target must be identified before adding runtime secrets.
 - No Neon schema/data migration or production deployment was performed. No DSNs or passwords are stored in Git or reports. Production readiness remains blocked until the three encrypted DSNs are installed in the correct backend service and the deployed /readyz passes using the actual connections.
+
+
+### 25.1 Verification checkpoint — CI #711
+
+- CI #711 SUCCESS (2/2 jobs) on main commit b73c7c844096dbf5f8c4ad5248dc684aa68ad798; includes the new PostgreSQL-backed /readyz TestClient test (1/1 PASS).
+- The CI endpoint test uses disposable PostgreSQL 18.7. The three actual Neon login roles were separately verified through authenticated Neon sessions and SET ROLE.
+- Production deployment/runtime remains BLOCKED because no Vercel project is linked to this repository and the only Lumivara-named Vercel project does not expose /readyz. No secrets were installed into an unverified project and no deployment was made.
