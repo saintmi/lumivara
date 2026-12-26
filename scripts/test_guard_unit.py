@@ -140,3 +140,7 @@ class GuardEnvironmentTests(unittest.TestCase):
             self.fail("Guard did not reject NeonDB DSN")
         except RuntimeError:
             pass
+
+
+if __name__ == "__main__":
+    unittest.main()
