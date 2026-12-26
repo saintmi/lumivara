@@ -19,12 +19,20 @@ class GuardEnvironmentTests(unittest.TestCase):
     """Test guard behavior across environment variables."""
 
     def setUp(self):
+        self._original_environment = {
+            key: os.environ.get(key) for key in ("GITHUB_ACTIONS", "CI")
+        }
         os.environ.pop("LUMIVARA_TEST_MODE", None)
         os.environ.pop("LUMIVARA_TEST_DATABASE_URL", None)
 
     def tearDown(self):
         os.environ.pop("LUMIVARA_TEST_MODE", None)
         os.environ.pop("LUMIVARA_TEST_DATABASE_URL", None)
+        for key, value in self._original_environment.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
     def test_guard_passes_with_loopback_test_mode(self):
         dsn = "postgresql://test:test@127.0.0.1:5432/lumivara_test_run1?sslmode=disable"

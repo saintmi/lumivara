@@ -120,7 +120,9 @@ jobs:
             scripts/test_owner_inspect_isolation.py \
             scripts/test_idempotency_concurrency.py \
             scripts/test_runtime_privileges.py \
-            scripts/test_api_db_http.py; do
+            scripts/test_api_db_http.py \
+            scripts/test_guard_unit.py \
+            scripts/test_api_http.py; do
             echo "===== $test_file ====="
             python "$test_file"
           done
