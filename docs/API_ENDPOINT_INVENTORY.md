@@ -114,3 +114,16 @@ This addendum supersedes the earlier 21-route count above. The current `main` so
 - `public/index.html` is a published navigation/workspace shell, not a transactional frontend. It only checks `/healthz`, displays no fabricated operational figures, and explicitly leaves login disabled pending identity-provider configuration.
 - The current Vercel Production environment-variable inventory contains the three scoped database DSNs only; `JWT_JWKS_URL`, `JWT_ISSUER` and `JWT_AUDIENCE` were not present. Do not enable login until a secure identity provider and MFA design are configured and verified.
 - CI #723 passed both required jobs on commit `f42c3e7ec2e4290b158b6359147ff615937f24cd`; Vercel Production deployment for the same commit is READY. Neither result proves full browser or business E2E acceptance.
+
+
+## Workflow read API addendum — 2026-12-27
+
+Added two division-scoped endpoints:
+- `GET /v1/{division}/workflows/{resource}` — paginated read-only list with optional status filter.
+- `GET /v1/{division}/workflows/{resource}/{record_id}` — read-only detail by UUID for resources with an ID.
+
+Server-side allowlists currently cover 25 Supplier Alkes resources and 2 CADAS resources. Table names, columns and ordering keys are fixed in source; user input is bound as values. Access requires a verified Neon Managed Auth JWT, active division membership and an operational division role. Pagination is limited to 200 rows. These routes expand read coverage but do not replace the missing write/update lifecycle APIs or transactional UI.
+
+The API verifier was updated to accept Neon Managed Auth's EdDSA JWTs only. Production Vercel has the exact Neon Auth JWKS, issuer and audience settings configured. Browser sign-in and session restoration are still unverified.
+
+The Odoo outbox worker is implemented in `scripts/odoo_outbox_worker.py` with leased claims, signed delivery, retries and dead-letter handling. No live outbox rows or Odoo sync attempts currently exist, and Production Odoo webhook credentials are not configured; live delivery remains blocked.
