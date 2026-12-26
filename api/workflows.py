@@ -2897,10 +2897,14 @@ def list_workflow_records(
         raise HTTPException(status_code=422, detail="Invalid pagination")
     table, columns, order_by, _ = definition
     if status is not None and "status" not in columns:
-        raise HTTPException(status_code=422, detail="Status filtering is not supported for this resource")
+        raise HTTPException(
+            status_code=422, detail="Status filtering is not supported for this resource"
+        )
     selected = ", ".join(columns)
     status_filter = " AND status=%s" if status is not None else ""
-    params: tuple[Any, ...] = (division, status, limit, offset) if status is not None else (division, limit, offset)
+    params: tuple[Any, ...] = (
+        (division, status, limit, offset) if status is not None else (division, limit, offset)
+    )
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
