@@ -3083,7 +3083,7 @@ This is a successful local remediation/verification batch for formatting, select
 Repository artifacts committed directly to `main`:
 - `knowledge/tax/README.md` — corpus rules, legal-data caveats, processing gates and counters.
 - `knowledge/tax/registry/source-registry.json` — 7 official DJP source records with source identifiers, dates, URLs, legal relationships, topic tags and capture/review states.
-- `knowledge/tax/chunks/seed-official-chunks.jsonl` — 6 initial article-oriented chunks from PP 20/2026 and PMK 114/2025.
+- `knowledge/tax/chunks/seed-official-chunks.jsonl` — 9 initial article-oriented chunks from PP 20/2026 and PMK 114/2025 (7 provisional verbatim visible-text captures and 2 structured summaries).
 
 Important discoveries:
 - DJP's PP 55/2022 page explicitly identifies PP 20/2026 as an amendment; PP 20/2026 is dated and effective 22 April 2026. The corpus therefore records PP 55/2022 as amended and links the amendment rather than treating the original text as unchanged current law.
@@ -3092,9 +3092,10 @@ Important discoveries:
 
 Validation performed against committed GitHub contents:
 - Registry JSON parses.
-- JSONL parses line-by-line.
+- JSONL parses line-by-line (9 records).
 - Chunk IDs are unique.
 - Every chunk source_id resolves to a registry entry.
+- A reproducible ingestion manifest records scope, counters, quality gates and unresolved work.
 
 **Not yet complete / not production-ready:** no canonical source binary has yet been archived and checksummed; five of six chunks are provisional summaries; the amendment chains for KUP/PPh/PPN are incomplete; no complete OCR/text extraction, citation backtest, or legal verification has been completed. Do not use this seed as a production legal answer corpus.
 
