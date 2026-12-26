@@ -3084,6 +3084,7 @@ Repository artifacts committed directly to `main`:
 - `knowledge/tax/README.md` — corpus rules, legal-data caveats, processing gates and counters.
 - `knowledge/tax/registry/source-registry.json` — 7 official DJP source records with source identifiers, dates, URLs, legal relationships, topic tags and capture/review states.
 - `knowledge/tax/chunks/seed-official-chunks.jsonl` — 9 initial article-oriented chunks from PP 20/2026 and PMK 114/2025 (7 provisional verbatim visible-text captures and 2 structured summaries).
+- `knowledge/tax/manifests/seed-ingestion-2026-12-26.json` — reproducible ingestion manifest, validation results and outstanding quality gates.
 
 Important discoveries:
 - DJP's PP 55/2022 page explicitly identifies PP 20/2026 as an amendment; PP 20/2026 is dated and effective 22 April 2026. The corpus therefore records PP 55/2022 as amended and links the amendment rather than treating the original text as unchanged current law.
@@ -3097,6 +3098,6 @@ Validation performed against committed GitHub contents:
 - Every chunk source_id resolves to a registry entry.
 - A reproducible ingestion manifest records scope, counters, quality gates and unresolved work.
 
-**Not yet complete / not production-ready:** no canonical source binary has yet been archived and checksummed; five of six chunks are provisional summaries; the amendment chains for KUP/PPh/PPN are incomplete; no complete OCR/text extraction, citation backtest, or legal verification has been completed. Do not use this seed as a production legal answer corpus.
+**Not yet complete / not production-ready:** no canonical source binary has yet been archived and checksummed; two of nine chunks are provisional summaries; the amendment chains for KUP/PPh/PPN are incomplete; no complete OCR/text extraction, citation backtest, or legal verification has been completed. Do not use this seed as a production legal answer corpus.
 
 **Next data-only work:** acquire original official documents and attachments, checksum them, complete the amendment graph, extract verbatim article/paragraph/letter/annex text, then run structural and citation validation. Keep embeddings/vector indexes outside Git and NeonDB until corpus quality is established.
