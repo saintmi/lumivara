@@ -1,0 +1,100 @@
+# Lumivara API Endpoint Inventory
+
+Audit basis: GitHub `main` at commit `a90eca77eed063995c906df4ed6bcc1c97c6fce4` (2026-12-26). This document inventories routes declared by `api/index.py`, `api/main.py`, and `api/workflows.py`. It is a source-code inventory, not evidence of a live deployment or successful end-to-end execution.
+
+## Runtime contract
+
+- ASGI application: `api.index:app`; it imports the FastAPI app from `api.main` and registers the operational router from `api.workflows`.
+- API title/version: `Lumivara API` / `0.1.0`. Built-in OpenAPI and ReDoc routes are disabled.
+- Protected endpoints validate a Bearer JWT using `JWT_JWKS_URL`, `JWT_ISSUER`, and `JWT_AUDIENCE`.
+- Division-specific database connections are configured with `DATABASE_URL_ALKES` and `DATABASE_URL_CADAS`. The application explicitly executes `SET ROLE lumivara_supplier_alkes_runtime` or `SET ROLE lumivara_cadas_runtime` before division queries.
+- Operational mutation endpoints in the workflow router require an `Idempotency-Key` header. The implementation rejects a reused key with a different request body.
+- Runtime dependencies are declared in `requirements-runtime.txt`: FastAPI, psycopg, PyJWT with crypto support, and Uvicorn.
+
+## Core and master-data routes
+
+| Method | Route | Scope | Behavior |
+|---|---|---|---|
+| GET | `/healthz` | Public | Process health response; does not prove database readiness. |
+| GET | `/readyz` | Public | Checks both division DSNs and runtime-role connectivity; returns unavailable when required configuration is missing. |
+| GET | `/v1/{division}/me` | Authenticated | Resolves JWT subject to an active user and membership in the requested division. |
+| GET | `/v1/{division}/catalog/{resource}` | Authenticated | Read-only, server-allowlisted master-data catalog with limit/offset and optional inactive rows. |
+| POST | `/v1/{division}/imports/preview` | Division administrator | Accepts base64-encoded UTF-8 CSV, stages and validates an allow-listed master-data import, and records row-level rejection evidence. |
+| POST | `/v1/{division}/imports/{batch_id}/apply` | Division administrator | Applies rows from a previously validated import batch. |
+
+### Catalog resources
+
+- Supplier Alkes: `suppliers`, `products`, `warehouses`, `units`, `categories`.
+- CADAS: `students`, `tutors`, `services`, `class_groups`.
+- Catalog pagination is constrained to 1–200 rows per request and non-negative offset. Table and column identifiers come from server-side allowlists, not user-supplied SQL.
+
+### Master-data import entities
+
+- Supplier Alkes: `supplier`, `customer`, `unit_of_measure`, `product_category`, `product`, `warehouse`.
+- CADAS: `student`, `tutor`, `service`, `class_group`.
+- Source CSV is limited to 10 MiB after base64 decoding. The service records source SHA-256, row hashes, duplicate natural keys, validation rejections, and application reports. Exact source replay returns the existing batch.
+- Supplier/customer master imports enqueue partner-master events for Odoo; they do not create accounting entries or opening stock.
+
+## Operational workflow routes
+
+All routes below are prefixed with `/v1/{division}`. Supplier Alkes routes are division-gated to `supplier_alkes`; CADAS routes are division-gated to `cadas`. Mutations use transactional PostgreSQL operations, audit events and idempotency keys.
+
+| Method | Route suffix | Division | Behavior |
+|---|---|---|---|
+| POST | `/purchase-orders` | Supplier Alkes | Create purchase order and lines. |
+| POST | `/purchase-orders/{po_id}/submit` | Supplier Alkes | Submit a draft purchase order. |
+| POST | `/grn-staging` | Supplier Alkes | Create non-posting goods-receipt evidence and lines. |
+| POST | `/grn-staging/{grn_id}/submit` | Supplier Alkes | Submit GRN staging evidence; response explicitly reports no inventory posting. |
+| POST | `/inventory/batches` | Supplier Alkes | Register a batch identity and expiry. |
+| POST | `/inventory/serials` | Supplier Alkes | Register a serial-unit identity. |
+| POST | `/inventory/qc-inspections` | Supplier Alkes | Record QC inspection outcome/evidence. |
+| GET | `/inventory/fefo` | Supplier Alkes | Query FEFO-available stock for a product, optionally filtered by warehouse. |
+| POST | `/recalls` | Supplier Alkes | Open a recall case. |
+| POST | `/recalls/{recall_id}/targets` | Supplier Alkes | Add an affected batch, serial, customer or quantity target. |
+| POST | `/inventory/receipts` | Supplier Alkes | Record a stock receipt after QC release. |
+| POST | `/enrollments` | CADAS | Create a student enrollment. |
+| PATCH | `/enrollments/{enrollment_id}/status` | CADAS | Change enrollment status. |
+| POST | `/class-sessions` | CADAS | Create a scheduled class session. |
+| PUT | `/class-sessions/{session_id}/attendance` | CADAS | Record a batch of student attendance. |
+
+## Adjacent integration components
+
+- `api/odoo.py` implements canonical JSON hashing, HMAC-signed webhook delivery, idempotency headers and response parsing.
+- `scripts/dispatch_odoo_outbox.py` is a CLI worker for pending/retry outbox events. It records attempts, retries with backoff and moves repeated failures to dead-letter state.
+- `odoo_addons/lumivara_bridge` exposes the Odoo webhook receiver and upserts supplier/customer records in `res.partner`. The inspected handler is restricted to `supplier_alkes` partner-master events.
+- These components are not themselves evidence that an Odoo instance is configured, that the worker is scheduled, or that a live handoff has passed.
+
+## Coverage gaps identified by source inspection
+
+The repository has schema/domain foundations for more workflows than the standalone HTTP API currently exposes. The following are not present as routes in `api/workflows.py` at the audit commit:
+
+1. Sales-order creation and lifecycle, picklist allocation/picking, dispatch/delivery runs, delivery confirmation and returns.
+2. Equipment registry, installation/commissioning, warranty claims, preventive maintenance and service-visit lifecycle.
+3. Stock transfer and adjustment workflows beyond the QC-released receipt route.
+4. Operational list/detail/update endpoints for purchase orders, GRNs, batches, serials, QC inspections, recalls, enrollments and class sessions; the current API is predominantly create/submit plus the FEFO query.
+5. Dedicated API views for Odoo outbox state, retry/dead-letter management and reconciliation evidence.
+6. Owner cross-division read-only API access. The current division connection mapping uses the two division runtime DSNs; the owner read-only database role is not exposed through a separate owner API path.
+7. A user-facing frontend. The repository tree contains no standalone React/Next.js, Vue, Svelte, HTML or CSS frontend. Existing `lumivara/` modules are legacy Frappe/ERPNext app structures and must not be treated as the accepted standalone runtime.
+
+These are coverage findings, not authorization to implement accounting-ledger posting, tax intelligence, or other deferred scope. Odoo remains the sole official GL/AR/AP ledger. Tax Intelligence remains deferred by owner direction.
+
+## Test evidence and limits
+
+- `scripts/test_catalog_api.py` checks the catalog allowlist and route presence.
+- `scripts/test_workflow_api.py` checks the 15 required workflow route declarations; it is a route-presence test, not a full HTTP/database end-to-end test.
+- `scripts/test_master_import_api.py` exercises Alkes and CADAS import behavior against PostgreSQL, including exact-file replay, duplicate/rejected rows, upserts, Odoo outbox creation and clean-start constraints. The current CI workflow invokes this script using its isolated PostgreSQL 18 service.
+- `db/tests/001_...` through `006_...` are six SQL acceptance suites run by CI.
+- The latest owner-reported CI #676 passed its two required jobs. That evidence does not prove live Neon readiness, Odoo live integration, browser E2E, deployment, backup/restore or production acceptance.
+
+## Next implementation order
+
+1. Close the missing runtime DSN/JWT configuration and security acceptance without sharing secrets or using owner credentials as application runtime credentials.
+2. Complete master-data import acceptance in isolated PostgreSQL 18 and preserve owner-approved clean-start rules.
+3. Add and test missing Supplier Alkes transactional routes in dependency order: sales order → pick/allocate → dispatch/delivery → returns/recall; then equipment lifecycle.
+4. Complete CADAS operational read/query/update coverage and role-scoped reporting.
+5. Add owner read-only cross-division inspection endpoints without weakening division RLS.
+6. Build the standalone Indonesian-first frontend against documented API contracts.
+7. Verify scheduled Odoo outbox worker, live signed partner-master E2E and reconciliation; do not add GL/AP/AR, invoice, payment, journal or tax posting.
+8. Run browser E2E, restore rehearsal and release acceptance before any production-ready claim.
+
+No production database changes or deployment are performed by this inventory.
