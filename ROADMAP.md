@@ -3027,3 +3027,50 @@ Tidak ada branch Neon baru, branch GitHub baru, PR merge, atau perubahan produks
 - This section records architecture and roadmap decisions only. No Tax Intelligence source code, Neon schema, data ingestion, API credentials, paid billing, Odoo integration or production deployment is claimed as implemented.
 - All future repository changes must be made directly on GitHub `main`; do not create or use another branch. All Neon work must respect the existing single-`main`-branch policy. Do not update this roadmap from a local laptop copy.
 - Build Tax Intelligence as a separately bounded module/workstream so it does not block or destabilize current Lumivara ERP hardening. Odoo remains official accounting/tax ledger; CADAS-Cara-Cerdas synchronization remains future scope and is not a blocker.
+
+
+### 14.12 Local hardening evidence and AI implementation/documentation work split (2026-12-26)
+
+**Local hardening report received from owner — not independently executed by the documentation maintainer**
+
+The owner supplied a local Windows marathon report against local HEAD `1f9ec65`, reported identical to `origin/main` at the time of the report. The following changes are in the laptop working tree and were explicitly reported as **not committed**:
+- `.gitignore`: add `.env`, `.env.local`, `.neon`; remove duplicate `.env.local` entry.
+- Ruff formatting applied to `api/imports.py`, `api/main.py`, `api/workflows.py`.
+- Build outputs created under `dist/` (sdist and wheel), not yet ignored and not to be committed.
+- No tracked secret files were found by the reported Git scan. Preserve the dirty working tree; do not reset or overwrite it.
+
+**Reported local gate results**
+- PASS: `ruff check`; `ruff format --check` (153 files); `scripts/check_bootstrap.py` (9 migrations, 6 SQL tests, 18 files compiled); catalog API check; workflow API route-presence check (15 required routes); `test_fefo.py` (5 tests); `test_odoo_transport_contract.py` (7 tests); API imports; `/healthz`; `flit build`; compileall; read-only Neon PostgreSQL 18.7 connection; reported RLS/grants audit.
+- BLOCKED/FAIL: `DATABASE_URL_ALKES` and `DATABASE_URL_CADAS` are absent from the local environment; `/readyz` fails because the division-specific DSNs are missing. Do not create or disclose credentials in source control. Obtain the two DSNs using the correct least-privilege roles through the approved Neon configuration process, then retest readiness.
+- NOT RUN: `scripts/test_master_import_api.py` (requires PostgreSQL environment); 29 tests importing `frappe`/`erpnext` (not part of standalone runtime and require a separate compatible integration environment). Do not count these as PASS or introduce fake tests to mask the environment gap.
+- Packaging caveat: local interpreter reported as Python 3.15.2 while project requires `>=3.14,<3.15`. Build succeeded but editable installation in that interpreter is not valid evidence. Retest under a supported Python version.
+- `dist/` still needs an ignore rule before any commit. Keep `.env.local`, `.neon`, credentials and build artifacts out of Git.
+- No Vercel deployment was performed. No claim of production readiness is made.
+
+**Status interpretation**
+This is a successful local remediation/verification batch for formatting, selected tests, packaging and read-only security inspection, but not completion of all hardening gates. `/readyz` remains failing, the master-import API test and Frappe-dependent tests remain unrun, and Python-version compatibility remains to be verified. Deployment remains blocked until the applicable runtime configuration, test and release gates are resolved. This report is owner-supplied evidence and has not been independently rerun by the GitHub documentation maintainer.
+
+**AI Tax Intelligence: formal work split**
+- Documentation/architecture maintainer (ChatGPT through GitHub): author and maintain RAG source specifications, regulatory source registry, ingestion/versioning rules, article-level citation contracts, tax-case knowledge model, analysis-memory design, API contracts, security/RLS requirements and acceptance tests directly in this repository on `main`.
+- Laptop implementation agent (local LLM/VS Code): implement application code, ingestion/retrieval pipelines, provider adapter, UI, deterministic calculation services and automated tests strictly against the published contracts. It must not independently redefine architecture or overwrite the roadmap.
+- The first RAG contract is now published at [docs/TAX_INTELLIGENCE_RAG_SPEC.md](docs/TAX_INTELLIGENCE_RAG_SPEC.md). It defines source authority, metadata, effective-date retrieval, citation validation, case classification, memory, entity isolation, Neon storage domains, deterministic calculation boundaries, local-agent operating rules and acceptance gates.
+- RAG specification commit: `43e9d810a8eff91d06b5d26b82fe993ecc3f029f` on `main`.
+- This is documentation only. No Tax Intelligence application code, Neon DDL, ingestion writes, API credentials, paid billing, Odoo write integration or deployment is claimed.
+
+**Mandatory laptop ↔ repository synchronization protocol**
+1. Before each implementation batch, the local agent fetches `origin/main`, reads the current `ROADMAP.md` and all relevant specifications, and records the exact commit SHA read.
+2. It verifies the current repository branch is `main`; no other Git or Neon branch may be created, checked out or used.
+3. It preserves unrelated local modifications. It must not reset, stash, rebase or overwrite a dirty working tree without explicit owner instruction.
+4. The documentation maintainer publishes bounded tasks with scope, file boundaries, prerequisites, acceptance commands and prohibited operations. The local agent implements only that scope.
+5. The local agent reports exact commit SHA, changed files, tests executed/results, CI links, skipped/environment-blocked tests, and remaining owner actions. It does not edit the authoritative roadmap from a stale local copy.
+6. The documentation maintainer audits the diff and CI evidence, then updates this roadmap directly on GitHub `main`. Because both workstreams use one branch, serialize pushes and fetch latest `origin/main` before every commit.
+7. Never commit `dist/`, `.env`, `.env.local`, `.neon`, keys, tokens or other secrets. Do not send real taxpayer data to free external model APIs; use synthetic/anonymized data for trial benchmarks.
+
+**Immediate next sequence**
+1. Local agent: preserve the reported uncommitted changes; add `dist/` to `.gitignore`; recheck `git status`, tracked-secret scan, Ruff lint/format and build output exclusions. Do not commit until the owner/local agent has reviewed the diff.
+2. Resolve the missing division-specific DSNs using `lumivara_supplier_alkes_runtime` and `lumivara_cadas_runtime` respectively; never use the owner role as application runtime. Do not paste credentials into chat, roadmap, logs or Git.
+3. Retest `/readyz` and each division's least-privilege connectivity, including negative cross-division access tests. If Neon configuration must change, use only the existing project and its sole `main` branch; no live DDL or data writes without an approved safe plan.
+4. Run the master-import API test in an approved PostgreSQL test environment; separately classify Frappe/ERPNext-importing legacy tests and do not conflate them with standalone runtime tests.
+5. Re-run packaging/tests under supported Python `>=3.14,<3.15`; inspect the package contents to ensure no secrets or generated artifacts are included.
+6. Continue the separately bounded Tax Intelligence P0/P1 documentation and implementation handshake using `docs/TAX_INTELLIGENCE_RAG_SPEC.md`. Do not let it destabilize or block existing ERP hardening.
+
