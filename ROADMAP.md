@@ -3212,3 +3212,69 @@ Validation performed against committed GitHub contents:
 - Supplier Alkes and CADAS complete operational E2E, Vercel deployment, Odoo live E2E and restore/observability gates: not yet evidenced as complete.
 - Tax Intelligence implementation/data work: DEFERRED by owner pending a separate discussion.
 - Product status: NOT PRODUCTION-READY.
+
+
+### 14.16 Repository structure and standalone API coverage audit (2026-12-26)
+
+**Audit basis and method**
+- Inspected the GitHub repository tree and source files directly on `main`, beginning at audit base commit `a90eca77eed063995c906df4ed6bcc1c97c6fce4`.
+- Reviewed the root tree, all tracked paths under `api/`, `db/migrations/`, `db/tests/`, `lumivara/`, `odoo_addons/`, the FastAPI entrypoint and routers, import service, Odoo adapter/dispatcher, CI workflow and relevant architecture documentation.
+- This was a read-only source audit followed by documentation-only commits. No application source code, local laptop files, Neon data/schema, runtime secrets or deployment settings were changed.
+
+**Repository structure findings**
+- `api/`: standalone FastAPI backend (`api.index:app`), authentication/health/readiness/catalog/import routes, transactional workflow router, and Odoo delivery adapter.
+- `db/migrations/`: nine ordered PostgreSQL migration files (`0001`–`0009)); `db/tests/`: six SQL acceptance suites.
+- `scripts/`: bootstrap/static checks, catalog/workflow route checks, PostgreSQL-backed master-import integration test, private-file matrix and Odoo outbox dispatcher.
+- `odoo_addons/lumivara_bridge/`: Odoo-side signed webhook receiver and idempotent partner-master event model.
+- `lumivara/`: legacy Frappe/ERPNext application structure, including inventory, procurement, sales, collections, tax operations and equipment modules. Treat it as legacy reference/transition material, not as the accepted standalone Neon runtime. Do not reactivate Frappe/ERPNext or expand deferred Tax Intelligence scope.
+- No standalone frontend source tree or frontend assets (React/Next.js, Vue, Svelte, HTML/CSS) were found in the inspected repository tree. Existing Frappe Desk workspace/DocType assets are not a substitute for the planned standalone frontend.
+
+**Standalone API inventory**
+- There are 21 declared FastAPI routes: 6 core/master-data routes and 15 operational workflow routes.
+- Core routes: `GET /healthz`, `GET /readyz`, `GET /v1/{division}/me`, `GET /v1/{division}/catalog/{resource}`, `POST /v1/{division}/imports/preview`, `POST /v1/{division}/imports/{batch_id}/apply`.
+- Supplier Alkes workflow routes: PO create/submit; GRN staging create/submit (explicitly non-posting); batch and serial registration; QC inspection; FEFO stock query; recall case and recall target; QC-released inventory receipt.
+- CADAS workflow routes: enrollment create/status change; class-session create; attendance batch update.
+- Protected routes validate JWT using JWKS URL, issuer and audience configuration. Separate Alkes/CADAS DSNs and database roles are configured in code. Import preview/apply is division-admin-only. Workflow mutations use an idempotency key, audit records and transactional database operations.
+- The exact method/path inventory, division scope, import entity allowlists, runtime variables, test limits and coverage gaps are recorded in `docs/API_ENDPOINT_INVENTORY.md`.
+
+**Material API/product coverage gaps**
+- The database has broader domain foundations than the current standalone API. No standalone routes were found for sales-order lifecycle, picklist allocation/picking, dispatch/delivery, returns, equipment registry/warranty/maintenance/service lifecycle, stock transfer/adjustment, or operational list/detail/update views for most transactional resources.
+- No dedicated owner cross-division read-only API path was found. Current API connection mapping exposes only the division runtime DSNs; the owner read-only database role is not surfaced through an owner API route.
+- No standalone user-facing frontend was found. Frontend work remains an active product requirement, not a completed capability.
+- Odoo delivery exists as a signed adapter and CLI outbox dispatcher, and the Odoo addon handles supplier/customer partner-master events. Live Odoo configuration, scheduling, E2E and reconciliation are not established by source inspection.
+- `scripts/test_workflow_api.py` verifies 15 route declarations; it is not a full HTTP/database E2E suite. `scripts/test_catalog_api.py` checks route/allowlist structure. `scripts/test_master_import_api.py` is a PostgreSQL-backed integration test invoked by the current CI workflow.
+
+**Migration evidence reconciliation**
+- Current repository contains nine migration files. Current CI workflow explicitly asserts nine migration-catalog rows and 48 base tables after applying all migrations to its isolated PostgreSQL 18 service.
+- Last recorded live-Neon evidence in the migration document covers migrations 0001–0008 and 47 base tables. Migration 0009 (`api_idempotency`) is in the repository and CI but its application to the existing Neon `main` branch is not proven by that historical live evidence.
+- Do not apply migration 0009 or perform any Neon DDL automatically. First perform approved read-only inspection of the existing Neon `main` migration catalog/schema; prepare a diff and obtain explicit owner authorization before any write.
+- The README and migration document were corrected to distinguish the last recorded live-Neon state from current repository/CI state. Historical CI records were retained as historical evidence.
+
+**Documentation commits**
+- `docs/API_ENDPOINT_INVENTORY.md` created in commit `b7f1ca37d8b2fbfd0e867ebf8c31181cd3a3d132`.
+- `README.md` migration-status clarification committed as `caad11a165e2e9d51ab1ca9dc8151c7e22288d1d`.
+- `docs/NEONDB_STANDALONE_MIGRATION.md` live-Neon versus CI migration evidence clarification committed as `d52d5c48caf12b0ccee6884a8bac1d959350c404`.
+- No application runtime source or SQL migration was changed. All writes were documentation-only, directly to GitHub `main`; no local ROADMAP synchronization occurred.
+
+**Next execution sequence**
+1. Keep Marathon 2 blocked only on secure owner provisioning of the two least-privilege division DSNs and JWT settings. Once configured, verify readiness, fail-closed authentication, role mapping, RLS and negative cross-division access.
+2. Before any Neon DDL, compare the live migration catalog with the nine repository migrations using a read-only connection and produce a reviewable difference report. Do not apply migration 0009 without explicit approval.
+3. Continue Marathon 3 using isolated PostgreSQL 18; rerun the master-import integration test and preserve clean-start/no-opening-balance rules.
+4. Prioritize missing Supplier Alkes API lifecycle routes in dependency order: sales order → pick/allocate → dispatch/delivery → returns/recall; then equipment lifecycle. Add read/list/detail/update paths and tests as part of each slice.
+5. Complete CADAS query/update/reporting coverage and the owner read-only cross-division API design without weakening division RLS.
+6. Build the standalone Indonesian-first frontend against the API inventory and UX requirements.
+7. Verify Odoo outbox scheduling, signed live partner-master E2E, retries/dead-letter and reconciliation; no GL/AP/AR, invoice, payment, journal or tax posting.
+8. Run full browser/E2E, backup/restore and release gates. Do not claim production readiness until all applicable gates pass.
+
+**Current classification**
+- Repository/source structure audit: PASS.
+- Standalone API route inventory: PASS (21 declared routes inventoried).
+- Documentation of API and coverage gaps: PASS.
+- README/migration evidence reconciliation: PASS as documentation; live Neon migration 0009 status remains UNVERIFIED.
+- Standalone frontend: NOT PRESENT.
+- Expanded Supplier Alkes distribution/equipment API coverage: NOT IMPLEMENTED.
+- Owner read-only API path: NOT IMPLEMENTED.
+- Neon runtime configuration and live security acceptance: BLOCKED_ENV pending owner configuration.
+- Odoo live E2E/scheduling/reconciliation: NOT VERIFIED.
+- Tax Intelligence: DEFERRED by owner.
+- Product status: NOT PRODUCTION-READY.
