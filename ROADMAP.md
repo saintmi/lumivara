@@ -3223,7 +3223,7 @@ Validation performed against committed GitHub contents:
 
 **Repository structure findings**
 - `api/`: standalone FastAPI backend (`api.index:app`), authentication/health/readiness/catalog/import routes, transactional workflow router, and Odoo delivery adapter.
-- `db/migrations/`: nine ordered PostgreSQL migration files (`0001`–`0009)); `db/tests/`: six SQL acceptance suites.
+- `db/migrations/`: nine ordered PostgreSQL migration files (`0001`–`0009`); `db/tests/`: six SQL acceptance suites.
 - `scripts/`: bootstrap/static checks, catalog/workflow route checks, PostgreSQL-backed master-import integration test, private-file matrix and Odoo outbox dispatcher.
 - `odoo_addons/lumivara_bridge/`: Odoo-side signed webhook receiver and idempotent partner-master event model.
 - `lumivara/`: legacy Frappe/ERPNext application structure, including inventory, procurement, sales, collections, tax operations and equipment modules. Treat it as legacy reference/transition material, not as the accepted standalone Neon runtime. Do not reactivate Frappe/ERPNext or expand deferred Tax Intelligence scope.
