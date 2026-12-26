@@ -69,9 +69,9 @@ Every acquired source must eventually include:
 |---|---:|
 | Registry entries | 7 |
 | Official DJP landing pages reviewed | 7 |
-| Seed chunks | 6 |
-| Verbatim chunks | 1 |
-| Provisional summary chunks | 5 |
+| Seed chunks | 9 |
+| Verbatim chunks | 7 |
+| Provisional summary chunks | 2 |
 | Canonical source binaries archived and checksummed | 0 |
 | Complete amendment chains | 0 |
 | Production-ready chunks | 0 |
