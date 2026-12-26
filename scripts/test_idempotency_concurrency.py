@@ -50,10 +50,10 @@ class IdempotencyTests(unittest.TestCase):
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT to_regclass('core.api_idempotency')
+                SELECT to_regclass('core.api_idempotency') AS relation
                 """,
             ).fetchone()
-            self.assertIsNotNone(row[0], "core.api_idempotency table must exist")
+            self.assertIsNotNone(row["relation"], "core.api_idempotency table must exist")
 
     def test_02_idempotency_unique_constraint(self):
         with self._conn() as conn:

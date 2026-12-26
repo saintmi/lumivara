@@ -51,70 +51,70 @@ class CadasReadApiTests(unittest.TestCase):
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT to_regclass('cadas.students')
+                SELECT to_regclass('cadas.students') AS relation
                 """,
             ).fetchone()
-            self.assertIsNotNone(row[0], "cadas.students table must exist")
+            self.assertIsNotNone(row["relation"], "cadas.students table must exist")
 
     def test_02_tutors_table_accessible(self):
         with self._conn() as conn:
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT to_regclass('cadas.tutors')
+                SELECT to_regclass('cadas.tutors') AS relation
                 """,
             ).fetchone()
-            self.assertIsNotNone(row[0], "cadas.tutors table must exist")
+            self.assertIsNotNone(row["relation"], "cadas.tutors table must exist")
 
     def test_03_services_table_accessible(self):
         with self._conn() as conn:
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT to_regclass('cadas.services')
+                SELECT to_regclass('cadas.services') AS relation
                 """,
             ).fetchone()
-            self.assertIsNotNone(row[0], "cadas.services table must exist")
+            self.assertIsNotNone(row["relation"], "cadas.services table must exist")
 
     def test_04_class_groups_table_accessible(self):
         with self._conn() as conn:
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT to_regclass('cadas.class_groups')
+                SELECT to_regclass('cadas.class_groups') AS relation
                 """,
             ).fetchone()
-            self.assertIsNotNone(row[0], "cadas.class_groups table must exist")
+            self.assertIsNotNone(row["relation"], "cadas.class_groups table must exist")
 
     def test_05_student_enrollments_table_accessible(self):
         with self._conn() as conn:
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT to_regclass('cadas.student_enrollments')
+                SELECT to_regclass('cadas.student_enrollments') AS relation
                 """,
             ).fetchone()
-            self.assertIsNotNone(row[0], "cadas.student_enrollments table must exist")
+            self.assertIsNotNone(row["relation"], "cadas.student_enrollments table must exist")
 
     def test_06_class_sessions_table_accessible(self):
         with self._conn() as conn:
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT to_regclass('cadas.class_sessions')
+                SELECT to_regclass('cadas.class_sessions') AS relation
                 """,
             ).fetchone()
-            self.assertIsNotNone(row[0], "cadas.class_sessions table must exist")
+            self.assertIsNotNone(row["relation"], "cadas.class_sessions table must exist")
 
     def test_07_session_attendance_table_accessible(self):
         with self._conn() as conn:
             self._role(conn)
             row = conn.execute(
                 """
-                SELECT to_regclass('cadas.session_attendance')
+                SELECT to_regclass('cadas.session_attendance') AS relation
                 """,
             ).fetchone()
-            self.assertIsNotNone(row[0], "cadas.session_attendance table must exist")
+            self.assertIsNotNone(row["relation"], "cadas.session_attendance table must exist")
 
     def test_08_pagination_limits(self):
         with self._conn() as conn:

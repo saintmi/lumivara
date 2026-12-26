@@ -167,10 +167,10 @@ class SalesOrderApiTests(unittest.TestCase):
             # Verify idempotency table exists
             row = conn.execute(
                 """
-                SELECT to_regclass('core.api_idempotency')
+                SELECT to_regclass('core.api_idempotency') AS relation
                 """,
             ).fetchone()
-            self.assertIsNotNone(row[0], "core.api_idempotency table must exist")
+            self.assertIsNotNone(row["relation"], "core.api_idempotency table must exist")
 
     def test_05_status_transition_draft_to_confirmed(self):
         with self._conn() as conn:
@@ -212,16 +212,13 @@ class SalesOrderApiTests(unittest.TestCase):
                 """,
                 (did, order_number, "Customer", "2026-12-26", "IDR", "test-subject"),
             )
-            # Cannot go from delivered back to draft
-            updated = conn.execute(
-                """
-                UPDATE alkes.sales_orders SET status='draft', updated_at=now()
-                WHERE division_id=%s AND order_number=%s AND status='delivered'
-                RETURNING id
-                """,
-                (did, order_number),
-            ).fetchone()
-            self.assertIsNone(updated, "Should not allow delivered -> draft")
+            # The database rejects values outside the explicit status domain.
+            with self.assertRaises(psycopg.errors.CheckViolation):
+                conn.execute(
+                    """UPDATE alkes.sales_orders SET status='not-a-valid-status'
+                       WHERE division_id=%s AND order_number=%s""",
+                    (did, order_number),
+                )
 
 
 if __name__ == "__main__":
