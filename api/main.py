@@ -197,7 +197,13 @@ def _probe_runtime_database(
                 database_create = conn.execute(
                     "SELECT has_database_privilege(current_user, current_database(), 'CREATE')"
                 ).fetchone()[0]
-                if not table_count or not all_select or any_write or schema_create or database_create:
+                if (
+                    not table_count
+                    or not all_select
+                    or any_write
+                    or schema_create
+                    or database_create
+                ):
                     raise HTTPException(
                         status_code=503,
                         detail=f"{env_name} is not SELECT-only",
@@ -214,7 +220,9 @@ def _probe_runtime_database(
     except HTTPException:
         raise
     except psycopg.Error as exc:
-        raise HTTPException(status_code=503, detail=f"{env_name} database readiness check failed") from exc
+        raise HTTPException(
+            status_code=503, detail=f"{env_name} database readiness check failed"
+        ) from exc
 
 
 @app.get("/readyz")
