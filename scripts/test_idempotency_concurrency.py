@@ -8,11 +8,14 @@ NeonDB production is protected by the shared guard (lumivara_test_guard).
 from __future__ import annotations
 
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from uuid import uuid4
 
 import psycopg
 from lumivara_test_guard import get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
+from api.workflows import _idempotency, _save_idempotency
 
 DSN_ENV = "LUMIVARA_TEST_DATABASE_URL"
 DIVISION = "supplier_alkes"
@@ -79,11 +82,32 @@ class IdempotencyTests(unittest.TestCase):
                     (did, key, "test:op", "def456", '{"status":"ok"}'),
                 )
 
-    def test_03_advisory_lock_available(self):
+    def test_03_concurrent_same_key_replays_one_committed_response(self):
+        key = f"idem-concurrent-{uuid4().hex}"
+        body = {"order_number": f"SO-{uuid4().hex}"}
+        barrier = Barrier(2)
+        def submit():
+            with self._conn() as conn:
+                self._role(conn)
+                barrier.wait(timeout=10)
+                digest = _idempotency(conn, DIVISION, key, "test:concurrent", body)
+                if isinstance(digest, dict):
+                    return digest
+                response = {"id": str(uuid4()), "status": "created"}
+                _save_idempotency(conn, DIVISION, key, "test:concurrent", digest, response)
+                return response
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: submit(), range(2)))
+        self.assertEqual(results[0], results[1])
         with self._conn() as conn:
             self._role(conn)
-            # Verify pg_advisory_xact_lock works
-            conn.execute("SELECT pg_advisory_xact_lock(%s)", (hash("idem-test"),))
+            count = conn.execute(
+                """SELECT count(*) AS n FROM core.api_idempotency
+                   WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                     AND idempotency_key=%s AND operation='test:concurrent'""",
+                (DIVISION, key),
+            ).fetchone()["n"]
+            self.assertEqual(count, 1)
 
 
 class ConcurrencyTests(unittest.TestCase):

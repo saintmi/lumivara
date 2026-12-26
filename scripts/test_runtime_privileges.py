@@ -102,8 +102,8 @@ class RuntimePrivilegeTests(unittest.TestCase):
                     """,
                     (table.split(".")[1], table.split(".")[0]),
                 ).fetchone()
-                if row:
-                    self.assertTrue(row[0], f"RLS must be enabled on {table}")
+                self.assertIsNotNone(row, f"Required RLS table is missing: {table}")
+                self.assertTrue(row[0], f"RLS must be enabled on {table}")
                     self.assertTrue(row[1], f"FORCE RLS must be enabled on {table}")
 
     def test_05_rls_enabled_on_cadas_tables(self):
@@ -129,8 +129,8 @@ class RuntimePrivilegeTests(unittest.TestCase):
                     """,
                     (table.split(".")[1], table.split(".")[0]),
                 ).fetchone()
-                if row:
-                    self.assertTrue(row[0], f"RLS must be enabled on {table}")
+                self.assertIsNotNone(row, f"Required RLS table is missing: {table}")
+                self.assertTrue(row[0], f"RLS must be enabled on {table}")
                     self.assertTrue(row[1], f"FORCE RLS must be enabled on {table}")
 
     def test_06_odoo_outbox_rls(self):
@@ -145,8 +145,8 @@ class RuntimePrivilegeTests(unittest.TestCase):
                   (SELECT oid FROM pg_namespace WHERE nspname = 'integration')
                 """,
             ).fetchone()
-            if row:
-                self.assertTrue(row[0], "RLS must be enabled on integration.odoo_outbox")
+            self.assertIsNotNone(row, "Required RLS table is missing: integration.odoo_outbox")
+            self.assertTrue(row[0], "RLS must be enabled on integration.odoo_outbox")
                 self.assertTrue(row[1], "FORCE RLS must be enabled on integration.odoo_outbox")
 
 

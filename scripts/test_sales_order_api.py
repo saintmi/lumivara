@@ -47,17 +47,19 @@ class SalesOrderApiTests(unittest.TestCase):
         self.assertIsNotNone(row, f"Division {DIVISION} not found")
         return row["id"]
 
-    def _create_product(self, conn, sku: str = "TEST-SKU-001"):
+    def _create_product(self, conn, sku: str | None = None):
+        suffix = uuid4().hex
+        unit = conn.execute(
+            """INSERT INTO alkes.units_of_measure(division_id,code,name,precision)
+               VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,'Test unit',0)
+               RETURNING id""",
+            (DIVISION, f"UT-{suffix}"),
+        ).fetchone()
         row = conn.execute(
-            """
-            INSERT INTO alkes.products
-              (division_id, sku, name, base_uom_code, is_active)
-            VALUES ((SELECT id FROM core.divisions WHERE code=%s), %s, 'Test Product', 'PCS', true)
-            ON CONFLICT (division_id, sku) DO UPDATE
-              SET name = EXCLUDED.name
-            RETURNING id, sku
-            """,
-            (DIVISION, sku),
+            """INSERT INTO alkes.products(division_id,sku,name,base_uom_id,is_active)
+               VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,'Test Product',%s,true)
+               RETURNING id,sku""",
+            (DIVISION, sku or f"SKU-{suffix}", str(unit["id"])),
         ).fetchone()
         return str(row["id"])
 

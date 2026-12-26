@@ -46,7 +46,7 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_DB: lumivara_ci
+          POSTGRES_DB: lumivara_test_ci
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: ci-only-password
         ports: ["5432:5432"]
@@ -56,9 +56,15 @@ jobs:
     env:
       PGHOST: 127.0.0.1
       PGPORT: "5432"
-      PGDATABASE: lumivara_ci
+      PGDATABASE: lumivara_test_ci
       PGUSER: postgres
       PGPASSWORD: ci-only-password
+      LUMIVARA_TEST_MODE: "1"
+      LUMIVARA_TEST_DATABASE_URL: postgresql://postgres:ci-only-password@127.0.0.1:5432/lumivara_test_ci
+      DATABASE_URL_ALKES: postgresql://postgres:ci-only-password@127.0.0.1:5432/lumivara_test_ci
+      DATABASE_URL_CADAS: postgresql://postgres:ci-only-password@127.0.0.1:5432/lumivara_test_ci
+      DATABASE_URL_OWNER_READONLY: postgresql://postgres:ci-only-password@127.0.0.1:5432/lumivara_test_ci
+      PYTHONPATH: .:scripts
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -101,3 +107,18 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/006_master_data_import_pipeline.sql
       - name: Verify authenticated master-data import service
         run: PYTHONPATH=. python scripts/test_master_import_api.py
+      - name: Verify PostgreSQL-backed workflow integration tests
+        run: |
+          set -euo pipefail
+          for test_file in \
+            scripts/test_sales_order_api.py \
+            scripts/test_picklist_delivery_returns_api.py \
+            scripts/test_equipment_api.py \
+            scripts/test_cadas_read_api.py \
+            scripts/test_owner_inspect_isolation.py \
+            scripts/test_idempotency_concurrency.py \
+            scripts/test_runtime_privileges.py \
+            scripts/test_api_db_http.py; do
+            echo "===== $test_file ====="
+            python "$test_file"
+          done

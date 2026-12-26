@@ -47,18 +47,20 @@ class EquipmentApiTests(unittest.TestCase):
         self.assertIsNotNone(row, f"Division {DIVISION} not found")
         return row["id"]
 
-    def _create_product(self, conn, sku: str = "EQ-SKU-001"):
+    def _create_product(self, conn):
+        suffix = uuid4().hex
+        unit = conn.execute(
+            """INSERT INTO alkes.units_of_measure(division_id,code,name,precision)
+               VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,'Test unit',0)
+               RETURNING id""",
+            (DIVISION, f"EQ-UT-{suffix}"),
+        ).fetchone()
         row = conn.execute(
-            """
-            INSERT INTO alkes.products
-              (division_id, sku, name, base_uom_code, requires_serial, is_active)
-            VALUES ((SELECT id FROM core.divisions WHERE code=%s), %s,
-                    'Serial Product', 'PCS', true, true)
-            ON CONFLICT (division_id, sku) DO UPDATE
-              SET name = EXCLUDED.name
-            RETURNING id
-            """,
-            (DIVISION, sku),
+            """INSERT INTO alkes.products
+               (division_id,sku,name,base_uom_id,requires_serial,is_active)
+               VALUES ((SELECT id FROM core.divisions WHERE code=%s),%s,'Serial Product',%s,true,true)
+               RETURNING id""",
+            (DIVISION, f"EQ-SKU-{suffix}", str(unit["id"])),
         ).fetchone()
         return str(row["id"])
 
@@ -119,7 +121,7 @@ class EquipmentApiTests(unittest.TestCase):
                        lifecycle_state)
                     VALUES (%s, %s, %s, %s, 'received')
                     """,
-                    (did, pid, str(uuid4()), tag),
+                    (did, pid, self._create_serial(conn, pid, f"SN-{uuid4().hex}"), tag),
                 )
 
     def test_03_lifecycle_event_append_only(self):

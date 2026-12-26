@@ -165,26 +165,16 @@ class DivisionIsolationTests(unittest.TestCase):
             raise unittest.SkipTest("BLOCKED_ENV: DATABASE_URL_ALKES not configured.")
         with self._conn(self.alkes_dsn) as conn:
             conn.execute("SET ROLE lumivara_supplier_alkes_runtime")
-            # Attempt to access cadas table should be blocked by RLS
-            rows = conn.execute(
-                """
-                SELECT count(*) FROM cadas.students LIMIT 1
-                """,
-            ).fetchone()
-            # RLS may return 0 rows or raise, but must not leak CADAS data
-            self.assertIsNotNone(rows)
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                conn.execute("SELECT count(*) FROM cadas.students")
 
     def test_09_cadas_role_cannot_access_alkes_tables(self):
         if self.cadas_dsn is None:
             raise unittest.SkipTest("BLOCKED_ENV: DATABASE_URL_CADAS not configured.")
         with self._conn(self.cadas_dsn) as conn:
             conn.execute("SET ROLE lumivara_cadas_runtime")
-            rows = conn.execute(
-                """
-                SELECT count(*) FROM alkes.suppliers LIMIT 1
-                """,
-            ).fetchone()
-            self.assertIsNotNone(rows)
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                conn.execute("SELECT count(*) FROM alkes.suppliers")
 
 
 if __name__ == "__main__":
