@@ -135,3 +135,16 @@ This PASS is CI evidence only. It does not represent a live Neon migration, a Ve
 - Odoo adapter requires `ODOO_WEBHOOK_URL` and `ODOO_WEBHOOK_SECRET`. No actual Odoo endpoint or signing secret is configured; only source-level adapter/CI validation exists. Do not activate financial posting.
 - No Vercel deployment, hosted /readyz, authenticated API E2E, Odoo live E2E, backup restore drill, or final cutover has been completed.
 - Odoo remains the sole official GL/AR/AP and tax ledger. No financial posting is permitted from Lumivara.
+
+
+
+## 11. Live Neon verification — 2026-12-27 (supersedes earlier pending-0009 statements)
+
+- Preflight on the existing `main` branch confirmed that `core.schema_migrations` contained 0001–0008, `core.api_idempotency` did not exist, and there were 47 application tables.
+- After inspecting `db/migrations/0009_api_idempotency.sql`, migration 0009 was applied transactionally to the existing Neon `main` branch. No temporary branch, clone, restore or additional Neon project was created.
+- The recorded live checksum is `276e438f153fc1d00a3dbf77f1ad068fcf9c6c3dcb0c62a29cb429fa4bec61cb`; the live catalog now reports 9 migrations and 48 application tables.
+- The new table has ENABLE RLS and FORCE RLS, a division-specific runtime policy, an owner SELECT policy, SELECT/INSERT grants for division runtime roles and SELECT-only grant for the owner role.
+- Post-apply inventory reports 94 policies and 46 tables with forced RLS. Two core tables (`core.divisions`, `core.schema_migrations`) are intentionally not division-scoped.
+- Authenticated Neon role checks verified Alkes and CADAS login-to-runtime-role assumptions, denied tested cross-division table access, and confirmed the Owner login can assume the read-only role and SELECT both divisions. The Owner role has no INSERT privilege on `core.api_idempotency`.
+- No business master data, opening stock, historical transactions, invoices, payments or ledger entries were inserted or changed.
+- This evidence supersedes the earlier §6/§10 text saying that live application of 0009 was pending. It does not establish complete application readiness: JWT/JWKS login configuration, operational UI, Odoo live E2E/reconciliation, browser E2E, backup/restore and full release gates remain outstanding.
