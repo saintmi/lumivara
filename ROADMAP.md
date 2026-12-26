@@ -3296,3 +3296,15 @@ Validation performed against committed GitHub contents:
 - CI #711 SUCCESS (2/2 jobs) on main commit b73c7c844096dbf5f8c4ad5248dc684aa68ad798; includes the new PostgreSQL-backed /readyz TestClient test (1/1 PASS).
 - The CI endpoint test uses disposable PostgreSQL 18.7. The three actual Neon login roles were separately verified through authenticated Neon sessions and SET ROLE.
 - Production deployment/runtime remains BLOCKED because no Vercel project is linked to this repository and the only Lumivara-named Vercel project does not expose /readyz. No secrets were installed into an unverified project and no deployment was made.
+
+
+### 25.2 Production API and public readiness hardening — 2026-12-27
+
+- **Supersedes the deployment BLOCKED statements in sections 25 and 25.1:** Vercel project `lumivara-api` is now linked to `saintmi/lumivara` branch `main`; three encrypted Production DSNs are configured from the sole Neon `main` branch and database `lumivara`.
+- Latest production deployment `dpl_J9RhQymvEHUENmjthHttvMGtUPKc` is READY on commit `bc0663a090d9460d6b2c73f7656f8392c194b7fd`.
+- Live HTTP verification: `/healthz` HTTP 200 and `/readyz` HTTP 200. The public readiness response is reduced to `{"status":"ready"}`; internal database role/login names, DSN variable names, PostgreSQL version and RLS table counts are no longer exposed.
+- Failure behavior is also sanitized: public `/readyz` returns HTTP 503 with the generic detail `Database readiness checks failed`; server-side logs retain a minimal connection-variable diagnostic without secrets.
+- Added regression tests for both successful and failed readiness responses in `scripts/test_readyz.py` and updated `scripts/test_api_http.py`.
+- GitHub Actions CI #716: **SUCCESS, 2/2 jobs**, exact commit above. PostgreSQL 18 migration/integration job passed all nine migrations, SQL acceptance suites, master-import integration and HTTP/readiness tests.
+- Changes were committed directly to `main`; no Git or Neon branch was created, no production schema/data writes were performed, and no secret values were committed.
+- **Scope boundary:** API deployment/readiness is PASS. The complete Lumivara ERP product remains subject to the other frontend, operational workflow, Odoo live E2E/reconciliation, backup/restore and release gates. Do not mark the whole product production-ready based on API readiness alone.
