@@ -1,0 +1,77 @@
+# Lumivara Tax Knowledge Corpus
+
+Status date: 2026-12-26  
+Corpus stage: **Seed discovery + provisional article extraction**  
+Production retrieval status: **NOT READY**
+
+This directory is the version-controlled knowledge corpus for the future local RAG pipeline. It is data-first: no NeonDB writes, schema changes, agent/API integration, or deployment are performed by this corpus package.
+
+## Current contents
+
+- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags.
+- `chunks/seed-official-chunks.jsonl`: initial article-oriented seed chunks from official DJP regulation pages.
+- `manifests/`: reserved for immutable source checksums, extraction runs, and corpus snapshots.
+- `raw/`: reserved for legally distributable source binaries or Git LFS pointers; do not commit large binaries without size/licence review.
+
+## Important legal-data caveat
+
+The seed chunks are a mixture of provisional summaries and visible-text captures from official DJP HTML pages. They are not yet a complete, normalized, production-grade legal corpus. The records explicitly carry extraction quality and locator metadata. Never represent a summary chunk as verbatim legislation.
+
+A major amendment was found during source discovery: PP 55 Tahun 2022 is amended by PP 20 Tahun 2026, effective from 22 April 2026. The PP 55 text must therefore be versioned with amendment overlays and must not be retrieved as an unchanged current rule. PMK 114 Tahun 2025 expressly revokes PMK 245/2008, PMK 254/2010, PMK 76/2011, and PMK 90/2020. Superseded texts may be retained for historical-period retrieval only.
+
+## Required ingestion record
+
+Every acquired source must eventually include:
+- official canonical URL and issuing authority;
+- document number, title, date set (issued, promulgated, effective);
+- legal-status and amendment/repeal relationships;
+- exact original file name, media type, byte size, and SHA-256;
+- retrieval timestamp and acquisition method;
+- parser/OCR name and version;
+- page-level and article/paragraph locators;
+- extraction quality and human/legal verification status;
+- corpus commit and index-build identifiers.
+
+## Source hierarchy
+
+1. Official regulation text from competent authority (DJP, Ministry of Finance JDIH, BPK legal database, State Gazette/State Bulletin).
+2. Official explanatory material and technical guidance, clearly labelled as guidance rather than legislation.
+3. Official court/administrative decisions, with decision status and binding scope.
+4. Verified professional cases, clearly separated from law.
+5. Secondary commentary for discovery only.
+6. Synthetic cases for testing only.
+
+## Data integrity rules
+
+- Keep original text; never silently normalize legal wording.
+- Preserve headings, chapters, articles, paragraphs, letters, tables, and annexes.
+- Split long articles into chunks without breaking paragraph identity.
+- Do not merge different legal instruments into a single untraceable chunk.
+- Record amendment overlays at paragraph/letter level; keep original and amended text separately.
+- Keep current and historical period applicability explicit.
+- Never infer a foundation's tax exemption from its label or legal form alone.
+- Do not ingest identifiable taxpayer records or confidential client documents into this public-law corpus.
+- Keep embeddings and local vector indexes out of Git; build them from committed source data and manifests.
+
+## Next data-processing gates
+
+1. Acquire canonical official PDFs/HTML exports for the seven registry entries.
+2. Verify source binary and SHA-256; capture all date/status/related-regulation fields.
+3. Complete amendment chains for KUP, PPh, and PPN.
+4. Extract exact article/paragraph/letter/annex units and compare against visible official text.
+5. Build duplicate detection, structural validation, and citation-locator validation.
+6. Expand the corpus by tax topic only after source-status review.
+7. Produce a corpus inventory and storage report before any index build.
+
+## Current quality counters
+
+| Metric | Current |
+|---|---:|
+| Registry entries | 7 |
+| Official DJP landing pages reviewed | 7 |
+| Seed chunks | 6 |
+| Verbatim chunks | 1 |
+| Provisional summary chunks | 5 |
+| Canonical source binaries archived and checksummed | 0 |
+| Complete amendment chains | 0 |
+| Production-ready chunks | 0 |
