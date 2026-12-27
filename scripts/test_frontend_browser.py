@@ -155,7 +155,9 @@ def main() -> None:
             page.fill("#reset-new-password", "new-browser-password-123")
             page.fill("#reset-confirm-password", "new-browser-password-123")
             page.click("#auth-reset-submit")
-            page.wait_for_function("document.getElementById('auth-message').textContent.includes('berhasil diperbarui')")
+            page.wait_for_function(
+                "document.getElementById('auth-message').textContent.includes('berhasil diperbarui')"
+            )
             assert state["reset_payload"] == {
                 "newPassword": "new-browser-password-123",
                 "token": "browser-reset-token",
@@ -232,7 +234,10 @@ def main() -> None:
         server.server_close()
         thread.join(timeout=2)
 
-    print("Lumivara browser E2E: password reset callback, email OTP verification, Owner TOTP enrollment, dashboard, transactions and import PASS")
+    print(
+        "Lumivara browser E2E: password reset callback, email OTP verification, "
+        "Owner TOTP enrollment, dashboard, transactions and import PASS"
+    )
 
 
 if __name__ == "__main__":
