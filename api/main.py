@@ -14,6 +14,14 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
 from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
+from api.owner_mfa import (
+    TotpCodeRequest,
+    owner_mfa_claims,
+    owner_mfa_confirm,
+    owner_mfa_enroll,
+    owner_mfa_status,
+    owner_mfa_verify,
+)
 
 app = FastAPI(title="Lumivara API", version="0.1.0", docs_url=None, redoc_url=None)
 
@@ -606,3 +614,33 @@ def get_import_batch(
         "rejections": [{**row, "id": str(row["id"])} for row in rejections],
         "reports": [{**row, "id": str(row["id"])} for row in reports],
     }
+
+
+@app.get("/v1/owner/mfa/status")
+def owner_mfa_status_route(
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+) -> dict[str, Any]:
+    return owner_mfa_status(claims)
+
+
+@app.post("/v1/owner/mfa/enroll")
+def owner_mfa_enroll_route(
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+) -> dict[str, str]:
+    return owner_mfa_enroll(claims)
+
+
+@app.post("/v1/owner/mfa/confirm")
+def owner_mfa_confirm_route(
+    request: TotpCodeRequest,
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+) -> dict[str, Any]:
+    return owner_mfa_confirm(request, claims)
+
+
+@app.post("/v1/owner/mfa/verify")
+def owner_mfa_verify_route(
+    request: TotpCodeRequest,
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+) -> dict[str, Any]:
+    return owner_mfa_verify(request, claims)

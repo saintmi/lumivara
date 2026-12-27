@@ -9,18 +9,13 @@ import struct
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
-from urllib.parse import quote
-
+from fastapi import Header, HTTPException
 import jwt
 import psycopg
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from fastapi import APIRouter, Depends, Header, HTTPException
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
-from api.main import verified_claims
-
-router = APIRouter(prefix="/v1/owner/mfa", tags=["owner-authentication"])
 OWNER_EMAIL = "koenbroto@gmail.com"
 OWNER_AUTH_ROLE = "lumivara_owner_auth_runtime"
 TOTP_PERIOD_SECONDS = 30
@@ -32,7 +27,6 @@ class TotpCodeRequest(BaseModel):
 
 
 def totp_code(secret: str, timestamp: float | None = None) -> str:
-    """Return an RFC 6238-compatible six-digit TOTP for deterministic testing."""
     counter = int((time.time() if timestamp is None else timestamp) // TOTP_PERIOD_SECONDS)
     key = base64.b32decode(secret + "=" * (-len(secret) % 8), casefold=True)
     digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
@@ -140,9 +134,7 @@ def _issue_owner_token(user: dict[str, Any]) -> str:
     )
 
 
-def owner_mfa_claims(
-    authorization: Annotated[str | None, Header()] = None,
-) -> dict[str, Any]:
+def owner_mfa_claims(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Owner MFA bearer token required")
     issuer = os.environ.get("OWNER_MFA_ISSUER", "https://lumivara-api.vercel.app/owner-mfa")
@@ -163,10 +155,7 @@ def owner_mfa_claims(
     return claims
 
 
-@router.get("/status")
-def owner_mfa_status(
-    claims: Annotated[dict[str, Any], Depends(verified_claims)],
-) -> dict[str, Any]:
+def owner_mfa_status(claims: dict[str, Any]) -> dict[str, Any]:
     with _owner_auth_connection() as conn:
         user = _owner_user(conn, claims)
         row = conn.execute(
@@ -176,10 +165,7 @@ def owner_mfa_status(
     return {"owner": OWNER_EMAIL, "enabled": bool(row and row["enabled"])}
 
 
-@router.post("/enroll")
-def owner_mfa_enroll(
-    claims: Annotated[dict[str, Any], Depends(verified_claims)],
-) -> dict[str, str]:
+def owner_mfa_enroll(claims: dict[str, Any]) -> dict[str, str]:
     key = _encryption_key()
     secret = base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
     with _owner_auth_connection() as conn:
@@ -204,19 +190,13 @@ def owner_mfa_enroll(
             """,
             (user["id"], encrypt_totp_secret(secret, str(user["id"]), key)),
         )
-    label = quote(f"Lumivara:{OWNER_EMAIL}")
-    uri = (
-        f"otpauth://totp/{label}?secret={secret}&issuer=Lumivara"
-        f"&algorithm=SHA1&digits={TOTP_DIGITS}&period={TOTP_PERIOD_SECONDS}"
-    )
-    return {"secret": secret, "otpauth_uri": uri}
+    return {"secret": secret, "otpauth_uri": (
+        f"otpauth://totp/Lumivara%3A{OWNER_EMAIL}?secret={secret}"
+        f"&issuer=Lumivara&algorithm=SHA1&digits={TOTP_DIGITS}&period={TOTP_PERIOD_SECONDS}"
+    )}
 
 
-@router.post("/confirm")
-def owner_mfa_confirm(
-    request: TotpCodeRequest,
-    claims: Annotated[dict[str, Any], Depends(verified_claims)],
-) -> dict[str, Any]:
+def owner_mfa_confirm(request: TotpCodeRequest, claims: dict[str, Any]) -> dict[str, Any]:
     key = _encryption_key()
     recovery_codes = [secrets.token_hex(5).upper() for _ in range(10)]
     with _owner_auth_connection() as conn:
@@ -239,16 +219,10 @@ def owner_mfa_confirm(
             """,
             (user["id"],),
         )
-        conn.execute(
-            "DELETE FROM auth.owner_mfa_recovery_codes WHERE user_id = %s",
-            (user["id"],),
-        )
+        conn.execute("DELETE FROM auth.owner_mfa_recovery_codes WHERE user_id = %s", (user["id"],))
         with conn.cursor() as cursor:
             cursor.executemany(
-                """
-                INSERT INTO auth.owner_mfa_recovery_codes (user_id, code_hash)
-                VALUES (%s, %s)
-                """,
+                "INSERT INTO auth.owner_mfa_recovery_codes (user_id, code_hash) VALUES (%s, %s)",
                 [
                     (user["id"], hashlib.sha256(code.encode("ascii")).hexdigest())
                     for code in recovery_codes
@@ -261,11 +235,7 @@ def owner_mfa_confirm(
     }
 
 
-@router.post("/verify")
-def owner_mfa_verify(
-    request: TotpCodeRequest,
-    claims: Annotated[dict[str, Any], Depends(verified_claims)],
-) -> dict[str, Any]:
+def owner_mfa_verify(request: TotpCodeRequest, claims: dict[str, Any]) -> dict[str, Any]:
     key = _encryption_key()
     denied = False
     locked = False
