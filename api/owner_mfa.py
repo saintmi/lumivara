@@ -16,13 +16,17 @@ OWNER_AUTH_ROLE = "lumivara_owner_auth_runtime"
 def _owner_auth_connection() -> psycopg.Connection:
     dsn = os.environ.get("DATABASE_URL_OWNER_AUTH")
     if not dsn:
-        raise HTTPException(status_code=503, detail="Owner authentication database is not configured")
+        raise HTTPException(
+            status_code=503, detail="Owner authentication database is not configured"
+        )
     try:
         conn = psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5)
         conn.execute(f"SET ROLE {OWNER_AUTH_ROLE}")
         return conn
     except psycopg.Error as exc:
-        raise HTTPException(status_code=503, detail="Owner authentication database unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Owner authentication database unavailable"
+        ) from exc
 
 
 def _owner_user(conn: psycopg.Connection, claims: dict[str, Any]) -> dict[str, Any]:
