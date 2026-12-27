@@ -76,9 +76,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
     def test_operator_can_read_but_cannot_mutate(self):
         app.dependency_overrides[verified_claims] = lambda: {"sub": self.operator_subject}
         try:
-            read_response = self.client.get(
-                f"/v1/{DIVISION}/workflows/sales-orders?limit=10"
-            )
+            read_response = self.client.get(f"/v1/{DIVISION}/workflows/sales-orders?limit=10")
             self.assertEqual(read_response.status_code, 200, read_response.text)
             mutation_response = self.client.post(
                 f"/v1/{DIVISION}/sales-orders",
