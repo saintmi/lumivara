@@ -171,34 +171,39 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   const workflowResources={supplier_alkes:["purchase-orders","purchase-order-lines","grn-staging","grn-lines","inventory-batches","serial-units","qc-inspections","quarantine-events","inventory-ledger","inventory-balances","fefo-stock","recalls","recall-targets","sales-orders","sales-order-lines","picklists","picklist-lines","delivery-runs","delivery-run-orders","equipment-assets","equipment-events","equipment-service-orders","sales-document-intake","customers","customer-qualification"],cadas:["class-sessions","attendance"]};
   const operations={
     supplier_alkes:[
-      ["Buat purchase order","POST","purchase-orders",{po_number:"PO-YYYY-0001",supplier_id:"UUID",order_date:"YYYY-MM-DD",lines:[]}],
+      ["Buat purchase order","POST","purchase-orders",{po_number:"PO-YYYY-0001",supplier_id:"UUID",order_date:"2026-12-27",expected_delivery_date:null,currency_code:"IDR",supplier_quote_reference:null,notes:null,lines:[{product_id:"UUID",uom_id:"UUID",ordered_qty:1,unit_price:0,notes:null}]}],
       ["Ajukan purchase order","POST","purchase-orders/{po_id}/submit",{}],
-      ["Buat GRN staging","POST","grn-staging",{grn_number:"GRN-YYYY-0001",purchase_order_id:"UUID",lines:[]}],
+      ["Buat GRN staging","POST","grn-staging",{grn_number:"GRN-YYYY-0001",purchase_order_id:"UUID",delivery_note_object_key:null,delivery_note_sha256:null,discrepancy_notes:null,lines:[{purchase_order_line_id:"UUID",received_qty:1,supplier_batch_no:"BATCH-001",expiry_date:"2027-12-31",serial_numbers:[],discrepancy_reason:null,evidence_object_key:null}]}],
       ["Ajukan GRN","POST","grn-staging/{grn_id}/submit",{}],
-      ["Buat batch","POST","inventory/batches",{product_id:"UUID",warehouse_id:"UUID",batch_number:"BATCH-001"}],
+      ["Buat batch","POST","inventory/batches",{product_id:"UUID",warehouse_id:"UUID",batch_number:"BATCH-001",manufacture_date:null,expiry_date:"2027-12-31"}],
       ["Daftarkan serial","POST","inventory/serials",{product_id:"UUID",batch_id:"UUID",serial_number:"SERIAL-001"}],
-      ["Buat inspeksi QC","POST","inventory/qc-inspections",{grn_line_id:"UUID",result:"pass"}],
-      ["Posting penerimaan stok setelah QC","POST","inventory/receipts",{grn_staging_id:"UUID"}],
-      ["Buka recall","POST","recalls",{reason:"...",source_type:"batch",source_reference:"..."}],
-      ["Tambah target recall","POST","recalls/{recall_id}/targets",{batch_id:"UUID",affected_quantity:1}],
-      ["Buat sales order","POST","sales-orders",{order_number:"SO-YYYY-0001",customer_name:"...",order_date:"YYYY-MM-DD",lines:[]}],
+      ["Buat inspeksi QC","POST","inventory/qc-inspections",{grn_line_id:"UUID",batch_id:"UUID",serial_unit_id:null,inspection_number:"QC-001",result:"accepted",evidence_object_key:null,evidence_sha256:null,notes:null}],
+      ["Buka karantina","POST","inventory/quarantine-events",{batch_id:"UUID",serial_unit_id:null,reason_code:"QUALITY_ALERT",reason_detail:"Jelaskan alasan karantina"}],
+      ["Lepas karantina setelah QC","POST","inventory/quarantine-events/{event_id}/release",{release_notes:"QC accepted; jelaskan bukti pelepasan"}],
+      ["Posting penerimaan stok setelah QC","POST","inventory/receipts",{movement_number:"RCV-001",product_id:"UUID",warehouse_id:"UUID",batch_id:"UUID",serial_unit_id:null,quantity:1,grn_line_id:"UUID",qc_inspection_id:"UUID"}],
+      ["Buka recall","POST","recalls",{recall_number:"RCL-001",source_type:"manufacturer",source_reference:"REF-001",reason:"Jelaskan alasan recall"}],
+      ["Tambah target recall","POST","recalls/{recall_id}/targets",{batch_id:"UUID",serial_unit_id:null,customer_name:"...",customer_reference:"...",affected_quantity:1,notes:null}],
+      ["Update containment recall","PATCH","recalls/{recall_id}/targets/{target_id}",{containment_state:"customer_notified",notes:"Catatan tindakan containment"}],
+      ["Tutup recall setelah semua target tertangani","POST","recalls/{recall_id}/close",{closure_notes:"Ringkasan penutupan dan bukti containment"}],
+      ["Buat sales order","POST","sales-orders",{order_number:"SO-YYYY-0001",customer_name:"...",customer_reference:null,order_date:"2026-12-27",required_date:null,currency_code:"IDR",notes:null,lines:[{line_no:1,product_id:"UUID",ordered_qty:1,unit_price:0,notes:null}]}],
       ["Ubah status sales order","POST","sales-orders/{order_id}/status",{status:"confirmed"}],
-      ["Buat picklist","POST","picklists",{sales_order_id:"UUID"}],
+      ["Buat picklist","POST","picklists",{picklist_number:"PICK-001",sales_order_id:"UUID",lines:[{sales_order_line_id:"UUID",warehouse_id:"UUID",batch_id:null,serial_unit_id:null,allocated_qty:1}]}],
       ["Reserve picklist FEFO","POST","picklists/{picklist_id}/reserve",{}],
       ["Update baris picklist","PATCH","picklists/{picklist_id}/lines/{line_id}",{picked_qty:1}],
-      ["Buat delivery run","POST","delivery-runs",{run_number:"DLV-001",carrier_name:"..."}],
-      ["Dispatch delivery","POST","delivery-runs/{run_id}/dispatch",{}],
-      ["Selesaikan delivery","POST","delivery-runs/{run_id}/complete",{recipient_name:"..."}],
-      ["Catat retur","POST","returns",{sales_order_id:"UUID",reason:"..."}],
-      ["Buat aset peralatan","POST","equipment/assets",{product_id:"UUID",asset_tag:"ASSET-001"}],
-      ["Catat lifecycle event","POST","equipment/assets/{asset_id}/lifecycle-events",{event_type:"installed",event_at:"YYYY-MM-DD"}],
-      ["Buat service order","POST","equipment/service-orders",{asset_id:"UUID",service_number:"SRV-001",service_type:"maintenance"}]
+      ["Buat delivery run","POST","delivery-runs",{run_number:"DLV-001",carrier_name:"...",driver_name:"...",vehicle_reference:"..."}],
+      ["Dispatch delivery","POST","delivery-runs/{run_id}/dispatch",{sales_order_ids:["UUID"]}],
+      ["Selesaikan delivery","POST","delivery-runs/{run_id}/complete",{proof_object_key:"delivery/proof.jpg",proof_sha256:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],
+      ["Catat retur","POST","returns",{movement_number:"RET-001",product_id:"UUID",warehouse_id:"UUID",batch_id:"UUID",serial_unit_id:null,quantity:1,movement_type:"customer_return",source_type:"sales_order",source_id:"UUID",notes:"Alasan retur"}],
+      ["Buat aset peralatan","POST","equipment/assets",{product_id:"UUID",serial_unit_id:"UUID",customer_name:"...",customer_site:"...",asset_tag:"ASSET-001",installation_date:"2026-12-27",commissioning_date:null,warranty_start:"2026-12-27",warranty_end:"2027-12-27"}],
+      ["Catat lifecycle event","POST","equipment/assets/{asset_id}/lifecycle-events",{event_type:"installed",event_at:"2026-12-27T09:00:00Z",location_text:"...",performed_by:"...",reference_number:null,evidence_object_key:null,evidence_sha256:null,notes:null}],
+      ["Buat service order","POST","equipment/service-orders",{asset_id:"UUID",service_number:"SRV-001",service_type:"preventive",scheduled_at:"2026-12-28T09:00:00Z",assigned_to:"...",findings:null,actions_taken:null}],
+      ["Ubah status service order","PATCH","equipment/service-orders/{service_order_id}/status",{status:"in_progress",findings:"Pemeriksaan awal",actions_taken:"Pekerjaan dimulai",evidence_object_key:null,evidence_sha256:null}]
     ],
     cadas:[
-      ["Buat enrollment","POST","enrollments",{student_id:"UUID",service_id:"UUID",enrollment_code:"ENR-001"}],
+      ["Buat enrollment","POST","enrollments",{enrollment_code:"ENR-001",student_id:"UUID",service_id:"UUID",class_group_id:"UUID",start_date:"2026-12-27",end_date:null,agreed_price:500000,notes:null}],
       ["Ubah status enrollment","PATCH","enrollments/{enrollment_id}/status",{status:"active"}],
-      ["Buat sesi kelas","POST","class-sessions",{session_code:"SES-001",class_group_id:"UUID",scheduled_start:"YYYY-MM-DDTHH:mm:ssZ",scheduled_end:"YYYY-MM-DDTHH:mm:ssZ"}],
-      ["Catat kehadiran","PUT","class-sessions/{session_id}/attendance",{attendance:[{student_id:"UUID",attendance_status:"present"}]}]
+      ["Buat sesi kelas","POST","class-sessions",{session_code:"SES-001",class_group_id:"UUID",scheduled_start:"2026-12-27T09:00:00Z",scheduled_end:"2026-12-27T10:00:00Z",delivery_mode:"in_person",topic:"...",meeting_url:null,tutor_notes:null}],
+      ["Catat kehadiran","PUT","class-sessions/{session_id}/attendance",{records:[{student_id:"UUID",attendance_status:"present",notes:null}]}]
     ]
   };
   function setMessage(message,error=false){$("auth-message").textContent=message;$("auth-message").style.background=error?"#fff0ef":"#fff7e8";$("auth-message").style.color=error?"#963f36":"#8a5b1d";}

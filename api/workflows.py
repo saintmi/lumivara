@@ -123,6 +123,17 @@ class QCInspection(StrictModel):
     evidence_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     notes: str | None = None
 
+class QuarantineOpen(StrictModel):
+    batch_id: UUID | None = None
+    serial_unit_id: UUID | None = None
+    reason_code: str = Field(min_length=1, max_length=80)
+    reason_detail: str = Field(min_length=1, max_length=2000)
+
+
+class QuarantineRelease(StrictModel):
+    release_notes: str = Field(min_length=1, max_length=2000)
+
+
 
 class StockReceipt(StrictModel):
     movement_number: str = Field(min_length=1, max_length=100)
@@ -149,6 +160,14 @@ class RecallTarget(StrictModel):
     customer_reference: str | None = None
     affected_quantity: Decimal | None = Field(default=None, gt=0)
     notes: str | None = None
+
+class RecallTargetUpdate(StrictModel):
+    containment_state: str = Field(pattern=r"^(pending|located|blocked|customer_notified|returned|resolved)$")
+    notes: str | None = None
+
+
+class RecallClose(StrictModel):
+    closure_notes: str = Field(min_length=1, max_length=2000)
 
 
 def _context(division: str, claims: dict[str, Any], required_division: str):
@@ -654,6 +673,200 @@ def create_qc_inspection(
         ) from exc
 
 
+
+
+@router.post("/inventory/quarantine-events", status_code=201)
+def open_quarantine_event(
+    division: str,
+    request: QuarantineOpen,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    if (request.batch_id is None) == (request.serial_unit_id is None):
+        raise HTTPException(status_code=422, detail="Exactly one batch_id or serial_unit_id is required")
+    operation = "inventory:quarantine:open"
+    body = request.model_dump(mode="json")
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            division_id = conn.execute(
+                "SELECT id FROM core.divisions WHERE code=%s", (division,)
+            ).fetchone()["id"]
+            if request.batch_id:
+                target = conn.execute(
+                    """
+                    SELECT quality_state FROM alkes.inventory_batches
+                    WHERE division_id=%s AND id=%s FOR UPDATE
+                    """,
+                    (division_id, str(request.batch_id)),
+                ).fetchone()
+                if target is None:
+                    raise HTTPException(status_code=404, detail="Batch not found")
+                prior_state = target["quality_state"]
+                if prior_state != "released":
+                    raise HTTPException(status_code=409, detail="Only released batches can enter quarantine")
+                conn.execute(
+                    "UPDATE alkes.inventory_batches SET quality_state='quarantine' WHERE division_id=%s AND id=%s",
+                    (division_id, str(request.batch_id)),
+                )
+            else:
+                target = conn.execute(
+                    """
+                    SELECT lifecycle_state FROM alkes.serial_units
+                    WHERE division_id=%s AND id=%s FOR UPDATE
+                    """,
+                    (division_id, str(request.serial_unit_id)),
+                ).fetchone()
+                if target is None:
+                    raise HTTPException(status_code=404, detail="Serial unit not found")
+                prior_state = target["lifecycle_state"]
+                if prior_state not in {"available", "allocated", "returned"}:
+                    raise HTTPException(status_code=409, detail="Serial unit is not eligible for quarantine")
+                conn.execute(
+                    "UPDATE alkes.serial_units SET lifecycle_state='quarantine' WHERE division_id=%s AND id=%s",
+                    (division_id, str(request.serial_unit_id)),
+                )
+            row = conn.execute(
+                """
+                INSERT INTO alkes.quarantine_events
+                  (division_id,batch_id,serial_unit_id,reason_code,reason_detail,opened_by_subject,prior_state)
+                VALUES (%s,%s,%s,%s,%s,%s,%s)
+                RETURNING id,opened_at
+                """,
+                (
+                    division_id,
+                    str(request.batch_id) if request.batch_id else None,
+                    str(request.serial_unit_id) if request.serial_unit_id else None,
+                    request.reason_code,
+                    request.reason_detail,
+                    user["subject"],
+                    prior_state,
+                ),
+            ).fetchone()
+            response = {
+                "id": str(row["id"]),
+                "status": "quarantine",
+                "prior_state": prior_state,
+                "opened_at": row["opened_at"].isoformat(),
+            }
+            _audit(conn, division, user["user_id"], "inventory.quarantine.opened", "alkes.quarantine_events", str(row["id"]), idempotency_key)
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Quarantine event rejected by inventory constraints") from exc
+
+
+@router.post("/inventory/quarantine-events/{event_id}/release")
+def release_quarantine_event(
+    division: str,
+    event_id: UUID,
+    request: QuarantineRelease,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "inventory:quarantine:release"
+    body = {"event_id": str(event_id), **request.model_dump(mode="json")}
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            division_id = conn.execute(
+                "SELECT id FROM core.divisions WHERE code=%s", (division,)
+            ).fetchone()["id"]
+            event = conn.execute(
+                """
+                SELECT id,batch_id,serial_unit_id,prior_state,opened_at,released_at
+                FROM alkes.quarantine_events
+                WHERE division_id=%s AND id=%s FOR UPDATE
+                """,
+                (division_id, str(event_id)),
+            ).fetchone()
+            if event is None:
+                raise HTTPException(status_code=404, detail="Quarantine event not found")
+            if event["released_at"] is not None:
+                raise HTTPException(status_code=409, detail="Quarantine event is already released")
+            if not event["prior_state"]:
+                raise HTTPException(status_code=409, detail="Quarantine event requires manual state reconciliation")
+            if event["batch_id"]:
+                qc = conn.execute(
+                    """
+                    SELECT 1 FROM alkes.qc_inspections
+                    WHERE division_id=%s AND batch_id=%s AND result='accepted'
+                      AND inspected_at >= %s LIMIT 1
+                    """,
+                    (division_id, event["batch_id"], event["opened_at"]),
+                ).fetchone()
+                target = "batch"
+            else:
+                qc = conn.execute(
+                    """
+                    SELECT 1 FROM alkes.qc_inspections
+                    WHERE division_id=%s AND serial_unit_id=%s AND result='accepted'
+                      AND inspected_at >= %s LIMIT 1
+                    """,
+                    (division_id, event["serial_unit_id"], event["opened_at"]),
+                ).fetchone()
+                target = "serial"
+            if qc is None:
+                raise HTTPException(status_code=409, detail="Release requires an accepted QC inspection after quarantine opened")
+            recall = conn.execute(
+                """
+                SELECT 1
+                FROM alkes.recall_targets t
+                JOIN alkes.recall_cases c
+                  ON c.division_id=t.division_id AND c.id=t.recall_case_id
+                WHERE t.division_id=%s AND c.status <> 'closed'
+                  AND ((%s::uuid IS NOT NULL AND t.batch_id=%s)
+                    OR (%s::uuid IS NOT NULL AND t.serial_unit_id=%s))
+                LIMIT 1
+                """,
+                (
+                    division_id,
+                    event["batch_id"],
+                    event["batch_id"],
+                    event["serial_unit_id"],
+                    event["serial_unit_id"],
+                ),
+            ).fetchone()
+            if recall:
+                raise HTTPException(status_code=409, detail="Active recall containment prevents quarantine release")
+            if target == "batch":
+                conn.execute(
+                    "UPDATE alkes.inventory_batches SET quality_state=%s WHERE division_id=%s AND id=%s",
+                    (event["prior_state"], division_id, event["batch_id"]),
+                )
+            else:
+                conn.execute(
+                    "UPDATE alkes.serial_units SET lifecycle_state=%s WHERE division_id=%s AND id=%s",
+                    (event["prior_state"], division_id, event["serial_unit_id"]),
+                )
+            conn.execute(
+                """
+                UPDATE alkes.quarantine_events
+                SET released_by_subject=%s,released_at=now(),release_notes=%s
+                WHERE division_id=%s AND id=%s
+                """,
+                (user["subject"], request.release_notes, division_id, str(event_id)),
+            )
+            response = {"id": str(event_id), "status": "released", "restored_state": event["prior_state"]}
+            _audit(conn, division, user["user_id"], "inventory.quarantine.released", "alkes.quarantine_events", str(event_id), idempotency_key)
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Quarantine release rejected by QC, recall or inventory constraints") from exc
+
+
 @router.get("/inventory/fefo")
 def list_fefo_stock(
     division: str,
@@ -808,6 +1021,112 @@ def add_recall_target(
         raise HTTPException(
             status_code=409, detail="Recall target rejected by constraints"
         ) from exc
+
+
+
+
+@router.patch("/recalls/{recall_id}/targets/{target_id}")
+def update_recall_target(
+    division: str,
+    recall_id: UUID,
+    target_id: UUID,
+    request: RecallTargetUpdate,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "recall:target:update"
+    body = {"recall_id": str(recall_id), "target_id": str(target_id), **request.model_dump(mode="json")}
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            division_id = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (division,)).fetchone()["id"]
+            case = conn.execute(
+                "SELECT status FROM alkes.recall_cases WHERE division_id=%s AND id=%s FOR UPDATE",
+                (division_id, str(recall_id)),
+            ).fetchone()
+            if case is None:
+                raise HTTPException(status_code=404, detail="Recall case not found")
+            if case["status"] == "closed":
+                raise HTTPException(status_code=409, detail="Closed recall cannot be changed")
+            row = conn.execute(
+                """
+                UPDATE alkes.recall_targets
+                SET containment_state=%s,notes=%s
+                WHERE division_id=%s AND recall_case_id=%s AND id=%s
+                RETURNING id,containment_state
+                """,
+                (request.containment_state, request.notes, division_id, str(recall_id), str(target_id)),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Recall target not found")
+            response = {"id": str(row["id"]), "containment_state": row["containment_state"]}
+            _audit(conn, division, user["user_id"], "recall.target.updated", "alkes.recall_targets", str(row["id"]), idempotency_key)
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Recall target update rejected") from exc
+
+
+@router.post("/recalls/{recall_id}/close")
+def close_recall(
+    division: str,
+    recall_id: UUID,
+    request: RecallClose,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "recall:close"
+    body = {"recall_id": str(recall_id), **request.model_dump(mode="json")}
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            division_id = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (division,)).fetchone()["id"]
+            case = conn.execute(
+                "SELECT status FROM alkes.recall_cases WHERE division_id=%s AND id=%s FOR UPDATE",
+                (division_id, str(recall_id)),
+            ).fetchone()
+            if case is None:
+                raise HTTPException(status_code=404, detail="Recall case not found")
+            if case["status"] == "closed":
+                raise HTTPException(status_code=409, detail="Recall is already closed")
+            counts = conn.execute(
+                """
+                SELECT count(*) AS total,
+                       count(*) FILTER (WHERE containment_state IN ('pending','located')) AS unresolved
+                FROM alkes.recall_targets
+                WHERE division_id=%s AND recall_case_id=%s
+                """,
+                (division_id, str(recall_id)),
+            ).fetchone()
+            if counts["total"] == 0 or counts["unresolved"] > 0:
+                raise HTTPException(status_code=409, detail="Recall cannot close while targets are missing or unresolved")
+            row = conn.execute(
+                """
+                UPDATE alkes.recall_cases
+                SET status='closed',closed_at=now(),closed_by_subject=%s,closure_notes=%s
+                WHERE division_id=%s AND id=%s
+                RETURNING id,status,closed_at
+                """,
+                (user["subject"], request.closure_notes, division_id, str(recall_id)),
+            ).fetchone()
+            response = {"id": str(row["id"]), "status": row["status"], "closed_at": row["closed_at"].isoformat()}
+            _audit(conn, division, user["user_id"], "recall.closed", "alkes.recall_cases", str(row["id"]), idempotency_key)
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Recall closure rejected") from exc
 
 
 @router.post("/enrollments", status_code=201)
@@ -1857,6 +2176,13 @@ class EquipmentServiceOrderCreate(StrictModel):
     findings: str | None = None
     actions_taken: str | None = None
 
+class EquipmentServiceOrderStatusChange(StrictModel):
+    status: str = Field(pattern=r"^(scheduled|in_progress|completed|cancelled)$")
+    findings: str | None = None
+    actions_taken: str | None = None
+    evidence_object_key: str | None = None
+    evidence_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
 
 @router.post("/equipment/assets", status_code=201)
 def create_equipment_asset(
@@ -2038,6 +2364,86 @@ def create_equipment_service_order(
         raise HTTPException(
             status_code=409, detail="Service order rejected by constraints"
         ) from exc
+
+
+
+
+@router.patch("/equipment/service-orders/{service_order_id}/status")
+def update_equipment_service_order_status(
+    division: str,
+    service_order_id: UUID,
+    request: EquipmentServiceOrderStatusChange,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _context(division, claims, "supplier_alkes")
+    operation = "equipment:service:status"
+    body = {"service_order_id": str(service_order_id), **request.model_dump(mode="json")}
+    transitions = {
+        "open": {"scheduled", "in_progress", "cancelled"},
+        "scheduled": {"in_progress", "cancelled"},
+        "in_progress": {"completed", "cancelled"},
+    }
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            division_id = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (division,)).fetchone()["id"]
+            current = conn.execute(
+                """
+                SELECT status,findings,actions_taken
+                FROM alkes.equipment_service_orders
+                WHERE division_id=%s AND id=%s FOR UPDATE
+                """,
+                (division_id, str(service_order_id)),
+            ).fetchone()
+            if current is None:
+                raise HTTPException(status_code=404, detail="Equipment service order not found")
+            if request.status not in transitions.get(current["status"], set()):
+                raise HTTPException(status_code=409, detail="Invalid equipment service status transition")
+            if request.status == "completed" and not (
+                (request.findings or current["findings"])
+                and (request.actions_taken or current["actions_taken"])
+            ):
+                raise HTTPException(status_code=422, detail="Completion requires findings and actions_taken")
+            row = conn.execute(
+                """
+                UPDATE alkes.equipment_service_orders
+                SET status=%s,
+                    completed_at=CASE WHEN %s='completed' THEN now() ELSE completed_at END,
+                    findings=COALESCE(%s,findings),
+                    actions_taken=COALESCE(%s,actions_taken),
+                    evidence_object_key=COALESCE(%s,evidence_object_key),
+                    evidence_sha256=COALESCE(%s,evidence_sha256)
+                WHERE division_id=%s AND id=%s
+                RETURNING id,service_number,status,completed_at
+                """,
+                (
+                    request.status,
+                    request.status,
+                    request.findings,
+                    request.actions_taken,
+                    request.evidence_object_key,
+                    request.evidence_sha256,
+                    division_id,
+                    str(service_order_id),
+                ),
+            ).fetchone()
+            response = {
+                "id": str(row["id"]),
+                "service_number": row["service_number"],
+                "status": row["status"],
+                "completed_at": row["completed_at"].isoformat() if row["completed_at"] else None,
+            }
+            _audit(conn, division, user["user_id"], "equipment.service.status_changed", "alkes.equipment_service_orders", str(row["id"]), idempotency_key)
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Equipment service status change rejected") from exc
 
 
 # =====================================================================
@@ -2536,6 +2942,7 @@ WORKFLOW_READS: dict[str, dict[str, tuple[str, tuple[str, ...], str, bool]]] = {
                 "serial_unit_id",
                 "reason_code",
                 "reason_detail",
+                "prior_state",
                 "opened_by_subject",
                 "opened_at",
                 "released_by_subject",
