@@ -3431,7 +3431,7 @@ Validation performed against committed GitHub contents:
 - Worker remains inactive. Production still lacks ODOO_WEBHOOK_URL and ODOO_WEBHOOK_SECRET, and the Odoo receiver/reconciliation E2E has not been exercised. Do not start the worker until the real endpoint and secret are configured and tested.
 
 **Production deployment and acceptance**
-- Latest code is on GitHub main, but Vercel deployment creation returned HTTP 402 api-deployments-free-per-day with a 24-hour retry window. The latest Production deployment still points to commit e8882dd4ae653edb7b134aabe2bf20f95a901081, not the current main commit. The new Owner environment variables therefore await a fresh deployment. No Vercel billing or team setting was changed.
+- Latest code is on GitHub main, but Vercel deployment creation returned HTTP 402 api-deployments-free-per-day with a 24-hour retry window. The latest Production deployment still points to commit 386237a44dc52289ff33bf18b8b085bac277f58e, not the current main commit. The new Owner environment variables therefore await a fresh deployment. No Vercel billing or team setting was changed.
 - The Vercel CLI is not installed in the execution environment, so the mapped CLI fallback was unavailable. A new deployment requires the user to resolve the Vercel deployment quota/billing gate or retry after the quota window.
 - Backup: manual Neon snapshot available. Restore rehearsal: BLOCKED by main-only branch policy and the prohibition on autonomous destructive finalization. Automatic snapshot schedule: not configured.
 - Odoo live delivery, live password-reset/email verification, first TOTP enrollment, production /owner browser test, live transactional smoke test, restore rehearsal and final acceptance remain open.
@@ -3461,7 +3461,7 @@ Validation performed against committed GitHub contents:
 - The test also verifies that serial-tracked products must carry serial manifests on GRN lines and pass QC before equipment asset registration.
 
 **Outstanding external/production gates**
-- Vercel Production is still on the older deployment commit e8882dd4ae653edb7b134aabe2bf20f95a901081. New production Owner secrets are configured but cannot take effect until a new deployment. Vercel returned HTTP 402 api-deployments-free-per-day with a 24-hour retry window; no billing setting was changed and no CLI was available in the execution environment.
+- Vercel Production is READY at deployment dpl_DfXmxtmwZC8djHPPy2v4b2dT1NTu, commit 386237a44dc52289ff33bf18b8b085bac277f58e. This deployment includes /owner and the Neon Auth session-JWT flow; Owner MFA environment variables predate it. It is behind current main and does not include the latest lifecycle workflow changes. A manual deployment request returned HTTP 402 api-deployments-free-per-day with a 24-hour retry window; no billing setting was changed and no CLI was available in the execution environment.
 - Owner's Neon Auth account and DB memberships exist, but first-factor password reset/email verification and first TOTP enrollment remain user actions. Live browser sign-in is not yet verified.
 - Odoo worker remains inactive until ODOO_WEBHOOK_URL and ODOO_WEBHOOK_SECRET are supplied and a receiver E2E passes.
 - Neon automatic snapshot scheduling is not enabled for this project. The available manual snapshot is pre-marathon, not a post-migration backup. A new manual snapshot hit the project's snapshot limit. Restore rehearsal is not performed because a temporary branch is prohibited and finalizing a restore to main would be destructive.

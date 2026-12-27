@@ -176,3 +176,11 @@ The Odoo outbox worker is implemented in `scripts/odoo_outbox_worker.py` with le
 - PostgreSQL-backed integration tests cover quarantine release gating, QC state transitions, recall target containment/closure, serial QC and equipment service-order completion.
 - CI #771 passed PostgreSQL 18 migration/integration and Chromium browser E2E. The browser test uses mocked auth/backend; production live login and Odoo receiver acceptance remain separate gates.
 - Current main commit: 0eea4dfa19122e7bb5a136d88cc7970ac1c94d7d. Vercel production deployment remains blocked by the daily free API deployment quota (HTTP 402, 24-hour retry window).
+
+
+## Production Owner route verification — 2026-12-27
+
+- Latest READY Production deployment: dpl_DfXmxtmwZC8djHPPy2v4b2dT1NTu, commit 386237a44dc52289ff33bf18b8b085bac277f58e.
+- That deployed commit contains the /owner SPA rewrite, Owner MFA API routes, and Neon Managed Auth GET /get-session / Set-Auth-Jwt flow. Owner MFA Production environment variables were created before this deployment.
+- Production Owner URL: https://lumivara-api.vercel.app/owner. The route is deployed, but live password reset/email verification, first TOTP enrollment and a complete authenticated sign-in have not yet been verified.
+- Current main is newer (code commit 0eea4dfa19122e7bb5a136d88cc7970ac1c94d7d plus documentation checkpoint 69c10772d77841dc0771f38a718cc09b7623b9c7). The deployed release therefore does not yet contain the latest quarantine, recall and equipment lifecycle changes.
