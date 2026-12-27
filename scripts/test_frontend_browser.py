@@ -98,9 +98,7 @@ def main() -> None:
         path = urlparse(request.url).path
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
             key = request.headers.get("idempotency-key")
-            state["mutation_requests"].append(
-                {"method": request.method, "path": path, "key": key}
-            )
+            state["mutation_requests"].append({"method": request.method, "path": path, "key": key})
             if not key:
                 fulfill(route, {"detail": "Idempotency-Key header required"}, 400)
                 return
@@ -271,7 +269,10 @@ def main() -> None:
             assert state["mutation_requests"][-1]["key"]
             page.select_option("#tx-operation", index=12)
             page.fill("#tx-path-params", '{"recall_id":"RCL-1","target_id":"TGT-1"}')
-            page.fill("#tx-payload", '{"containment_state":"customer_notified","notes":"browser retry test"}')
+            page.fill(
+                "#tx-payload",
+                '{"containment_state":"customer_notified","notes":"browser retry test"}',
+            )
             page.click("#tx-submit")
             page.wait_for_function(
                 "document.getElementById('auth-message').textContent.includes('Temporary test outage')"
@@ -308,7 +309,10 @@ def main() -> None:
             page.wait_for_selector("#page-transactions.active")
             page.select_option("#tx-operation", index=3)
             page.fill("#tx-path-params", '{"session_id":"SESSION-1"}')
-            page.fill("#tx-payload", '{"records":[{"student_id":"00000000-0000-0000-0000-000000000001","attendance_status":"present","notes":null}]}')
+            page.fill(
+                "#tx-payload",
+                '{"records":[{"student_id":"00000000-0000-0000-0000-000000000001","attendance_status":"present","notes":null}]}',
+            )
             page.click("#tx-submit")
             page.wait_for_function(
                 "document.getElementById('tx-result').textContent.includes('SESSION-1')"
