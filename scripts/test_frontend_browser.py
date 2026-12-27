@@ -40,7 +40,7 @@ def main() -> None:
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=public_dir))
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    state = {"signed_in": False, "email": "", "totp_enabled": False}
+    state = {"signed_in": False, "email": "", "totp_enabled": False, "reset_payload": None}
 
     def auth_mock(route) -> None:
         request = route.request
@@ -63,6 +63,9 @@ def main() -> None:
             else:
                 fulfill(route, {"message": "No session"}, 401, cors=True)
         elif path.endswith("/request-password-reset"):
+            fulfill(route, {"status": True}, cors=True)
+        elif path.endswith("/reset-password"):
+            state["reset_payload"] = request.post_data_json or {}
             fulfill(route, {"status": True}, cors=True)
         elif path.endswith("/send-verification-email"):
             fulfill(route, {"status": True}, cors=True)
@@ -138,8 +141,20 @@ def main() -> None:
             page = browser.new_page()
             page.route("**/lumivara/auth/**", auth_mock)
             page.route("**/v1/**", api_mock)
-            page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="domcontentloaded")
+            base_url = f"http://127.0.0.1:{server.server_port}"
+            page.goto(base_url + "/?token=browser-reset-token", wait_until="domcontentloaded")
+            page.wait_for_selector("#auth-reset-step:not([hidden])")
+            page.fill("#reset-new-password", "new-browser-password-123")
+            page.fill("#reset-confirm-password", "new-browser-password-123")
+            page.click("#auth-reset-submit")
+            page.wait_for_function("document.getElementById('auth-message').textContent.includes('berhasil diperbarui')")
+            assert state["reset_payload"] == {
+                "newPassword": "new-browser-password-123",
+                "token": "browser-reset-token",
+            }
+            assert page.locator("#auth-login-step").is_visible()
 
+            page.goto(base_url, wait_until="domcontentloaded")
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
             page.wait_for_selector("#auth-enroll-step:not([hidden])")
@@ -198,7 +213,7 @@ def main() -> None:
         server.server_close()
         thread.join(timeout=2)
 
-    print("Lumivara browser E2E: Owner TOTP enrollment, dashboard, transactions and import PASS")
+    print("Lumivara browser E2E: password reset callback, Owner TOTP enrollment, dashboard, transactions and import PASS")
 
 
 if __name__ == "__main__":
