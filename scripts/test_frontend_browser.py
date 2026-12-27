@@ -15,7 +15,9 @@ class QuietHandler(SimpleHTTPRequestHandler):
         return
 
 
-def fulfill(route, data, status: int = 200, cors: bool = False) -> None:
+def fulfill(
+    route, data, status: int = 200, cors: bool = False, extra_headers: dict[str, str] | None = None
+) -> None:
     headers = {"Content-Type": "application/json"}
     if cors:
         origin = route.request.headers.get("origin", "*")
@@ -25,8 +27,11 @@ def fulfill(route, data, status: int = 200, cors: bool = False) -> None:
                 "Access-Control-Allow-Credentials": "true",
                 "Access-Control-Allow-Headers": "content-type",
                 "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+                "Access-Control-Expose-Headers": "Set-Auth-Jwt",
             }
         )
+    if extra_headers:
+        headers.update(extra_headers)
     route.fulfill(status=status, headers=headers, body=json.dumps(data))
 
 
@@ -47,13 +52,16 @@ def main() -> None:
             state["signed_in"] = True
             state["email"] = payload.get("email", "")
             fulfill(route, {"user": {"email": state["email"]}}, cors=True)
-        elif path.endswith("/token"):
+        elif path.endswith("/get-session"):
             if state["signed_in"]:
-                fulfill(route, {"token": "neon-test-token"}, cors=True)
+                fulfill(
+                    route,
+                    {"user": {"email": state["email"]}, "session": {}},
+                    cors=True,
+                    extra_headers={"Set-Auth-Jwt": "neon-test-token"},
+                )
             else:
                 fulfill(route, {"message": "No session"}, 401, cors=True)
-        elif path.endswith("/get-session"):
-            fulfill(route, {"user": {"email": state["email"]}}, cors=True)
         elif path.endswith("/request-password-reset"):
             fulfill(route, {"status": True}, cors=True)
         elif path.endswith("/send-verification-email"):
