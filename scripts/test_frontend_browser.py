@@ -118,6 +118,9 @@ def main() -> None:
 
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
+            page.wait_for_selector("#auth-enroll-step:not([hidden])")
+            page.fill("#totp-enroll-code", "123456")
+            page.click("#totp-confirm")
             page.wait_for_selector("#page-owner.active")
             assert "Test Supplier" in page.locator("#owner-table").inner_text()
             assert page.locator("#owner-recovery").is_visible()
