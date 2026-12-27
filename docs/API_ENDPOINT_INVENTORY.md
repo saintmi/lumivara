@@ -154,3 +154,25 @@ The Odoo outbox worker is implemented in `scripts/odoo_outbox_worker.py` with le
 - Division admins receive the transaction workspace and CSV import preview/apply/history. The Owner dashboard remains read-only.
 - CI #761 passed PostgreSQL 18 integration and Chromium browser E2E. Browser E2E uses mocked auth/backend; it is not a substitute for live production login, data acceptance or Odoo delivery.
 - Current main commit is 41770cfe0b27c439adb0aa451f190e7eab959480. Production deployment is blocked by Vercel's daily free API deployment quota (HTTP 402, 24-hour retry window). The current Production deployment is on an older commit; do not claim production acceptance.
+
+
+## Lifecycle API addendum — 2026-12-27 (CI #771 PASS)
+
+### Inventory quarantine and QC disposition
+- POST /v1/{division}/inventory/quarantine-events — opens a quarantine event for one released batch or eligible serial unit; database trigger moves the target into quarantine and stores prior state.
+- POST /v1/{division}/inventory/quarantine-events/{event_id}/release — requires an accepted QC inspection after the event opened and no active recall containment. Database trigger restores the prior state.
+- QC result accepted releases an unquarantined batch/serial; accepted QC does not bypass an open quarantine. QC result quarantined automatically opens an event. QC result rejected closes an active event with rejected disposition.
+- Quarantine events expose prior_state and disposition in the workflow read API. Forced RLS remains enabled.
+
+### Recall containment and closure
+- PATCH /v1/{division}/recalls/{recall_id}/targets/{target_id} — updates containment_state and notes for an open recall.
+- POST /v1/{division}/recalls/{recall_id}/close — closes only when at least one target exists and no target remains pending or located.
+
+### Equipment service lifecycle
+- PATCH /v1/{division}/equipment/service-orders/{service_order_id}/status — supports valid open/scheduled/in_progress transitions to completed or cancelled. Completion requires findings and actions_taken; completed/cancelled orders are terminal.
+
+### Browser and PostgreSQL acceptance
+- Transaction workspace templates now match the backend Pydantic models for PO lines, GRN lines, QC, receipts, recall, picklists, delivery, returns, equipment and CADAS attendance.
+- PostgreSQL-backed integration tests cover quarantine release gating, QC state transitions, recall target containment/closure, serial QC and equipment service-order completion.
+- CI #771 passed PostgreSQL 18 migration/integration and Chromium browser E2E. The browser test uses mocked auth/backend; production live login and Odoo receiver acceptance remain separate gates.
+- Current main commit: 0eea4dfa19122e7bb5a136d88cc7970ac1c94d7d. Vercel production deployment remains blocked by the daily free API deployment quota (HTTP 402, 24-hour retry window).

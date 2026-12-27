@@ -3436,3 +3436,33 @@ Validation performed against committed GitHub contents:
 - Backup: manual Neon snapshot available. Restore rehearsal: BLOCKED by main-only branch policy and the prohibition on autonomous destructive finalization. Automatic snapshot schedule: not configured.
 - Odoo live delivery, live password-reset/email verification, first TOTP enrollment, production /owner browser test, live transactional smoke test, restore rehearsal and final acceptance remain open.
 - **Overall product status: NOT PRODUCTION-READY. Production acceptance is withheld until the current main commit is deployed, the Owner completes password/email/TOTP setup, Odoo endpoint/secret and E2E are available, and backup/restore acceptance is explicitly resolved.**
+
+
+## 25.7 Quarantine, recall and equipment lifecycle completion — 2026-12-27
+
+**CI and current main**
+- Current main commit 0eea4dfa19122e7bb5a136d88cc7970ac1c94d7d passed CI #771 (2/2 jobs).
+- package-and-static PASS: API imports, JWT and Owner TOTP tests, workflow allowlists, frontend static checks, Chromium E2E, Ruff lint and format.
+- postgresql-18-migrations PASS: 12 ordered migrations, RLS checks, import validation and PostgreSQL-backed workflow integration tests.
+- Historical CI #742 remains an immutable failed run on its old commit; the corrected main branch is validated by #771 PASS.
+
+**Neon main**
+- Migration 0012_quarantine_disposition applied to the existing Neon main branch. Live catalog verifies 12 migration records with SHA-256 checksums, 50 tables, 48 forced-RLS tables and 98 policies.
+- Quarantine events now preserve prior inventory state and disposition. QC acceptance cannot bypass an active quarantine; explicit release restores the prior state only after accepted QC and no active recall. QC rejection closes an active quarantine as rejected; QC quarantine creates an event automatically.
+- Live database verifies the quarantine release trigger, QC disposition trigger and forced RLS. No production inventory rows were changed by this schema rollout.
+
+**Backend workflow completion wave**
+- Added division-scoped quarantine open/release routes.
+- Added recall target containment update and recall closure; closure is rejected while targets are missing or unresolved.
+- Added equipment service-order status transitions: open → scheduled/in_progress → completed/cancelled, with completion findings and actions required.
+- Updated transaction UI templates to match actual Pydantic request models and added the quarantine, recall and service-order lifecycle operations.
+- Supplier Alkes transaction UI now exposes 27 operations; CADAS exposes 4. The existing workflow read allowlist remains 25 Supplier Alkes resources and 2 CADAS resources.
+- PostgreSQL integration tests now exercise: accepted QC before quarantine, blocked early release, accepted QC after quarantine, release restoring the original batch state, recall target update/closure, serial QC and equipment service-order completion.
+- The test also verifies that serial-tracked products must carry serial manifests on GRN lines and pass QC before equipment asset registration.
+
+**Outstanding external/production gates**
+- Vercel Production is still on the older deployment commit e8882dd4ae653edb7b134aabe2bf20f95a901081. New production Owner secrets are configured but cannot take effect until a new deployment. Vercel returned HTTP 402 api-deployments-free-per-day with a 24-hour retry window; no billing setting was changed and no CLI was available in the execution environment.
+- Owner's Neon Auth account and DB memberships exist, but first-factor password reset/email verification and first TOTP enrollment remain user actions. Live browser sign-in is not yet verified.
+- Odoo worker remains inactive until ODOO_WEBHOOK_URL and ODOO_WEBHOOK_SECRET are supplied and a receiver E2E passes.
+- Neon automatic snapshot scheduling is not enabled for this project. The available manual snapshot is pre-marathon, not a post-migration backup. A new manual snapshot hit the project's snapshot limit. Restore rehearsal is not performed because a temporary branch is prohibited and finalizing a restore to main would be destructive.
+- **Production acceptance remains withheld.** Required gates: deploy current main, complete Owner password/email/TOTP setup, provide Odoo endpoint/secret and pass Odoo E2E, establish a current backup and explicitly approve a restore-rehearsal target.
