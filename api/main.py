@@ -16,7 +16,6 @@ from pydantic import BaseModel, Field
 from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
 from api.owner_mfa import (
     TotpCodeRequest,
-    owner_mfa_claims,
     owner_mfa_confirm,
     owner_mfa_enroll,
     owner_mfa_status,

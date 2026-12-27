@@ -1,0 +1,161 @@
+from __future__ import annotations
+
+import json
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format: str, *args) -> None:
+        return
+
+
+def fulfill(route, data, status: int = 200, cors: bool = False) -> None:
+    headers = {"Content-Type": "application/json"}
+    if cors:
+        origin = route.request.headers.get("origin", "*")
+        headers.update(
+            {
+                "Access-Control-Allow-Origin": origin,
+                "Access-Control-Allow-Credentials": "true",
+                "Access-Control-Allow-Headers": "content-type",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+            }
+        )
+    route.fulfill(status=status, headers=headers, body=json.dumps(data))
+
+
+def main() -> None:
+    public_dir = str((Path(__file__).resolve().parents[1] / "public").resolve())
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=public_dir))
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    state = {"signed_in": False, "email": ""}
+
+    def auth_mock(route) -> None:
+        request = route.request
+        path = urlparse(request.url).path
+        if request.method == "OPTIONS":
+            fulfill(route, {}, 204, cors=True)
+        elif path.endswith("/sign-in/email"):
+            payload = request.post_data_json or {}
+            state["signed_in"] = True
+            state["email"] = payload.get("email", "")
+            fulfill(route, {"user": {"email": state["email"]}}, cors=True)
+        elif path.endswith("/token"):
+            if state["signed_in"]:
+                fulfill(route, {"token": "neon-test-token"}, cors=True)
+            else:
+                fulfill(route, {"message": "No session"}, 401, cors=True)
+        elif path.endswith("/get-session"):
+            fulfill(route, {"user": {"email": state["email"]}}, cors=True)
+        elif path.endswith("/request-password-reset"):
+            fulfill(route, {"status": True}, cors=True)
+        elif path.endswith("/send-verification-email"):
+            fulfill(route, {"status": True}, cors=True)
+        elif path.endswith("/sign-out"):
+            state["signed_in"] = False
+            fulfill(route, {"success": True}, cors=True)
+        else:
+            fulfill(route, {}, 404, cors=True)
+
+    def api_mock(route) -> None:
+        request = route.request
+        path = urlparse(request.url).path
+        if path == "/healthz":
+            fulfill(route, {"status": "ok"})
+        elif path == "/v1/owner/mfa/status":
+            if state["email"] == "koenbroto@gmail.com":
+                fulfill(route, {"owner": state["email"], "enabled": False})
+            else:
+                fulfill(route, {"detail": "Owner identity required"}, 403)
+        elif path == "/v1/owner/mfa/enroll":
+            fulfill(
+                route,
+                {
+                    "secret": "JBSWY3DPEHPK3PXP",
+                    "otpauth_uri": "otpauth://totp/Lumivara:test?secret=JBSWY3DPEHPK3PXP",
+                },
+            )
+        elif path == "/v1/owner/mfa/confirm":
+            fulfill(
+                route,
+                {
+                    "owner_token": "owner-test-token",
+                    "expires_in": 900,
+                    "recovery_codes": ["A1B2C3D4E5", "F6G7H8I9J0"],
+                },
+            )
+        elif path == "/v1/supplier_alkes/me":
+            fulfill(route, {"role": "division_admin", "subject": "division-admin"})
+        elif path.startswith("/v1/supplier_alkes/owner/inspect/catalog/"):
+            fulfill(route, {"items": [{"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}]})
+        elif path.startswith("/v1/supplier_alkes/workflows/"):
+            fulfill(route, {"items": [{"id": "WF-1", "status": "draft"}]})
+        elif path == "/v1/supplier_alkes/purchase-orders" and request.method == "POST":
+            fulfill(route, {"id": "PO-TEST", "status": "draft"})
+        elif path == "/v1/supplier_alkes/imports/preview":
+            fulfill(route, {"batch_id": "batch-1", "status": "validated", "row_count": 1})
+        elif path == "/v1/supplier_alkes/imports/batch-1/apply":
+            fulfill(route, {"batch_id": "batch-1", "status": "applied"})
+        elif path == "/v1/supplier_alkes/imports":
+            fulfill(route, {"items": [{"id": "batch-1", "status": "applied"}]})
+        else:
+            fulfill(route, {"detail": "Unexpected test route: " + path}, 404)
+
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page()
+            page.route("**/lumivara/auth/**", auth_mock)
+            page.route("**/v1/**", api_mock)
+            page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="domcontentloaded")
+
+            page.fill("#auth-password", "browser-test-password")
+            page.click("#auth-login")
+            page.wait_for_selector("#page-owner.active")
+            assert "Test Supplier" in page.locator("#owner-table").inner_text()
+            assert page.locator("#owner-recovery").is_visible()
+            assert "A1B2C3D4E5" in page.locator("#owner-recovery").inner_text()
+
+            state["signed_in"] = False
+            state["email"] = ""
+            page.reload(wait_until="domcontentloaded")
+            page.fill("#auth-email", "division.admin@example.com")
+            page.fill("#auth-password", "browser-test-password")
+            page.click("#auth-login")
+            page.wait_for_selector("#page-transactions.active")
+            assert page.locator('[data-page="imports"]').is_visible()
+
+            page.fill("#tx-payload", '{"po_number":"PO-TEST","supplier_id":"00000000-0000-0000-0000-000000000001","order_date":"2026-12-27","lines":[]}')
+            page.click("#tx-submit")
+            page.wait_for_function("document.getElementById('tx-result').textContent.includes('PO-TEST')")
+            page.set_input_files(
+                "#import-file",
+                {
+                    "name": "suppliers.csv",
+                    "mimeType": "text/csv",
+                    "buffer": b"supplier_code,legal_name\nSUP-01,Test Supplier\n",
+                },
+            )
+            page.click("#import-preview")
+            page.wait_for_function("document.getElementById('import-apply').disabled === false")
+            page.click("#import-apply")
+            page.wait_for_function("document.getElementById('import-status').textContent.includes('selesai')")
+
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+    print("Lumivara browser E2E: Owner TOTP enrollment, dashboard, transactions and import PASS")
+
+
+if __name__ == "__main__":
+    main()

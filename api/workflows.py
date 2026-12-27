@@ -18,6 +18,7 @@ from api.owner_mfa import owner_mfa_claims
 
 router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
 VERIFIED_CLAIMS = Depends(verified_claims)
+OWNER_MFA_CLAIMS = Depends(owner_mfa_claims)
 
 
 class StrictModel(BaseModel):
@@ -2365,7 +2366,7 @@ class OwnerInspectRequest(StrictModel):
 def owner_inspect_catalog(
     division: str,
     resource: str,
-    claims: dict[str, Any] = Depends(owner_mfa_claims),
+    claims: dict[str, Any] = OWNER_MFA_CLAIMS,
     limit: int = 100,
     offset: int = 0,
 ):

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import unittest
 
+from cryptography.exceptions import InvalidTag
+
 from api.index import app
 from api.owner_mfa import (
     OWNER_EMAIL,
@@ -25,7 +27,7 @@ class OwnerTotpTests(unittest.TestCase):
         key = bytes(range(32))
         encrypted = encrypt_totp_secret("JBSWY3DPEHPK3PXP", "owner-1", key)
         self.assertEqual(decrypt_totp_secret(encrypted, "owner-1", key), "JBSWY3DPEHPK3PXP")
-        with self.assertRaises(Exception):
+        with self.assertRaises(InvalidTag):
             decrypt_totp_secret(encrypted, "owner-2", key)
 
     def test_owner_mfa_routes_are_registered(self):
