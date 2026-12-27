@@ -183,6 +183,13 @@ def _context(division: str, claims: dict[str, Any], required_division: str):
     return user, dsn, role
 
 
+def _write_context(division: str, claims: dict[str, Any], required_division: str):
+    user, dsn, role = _context(division, claims, required_division)
+    if user["role"] != "division_admin":
+        raise HTTPException(status_code=403, detail="Division admin role required for mutations")
+    return user, dsn, role
+
+
 def _audit(
     conn,
     division: str,
@@ -251,7 +258,7 @@ def create_purchase_order(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "purchase-order:create"
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
@@ -324,7 +331,7 @@ def submit_purchase_order(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     body = {"po_id": str(po_id)}
     operation = "purchase-order:submit"
     try:
@@ -372,7 +379,7 @@ def create_grn(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "grn:create"
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
@@ -461,7 +468,7 @@ def submit_grn(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "grn:submit"
     body = {"grn_id": str(grn_id)}
     try:
@@ -510,7 +517,7 @@ def create_batch(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "inventory:batch:create"
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
@@ -567,7 +574,7 @@ def create_serial(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "inventory:serial:create"
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
@@ -621,7 +628,7 @@ def create_qc_inspection(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "inventory:qc:create"
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
@@ -683,7 +690,7 @@ def open_quarantine_event(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     if (request.batch_id is None) == (request.serial_unit_id is None):
         raise HTTPException(
             status_code=422, detail="Exactly one batch_id or serial_unit_id is required"
@@ -779,7 +786,7 @@ def release_quarantine_event(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "inventory:quarantine:release"
     body = {"event_id": str(event_id), **request.model_dump(mode="json")}
     try:
@@ -941,7 +948,7 @@ def create_recall(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "recall:create"
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
@@ -996,7 +1003,7 @@ def add_recall_target(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "recall:target:create"
     body = {"recall_id": str(recall_id), **request.model_dump(mode="json")}
     try:
@@ -1051,7 +1058,7 @@ def update_recall_target(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "recall:target:update"
     body = {
         "recall_id": str(recall_id),
@@ -1118,7 +1125,7 @@ def close_recall(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "recall:close"
     body = {"recall_id": str(recall_id), **request.model_dump(mode="json")}
     try:
@@ -1190,7 +1197,7 @@ def create_enrollment(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "cadas")
+    user, dsn, role = _write_context(division, claims, "cadas")
     operation = "cadas:enrollment:create"
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
@@ -1248,7 +1255,7 @@ def change_enrollment_status(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "cadas")
+    user, dsn, role = _write_context(division, claims, "cadas")
     operation = "cadas:enrollment:status"
     body = {"enrollment_id": str(enrollment_id), "status": request.status}
     try:
@@ -1298,7 +1305,7 @@ def create_class_session(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "cadas")
+    user, dsn, role = _write_context(division, claims, "cadas")
     operation = "cadas:session:create"
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
@@ -1360,7 +1367,7 @@ def record_attendance(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "cadas")
+    user, dsn, role = _write_context(division, claims, "cadas")
     operation = "cadas:attendance:upsert"
     body = {
         "session_id": str(session_id),
@@ -1427,7 +1434,7 @@ def record_qc_released_receipt(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "inventory:receipt:create"
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
@@ -1551,7 +1558,7 @@ def create_sales_order(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "sales-order:create"
     body = request.model_dump(mode="json")
     try:
@@ -1631,7 +1638,7 @@ def change_sales_order_status(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = f"sales-order:{request.status}"
     body = {"order_id": str(order_id), "status": request.status}
     try:
@@ -1705,7 +1712,7 @@ def create_picklist(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "picklist:create"
     body = request.model_dump(mode="json")
     try:
@@ -1777,7 +1784,7 @@ def reserve_picklist(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "picklist:reserve"
     body = {"picklist_id": str(picklist_id)}
     try:
@@ -1828,7 +1835,7 @@ def pick_picklist_line(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "picklist:pick"
     body = {
         "picklist_id": str(picklist_id),
@@ -1907,7 +1914,7 @@ def create_delivery_run(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "delivery-run:create"
     body = request.model_dump(mode="json")
     try:
@@ -1963,7 +1970,7 @@ def dispatch_delivery_run(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "delivery-run:dispatch"
     body = {"run_id": str(run_id), "sales_order_ids": [str(o) for o in request.sales_order_ids]}
     try:
@@ -2037,7 +2044,7 @@ def complete_delivery_run(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "delivery-run:complete"
     body = {"run_id": str(run_id), "proof_object_key": request.proof_object_key}
     try:
@@ -2130,7 +2137,7 @@ def create_stock_return(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "stock-return:create"
     body = request.model_dump(mode="json")
     try:
@@ -2246,7 +2253,7 @@ def create_equipment_asset(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "equipment:asset:create"
     body = request.model_dump(mode="json")
     try:
@@ -2308,7 +2315,7 @@ def create_equipment_lifecycle_event(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "equipment:lifecycle:event"
     body = request.model_dump(mode="json")
     try:
@@ -2369,7 +2376,7 @@ def create_equipment_service_order(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "equipment:service:order"
     body = request.model_dump(mode="json")
     try:
@@ -2429,7 +2436,7 @@ def update_equipment_service_order_status(
     claims: dict[str, Any] = VERIFIED_CLAIMS,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    user, dsn, role = _context(division, claims, "supplier_alkes")
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "equipment:service:status"
     body = {"service_order_id": str(service_order_id), **request.model_dump(mode="json")}
     transitions = {

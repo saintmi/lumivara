@@ -1,5 +1,9 @@
+from unittest.mock import patch
+
+from fastapi import HTTPException
+
 from api.index import app
-from api.workflows import WORKFLOW_READS, router
+from api.workflows import WORKFLOW_READS, _context, _write_context, router
 
 required = {
     ("POST", "/v1/{division}/purchase-orders"),
@@ -49,17 +53,44 @@ actual = {
 }
 missing = sorted(required - actual)
 extra = sorted(actual - required)
-assert not missing and not extra, f"Workflow route contract mismatch; missing={missing}, extra={extra}"
+assert not missing and not extra, (
+    f"Workflow route contract mismatch; missing={missing}, extra={extra}"
+)
 for route in router.routes:
     methods = getattr(route, "methods", set())
     if methods & {"POST", "PUT", "PATCH", "DELETE"}:
         parameters = route.dependant.header_params
-        idempotency = [parameter for parameter in parameters if parameter.alias == "Idempotency-Key"]
+        idempotency = [
+            parameter for parameter in parameters if parameter.alias == "Idempotency-Key"
+        ]
         assert len(idempotency) == 1, f"Mutation lacks exact Idempotency-Key header: {route.path}"
+        assert "_write_context" in route.endpoint.__code__.co_names, (
+            f"Mutation lacks server-side division_admin enforcement: {route.path}"
+        )
 assert router.prefix == "/v1/{division}"
+
+with (
+    patch("api.workflows.current_user", return_value={"role": "operator"}),
+    patch("api.workflows._division_connection", return_value=("dsn", "role", None)),
+):
+    assert _context("supplier_alkes", {}, "supplier_alkes")[0]["role"] == "operator"
+    try:
+        _write_context("supplier_alkes", {}, "supplier_alkes")
+    except HTTPException as exc:
+        assert exc.status_code == 403
+    else:
+        raise AssertionError("Operator must not be allowed to mutate workflows")
+
+with (
+    patch("api.workflows.current_user", return_value={"role": "division_admin"}),
+    patch("api.workflows._division_connection", return_value=("dsn", "role", None)),
+):
+    assert _write_context("supplier_alkes", {}, "supplier_alkes")[0]["role"] == "division_admin"
 assert app.title == "Lumivara API"
 assert any(route.path == "/healthz" for route in app.routes)
-print(f"workflow API route checks: PASS ({len(required)} routes; mutation idempotency headers verified)")
+print(
+    f"workflow API route checks: PASS ({len(required)} routes; mutation idempotency headers verified)"
+)
 
 assert set(WORKFLOW_READS) == {"supplier_alkes", "cadas"}
 for division, resources in WORKFLOW_READS.items():
