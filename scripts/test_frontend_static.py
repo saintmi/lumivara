@@ -24,10 +24,16 @@ def test_frontend_is_publishable_and_honest():
     assert "password" not in html.lower() or "kata sandi" in html.lower()
 
 
-html = open("public/index.html", encoding="utf-8").read()
+html = Path("public/index.html").read_text(encoding="utf-8")
 assert 'id="auth-overlay"' in html
 assert 'id="page-owner"' in html
 assert 'id="page-transactions"' in html
 assert 'id="page-imports"' in html
-assert "owner/mfa/verify" in html
-print("Lumivara authenticated workspace shell: PASS")
+assert "/v1/owner/mfa/status" in html
+for obsolete_route in (
+    "/v1/owner/mfa/enroll",
+    "/v1/owner/mfa/confirm",
+    "/v1/owner/mfa/verify",
+):
+    assert obsolete_route not in html, obsolete_route
+print("Lumivara Neon Auth Owner workspace shell: PASS")
