@@ -14,7 +14,7 @@ from api.main import verified_claims
 
 class NeonManagedAuthJwtTests(unittest.TestCase):
     def test_accepts_ed25519_token_with_exact_issuer_and_audience(self):
-        issuer = "https://example.neonauth.aws.neon.tech/lumivara/auth"
+        issuer = "https://example.neonauth.aws.neon.tech"
         audience = issuer
         private_key = Ed25519PrivateKey.generate()
         now = int(time.time())
@@ -33,7 +33,7 @@ class NeonManagedAuthJwtTests(unittest.TestCase):
             patch.dict(
                 os.environ,
                 {
-                    "JWT_JWKS_URL": issuer + "/.well-known/jwks.json",
+                    "JWT_JWKS_URL": issuer + "/lumivara/auth/.well-known/jwks.json",
                     "JWT_ISSUER": issuer,
                     "JWT_AUDIENCE": audience,
                 },
@@ -46,7 +46,7 @@ class NeonManagedAuthJwtTests(unittest.TestCase):
         self.assertEqual(claims["sub"], "neon-user-123")
 
     def test_rejects_token_with_wrong_issuer(self):
-        issuer = "https://example.neonauth.aws.neon.tech/lumivara/auth"
+        issuer = "https://example.neonauth.aws.neon.tech"
         private_key = Ed25519PrivateKey.generate()
         now = int(time.time())
         token = jwt.encode(
@@ -64,7 +64,7 @@ class NeonManagedAuthJwtTests(unittest.TestCase):
             patch.dict(
                 os.environ,
                 {
-                    "JWT_JWKS_URL": issuer + "/.well-known/jwks.json",
+                    "JWT_JWKS_URL": issuer + "/lumivara/auth/.well-known/jwks.json",
                     "JWT_ISSUER": issuer,
                     "JWT_AUDIENCE": issuer,
                 },
