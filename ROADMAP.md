@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-28 (CI #795 PASS; password visibility regression coverage; production deployments READY on current main)
+Last updated: 2026-12-28 (CI #798 PASS; workflow mutation idempotency fixed; production deployments READY on current main)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -3557,3 +3557,49 @@ Validation performed against committed GitHub contents:
 5. Continue W3–W6 in §25.8: transactional lifecycle acceptance, Odoo signed partner-master E2E/reconciliation, finance/tax single-ledger proof, backup/restore and final integrated release gates.
 
 **Guardrails:** GitHub `main` only; existing Neon project and its sole `main` only; PostgreSQL 18 only; no new branch/project; no secrets in Git/chat; no production data mutation, destructive DDL, identity cutover, secret rotation, accounting posting or restore without explicit owner authorization.
+
+
+## 25.10 Workflow mutation idempotency correction and Owner email delivery diagnosis — 2026-12-28
+
+**Workflow mutation contract — defect found and fixed**
+- Source audit compared `api/workflows.py` with `public/index.html`. Every operational write endpoint calls the server-side idempotency helper and requires the exact `Idempotency-Key` request header. This includes POST, PATCH and PUT routes.
+- The prior browser client sent a mismatched `X-Idempotency-Key` header and only for POST. This made UI mutations incompatible with the server contract: POST could be rejected for a missing key, and PATCH/PUT were not supplied a key at all.
+- Fixed `public/index.html` so every non-GET mutation sends `Idempotency-Key` (the exact backend header alias). The client retains the same key for an identical request while a failed request is retried, then clears it after a successful response. A changed request body/path receives a new key.
+- Expanded `scripts/test_frontend_browser.py`:
+  - The mock API rejects every mutation without the exact header.
+  - POST purchase-order creation asserts the header is present.
+  - PATCH recall containment is forced to fail once with a simulated transient 503; the second attempt succeeds and must reuse the exact same idempotency key.
+  - PUT CADAS attendance asserts the header is present.
+- Chromium browser E2E on code SHA `85438f5fc43dd8110eb148c418d0ead209e051c4` passed these functional cases; its only failure was Ruff formatting in the test file. Formatting was corrected in the next commit.
+- CI #797 (`52136566849`): package-and-static failed **only** at Ruff format; browser E2E, lint and PostgreSQL 18 integration all passed.
+- CI #798 (`52136724322`) on exact SHA `757d44de6866a002511f5224434347a9472380a0`: **SUCCESS, 2/2 jobs**. Both `package-and-static` and `postgresql-18-migrations` PASS, including Chromium E2E, mutation idempotency retry, PostgreSQL 18 migrations/integration, Ruff lint and Ruff format.
+- This closes the known frontend/backend idempotency-header mismatch. It does not replace a full per-route authorization, business-rule and production-data acceptance audit.
+
+**Owner identity and Neon Auth read-only diagnosis**
+- Neon branch inventory was checked: exactly one branch exists, `main` (`br-sparkling-cell-bipuumhs`), PostgreSQL 18. No branch or project was created.
+- Read-only Neon Auth database verification (sensitive identifiers withheld) confirms: Owner auth account exists; email is currently verified; one credential/password account is present; no pending verification records remain. This proves the current database state, not that the password currently known to the owner is correct or that a new live sign-in succeeds.
+- Current Neon Auth config still requires verified email at sign-in and uses OTP email verification. Email/password sign-in is enabled and public sign-up is disabled.
+- Email provider is still Neon shared SMTP (`auth@mail.myneon.app`). Neon’s current production checklist says the shared provider is for development/testing and recommends a custom email provider for production deliverability and higher sending limits. Verification codes and password-reset messages are supported by shared or custom providers; custom SMTP is the recommended production setup. References: [Neon Auth production checklist](https://neon.com/docs/auth/production-checklist), [Neon Email OTP guide](https://neon.com/docs/auth/guides/plugins/email-otp).
+- This is now the primary actionable production email-delivery risk. No custom SMTP credentials are present in the inspected Vercel environment-variable inventories, and no custom SMTP configuration was applied. Do not paste SMTP passwords/API keys into GitHub, the roadmap or chat.
+- Next step: configure a dedicated SMTP provider with a verified sender domain directly in Neon Console → Settings → Better Auth → Email provider; then send a test email from the Neon Console and repeat the real password-reset and Owner sign-in flow. If the user chooses a provider, record only the provider name and non-secret configuration metadata here.
+- Neon Auth telemetry returned no records in the inspected 7-day window. Therefore delivery/bounce status for the earlier reset/verification attempts remains unverified; the shared provider configuration is a confirmed production weakness, not proof of the exact cause of every previous failed OTP.
+
+**Vercel production deployment checkpoint**
+- Both Vercel Production projects automatically published current code SHA `757d44de6866a002511f5224434347a9472380a0` and reached READY:
+  - `lumivara-erp`: `dpl_6Rwjs54uBSmG1TkANvUvWVsXVkVF`.
+  - `lumivara-api`: `dpl_7iW55FZ6KXW4yQ9zGai1nFNoKFSb`.
+- These deployments were triggered by Git push integration, not by a manual deployment action. The Git-to-Production automatic path still does not wait for CI #798 to finish. This release-control risk remains open; do not change deployment policy without a verified replacement path and owner approval.
+- Fresh HTTP `/healthz`, `/readyz`, reset-email and live login smoke tests remain NOT VERIFIED from this execution environment. Deployment READY is not equivalent to application acceptance.
+
+**W3 audit findings and next implementation slice**
+- The current workflow router declares 41 endpoints; the frontend presents 31 transaction operations (27 Supplier Alkes and 4 CADAS) and 27 read-catalog resources. The existing route contract test explicitly requires 22 routes, not all 41.
+- The transaction UI still uses generic JSON payload editing with placeholder UUIDs and manual path-parameter JSON. This is a functional integration console, not a completed business-ready workflow UI.
+- Next W3 work must:
+  1. Expand route/method coverage tests to all 41 workflow endpoints, with division-role negative cases, exact idempotency-header assertions and relevant RLS/transaction integration.
+  2. Replace placeholder UUIDs and generic JSON payloads with guided forms and division-scoped reference selectors; validate all required fields before submit.
+  3. Add list/detail/update coverage and workflow-specific validation/error states for purchasing, GRN, QC/quarantine/release, receipts, FEFO, sales, pick/dispatch/returns/recall, equipment service and CADAS attendance.
+  4. Prove duplicate submission, same-key retry, different-payload conflict and concurrent same-key behavior against PostgreSQL 18.
+- W2 production auth still requires the Owner to complete a real password reset/sign-in test after the email provider is production-ready. W4 Odoo signed delivery/reconciliation, P4/P5 finance/tax single-ledger proof, W5 backup/restore/security/observability and W6 integrated acceptance remain OPEN.
+- Overall product remains **NOT PRODUCTION-READY**.
+
+**Controls reaffirmed:** GitHub `main` only; Neon project and its sole `main` only; PostgreSQL 18 only; no secret in chat/Git; no production data mutation, destructive DDL, identity cutover, accounting posting or restore without explicit owner authorization.
