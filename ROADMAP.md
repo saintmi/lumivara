@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-28 (CI #809 PASS; Odoo acknowledgement reconciliation and retry classification verified)
+Last updated: 2026-12-28 (CI #815 PASS; Neon migration 0013 applied; audit/TOTP privileges hardened)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -3686,5 +3686,48 @@ Validation performed against committed GitHub contents:
 2. Configure the webhook URL and shared signing secret in the worker's secure runtime configuration (not in Git/chat). Install the receiver addon in a controlled Odoo environment.
 3. Run a controlled supplier/customer import, confirm HMAC verification, payload hash acknowledgement, idempotent replay, transient retry, permanent dead-letter, and exact `res.partner` reconciliation. Do not enable accounting postings.
 4. Continue W2 custom SMTP and real Owner login/reset verification; W3 guided business forms and expanded lifecycle/role tests; W5 backup/restore/security/observability; W6 integrated UAT.
+
+**Guardrails:** GitHub `main` only; the existing Neon project and its sole `main` only; PostgreSQL 18 only; no new branches/projects; no secrets in Git/chat; no production data mutation, destructive DDL, identity cutover, accounting posting or restore without explicit owner authorization.
+
+
+## 25.13 Production database privilege hardening and W5 recovery posture — 2026-12-28
+
+**Migration 0013 — tested and applied to the sole Neon main branch**
+- Added `db/migrations/0013_security_privilege_boundaries.sql` and `db/tests/013_security_privilege_boundaries.sql`; updated CI/bootstrap inventory to 13 ordered migrations and 10 database acceptance tests.
+- Migration 0013 removes `UPDATE` from `core.audit_events` for `lumivara_supplier_alkes_runtime` and `lumivara_cadas_runtime`. Both roles retain INSERT for application audit writes; Owner read-only retains SELECT but not UPDATE.
+- Migration 0013 revokes all table privileges on the historical `auth.owner_mfa_credentials` and `auth.owner_mfa_recovery_codes` tables from `lumivara_owner_auth_runtime` and, when present, `lumivara_owner_auth_login`. The tables are retained; no rows or tables were deleted.
+- CI #815 (`52139688273`) on exact SHA `07cf8e3af7d5b505ee3e65bb168b5f7ce1454a6a`: **SUCCESS, 2/2 jobs**, including PostgreSQL 18 applying all 13 migrations from empty, the new privilege-boundary SQL test, RLS isolation, business workflow integration, browser E2E, Odoo adapter tests, Ruff lint and format.
+- Verified Neon project branch inventory immediately before applying the migration: exactly one branch, `main` (`br-sparkling-cell-bipuumhs`), PostgreSQL 18. No branch or project was created.
+- Applied the same migration transaction to the existing Neon `main` branch and recorded checksum `c14b853c34878e996f55b039bbd98e66e450b3159684a3ef8f9fe9e2e9a2d925` in `core.schema_migrations`.
+- Post-apply production verification:
+  - Migration ledger: 13 entries; migration 0013 checksum matches the repository migration file.
+  - Alkes and CADAS runtime: audit INSERT true, audit UPDATE false.
+  - Owner read-only: audit SELECT true, audit UPDATE false.
+  - Owner Auth runtime and login: no SELECT/INSERT/UPDATE access to either legacy TOTP table.
+  - Application tables: 50 total; 48 have RLS enabled and FORCE RLS; two documented exceptions remain `core.divisions` and `core.schema_migrations`.
+  - Runtime roles remain non-superuser and without BYPASSRLS. The separate database owner/migration role retains elevated administrative privileges and must never be used as an application runtime credential.
+- No production business data was changed; this was a permission-only security migration.
+
+**Backup and recovery audit**
+- Neon project history retention currently reports 21,600 seconds (6 hours). This is the current point-in-time recovery window, not an independent long-term backup.
+- No independently stored logical backup schedule or completed restore drill was verified.
+- Neon `main` branch is currently unprotected. No branch-protection setting was changed because the project's direct-main delivery workflow must not be broken without an approved alternative.
+- The only verified recovery evidence is the CI migration/bootstrap test from an empty PostgreSQL 18 database. This does not prove that a production data backup can be restored.
+- W5 remains OPEN: select an affordable retention target and external backup destination; configure scheduled encrypted logical backups; verify backup integrity; perform a restore drill in an isolated environment that does not create another Neon branch and does not overwrite production. A real-data restore rehearsal requires a separately approved secure environment and access policy.
+
+**Current release posture**
+- Both Vercel production projects auto-published code SHA `07cf8e3af7d5b505ee3e65bb168b5f7ce1454a6a` and are READY:
+  - `lumivara-erp`: `dpl_4V1rv2VUp7KETHe8FT3Lg2hTNTLy`.
+  - `lumivara-api`: `dpl_Ek91KG5gJu68br8M3N9pZq8nUDkH`.
+- Vercel Git integration still deploys on push before CI completion; release gating remains OPEN.
+- Live HTTP readiness/login/reset-email, custom SMTP, real Odoo delivery/reconciliation, guided transaction forms, finance/tax ledger acceptance and integrated UAT remain OPEN.
+- Overall product remains **NOT PRODUCTION-READY**.
+
+**Next execution wave**
+1. W2: configure a production custom SMTP provider with a verified sender domain and complete real reset/login tests. Owner email is already verified in Neon Auth; live password/session success is not verified.
+2. W3: build guided division-aware transaction forms and selectors; expand lifecycle/business-rule/negative-role tests beyond the route and role boundaries already covered.
+3. W4: install and verify the Odoo receiver addon on the actual target Odoo version/instance; configure worker secrets in a secure runtime; reconcile one controlled supplier/customer import.
+4. W5: choose PITR retention and external backup destination, configure encrypted scheduled backups and perform a restore rehearsal without creating a Neon branch or overwriting production.
+5. W6: resolve Vercel CI deployment gating, security/observability alerts, operational runbooks and integrated UAT.
 
 **Guardrails:** GitHub `main` only; the existing Neon project and its sole `main` only; PostgreSQL 18 only; no new branches/projects; no secrets in Git/chat; no production data mutation, destructive DDL, identity cutover, accounting posting or restore without explicit owner authorization.
