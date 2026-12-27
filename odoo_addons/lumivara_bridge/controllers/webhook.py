@@ -60,7 +60,24 @@ class LumivaraWebhookController(http.Controller):
             ):
                 return self._response({"error": "idempotency_key_payload_conflict"}, 409)
             if existing.state == "done":
-                return self._response(existing.response_json or {"state": "done"}, 200)
+                result = dict(existing.response_json or {})
+                model = existing.odoo_model or result.get("model")
+                record_id = existing.odoo_record_id or result.get("id")
+                if not model or not record_id:
+                    return self._response(
+                        {"error": "existing_event_missing_odoo_reference"}, 422
+                    )
+                result.update(
+                    {
+                        "model": model,
+                        "id": record_id,
+                        "odoo_model": model,
+                        "odoo_record_id": record_id,
+                        "external_id": f"{model},{record_id}",
+                        "payload_sha256": actual_hash,
+                    }
+                )
+                return self._response(result, 200)
             if existing.state == "processing":
                 return self._response({"error": "event_already_processing"}, 409)
             event = existing
@@ -77,6 +94,14 @@ class LumivaraWebhookController(http.Controller):
             )
         try:
             result = self._apply_master_data(event_type, payload)
+            result.update(
+                {
+                    "odoo_model": result["model"],
+                    "odoo_record_id": result["id"],
+                    "external_id": f"{result['model']},{result['id']}",
+                    "payload_sha256": actual_hash,
+                }
+            )
             event.write(
                 {
                     "state": "done",

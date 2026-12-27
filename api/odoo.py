@@ -10,11 +10,19 @@ from typing import Any
 
 
 class OdooDeliveryError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, retryable: bool = True):
+        super().__init__(message)
+        self.retryable = retryable
 
 
 def canonical_payload(payload: dict[str, Any]) -> bytes:
-    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    return json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode()
 
 
 def deliver_to_odoo(
@@ -27,11 +35,14 @@ def deliver_to_odoo(
     endpoint = os.environ.get("ODOO_WEBHOOK_URL")
     secret = os.environ.get("ODOO_WEBHOOK_SECRET")
     if not endpoint or not secret:
-        raise OdooDeliveryError("Odoo webhook endpoint or signing secret is not configured")
+        raise OdooDeliveryError(
+            "Odoo webhook endpoint or signing secret is not configured",
+            retryable=False,
+        )
     body = canonical_payload(payload)
     actual_hash = hashlib.sha256(body).hexdigest()
     if not hmac.compare_digest(actual_hash, payload_sha256):
-        raise OdooDeliveryError("Outbox payload checksum mismatch")
+        raise OdooDeliveryError("Outbox payload checksum mismatch", retryable=False)
     signing_message = (
         division + "|" + event_type + "|" + idempotency_key + "|" + actual_hash
     ).encode()
@@ -52,11 +63,51 @@ def deliver_to_odoo(
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
             raw = response.read(1_000_000)
-            result = json.loads(raw) if raw else {}
+            try:
+                result = json.loads(raw) if raw else {}
+            except json.JSONDecodeError as exc:
+                raise OdooDeliveryError(
+                    "Odoo returned invalid JSON acknowledgement",
+                    retryable=False,
+                ) from exc
             if not isinstance(result, dict):
-                result = {"response": result}
+                raise OdooDeliveryError(
+                    "Odoo acknowledgement must be a JSON object",
+                    retryable=False,
+                )
+            model = str(result.get("odoo_model") or result.get("model") or "").strip()
+            record_id = result.get("odoo_record_id")
+            if record_id is None:
+                record_id = result.get("id")
+            acknowledged_hash = str(result.get("payload_sha256") or "").lower()
+            if (
+                not model
+                or record_id is None
+                or not str(record_id).strip()
+                or not hmac.compare_digest(acknowledged_hash, actual_hash)
+            ):
+                raise OdooDeliveryError(
+                    "Odoo acknowledgement is missing a matching record reference or payload hash",
+                    retryable=False,
+                )
+            result["odoo_model"] = model
+            result["odoo_record_id"] = str(record_id)
+            result["payload_sha256"] = actual_hash
             return response.status, result
     except urllib.error.HTTPError as exc:
-        raise OdooDeliveryError(f"Odoo returned HTTP {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise OdooDeliveryError("Odoo delivery failed") from exc
+        try:
+            error_body = json.loads(exc.read(64_000) or b"{}")
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            error_body = {}
+        error_code = error_body.get("error") if isinstance(error_body, dict) else None
+        retryable = (
+            exc.code in (408, 425, 429)
+            or 500 <= exc.code <= 599
+            or (exc.code == 409 and error_code == "event_already_processing")
+        )
+        raise OdooDeliveryError(
+            f"Odoo returned HTTP {exc.code}",
+            retryable=retryable,
+        ) from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise OdooDeliveryError("Odoo delivery failed", retryable=True) from exc

@@ -13,9 +13,10 @@ from psycopg.rows import dict_row
 
 from api.odoo import OdooDeliveryError, canonical_payload, deliver_to_odoo
 
+# Only Supplier Alkes currently emits partner master-data events accepted by the Odoo bridge.
+# CADAS Odoo/accounting synchronization remains deferred until its event contract is approved.
 DIVISIONS = {
     "supplier_alkes": ("DATABASE_URL_ALKES", "lumivara_supplier_alkes_runtime"),
-    "cadas": ("DATABASE_URL_CADAS", "lumivara_cadas_runtime"),
 }
 LEASE_SECONDS = 300
 MAX_ATTEMPTS = 8
@@ -163,8 +164,9 @@ def process_one(
         return "empty"
     payload = row["payload"]
     if not isinstance(payload, dict):
-        state = record_failure(dsn, role, row, "Outbox payload must be a JSON object", max_attempts)
-        return state
+        return record_failure(
+            dsn, role, row, "Outbox payload must be a JSON object", 1
+        )
     try:
         status, response = deliver_to_odoo(
             payload=payload,
@@ -175,15 +177,31 @@ def process_one(
         )
         record_success(dsn, role, row, status, response)
         return "sent"
-    except (OdooDeliveryError, psycopg.Error, ValueError) as exc:
+    except OdooDeliveryError as exc:
         # The receiver must honor Idempotency-Key: retries can follow a lost response.
-        state = record_failure(dsn, role, row, str(exc) or "Odoo delivery failed", max_attempts)
+        retry_limit = max_attempts if exc.retryable else 1
+        state = record_failure(
+            dsn, role, row, str(exc) or "Odoo delivery failed", retry_limit
+        )
+        logger.warning("Odoo outbox item %s ended in %s", row["id"], state)
+        return state
+    except psycopg.Error as exc:
+        state = record_failure(
+            dsn, role, row, str(exc) or "Odoo database operation failed", max_attempts
+        )
+        logger.warning("Odoo outbox item %s ended in %s", row["id"], state)
+        return state
+    except ValueError as exc:
+        state = record_failure(
+            dsn, role, row, str(exc) or "Invalid Odoo outbox payload", 1
+        )
         logger.warning("Odoo outbox item %s ended in %s", row["id"], state)
         return state
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Process Lumivara's signed Odoo outbox.")
+    parser.add_argument("--division", choices=DIVISIONS)
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--max-attempts", type=int, default=MAX_ATTEMPTS)
     args = parser.parse_args()
@@ -196,7 +214,9 @@ def main() -> int:
         return 2
 
     totals = {"sent": 0, "retry": 0, "dead_letter": 0, "empty": 0}
-    for division, (env_name, role) in DIVISIONS.items():
+    selected_divisions = [args.division] if args.division else list(DIVISIONS)
+    for division in selected_divisions:
+        env_name, role = DIVISIONS[division]
         dsn = os.environ.get(env_name)
         if not dsn:
             logger.error("%s is not configured; skipping %s", env_name, division)
