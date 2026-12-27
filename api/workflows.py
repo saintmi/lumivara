@@ -1147,7 +1147,9 @@ def close_recall(
             digest = _idempotency(conn, division, idempotency_key, operation, body)
             if isinstance(digest, dict):
                 return digest
-            division_id = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (division,)).fetchone()["id"]
+            division_id = conn.execute(
+                "SELECT id FROM core.divisions WHERE code=%s", (division,)
+            ).fetchone()["id"]
             case = conn.execute(
                 "SELECT status FROM alkes.recall_cases WHERE division_id=%s AND id=%s FOR UPDATE",
                 (division_id, str(recall_id)),
@@ -2461,7 +2463,9 @@ def update_equipment_service_order_status(
             digest = _idempotency(conn, division, idempotency_key, operation, body)
             if isinstance(digest, dict):
                 return digest
-            division_id = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (division,)).fetchone()["id"]
+            division_id = conn.execute(
+                "SELECT id FROM core.divisions WHERE code=%s", (division,)
+            ).fetchone()["id"]
             current = conn.execute(
                 """
                 SELECT status,findings,actions_taken
