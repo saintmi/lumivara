@@ -3466,3 +3466,48 @@ Validation performed against committed GitHub contents:
 - Odoo worker remains inactive until ODOO_WEBHOOK_URL and ODOO_WEBHOOK_SECRET are supplied and a receiver E2E passes.
 - Neon automatic snapshot scheduling is not enabled for this project. The available manual snapshot is pre-marathon, not a post-migration backup. A new manual snapshot hit the project's snapshot limit. Restore rehearsal is not performed because a temporary branch is prohibited and finalizing a restore to main would be destructive.
 - **Production acceptance remains withheld.** Required gates: deploy current main, complete Owner password/email/TOTP setup, provide Odoo endpoint/secret and pass Odoo E2E, establish a current backup and explicitly approve a restore-rehearsal target.
+
+
+## 25.8 CI #793 PASS and Owner authentication correction — 2026-12-28
+
+**Authoritative checkpoint**
+- Repository: `saintmi/lumivara`; all changes remain directly on GitHub `main`. No branch was created, checked out, or used.
+- Verified main HEAD at checkpoint: `6890f62a16c3be8226690d76defbb3773682c53b`.
+- CI run #793 (`52075562010`) completed **SUCCESS, 2/2 jobs** on that exact SHA:
+  - `package-and-static`: PASS, including Neon Auth EdDSA JWT validation, Owner authorization primitives, mocked Chromium Owner/division browser flows, transactional workflow API assertions, Ruff lint and Ruff format.
+  - `postgresql-18-migrations`: PASS, including ordered PostgreSQL 18 migrations, RLS isolation, Alkes procurement/inventory/QC/recall/FEFO, CADAS class/enrollment/session/attendance, distribution/equipment/Odoo handoff, master-data import validation and PostgreSQL-backed workflow integration tests.
+- The immediate CI failure chain is closed: #791 exposed a stale TOTP mock reference; #792 exposed formatting-only failure after the code fixes; #793 verifies the corrected source and formatting. Historical failed runs remain immutable evidence and do not describe current main acceptance.
+- CI #793 is a code/test PASS only. It is not a live production sign-in, deployment, Odoo receiver, backup/restore, or business UAT result.
+
+**Owner authentication — superseding decision**
+- The prior §25.6–§25.7 statements that require Owner TOTP enrollment, encrypted TOTP secrets, recovery codes, and Owner MFA setup are superseded by the current main implementation and tests.
+- Current intended Owner login uses Neon Managed Auth email/password and email OTP verification/session validation. The Owner dashboard remains cross-division **read-only**; server-side identity and Owner membership checks remain mandatory.
+- Do not reintroduce Owner TOTP enrollment, TOTP verification, recovery-code flows, or TOTP-specific environment variables. Do not describe email OTP as TOTP/MFA.
+- CI browser tests cover the mocked email-verification/session path and Owner dashboard without TOTP. They do not prove that the real production password-reset and email-verification messages can be completed end-to-end. The previously reported live password-reset/email-verification failures remain an OPEN production acceptance issue until tested against the deployed production origin with the real account.
+- Password inputs across the application must expose an accessible show/hide toggle; this remains an explicit UX acceptance item until verified in all password fields, including login and reset flows.
+
+**Current delivery status**
+- Current main CI: **PASS** (#793, 2/2).
+- PostgreSQL 18 migration and integration CI: **PASS** for the test database; no production database write was performed in this checkpoint.
+- Owner mocked browser workflow: **PASS**; real production password reset, email OTP delivery/verification, session persistence and Owner dashboard smoke: **NOT VERIFIED / OPEN**.
+- Latest verified source commit: `6890f62`; current production deployment is still behind main per the deployment inventory in the preceding checkpoint. No deployment was attempted in this checkpoint.
+- Odoo worker implementation and retry primitives are present, but real endpoint/secret, receiver authentication, live delivery, retry/replay and reconciliation remain **NOT VERIFIED**. Never activate the worker with placeholder credentials or an unverified receiver.
+- Neon production backup automation and a policy-compliant restore rehearsal remain **OPEN**. Do not create a temporary Neon branch. A restore onto the sole `main` is destructive and must not be attempted without a specifically approved recovery target and owner authorization.
+- P4/P5 accounting/tax acceptance remains distinct from the operational workflow CI: verify Odoo is the sole GL/AR/AP ledger, prove no duplicate posting, and validate each Coretax exchange workflow against current official templates and practitioner evidence. No DJP/Coretax API or automatic portal submission is authorized.
+- Overall product status: **NOT PRODUCTION-READY**. Green CI does not waive production identity, deployment, Odoo, finance/tax, backup/restore, security, observability, integrated UAT or owner go-live gates.
+
+**Next execution wave — ordered by dependency, parallelized only where safe**
+1. **W0 — source and release inventory (read-only):** verify GitHub main HEAD, CI required jobs, migration manifest/checksums, current Vercel project/deployment/aliases and environment-variable *names only*. Confirm the canonical deployment target before any release action. No secrets are to be read into chat or committed.
+2. **W1 — Owner authentication production diagnosis:** inspect Neon Auth configuration, redirect/origin allowlists, email OTP/password-reset settings, deployed route behavior and browser/network-safe diagnostics. Add regression tests for password visibility toggles across every password input. Do not change identity provider, reset credentials, or weaken verification to make tests pass.
+3. **W2 — deployment gate:** resolve or wait for the Vercel deployment quota; verify all required production variables exist on the canonical project and that the candidate commit is deployable. Deploy only after W0/W1 checks pass and only once; then run health/readiness, login, email verification, Owner read-only and division-scoped smoke tests. Do not deploy repeatedly.
+4. **W3 — transactional workflow acceptance:** systematically map every visible UI operation to its API route, database transaction, division role, RLS policy, idempotency behavior and audit event. Add missing lifecycle operations and negative/permission/concurrency tests; prioritize procurement→GRN→QC/quarantine→inventory→FEFO→sales→delivery→returns/recall and CADAS class/session/attendance. No live business records without owner-authorized fixtures.
+5. **W4 — Odoo and finance/tax integration:** inspect current Odoo environment/configuration without exposing secrets; obtain the real webhook receiver details through the secure deployment configuration, test signed partner-master delivery and idempotent retry/reconciliation in a controlled environment. Keep accounting postings disabled until the single-ledger boundary and golden scenarios pass.
+6. **W5 — resilience/security/operations:** document a backup policy and retention evidence, establish a restore test that does not create a second Neon branch and does not overwrite production, run dependency/security and role/RLS audits, and add monitoring/alerting/runbooks. Escalate any restore requirement that cannot be safely satisfied under the single-main policy rather than bypassing it.
+7. **W6 — integrated release acceptance:** execute end-to-end scenarios and role-based UX checks; reconcile inventory, Odoo references and tax exports; record unresolved items. Production go-live remains withheld until all critical gates pass and the owner explicitly authorizes it.
+
+**Execution guardrails reaffirmed**
+- GitHub branch: `main` only. Neon project/branch: existing project and its single `main` only. Never create a branch for parallel work, tests, preview, backup, recovery or restore.
+- Neon PostgreSQL 18 only; no MariaDB/Frappe/ERPNext runtime reintroduction.
+- Do not deploy before CI and environment validation. No repeated deployment attempts against a known Vercel quota failure.
+- No production data mutation, destructive migration, identity cutover, secret rotation, accounting posting, or restore without explicit authorization.
+- Update this roadmap on `main` after each verified wave; report PASS/BLOCKED/NOT VERIFIED distinctly.
