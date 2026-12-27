@@ -40,7 +40,7 @@ def main() -> None:
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=public_dir))
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    state = {"signed_in": False, "email": "", "totp_enabled": False, "reset_payload": None}
+    state = {"signed_in": False, "email": "", "totp_enabled": False, "reset_payload": None, "email_verified": False, "email_otp_payload": None}
 
     def auth_mock(route) -> None:
         request = route.request
@@ -67,8 +67,16 @@ def main() -> None:
         elif path.endswith("/reset-password"):
             state["reset_payload"] = request.post_data_json or {}
             fulfill(route, {"status": True}, cors=True)
-        elif path.endswith("/send-verification-email"):
-            fulfill(route, {"status": True}, cors=True)
+        elif path.endswith("/email-otp/send-verification-otp"):
+            state["email_otp_payload"] = request.post_data_json or {}
+            fulfill(route, {"success": True}, cors=True)
+        elif path.endswith("/email-otp/verify-email"):
+            payload = request.post_data_json or {}
+            if payload.get("otp") == "654321" and payload.get("email") == state["email"]:
+                state["email_verified"] = True
+                fulfill(route, {"success": True}, cors=True)
+            else:
+                fulfill(route, {"message": "Invalid OTP"}, 400, cors=True)
         elif path.endswith("/sign-out"):
             state["signed_in"] = False
             fulfill(route, {"success": True}, cors=True)
@@ -154,6 +162,17 @@ def main() -> None:
             }
             assert page.locator("#auth-login-step").is_visible()
 
+            page.click("#auth-verify-email")
+            page.wait_for_selector("#auth-email-verify-step:not([hidden])")
+            assert state["email_otp_payload"] == {
+                "email": "koenbroto@gmail.com",
+                "type": "email-verification",
+            }
+            page.fill("#email-verification-code", "654321")
+            page.click("#auth-email-verify-submit")
+            page.wait_for_function("document.getElementById('auth-message').textContent.includes('Email berhasil diverifikasi')")
+            assert state["email_verified"] is True
+
             page.goto(base_url, wait_until="domcontentloaded")
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
@@ -213,7 +232,7 @@ def main() -> None:
         server.server_close()
         thread.join(timeout=2)
 
-    print("Lumivara browser E2E: password reset callback, Owner TOTP enrollment, dashboard, transactions and import PASS")
+    print("Lumivara browser E2E: password reset callback, email OTP verification, Owner TOTP enrollment, dashboard, transactions and import PASS")
 
 
 if __name__ == "__main__":
