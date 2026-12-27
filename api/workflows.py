@@ -714,10 +714,6 @@ def open_quarantine_event(
                     raise HTTPException(
                         status_code=409, detail="Only released batches can enter quarantine"
                     )
-                conn.execute(
-                    "UPDATE alkes.inventory_batches SET quality_state='quarantine' WHERE division_id=%s AND id=%s",
-                    (division_id, str(request.batch_id)),
-                )
             else:
                 target = conn.execute(
                     """
@@ -733,10 +729,6 @@ def open_quarantine_event(
                     raise HTTPException(
                         status_code=409, detail="Serial unit is not eligible for quarantine"
                     )
-                conn.execute(
-                    "UPDATE alkes.serial_units SET lifecycle_state='quarantine' WHERE division_id=%s AND id=%s",
-                    (division_id, str(request.serial_unit_id)),
-                )
             row = conn.execute(
                 """
                 INSERT INTO alkes.quarantine_events
@@ -801,7 +793,7 @@ def release_quarantine_event(
             ).fetchone()["id"]
             event = conn.execute(
                 """
-                SELECT id,batch_id,serial_unit_id,prior_state,opened_at,released_at
+                SELECT id,batch_id,serial_unit_id,prior_state,opened_at,released_at,disposition
                 FROM alkes.quarantine_events
                 WHERE division_id=%s AND id=%s FOR UPDATE
                 """,
@@ -863,20 +855,10 @@ def release_quarantine_event(
                 raise HTTPException(
                     status_code=409, detail="Active recall containment prevents quarantine release"
                 )
-            if target == "batch":
-                conn.execute(
-                    "UPDATE alkes.inventory_batches SET quality_state=%s WHERE division_id=%s AND id=%s",
-                    (event["prior_state"], division_id, event["batch_id"]),
-                )
-            else:
-                conn.execute(
-                    "UPDATE alkes.serial_units SET lifecycle_state=%s WHERE division_id=%s AND id=%s",
-                    (event["prior_state"], division_id, event["serial_unit_id"]),
-                )
             conn.execute(
                 """
                 UPDATE alkes.quarantine_events
-                SET released_by_subject=%s,released_at=now(),release_notes=%s
+                SET disposition='released',released_by_subject=%s,released_at=now(),release_notes=%s
                 WHERE division_id=%s AND id=%s
                 """,
                 (user["subject"], request.release_notes, division_id, str(event_id)),
@@ -3032,6 +3014,7 @@ WORKFLOW_READS: dict[str, dict[str, tuple[str, tuple[str, ...], str, bool]]] = {
                 "reason_code",
                 "reason_detail",
                 "prior_state",
+                "disposition",
                 "opened_by_subject",
                 "opened_at",
                 "released_by_subject",

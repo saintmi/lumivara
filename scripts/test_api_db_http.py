@@ -95,7 +95,6 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             ).fetchone()["n"]
             self.assertEqual(count, 1)
 
-
     def test_quarantine_recall_and_equipment_service_lifecycle(self):
         suffix = uuid4().hex
         with connect_test_db(self.dsn, row_factory=dict_row) as conn:
@@ -155,12 +154,25 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             batch = conn.execute(
                 """
                 INSERT INTO alkes.inventory_batches
-                  (division_id,product_id,warehouse_id,batch_number,expiry_date,quality_state)
-                VALUES (%s,%s,%s,%s,CURRENT_DATE + INTERVAL '365 days','released')
+                  (division_id,product_id,warehouse_id,batch_number,expiry_date)
+                VALUES (%s,%s,%s,%s,CURRENT_DATE + INTERVAL '365 days')
                 RETURNING id
                 """,
                 (self.division_id, self.product_id, warehouse["id"], f"CI-BATCH-{suffix}"),
             ).fetchone()
+        initial_qc = self.client.post(
+            f"/v1/{DIVISION}/inventory/qc-inspections",
+            json={
+                "grn_line_id": str(grn_line["id"]),
+                "batch_id": str(batch["id"]),
+                "serial_unit_id": None,
+                "inspection_number": f"CI-QC-INITIAL-{suffix}",
+                "result": "accepted",
+                "notes": "Initial accepted QC releases new batch",
+            },
+            headers={"Idempotency-Key": f"CI-QC-INITIAL-{suffix}"},
+        )
+        self.assertEqual(initial_qc.status_code, 201, initial_qc.text)
         opened = self.client.post(
             f"/v1/{DIVISION}/inventory/quarantine-events",
             json={
