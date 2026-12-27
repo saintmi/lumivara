@@ -16,6 +16,8 @@ from pydantic import BaseModel, Field
 from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
 from api.owner_mfa import owner_mfa_status
 
+# Owner login is a verified Neon Auth session; no second-factor enrollment is required.
+
 app = FastAPI(title="Lumivara API", version="0.1.0", docs_url=None, redoc_url=None)
 
 logger = logging.getLogger(__name__)
