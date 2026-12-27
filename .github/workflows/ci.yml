@@ -105,7 +105,7 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 12
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 13
           psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration','auth') AND table_type='BASE TABLE';" | grep -qx 50
       - name: Verify Owner membership and authorization role
         run: psql -v ON_ERROR_STOP=1 -f db/tests/010_owner_totp_auth.sql
@@ -113,6 +113,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/011_quarantine_lifecycle.sql
       - name: Verify quarantine disposition triggers
         run: psql -v ON_ERROR_STOP=1 -f db/tests/012_quarantine_disposition.sql
+      - name: Verify audit immutability and legacy TOTP privilege boundaries
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/013_security_privilege_boundaries.sql
       - name: Verify clean start and division RLS isolation
         run: psql -v ON_ERROR_STOP=1 -f db/tests/001_core_foundation.sql
       - name: Verify Alkes procurement and non-posting GRN staging
