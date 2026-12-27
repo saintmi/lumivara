@@ -74,7 +74,7 @@ BEGIN
                   (division_id,batch_id,reason_code,reason_detail,opened_by_subject,prior_state)
                 VALUES
                   (NEW.division_id,NEW.batch_id,'QC_RESULT',
-                   COALESCE(NEW.notes,'QC disposition requires quarantine'),
+                   COALESCE(NULLIF(btrim(NEW.notes),''),'QC disposition requires quarantine'),
                    NEW.inspected_by_subject,'released');
             END IF;
         ELSIF NEW.result = 'rejected' AND has_open_quarantine THEN
@@ -82,7 +82,7 @@ BEGIN
             SET disposition='rejected',
                 released_by_subject=NEW.inspected_by_subject,
                 released_at=now(),
-                release_notes=COALESCE(NEW.notes,'Rejected by QC')
+                release_notes=COALESCE(NULLIF(btrim(NEW.notes),''),'Rejected by QC')
             WHERE division_id=NEW.division_id
               AND batch_id=NEW.batch_id
               AND released_at IS NULL;
@@ -96,7 +96,9 @@ BEGIN
             END
             WHERE division_id=NEW.division_id AND id=NEW.batch_id;
         END IF;
-    ELSIF NEW.serial_unit_id IS NOT NULL THEN
+    END IF;
+
+    IF NEW.serial_unit_id IS NOT NULL THEN
         SELECT EXISTS (
             SELECT 1 FROM alkes.quarantine_events
             WHERE division_id = NEW.division_id

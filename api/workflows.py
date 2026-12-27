@@ -816,7 +816,6 @@ def release_quarantine_event(
                     """,
                     (division_id, event["batch_id"], event["opened_at"]),
                 ).fetchone()
-                target = "batch"
             else:
                 qc = conn.execute(
                     """
@@ -826,7 +825,6 @@ def release_quarantine_event(
                     """,
                     (division_id, event["serial_unit_id"], event["opened_at"]),
                 ).fetchone()
-                target = "serial"
             if qc is None:
                 raise HTTPException(
                     status_code=409,

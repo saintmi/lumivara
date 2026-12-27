@@ -98,6 +98,22 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
     def test_quarantine_recall_and_equipment_service_lifecycle(self):
         suffix = uuid4().hex
         with connect_test_db(self.dsn, row_factory=dict_row) as conn:
+            batch_product = conn.execute(
+                """
+                INSERT INTO alkes.products
+                  (division_id,sku,name,base_uom_id,requires_batch,requires_serial)
+                VALUES (%s,%s,%s,%s,true,false) RETURNING id
+                """,
+                (self.division_id, f"CI-BATCH-SKU-{suffix}", "CI batch tracked product", self.unit_id),
+            ).fetchone()
+            equipment_product = conn.execute(
+                """
+                INSERT INTO alkes.products
+                  (division_id,sku,name,base_uom_id,requires_batch,requires_serial)
+                VALUES (%s,%s,%s,%s,false,true) RETURNING id
+                """,
+                (self.division_id, f"CI-SERIAL-SKU-{suffix}", "CI serial tracked product", self.unit_id),
+            ).fetchone()
             supplier = conn.execute(
                 """
                 INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
@@ -118,7 +134,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                   (division_id,purchase_order_id,line_no,product_id,uom_id,ordered_qty,unit_price)
                 VALUES (%s,%s,1,%s,%s,1,0) RETURNING id
                 """,
-                (self.division_id, purchase_order["id"], self.product_id, self.unit_id),
+                (self.division_id, purchase_order["id"], batch_product["id"], self.unit_id),
             ).fetchone()
             grn = conn.execute(
                 """
@@ -158,7 +174,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 VALUES (%s,%s,%s,%s,CURRENT_DATE + INTERVAL '365 days')
                 RETURNING id
                 """,
-                (self.division_id, self.product_id, warehouse["id"], f"CI-BATCH-{suffix}"),
+                (self.division_id, batch_product["id"], warehouse["id"], f"CI-BATCH-{suffix}"),
             ).fetchone()
         initial_qc = self.client.post(
             f"/v1/{DIVISION}/inventory/qc-inspections",
@@ -256,8 +272,8 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
         serial = self.client.post(
             f"/v1/{DIVISION}/inventory/serials",
             json={
-                "product_id": self.product_id,
-                "batch_id": str(batch["id"]),
+                "product_id": str(equipment_product["id"]),
+                "batch_id": None,
                 "serial_number": f"CI-SERIAL-{suffix}",
             },
         )
@@ -265,7 +281,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
         asset = self.client.post(
             f"/v1/{DIVISION}/equipment/assets",
             json={
-                "product_id": self.product_id,
+                "product_id": str(equipment_product["id"]),
                 "serial_unit_id": serial.json()["id"],
                 "asset_tag": f"CI-ASSET-{suffix}",
                 "customer_name": "CI customer",
