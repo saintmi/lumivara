@@ -280,9 +280,7 @@ def owner_mfa_confirm(request: TotpCodeRequest, claims: dict[str, Any]) -> dict[
                         ],
                     )
     if locked:
-        raise HTTPException(
-            status_code=429, detail="Owner TOTP enrollment is temporarily locked"
-        )
+        raise HTTPException(status_code=429, detail="Owner TOTP enrollment is temporarily locked")
     if denied or user is None:
         raise HTTPException(status_code=422, detail="TOTP code did not match")
     return {
