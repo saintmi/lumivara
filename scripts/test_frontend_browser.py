@@ -43,7 +43,6 @@ def main() -> None:
     state = {
         "signed_in": False,
         "email": "",
-        "totp_enabled": False,
         "reset_payload": None,
         "email_verified": False,
         "email_otp_payload": None,
@@ -101,26 +100,12 @@ def main() -> None:
                 fulfill(route, {"owner": state["email"], "enabled": state["totp_enabled"]})
             else:
                 fulfill(route, {"detail": "Owner identity required"}, 403)
-        elif path == "/v1/owner/mfa/enroll":
-            fulfill(
-                route,
-                {
-                    "secret": "JBSWY3DPEHPK3PXP",
-                    "otpauth_uri": "otpauth://totp/Lumivara:test?secret=JBSWY3DPEHPK3PXP",
-                },
-            )
-        elif path == "/v1/owner/mfa/confirm":
-            state["totp_enabled"] = True
-            fulfill(
-                route,
-                {
-                    "owner_token": "owner-test-token",
-                    "expires_in": 900,
-                    "recovery_codes": ["A1B2C3D4E5", "F6G7H8I9J0"],
-                },
-            )
-        elif path == "/v1/owner/mfa/verify":
-            fulfill(route, {"owner_token": "owner-test-token", "expires_in": 900})
+        elif path in {
+            "/v1/owner/mfa/enroll",
+            "/v1/owner/mfa/confirm",
+            "/v1/owner/mfa/verify",
+        }:
+            fulfill(route, {"detail": "Obsolete TOTP endpoint"}, 404)
         elif path == "/v1/supplier_alkes/me":
             fulfill(route, {"role": "division_admin", "subject": "division-admin"})
         elif path.startswith("/v1/supplier_alkes/owner/inspect/catalog/"):
@@ -209,21 +194,18 @@ def main() -> None:
             login_toggle.click()
             assert page.locator("#auth-password").get_attribute("type") == "password"
             page.click("#auth-login")
-            page.wait_for_selector("#auth-enroll-step:not([hidden])")
-            page.fill("#totp-enroll-code", "123456")
-            page.click("#totp-confirm")
             page.wait_for_selector("#page-owner.active")
             assert "Test Supplier" in page.locator("#owner-table").inner_text()
-            assert page.locator("#owner-recovery").is_visible()
-            assert "A1B2C3D4E5" in page.locator("#owner-recovery").inner_text()
+            assert not page.locator("#auth-enroll-step").count()
+            assert not page.locator("#auth-verify-step").count()
+            assert not page.locator("#totp-enroll-code").count()
+            assert not page.locator("#totp-login-code").count()
 
             state["signed_in"] = False
             page.reload(wait_until="domcontentloaded")
+            page.fill("#auth-email", "koenbroto@gmail.com")
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
-            page.wait_for_selector("#auth-verify-step:not([hidden])")
-            page.fill("#totp-login-code", "123456")
-            page.click("#totp-verify")
             page.wait_for_selector("#page-owner.active")
 
             state["signed_in"] = False
@@ -267,7 +249,7 @@ def main() -> None:
 
     print(
         "Lumivara browser E2E: password reset callback, email OTP verification, "
-        "Owner TOTP enrollment, dashboard, transactions and import PASS"
+        "Neon Auth Owner dashboard without TOTP, transactions and import PASS"
     )
 
 
