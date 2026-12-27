@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-28 (CI #803 PASS; 41-route contract, mutation idempotency and operator read-only enforcement verified)
+Last updated: 2026-12-28 (CI #809 PASS; Odoo acknowledgement reconciliation and retry classification verified)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -3644,3 +3644,47 @@ Validation performed against committed GitHub contents:
 5. W4–W6: Continue Odoo signed delivery/retry/reconciliation, single-ledger finance/tax acceptance, backup/restore without creating a second Neon branch, security/observability/runbooks, and integrated UAT.
 
 **Guardrails reaffirmed:** GitHub `main` only; the existing Neon project and its sole `main` only; PostgreSQL 18 only; no new branches/projects; no secrets in Git/chat; no production data mutation, destructive DDL, identity cutover, accounting posting or restore without explicit owner authorization.
+
+
+## 25.12 Odoo webhook acknowledgement, retry classification and worker consolidation — 2026-12-28
+
+**W4 source hardening completed**
+- The Odoo webhook adapter now rejects any 2xx response unless it includes a non-empty Odoo model, a record ID, and a payload SHA-256 that exactly matches the submitted canonical payload.
+- The adapter normalizes a valid acknowledgement into `odoo_model`, `odoo_record_id` and `payload_sha256` before the outbox row can be marked sent. A 200 response containing an empty object, wrong hash or missing record reference can no longer be silently recorded as successful delivery.
+- The Odoo receiver now returns `model`, `id`, `odoo_model`, `odoo_record_id`, `external_id` and the verified `payload_sha256`. Idempotent replay of a completed event reconstructs the same reconciliable acknowledgement from the stored record reference and hash.
+- Retry classification is now explicit:
+  - Retryable: HTTP 408, 425, 429, 5xx, network errors/timeouts, and HTTP 409 with `event_already_processing`.
+  - Permanent: auth/permission/validation failures, idempotency payload conflict, malformed acknowledgement, missing record reference, mismatched payload hash, and invalid payload.
+  - Permanent errors are dead-lettered immediately instead of consuming all retry attempts. Transient errors retain exponential backoff and the existing bounded attempt policy.
+- The canonical `scripts/odoo_outbox_worker.py` is now the single worker implementation. The legacy `scripts/dispatch_odoo_outbox.py` is a compatibility entry point only; duplicate dispatch/claim/retry logic has been removed.
+- Worker claim scope is limited to `supplier_alkes`, the only division currently producing supplier/customer partner-upsert events accepted by the Odoo bridge. CADAS Odoo/accounting synchronization remains deferred until its explicit event and ledger contract is approved; the worker will not attempt to send unsupported CADAS events.
+- Master-data import remains the only current outbox producer for supplier/customer partner upserts. No sales invoice, journal entry, payment or tax posting is sent to Odoo by this integration slice.
+
+**Odoo verification**
+- Added worker tests for:
+  - Matching model/record/hash acknowledgement.
+  - Rejection of mismatched payload hash.
+  - HTTP retry classification for 503/429, permanent 401/422, transient event-already-processing 409 and permanent idempotency-conflict 409.
+  - Single supported division in the current worker.
+  - Canonical payload hash consistency.
+- CI #809 (`52138717261`) on exact SHA `156aa04f733cd5754855999c500a20dedc58161e`: **SUCCESS, 2/2 jobs**.
+  - `package-and-static`: PASS — Odoo adapter/worker tests, browser E2E, route/idempotency contract, Ruff lint and format.
+  - `postgresql-18-migrations`: PASS — full PostgreSQL 18 migration, RLS, business workflow and integration suite.
+- Both Vercel Production projects auto-published the exact SHA and are READY:
+  - `lumivara-api`: `dpl_61W1zEyLZFAzpMHNnWstF55pimeX`.
+  - `lumivara-erp`: `dpl_Du3aMtszxRzCouTLpppyXdseQujK`.
+- These deployments publish the API/frontend source. They do not install or start the separate long-running Odoo outbox worker or install the Odoo addon on an Odoo server.
+
+**Remaining W4 production blockers**
+- No live `ODOO_WEBHOOK_URL` and `ODOO_WEBHOOK_SECRET` configuration has been verified for a running worker; no real Odoo endpoint has been tested. The Odoo receiver addon has not been installed/validated against the target Odoo instance.
+- No real supplier/customer import has been delivered to Odoo and reconciled against `res.partner`. Current PASS evidence is code/unit/CI evidence only.
+- No accounting documents, journal entries, invoices, payments or tax postings have been enabled or validated. Odoo remains the intended accounting ledger; Lumivara must not create a competing ledger.
+- Overall product remains **NOT PRODUCTION-READY**.
+
+**Next steps**
+1. Obtain/confirm the actual Odoo instance version, URL, database/company mapping and addon installation target. Do not guess an endpoint or Odoo version.
+2. Configure the webhook URL and shared signing secret in the worker's secure runtime configuration (not in Git/chat). Install the receiver addon in a controlled Odoo environment.
+3. Run a controlled supplier/customer import, confirm HMAC verification, payload hash acknowledgement, idempotent replay, transient retry, permanent dead-letter, and exact `res.partner` reconciliation. Do not enable accounting postings.
+4. Continue W2 custom SMTP and real Owner login/reset verification; W3 guided business forms and expanded lifecycle/role tests; W5 backup/restore/security/observability; W6 integrated UAT.
+
+**Guardrails:** GitHub `main` only; the existing Neon project and its sole `main` only; PostgreSQL 18 only; no new branches/projects; no secrets in Git/chat; no production data mutation, destructive DDL, identity cutover, accounting posting or restore without explicit owner authorization.
