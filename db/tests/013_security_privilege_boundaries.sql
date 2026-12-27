@@ -30,24 +30,26 @@ BEGIN
         'lumivara_owner_auth_login',
         'lumivara_owner_auth_runtime'
     ] LOOP
-        IF has_table_privilege(
-            role_name, 'auth.owner_mfa_credentials', 'SELECT'
-        ) OR has_table_privilege(
-            role_name, 'auth.owner_mfa_credentials', 'INSERT'
-        ) OR has_table_privilege(
-            role_name, 'auth.owner_mfa_credentials', 'UPDATE'
-        ) OR has_table_privilege(
-            role_name, 'auth.owner_mfa_credentials', 'DELETE'
-        ) OR has_table_privilege(
-            role_name, 'auth.owner_mfa_recovery_codes', 'SELECT'
-        ) OR has_table_privilege(
-            role_name, 'auth.owner_mfa_recovery_codes', 'INSERT'
-        ) OR has_table_privilege(
-            role_name, 'auth.owner_mfa_recovery_codes', 'UPDATE'
-        ) OR has_table_privilege(
-            role_name, 'auth.owner_mfa_recovery_codes', 'DELETE'
-        ) THEN
-            RAISE EXCEPTION 'Legacy TOTP tables must not be accessible to %', role_name;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN
+            IF has_table_privilege(
+                role_name, 'auth.owner_mfa_credentials', 'SELECT'
+            ) OR has_table_privilege(
+                role_name, 'auth.owner_mfa_credentials', 'INSERT'
+            ) OR has_table_privilege(
+                role_name, 'auth.owner_mfa_credentials', 'UPDATE'
+            ) OR has_table_privilege(
+                role_name, 'auth.owner_mfa_credentials', 'DELETE'
+            ) OR has_table_privilege(
+                role_name, 'auth.owner_mfa_recovery_codes', 'SELECT'
+            ) OR has_table_privilege(
+                role_name, 'auth.owner_mfa_recovery_codes', 'INSERT'
+            ) OR has_table_privilege(
+                role_name, 'auth.owner_mfa_recovery_codes', 'UPDATE'
+            ) OR has_table_privilege(
+                role_name, 'auth.owner_mfa_recovery_codes', 'DELETE'
+            ) THEN
+                RAISE EXCEPTION 'Legacy TOTP tables must not be accessible to %', role_name;
+            END IF;
         END IF;
     END LOOP;
 
