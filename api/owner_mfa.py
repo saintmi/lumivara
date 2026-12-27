@@ -184,10 +184,19 @@ def owner_mfa_enroll(claims: dict[str, Any]) -> dict[str, str]:
         ).fetchone()
         if existing and existing["enabled"]:
             raise HTTPException(status_code=409, detail="Owner TOTP is already enabled")
-        if existing and existing["locked_until"] and existing["locked_until"] > datetime.now(timezone.utc):
-            raise HTTPException(status_code=429, detail="Owner TOTP enrollment is temporarily locked")
+        if (
+            existing
+            and existing["locked_until"]
+            and existing["locked_until"] > datetime.now(timezone.utc)
+        ):
+            raise HTTPException(
+                status_code=429, detail="Owner TOTP enrollment is temporarily locked"
+            )
         if existing and int(existing["failed_attempts"]) >= 5:
-            raise HTTPException(status_code=429, detail="Owner TOTP enrollment requires administrator reset")
+            raise HTTPException(
+                status_code=429,
+                detail="Owner TOTP enrollment requires administrator reset",
+            )
         conn.execute(
             """
             INSERT INTO auth.owner_mfa_credentials
@@ -261,14 +270,19 @@ def owner_mfa_confirm(request: TotpCodeRequest, claims: dict[str, Any]) -> dict[
                 )
                 with conn.cursor() as cursor:
                     cursor.executemany(
-                        "INSERT INTO auth.owner_mfa_recovery_codes (user_id, code_hash) VALUES (%s, %s)",
+                        """
+                        INSERT INTO auth.owner_mfa_recovery_codes (user_id, code_hash)
+                        VALUES (%s, %s)
+                        """,
                         [
                             (user["id"], hashlib.sha256(code.encode("ascii")).hexdigest())
                             for code in recovery_codes
                         ],
                     )
     if locked:
-        raise HTTPException(status_code=429, detail="Owner TOTP enrollment is temporarily locked")
+        raise HTTPException(
+            status_code=429, detail="Owner TOTP enrollment is temporarily locked"
+        )
     if denied or user is None:
         raise HTTPException(status_code=422, detail="TOTP code did not match")
     return {
