@@ -192,8 +192,8 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 """
                 INSERT INTO alkes.grn_staging_lines
                   (division_id,grn_staging_id,purchase_order_id,purchase_order_line_id,
-                   received_qty,supplier_batch_no,expiry_date)
-                VALUES (%s,%s,%s,%s,1,%s,CURRENT_DATE + INTERVAL '365 days')
+                   received_qty,supplier_batch_no,expiry_date,serial_numbers)
+                VALUES (%s,%s,%s,%s,1,%s,CURRENT_DATE + INTERVAL '365 days',ARRAY[%s])
                 RETURNING id
                 """,
                 (
@@ -202,6 +202,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                     purchase_order["id"],
                     serial_po_line["id"],
                     f"CI-SERIAL-BATCH-{suffix}",
+                    f"CI-SERIAL-{suffix}",
                 ),
             ).fetchone()
             warehouse = conn.execute(
@@ -356,6 +357,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 "asset_id": asset.json()["id"],
                 "service_number": f"CI-SERVICE-{suffix}",
                 "service_type": "preventive",
+                "scheduled_at": "2026-12-28T09:00:00Z",
             },
             headers={"Idempotency-Key": f"CI-SERVICE-CREATE-{suffix}"},
         )
