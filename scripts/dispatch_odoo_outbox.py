@@ -1,7 +1,5 @@
 """Backward-compatible entry point for the single Odoo outbox worker."""
 
-from __future__ import annotations
-
 from scripts.odoo_outbox_worker import main
 
 
