@@ -145,8 +145,22 @@ def main() -> None:
             base_url = f"http://127.0.0.1:{server.server_port}"
             page.goto(base_url + "/?token=browser-reset-token", wait_until="domcontentloaded")
             page.wait_for_selector("#auth-reset-step:not([hidden])")
+            password_inputs = page.locator('input[type="password"]')
+            assert password_inputs.count() == 3
+            for index in range(password_inputs.count()):
+                field = password_inputs.nth(index)
+                assert field.locator("xpath=..").locator("button.password-toggle").count() == 1
             page.fill("#reset-new-password", "new-browser-password-123")
             page.fill("#reset-confirm-password", "new-browser-password-123")
+            confirm_toggle = (
+                page.locator("#reset-confirm-password")
+                .locator("xpath=..")
+                .locator("button.password-toggle")
+            )
+            confirm_toggle.click()
+            assert page.locator("#reset-confirm-password").get_attribute("type") == "text"
+            confirm_toggle.click()
+            assert page.locator("#reset-confirm-password").get_attribute("type") == "password"
             reset_toggle = (
                 page.locator("#reset-new-password")
                 .locator("xpath=..")
