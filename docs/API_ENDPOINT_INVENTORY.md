@@ -127,3 +127,30 @@ Server-side allowlists currently cover 25 Supplier Alkes resources and 2 CADAS r
 The API verifier was updated to accept Neon Managed Auth's EdDSA JWTs only. Production Vercel has the exact Neon Auth JWKS, issuer and audience settings configured. Browser sign-in and session restoration are still unverified.
 
 The Odoo outbox worker is implemented in `scripts/odoo_outbox_worker.py` with leased claims, signed delivery, retries and dead-letter handling. No live outbox rows or Odoo sync attempts currently exist, and Production Odoo webhook credentials are not configured; live delivery remains blocked.
+
+
+## Owner authentication, workflow and import addendum — 2026-12-27
+
+### Owner MFA (new)
+- GET /v1/owner/mfa/status — checks the provisioned Owner identity and TOTP enrollment state. Requires a verified Neon Managed Auth JWT (first factor).
+- POST /v1/owner/mfa/enroll — creates a TOTP secret and returns the otpauth:// URI. The secret is stored encrypted with AES-256-GCM.
+- POST /v1/owner/mfa/confirm — verifies first enrollment, activates TOTP, and returns 10 single-use recovery codes (only hashes are persisted).
+- POST /v1/owner/mfa/verify — verifies TOTP or a single-use recovery code and issues a 15-minute Owner-only HS256 token.
+- Owner inspection routes require the Owner MFA token, not the first-factor Neon token. The token has a separate issuer/audience and signing key. Five failed TOTP attempts trigger a 15-minute lockout.
+- Neon Managed Auth JWT retrieval uses GET {NEON_AUTH_BASE_URL}/get-session and reads the Set-Auth-Jwt response header. This is the documented Managed Better Auth flow; do not call a presumed /token endpoint.
+- Private login page route: /owner (noindex). First-factor password reset and email verification controls use the Neon Auth API.
+
+### Division workflow and import API
+- GET /v1/{division}/workflows/{resource} — paginated list; optional status filter.
+- GET /v1/{division}/workflows/{resource}/{record_id} — read-only detail.
+- POST /v1/{division}/imports/preview — validates a CSV and creates a preview batch.
+- POST /v1/{division}/imports/{batch_id}/apply — applies a validated batch.
+- GET /v1/{division}/imports — paginated batch history.
+- GET /v1/{division}/imports/{batch_id} — batch detail, rows and rejection report.
+- Workflow read allowlist covers 25 Supplier Alkes resources and 2 CADAS resources. The transaction workspace exposes the existing write lifecycle routes through division-scoped controls; it does not invent routes outside the backend allowlist.
+
+### UI and acceptance
+- /owner routes to the authenticated private login, then Owner dashboard after TOTP.
+- Division admins receive the transaction workspace and CSV import preview/apply/history. The Owner dashboard remains read-only.
+- CI #761 passed PostgreSQL 18 integration and Chromium browser E2E. Browser E2E uses mocked auth/backend; it is not a substitute for live production login, data acceptance or Odoo delivery.
+- Current main commit is 41770cfe0b27c439adb0aa451f190e7eab959480. Production deployment is blocked by Vercel's daily free API deployment quota (HTTP 402, 24-hour retry window). The current Production deployment is on an older commit; do not claim production acceptance.

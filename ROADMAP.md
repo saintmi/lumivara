@@ -3395,3 +3395,44 @@ Validation performed against committed GitHub contents:
 - Transactional frontend/browser E2E: NOT COMPLETE.
 - Master-data import apply/validation, operational lifecycle write APIs, Odoo reconciliation, backup/restore and full production acceptance: IN PROGRESS / NOT VERIFIED.
 - **Overall product status remains NOT PRODUCTION-READY.**
+
+
+## 25.6 Parallel marathon checkpoint — 2026-12-27 (Owner MFA, transaction UI, CI and production gates)
+
+**Branch and database guardrails**
+- Work continued directly on GitHub main; no Git branch was created.
+- Neon work used only project lumivara-standalone, database lumivara, branch main. No additional Neon project or branch was created.
+- The existing manual snapshot lumivara-main-pre-marathon-2026-12-27 remains available through its retention window. A second manual snapshot could not be created because the project snapshot limit is already occupied. Automatic snapshot schedule remains unset.
+- A restore drill was deliberately not run: creating a temporary restore branch violates the permanent main-only rule, while finalizing a restore onto main would be a destructive rollback and requires a separately identified target and explicit approval.
+
+**CI**
+- Historical run #742 remains a failed, immutable run on its old commit. Its dependency-ordering failure was corrected on main; subsequent runs were used to validate the corrected code.
+- Current main commit 41770cfe0b27c439adb0aa451f190e7eab959480 passed CI #761 (2/2 jobs).
+- package-and-static: standalone API import, EdDSA JWT verification, Owner TOTP primitives, Odoo worker retry primitives, frontend static checks, Chromium browser E2E, workflow allowlist, transactional route assertions, Ruff lint and format all PASS.
+- postgresql-18-migrations: PostgreSQL 18 migration, RLS and workflow integration tests PASS.
+
+**Neon live migration and Owner identity**
+- Migration 0010_owner_totp_auth applied directly to Neon main.
+- Live verification: 10 migrations, 50 tables across the application/auth schemas, 48 forced-RLS tables, 98 policies, and two Owner MFA tables.
+- The Owner identity is provisioned in core.app_users with owner membership in both supplier_alkes and cadas.
+- Created lumivara_owner_auth_runtime (NOLOGIN) and the narrowly scoped lumivara_owner_auth_login database role. The login role was tested with SET ROLE lumivara_owner_auth_runtime; it can read the Owner's two memberships through RLS and access the MFA schema.
+- Production Vercel environment variables now include the Owner-auth DSN, AES-256-GCM TOTP encryption key, separate HS256 Owner-token signing key, issuer and audience. Database DSNs and cryptographic keys are stored as Vercel sensitive variables. Public Neon Auth URLs remain plain configuration values.
+- Owner first factor is Neon Managed Auth email/password. The browser obtains the verified JWT from GET /get-session via the Set-Auth-Jwt response header. Owner second factor is RFC 6238 TOTP, with encrypted secret storage, 10 hashed single-use recovery codes, 5-failure/15-minute lockout and 15-minute Owner token.
+- Owner login page is /owner (noindex); Owner dashboard is read-only across the two divisions. The Neon Auth user is provisioned, but the user must still complete password reset/email verification and first TOTP enrollment. Actual production sign-in has not yet been verified.
+
+**Workflow and frontend**
+- Division-scoped workflow read APIs expose 25 Supplier Alkes resources and 2 CADAS resources, with server-owned allowlists, bound values and capped pagination.
+- Import preview/apply/history/detail endpoints are exposed to division admins, including batch and rejection-report reads.
+- The authenticated frontend now includes the Owner dashboard, division transaction workspace, 22 Supplier Alkes and 4 CADAS transaction operations, CSV import preview/apply and import history.
+- Chromium E2E PASS with mocked Neon Auth/API: Owner enrollment, repeat Owner TOTP login, Owner dashboard data, division-admin transaction submission, import preview and apply. This proves browser flow wiring, not live production authentication or live business-data acceptance.
+
+**Odoo**
+- scripts/odoo_outbox_worker.py and retry/dead-letter tests are present and CI PASS.
+- Worker remains inactive. Production still lacks ODOO_WEBHOOK_URL and ODOO_WEBHOOK_SECRET, and the Odoo receiver/reconciliation E2E has not been exercised. Do not start the worker until the real endpoint and secret are configured and tested.
+
+**Production deployment and acceptance**
+- Latest code is on GitHub main, but Vercel deployment creation returned HTTP 402 api-deployments-free-per-day with a 24-hour retry window. The latest Production deployment still points to commit e8882dd4ae653edb7b134aabe2bf20f95a901081, not the current main commit. The new Owner environment variables therefore await a fresh deployment. No Vercel billing or team setting was changed.
+- The Vercel CLI is not installed in the execution environment, so the mapped CLI fallback was unavailable. A new deployment requires the user to resolve the Vercel deployment quota/billing gate or retry after the quota window.
+- Backup: manual Neon snapshot available. Restore rehearsal: BLOCKED by main-only branch policy and the prohibition on autonomous destructive finalization. Automatic snapshot schedule: not configured.
+- Odoo live delivery, live password-reset/email verification, first TOTP enrollment, production /owner browser test, live transactional smoke test, restore rehearsal and final acceptance remain open.
+- **Overall product status: NOT PRODUCTION-READY. Production acceptance is withheld until the current main commit is deployed, the Owner completes password/email/TOTP setup, Odoo endpoint/secret and E2E are available, and backup/restore acceptance is explicitly resolved.**
