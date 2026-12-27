@@ -104,7 +104,7 @@ button:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
 
     <section class="page" id="page-owner">
       <div class="eyebrow">PRIVATE OWNER AREA</div>
-      <div class="heading"><div><h1>Dashboard Owner</h1><p>Inspeksi lintas divisi dengan akses hanya-baca dan MFA TOTP.</p></div><div class="date" id="owner-session-expiry">Sesi Owner · 15 menit</div></div>
+      <div class="heading"><div><h1>Dashboard Owner</h1><p>Inspeksi lintas divisi dengan akses hanya-baca.</p></div><div class="date" id="owner-session-expiry">Sesi Owner · 15 menit</div></div>
       <div id="owner-recovery" class="callout" hidden><strong>Simpan recovery codes</strong><p id="owner-recovery-codes"></p></div>
       <div class="panel"><div class="panel-grid">
         <div class="panel-field"><label for="owner-division">Divisi</label><select id="owner-division"><option value="supplier_alkes">Supplier Alkes</option><option value="cadas">CADAS</option></select></div>
@@ -156,7 +156,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
 
 <div class="auth-overlay" id="auth-overlay"><div class="auth-card">
   <div class="eyebrow">LUMIVARA · PRIVATE ACCESS</div><h2>Masuk ke Lumivara</h2>
-  <p>Email dan password diverifikasi oleh Neon Auth. Akun Owner memerlukan faktor kedua TOTP sebelum dashboard dibuka.</p>
+  <p>Email dan password diverifikasi oleh Neon Auth. Akun Owner diverifikasi melalui sesi Neon Auth dan hak akses Owner aktif.</p>
   <div id="auth-login-step">
     <div class="auth-field"><label for="auth-email">Email</label><input id="auth-email" type="email" value="koenbroto@gmail.com" autocomplete="username" required></div>
     <div class="auth-field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" required></div>
@@ -166,7 +166,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   <div id="auth-verify-step" hidden><p>Masukkan kode TOTP 6 digit atau salah satu recovery code.</p><div class="auth-field"><label for="totp-login-code">Kode TOTP / recovery code</label><input id="totp-login-code" autocomplete="one-time-code" maxlength="32"></div><div class="auth-actions"><button class="action-btn" id="totp-verify">Verifikasi & masuk</button></div></div>
   <div id="auth-reset-step" hidden><p>Tautan reset terverifikasi. Buat password baru minimal 8 karakter, lalu masuk kembali menggunakan password tersebut.</p><div class="auth-field"><label for="reset-new-password">Password baru</label><input id="reset-new-password" type="password" autocomplete="new-password" minlength="8" required></div><div class="auth-field"><label for="reset-confirm-password">Ulangi password baru</label><input id="reset-confirm-password" type="password" autocomplete="new-password" minlength="8" required></div><div class="auth-actions"><button class="action-btn" id="auth-reset-submit">Simpan password baru</button><button class="action-btn secondary" id="auth-reset-cancel">Kembali ke login</button></div></div>
   <div id="auth-email-verify-step" hidden><p>Masukkan kode verifikasi 6 digit yang dikirim ke email Owner.</p><div class="auth-field"><label for="email-verification-code">Kode verifikasi email</label><input id="email-verification-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><div class="auth-actions"><button class="action-btn" id="auth-email-verify-submit">Verifikasi email</button><button class="action-btn secondary" id="auth-email-verify-resend">Kirim ulang kode</button><button class="action-btn secondary" id="auth-email-verify-cancel">Kembali ke login</button></div></div>
-  <div id="recovery-codes" hidden></div><div id="auth-message" class="auth-message" aria-live="polite">Token hanya disimpan sementara di memori halaman.</div>
+  <div id="recovery-codes" hidden></div><div id="auth-message" class="auth-message" aria-live="polite">Sesi Neon Auth hanya disimpan sementara di memori halaman.</div>
 </div></div>
 
 <script>
@@ -266,10 +266,8 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   async function loadImportHistory(){const data=await apiRequest("/v1/"+activeDivision+"/imports?limit=50",divisionToken);renderTable($("import-history-list"),data.items);}
   async function showOwnerDashboard(token,email){ownerToken=token;activeRole="owner";activeDivision=null;revealPrivateNav("owner");$("active-user").textContent=email;$("active-avatar").textContent="O";$("auth-overlay").hidden=true;populateOwnerResources();showPage("owner");await loadOwnerRecords();}
   async function showDivisionWorkspace(token,division,role,email){divisionToken=token;activeDivision=division;activeRole=role;revealPrivateNav(role);$("active-user").textContent=email;$("active-avatar").textContent=division==="cadas"?"C":"A";$("auth-overlay").hidden=true;$("tx-division").value=division;populateWorkflowResources();$("tx-status").textContent=role==="division_admin"?"Akses transaksi dan import aktif.":"Akses baca saja. Division admin diperlukan untuk perubahan.";showPage("transactions");await loadWorkflowRecords();}
-  async function routeAfterLogin(token,email){try{const status=await apiRequest("/v1/owner/mfa/status",token);if(status.enabled)showStep("verify");else{const enrollment=await apiRequest("/v1/owner/mfa/enroll",token,"POST",{});$("totp-secret").textContent=enrollment.secret;$("totp-uri").textContent=enrollment.otpauth_uri;showStep("enroll");}setMessage(status.enabled?"Masukkan TOTP atau recovery code.":"Daftarkan TOTP sebelum membuka Dashboard Owner.");return;}catch(error){if(!String(error.message).includes("403")&&!String(error.message).toLowerCase().includes("owner"))throw error;}for(const d of ["supplier_alkes","cadas"]){try{const me=await apiRequest("/v1/"+d+"/me",token);await showDivisionWorkspace(token,d,me.role,email);return;}catch(error){}}throw new Error("Akun belum memiliki keanggotaan Owner atau divisi Lumivara.");}
+  async function routeAfterLogin(token,email){try{await apiRequest("/v1/owner/mfa/status",token);await showOwnerDashboard(token,email);return;}catch(error){if(!String(error.message).includes("403")&&!String(error.message).toLowerCase().includes("owner"))throw error;}for(const d of ["supplier_alkes","cadas"]){try{const me=await apiRequest("/v1/"+d+"/me",token);await showDivisionWorkspace(token,d,me.role,email);return;}catch(error){}}throw new Error("Akun belum memiliki keanggotaan Owner atau divisi Lumivara.");}
   async function login(){setMessage("Memverifikasi email dan password…");const email=$("auth-email").value.trim().toLowerCase(),password=$("auth-password").value;await neonRequest("/sign-in/email",{email,password});const session=await getNeonToken();await routeAfterLogin(session.token,email);}
-  async function verifyTotp(){const result=await apiRequest("/v1/owner/mfa/verify",neonToken,"POST",{code:$("totp-login-code").value.trim()});await showOwnerDashboard(result.owner_token,$("auth-email").value.trim());}
-  async function confirmTotp(){const result=await apiRequest("/v1/owner/mfa/confirm",neonToken,"POST",{code:$("totp-enroll-code").value.trim()});$("owner-recovery-codes").textContent="Simpan secara offline; setiap kode hanya dapat dipakai sekali: "+result.recovery_codes.join(" · ");$("owner-recovery").hidden=false;await showOwnerDashboard(result.owner_token,$("auth-email").value.trim());}
   async function restoreSession(){try{const session=await getNeonToken(),email=session.data.user?.email||session.data.session?.user?.email||"";if(email)await routeAfterLogin(session.token,email);}catch(error){}}
   function wire(id,fn){$(id).addEventListener("click",async()=>{try{await fn();}catch(error){setMessage(error.message||"Permintaan gagal.",true);}});}
   wire("auth-login",login);
@@ -280,7 +278,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   wire("auth-email-verify-submit",async()=>{const email=$("auth-email").value.trim().toLowerCase(),otp=$("email-verification-code").value.trim();if(!/^\d{6}$/.test(otp))throw new Error("Masukkan kode verifikasi 6 digit.");await neonRequest("/email-otp/verify-email",{email,otp});showStep("login");$("email-verification-code").value="";setMessage("Email berhasil diverifikasi. Silakan masuk dengan password baru.");});
   wire("auth-email-verify-resend",async()=>{const email=$("auth-email").value.trim().toLowerCase();await neonRequest("/email-otp/send-verification-otp",{email,type:"email-verification"});setMessage("Kode verifikasi baru dikirim. Gunakan kode terbaru.");});
   wire("auth-email-verify-cancel",()=>{showStep("login");setMessage("Kembali ke halaman login.");});
-  wire("totp-confirm",confirmTotp);wire("totp-verify",verifyTotp);wire("owner-load",loadOwnerRecords);
+  wire("owner-load",loadOwnerRecords);
   $("owner-division").addEventListener("change",()=>{populateOwnerResources();$("owner-table").replaceChildren();});
   $("tx-division").addEventListener("change",()=>{activeDivision=$("tx-division").value;populateWorkflowResources();$("tx-list").replaceChildren();});
   $("tx-operation").addEventListener("change",()=>{$("tx-payload").value=JSON.stringify(operations[activeDivision][Number($("tx-operation").value)][3],null,2);});
