@@ -144,7 +144,25 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                   (division_id,purchase_order_id,line_no,product_id,uom_id,ordered_qty,unit_price)
                 VALUES (%s,%s,1,%s,%s,1,0) RETURNING id
                 """,
-                (self.division_id, purchase_order["id"], batch_product["id"], self.unit_id),
+                (
+                    self.division_id,
+                    purchase_order["id"],
+                    batch_product["id"],
+                    self.unit_id,
+                ),
+            ).fetchone()
+            serial_po_line = conn.execute(
+                """
+                INSERT INTO alkes.purchase_order_lines
+                  (division_id,purchase_order_id,line_no,product_id,uom_id,ordered_qty,unit_price)
+                VALUES (%s,%s,2,%s,%s,1,0) RETURNING id
+                """,
+                (
+                    self.division_id,
+                    purchase_order["id"],
+                    equipment_product["id"],
+                    self.unit_id,
+                ),
             ).fetchone()
             grn = conn.execute(
                 """
@@ -168,6 +186,22 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                     purchase_order["id"],
                     po_line["id"],
                     f"CI-BATCH-{suffix}",
+                ),
+            ).fetchone()
+            serial_grn_line = conn.execute(
+                """
+                INSERT INTO alkes.grn_staging_lines
+                  (division_id,grn_staging_id,purchase_order_id,purchase_order_line_id,
+                   received_qty,supplier_batch_no,expiry_date)
+                VALUES (%s,%s,%s,%s,1,%s,CURRENT_DATE + INTERVAL '365 days')
+                RETURNING id
+                """,
+                (
+                    self.division_id,
+                    grn["id"],
+                    purchase_order["id"],
+                    serial_po_line["id"],
+                    f"CI-SERIAL-BATCH-{suffix}",
                 ),
             ).fetchone()
             warehouse = conn.execute(
@@ -291,6 +325,19 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             headers={"Idempotency-Key": f"CI-SERIAL-CREATE-{suffix}"},
         )
         self.assertEqual(serial.status_code, 201, serial.text)
+        serial_qc = self.client.post(
+            f"/v1/{DIVISION}/inventory/qc-inspections",
+            json={
+                "grn_line_id": str(serial_grn_line["id"]),
+                "batch_id": None,
+                "serial_unit_id": serial.json()["id"],
+                "inspection_number": f"CI-QC-SERIAL-{suffix}",
+                "result": "accepted",
+                "notes": "Serial accepted before equipment registration",
+            },
+            headers={"Idempotency-Key": f"CI-QC-SERIAL-{suffix}"},
+        )
+        self.assertEqual(serial_qc.status_code, 201, serial_qc.text)
         asset = self.client.post(
             f"/v1/{DIVISION}/equipment/assets",
             json={
