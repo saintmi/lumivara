@@ -176,11 +176,18 @@ def owner_mfa_enroll(claims: dict[str, Any]) -> dict[str, str]:
     with _owner_auth_connection() as conn:
         user = _owner_user(conn, claims)
         existing = conn.execute(
-            "SELECT enabled FROM auth.owner_mfa_credentials WHERE user_id = %s",
+            """
+            SELECT enabled, failed_attempts, locked_until
+            FROM auth.owner_mfa_credentials WHERE user_id = %s
+            """,
             (user["id"],),
         ).fetchone()
         if existing and existing["enabled"]:
             raise HTTPException(status_code=409, detail="Owner TOTP is already enabled")
+        if existing and existing["locked_until"] and existing["locked_until"] > datetime.now(timezone.utc):
+            raise HTTPException(status_code=429, detail="Owner TOTP enrollment is temporarily locked")
+        if existing and int(existing["failed_attempts"]) >= 5:
+            raise HTTPException(status_code=429, detail="Owner TOTP enrollment requires administrator reset")
         conn.execute(
             """
             INSERT INTO auth.owner_mfa_credentials
@@ -207,41 +214,68 @@ def owner_mfa_enroll(claims: dict[str, Any]) -> dict[str, str]:
 def owner_mfa_confirm(request: TotpCodeRequest, claims: dict[str, Any]) -> dict[str, Any]:
     key = _encryption_key()
     recovery_codes = [secrets.token_hex(5).upper() for _ in range(10)]
+    denied = False
+    locked = False
+    user: dict[str, Any] | None = None
     with _owner_auth_connection() as conn:
         user = _owner_user(conn, claims)
         row = conn.execute(
-            "SELECT secret_ciphertext, enabled FROM auth.owner_mfa_credentials WHERE user_id = %s",
+            """
+            SELECT secret_ciphertext, enabled, failed_attempts, locked_until
+            FROM auth.owner_mfa_credentials WHERE user_id = %s
+            """,
             (user["id"],),
         ).fetchone()
         if row is None or row["enabled"]:
             raise HTTPException(status_code=409, detail="Owner TOTP enrollment is not pending")
-        secret = decrypt_totp_secret(row["secret_ciphertext"], str(user["id"]), key)
-        if not verify_totp(secret, request.code):
-            raise HTTPException(status_code=422, detail="TOTP code did not match")
-        conn.execute(
-            """
-            UPDATE auth.owner_mfa_credentials
-            SET enabled = true, failed_attempts = 0, locked_until = NULL,
-                last_verified_at = now(), updated_at = now()
-            WHERE user_id = %s
-            """,
-            (user["id"],),
-        )
-        conn.execute("DELETE FROM auth.owner_mfa_recovery_codes WHERE user_id = %s", (user["id"],))
-        with conn.cursor() as cursor:
-            cursor.executemany(
-                "INSERT INTO auth.owner_mfa_recovery_codes (user_id, code_hash) VALUES (%s, %s)",
-                [
-                    (user["id"], hashlib.sha256(code.encode("ascii")).hexdigest())
-                    for code in recovery_codes
-                ],
-            )
+        now = datetime.now(timezone.utc)
+        if row["locked_until"] and row["locked_until"] > now:
+            locked = True
+        else:
+            secret = decrypt_totp_secret(row["secret_ciphertext"], str(user["id"]), key)
+            if not verify_totp(secret, request.code):
+                failed_attempts = int(row["failed_attempts"]) + 1
+                lock_until = now + timedelta(minutes=15) if failed_attempts >= 5 else None
+                conn.execute(
+                    """
+                    UPDATE auth.owner_mfa_credentials
+                    SET failed_attempts = %s, locked_until = %s, updated_at = now()
+                    WHERE user_id = %s
+                    """,
+                    (failed_attempts, lock_until, user["id"]),
+                )
+                denied = True
+            else:
+                conn.execute(
+                    """
+                    UPDATE auth.owner_mfa_credentials
+                    SET enabled = true, failed_attempts = 0, locked_until = NULL,
+                        last_verified_at = now(), updated_at = now()
+                    WHERE user_id = %s
+                    """,
+                    (user["id"],),
+                )
+                conn.execute(
+                    "DELETE FROM auth.owner_mfa_recovery_codes WHERE user_id = %s",
+                    (user["id"],),
+                )
+                with conn.cursor() as cursor:
+                    cursor.executemany(
+                        "INSERT INTO auth.owner_mfa_recovery_codes (user_id, code_hash) VALUES (%s, %s)",
+                        [
+                            (user["id"], hashlib.sha256(code.encode("ascii")).hexdigest())
+                            for code in recovery_codes
+                        ],
+                    )
+    if locked:
+        raise HTTPException(status_code=429, detail="Owner TOTP enrollment is temporarily locked")
+    if denied or user is None:
+        raise HTTPException(status_code=422, detail="TOTP code did not match")
     return {
         "owner_token": _issue_owner_token(user),
         "expires_in": 900,
         "recovery_codes": recovery_codes,
     }
-
 
 def owner_mfa_verify(request: TotpCodeRequest, claims: dict[str, Any]) -> dict[str, Any]:
     key = _encryption_key()

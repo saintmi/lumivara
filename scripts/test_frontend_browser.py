@@ -35,7 +35,7 @@ def main() -> None:
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=public_dir))
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    state = {"signed_in": False, "email": ""}
+    state = {"signed_in": False, "email": "", "totp_enabled": False"}
 
     def auth_mock(route) -> None:
         request = route.request
@@ -71,7 +71,7 @@ def main() -> None:
             fulfill(route, {"status": "ok"})
         elif path == "/v1/owner/mfa/status":
             if state["email"] == "koenbroto@gmail.com":
-                fulfill(route, {"owner": state["email"], "enabled": False})
+                fulfill(route, {"owner": state["email"], "enabled": state["totp_enabled"]})
             else:
                 fulfill(route, {"detail": "Owner identity required"}, 403)
         elif path == "/v1/owner/mfa/enroll":
@@ -83,6 +83,7 @@ def main() -> None:
                 },
             )
         elif path == "/v1/owner/mfa/confirm":
+            state["totp_enabled"] = True
             fulfill(
                 route,
                 {
@@ -91,6 +92,8 @@ def main() -> None:
                     "recovery_codes": ["A1B2C3D4E5", "F6G7H8I9J0"],
                 },
             )
+        elif path == "/v1/owner/mfa/verify":
+            fulfill(route, {"owner_token": "owner-test-token", "expires_in": 900})
         elif path == "/v1/supplier_alkes/me":
             fulfill(route, {"role": "division_admin", "subject": "division-admin"})
         elif path.startswith("/v1/supplier_alkes/owner/inspect/catalog/"):
@@ -132,6 +135,15 @@ def main() -> None:
             assert "Test Supplier" in page.locator("#owner-table").inner_text()
             assert page.locator("#owner-recovery").is_visible()
             assert "A1B2C3D4E5" in page.locator("#owner-recovery").inner_text()
+
+            state["signed_in"] = False
+            page.reload(wait_until="domcontentloaded")
+            page.fill("#auth-password", "browser-test-password")
+            page.click("#auth-login")
+            page.wait_for_selector("#auth-verify-step:not([hidden])")
+            page.fill("#totp-login-code", "123456")
+            page.click("#totp-verify")
+            page.wait_for_selector("#page-owner.active")
 
             state["signed_in"] = False
             state["email"] = ""
