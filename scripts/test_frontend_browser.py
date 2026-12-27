@@ -138,6 +138,7 @@ def main() -> None:
             page.fill("#tx-payload", '{"po_number":"PO-TEST","supplier_id":"00000000-0000-0000-0000-000000000001","order_date":"2026-12-27","lines":[]}')
             page.click("#tx-submit")
             page.wait_for_function("document.getElementById('tx-result').textContent.includes('PO-TEST')")
+            page.click('[data-page="imports"]')
             page.set_input_files(
                 "#import-file",
                 {
