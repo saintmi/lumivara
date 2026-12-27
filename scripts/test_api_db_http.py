@@ -24,7 +24,8 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
         if cls.dsn is None:
             raise unittest.SkipTest("BLOCKED_ENV: LUMIVARA_TEST_DATABASE_URL is not configured.")
         os.environ["DATABASE_URL_ALKES"] = cls.dsn
-        cls.subject = f"ci-http-{uuid4().hex}"
+        cls.subject = f"ci-http-admin-{uuid4().hex}"
+        cls.operator_subject = f"ci-http-operator-{uuid4().hex}"
         with connect_test_db(cls.dsn, row_factory=dict_row) as conn:
             did = conn.execute(
                 "SELECT id FROM core.divisions WHERE code=%s", (DIVISION,)
@@ -32,13 +33,23 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             cls.division_id = str(did)
             user = conn.execute(
                 """INSERT INTO core.app_users(auth_subject,email,display_name,is_active)
-                   VALUES (%s,%s,'CI HTTP Integration',true) RETURNING id""",
+                   VALUES (%s,%s,'CI HTTP Division Admin',true) RETURNING id""",
                 (cls.subject, f"{cls.subject}@example.invalid"),
             ).fetchone()
             conn.execute(
                 """INSERT INTO core.division_memberships(user_id,division_id,role_code)
-                   VALUES (%s,%s,'operator')""",
+                   VALUES (%s,%s,'division_admin')""",
                 (user["id"], did),
+            )
+            operator = conn.execute(
+                """INSERT INTO core.app_users(auth_subject,email,display_name,is_active)
+                   VALUES (%s,%s,'CI HTTP Operator',true) RETURNING id""",
+                (cls.operator_subject, f"{cls.operator_subject}@example.invalid"),
+            ).fetchone()
+            conn.execute(
+                """INSERT INTO core.division_memberships(user_id,division_id,role_code)
+                   VALUES (%s,%s,'operator')""",
+                (operator["id"], did),
             )
             unit = conn.execute(
                 """INSERT INTO alkes.units_of_measure(division_id,code,name,precision)
@@ -61,6 +72,22 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
         app.dependency_overrides.pop(verified_claims, None)
         if cls.previous_override is not None:
             app.dependency_overrides[verified_claims] = cls.previous_override
+
+    def test_operator_can_read_but_cannot_mutate(self):
+        app.dependency_overrides[verified_claims] = lambda: {"sub": self.operator_subject}
+        try:
+            read_response = self.client.get(
+                f"/v1/{DIVISION}/workflows/sales-orders?limit=10"
+            )
+            self.assertEqual(read_response.status_code, 200, read_response.text)
+            mutation_response = self.client.post(
+                f"/v1/{DIVISION}/sales-orders",
+                json=self._payload(f"OPERATOR-SO-{uuid4().hex}"),
+                headers={"Idempotency-Key": f"OPERATOR-IDEM-{uuid4().hex}"},
+            )
+            self.assertEqual(mutation_response.status_code, 403, mutation_response.text)
+        finally:
+            app.dependency_overrides[verified_claims] = lambda: {"sub": self.subject}
 
     def _payload(self, order_number, product_id=None):
         return {
