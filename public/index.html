@@ -246,7 +246,22 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   async function readResponse(response){const data=await response.json().catch(()=>({detail:response.statusText}));if(!response.ok)throw new Error(data.detail||data.message||("HTTP "+response.status));return data;}
   async function neonRequest(path,body){const r=await fetch(AUTH_URL+path,{method:body?"POST":"GET",credentials:"include",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});return readResponse(r);}
   async function getNeonToken(){const response=await fetch(AUTH_URL+"/get-session",{method:"GET",credentials:"include",cache:"no-store"});const data=await readResponse(response);const token=response.headers.get("set-auth-jwt")||data.session?.token||data.session?.access_token||data.token;if(!token)throw new Error("Neon Auth tidak mengembalikan JWT melalui Set-Auth-Jwt.");neonToken=token;return {token,data};}
-  async function apiRequest(path,token,method="GET",body){const headers={Authorization:"Bearer "+token,Accept:"application/json"};if(body!==undefined)headers["Content-Type"]="application/json";if(method==="POST")headers["X-Idempotency-Key"]=crypto.randomUUID();const r=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});return readResponse(r);}
+  const idempotencyKeys=new Map();
+  async function apiRequest(path,token,method="GET",body){
+    const headers={Authorization:"Bearer "+token,Accept:"application/json"};
+    if(body!==undefined)headers["Content-Type"]="application/json";
+    let requestFingerprint=null;
+    if(method!=="GET"){
+      requestFingerprint=method+"\\n"+path+"\\n"+JSON.stringify(body??null);
+      let key=idempotencyKeys.get(requestFingerprint);
+      if(!key){key=crypto.randomUUID();idempotencyKeys.set(requestFingerprint,key);}
+      headers["Idempotency-Key"]=key;
+    }
+    const r=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
+    const data=await readResponse(r);
+    if(requestFingerprint!==null)idempotencyKeys.delete(requestFingerprint);
+    return data;
+  }
   function showStep(step){["login","reset","email-verify"].forEach(n=>$("auth-"+n+"-step").hidden=n!==step);}
   function inspectResetLink(){const params=new URLSearchParams(location.search),token=params.get("token"),error=params.get("error");if(token){showStep("reset");setMessage("Tautan reset ditemukan. Masukkan password baru.");return;}if(error){showStep("login");setMessage("Tautan reset tidak valid atau kedaluwarsa. Minta tautan baru.",true);}}
   function revealPrivateNav(role){document.querySelectorAll('[data-page="owner"],[data-page="transactions"],[data-page="imports"]').forEach(x=>x.hidden=true);if(role==="owner")document.querySelector('[data-page="owner"]').hidden=false;if(role==="division_admin"||role==="operator"){document.querySelector('[data-page="transactions"]').hidden=false;if(role==="division_admin")document.querySelector('[data-page="imports"]').hidden=false;}$("logout-button").hidden=false;}

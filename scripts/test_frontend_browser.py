@@ -46,6 +46,9 @@ def main() -> None:
         "reset_payload": None,
         "email_verified": False,
         "email_otp_payload": None,
+        "mutation_requests": [],
+        "patch_attempts": 0,
+        "patch_keys": [],
     }
 
     def auth_mock(route) -> None:
@@ -93,6 +96,14 @@ def main() -> None:
     def api_mock(route) -> None:
         request = route.request
         path = urlparse(request.url).path
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            key = request.headers.get("idempotency-key")
+            state["mutation_requests"].append(
+                {"method": request.method, "path": path, "key": key}
+            )
+            if not key:
+                fulfill(route, {"detail": "Idempotency-Key header required"}, 400)
+                return
         if path == "/healthz":
             fulfill(route, {"status": "ok"})
         elif path == "/v1/owner/mfa/status":
@@ -107,7 +118,24 @@ def main() -> None:
         }:
             fulfill(route, {"detail": "Obsolete TOTP endpoint"}, 404)
         elif path == "/v1/supplier_alkes/me":
-            fulfill(route, {"role": "division_admin", "subject": "division-admin"})
+            if state["email"] == "division.admin@example.com":
+                fulfill(route, {"role": "division_admin", "subject": "division-admin"})
+            else:
+                fulfill(route, {"detail": "Division membership required"}, 403)
+        elif path == "/v1/cadas/me":
+            if state["email"] == "cadas.admin@example.com":
+                fulfill(route, {"role": "division_admin", "subject": "cadas-admin"})
+            else:
+                fulfill(route, {"detail": "Division membership required"}, 403)
+        elif path == "/v1/supplier_alkes/recalls/RCL-1/targets/TGT-1" and request.method == "PATCH":
+            state["patch_attempts"] += 1
+            state["patch_keys"].append(request.headers.get("idempotency-key"))
+            if state["patch_attempts"] == 1:
+                fulfill(route, {"detail": "Temporary test outage"}, 503)
+            else:
+                fulfill(route, {"id": "TGT-1", "containment_state": "customer_notified"})
+        elif path == "/v1/cadas/class-sessions/SESSION-1/attendance" and request.method == "PUT":
+            fulfill(route, {"session_id": "SESSION-1", "updated": 1})
         elif path.startswith("/v1/supplier_alkes/owner/inspect/catalog/"):
             fulfill(
                 route,
@@ -239,6 +267,22 @@ def main() -> None:
             page.wait_for_function(
                 "document.getElementById('tx-result').textContent.includes('PO-TEST')"
             )
+            assert state["mutation_requests"][-1]["method"] == "POST"
+            assert state["mutation_requests"][-1]["key"]
+            page.select_option("#tx-operation", index=12)
+            page.fill("#tx-path-params", '{"recall_id":"RCL-1","target_id":"TGT-1"}')
+            page.fill("#tx-payload", '{"containment_state":"customer_notified","notes":"browser retry test"}')
+            page.click("#tx-submit")
+            page.wait_for_function(
+                "document.getElementById('auth-message').textContent.includes('Temporary test outage')"
+            )
+            page.click("#tx-submit")
+            page.wait_for_function(
+                "document.getElementById('tx-result').textContent.includes('TGT-1')"
+            )
+            assert len(state["patch_keys"]) == 2
+            assert state["patch_keys"][0]
+            assert state["patch_keys"][0] == state["patch_keys"][1]
             page.click('[data-page="imports"]')
             page.set_input_files(
                 "#import-file",
@@ -254,6 +298,23 @@ def main() -> None:
             page.wait_for_function(
                 "document.getElementById('import-status').textContent.includes('selesai')"
             )
+
+            state["signed_in"] = False
+            state["email"] = ""
+            page.reload(wait_until="domcontentloaded")
+            page.fill("#auth-email", "cadas.admin@example.com")
+            page.fill("#auth-password", "browser-test-password")
+            page.click("#auth-login")
+            page.wait_for_selector("#page-transactions.active")
+            page.select_option("#tx-operation", index=3)
+            page.fill("#tx-path-params", '{"session_id":"SESSION-1"}')
+            page.fill("#tx-payload", '{"records":[{"student_id":"00000000-0000-0000-0000-000000000001","attendance_status":"present","notes":null}]}')
+            page.click("#tx-submit")
+            page.wait_for_function(
+                "document.getElementById('tx-result').textContent.includes('SESSION-1')"
+            )
+            assert state["mutation_requests"][-1]["method"] == "PUT"
+            assert state["mutation_requests"][-1]["key"]
 
             browser.close()
     finally:
