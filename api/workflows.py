@@ -123,6 +123,7 @@ class QCInspection(StrictModel):
     evidence_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     notes: str | None = None
 
+
 class QuarantineOpen(StrictModel):
     batch_id: UUID | None = None
     serial_unit_id: UUID | None = None
@@ -132,7 +133,6 @@ class QuarantineOpen(StrictModel):
 
 class QuarantineRelease(StrictModel):
     release_notes: str = Field(min_length=1, max_length=2000)
-
 
 
 class StockReceipt(StrictModel):
@@ -161,8 +161,11 @@ class RecallTarget(StrictModel):
     affected_quantity: Decimal | None = Field(default=None, gt=0)
     notes: str | None = None
 
+
 class RecallTargetUpdate(StrictModel):
-    containment_state: str = Field(pattern=r"^(pending|located|blocked|customer_notified|returned|resolved)$")
+    containment_state: str = Field(
+        pattern=r"^(pending|located|blocked|customer_notified|returned|resolved)$"
+    )
     notes: str | None = None
 
 
@@ -673,8 +676,6 @@ def create_qc_inspection(
         ) from exc
 
 
-
-
 @router.post("/inventory/quarantine-events", status_code=201)
 def open_quarantine_event(
     division: str,
@@ -684,7 +685,9 @@ def open_quarantine_event(
 ):
     user, dsn, role = _context(division, claims, "supplier_alkes")
     if (request.batch_id is None) == (request.serial_unit_id is None):
-        raise HTTPException(status_code=422, detail="Exactly one batch_id or serial_unit_id is required")
+        raise HTTPException(
+            status_code=422, detail="Exactly one batch_id or serial_unit_id is required"
+        )
     operation = "inventory:quarantine:open"
     body = request.model_dump(mode="json")
     try:
@@ -708,7 +711,9 @@ def open_quarantine_event(
                     raise HTTPException(status_code=404, detail="Batch not found")
                 prior_state = target["quality_state"]
                 if prior_state != "released":
-                    raise HTTPException(status_code=409, detail="Only released batches can enter quarantine")
+                    raise HTTPException(
+                        status_code=409, detail="Only released batches can enter quarantine"
+                    )
                 conn.execute(
                     "UPDATE alkes.inventory_batches SET quality_state='quarantine' WHERE division_id=%s AND id=%s",
                     (division_id, str(request.batch_id)),
@@ -725,7 +730,9 @@ def open_quarantine_event(
                     raise HTTPException(status_code=404, detail="Serial unit not found")
                 prior_state = target["lifecycle_state"]
                 if prior_state not in {"available", "allocated", "returned"}:
-                    raise HTTPException(status_code=409, detail="Serial unit is not eligible for quarantine")
+                    raise HTTPException(
+                        status_code=409, detail="Serial unit is not eligible for quarantine"
+                    )
                 conn.execute(
                     "UPDATE alkes.serial_units SET lifecycle_state='quarantine' WHERE division_id=%s AND id=%s",
                     (division_id, str(request.serial_unit_id)),
@@ -753,13 +760,23 @@ def open_quarantine_event(
                 "prior_state": prior_state,
                 "opened_at": row["opened_at"].isoformat(),
             }
-            _audit(conn, division, user["user_id"], "inventory.quarantine.opened", "alkes.quarantine_events", str(row["id"]), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "inventory.quarantine.opened",
+                "alkes.quarantine_events",
+                str(row["id"]),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
         raise
     except psycopg.Error as exc:
-        raise HTTPException(status_code=409, detail="Quarantine event rejected by inventory constraints") from exc
+        raise HTTPException(
+            status_code=409, detail="Quarantine event rejected by inventory constraints"
+        ) from exc
 
 
 @router.post("/inventory/quarantine-events/{event_id}/release")
@@ -795,7 +812,9 @@ def release_quarantine_event(
             if event["released_at"] is not None:
                 raise HTTPException(status_code=409, detail="Quarantine event is already released")
             if not event["prior_state"]:
-                raise HTTPException(status_code=409, detail="Quarantine event requires manual state reconciliation")
+                raise HTTPException(
+                    status_code=409, detail="Quarantine event requires manual state reconciliation"
+                )
             if event["batch_id"]:
                 qc = conn.execute(
                     """
@@ -817,7 +836,10 @@ def release_quarantine_event(
                 ).fetchone()
                 target = "serial"
             if qc is None:
-                raise HTTPException(status_code=409, detail="Release requires an accepted QC inspection after quarantine opened")
+                raise HTTPException(
+                    status_code=409,
+                    detail="Release requires an accepted QC inspection after quarantine opened",
+                )
             recall = conn.execute(
                 """
                 SELECT 1
@@ -838,7 +860,9 @@ def release_quarantine_event(
                 ),
             ).fetchone()
             if recall:
-                raise HTTPException(status_code=409, detail="Active recall containment prevents quarantine release")
+                raise HTTPException(
+                    status_code=409, detail="Active recall containment prevents quarantine release"
+                )
             if target == "batch":
                 conn.execute(
                     "UPDATE alkes.inventory_batches SET quality_state=%s WHERE division_id=%s AND id=%s",
@@ -857,14 +881,29 @@ def release_quarantine_event(
                 """,
                 (user["subject"], request.release_notes, division_id, str(event_id)),
             )
-            response = {"id": str(event_id), "status": "released", "restored_state": event["prior_state"]}
-            _audit(conn, division, user["user_id"], "inventory.quarantine.released", "alkes.quarantine_events", str(event_id), idempotency_key)
+            response = {
+                "id": str(event_id),
+                "status": "released",
+                "restored_state": event["prior_state"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "inventory.quarantine.released",
+                "alkes.quarantine_events",
+                str(event_id),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
         raise
     except psycopg.Error as exc:
-        raise HTTPException(status_code=409, detail="Quarantine release rejected by QC, recall or inventory constraints") from exc
+        raise HTTPException(
+            status_code=409,
+            detail="Quarantine release rejected by QC, recall or inventory constraints",
+        ) from exc
 
 
 @router.get("/inventory/fefo")
@@ -1023,8 +1062,6 @@ def add_recall_target(
         ) from exc
 
 
-
-
 @router.patch("/recalls/{recall_id}/targets/{target_id}")
 def update_recall_target(
     division: str,
@@ -1036,14 +1073,20 @@ def update_recall_target(
 ):
     user, dsn, role = _context(division, claims, "supplier_alkes")
     operation = "recall:target:update"
-    body = {"recall_id": str(recall_id), "target_id": str(target_id), **request.model_dump(mode="json")}
+    body = {
+        "recall_id": str(recall_id),
+        "target_id": str(target_id),
+        **request.model_dump(mode="json"),
+    }
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
             digest = _idempotency(conn, division, idempotency_key, operation, body)
             if isinstance(digest, dict):
                 return digest
-            division_id = conn.execute("SELECT id FROM core.divisions WHERE code=%s", (division,)).fetchone()["id"]
+            division_id = conn.execute(
+                "SELECT id FROM core.divisions WHERE code=%s", (division,)
+            ).fetchone()["id"]
             case = conn.execute(
                 "SELECT status FROM alkes.recall_cases WHERE division_id=%s AND id=%s FOR UPDATE",
                 (division_id, str(recall_id)),
@@ -1059,12 +1102,26 @@ def update_recall_target(
                 WHERE division_id=%s AND recall_case_id=%s AND id=%s
                 RETURNING id,containment_state
                 """,
-                (request.containment_state, request.notes, division_id, str(recall_id), str(target_id)),
+                (
+                    request.containment_state,
+                    request.notes,
+                    division_id,
+                    str(recall_id),
+                    str(target_id),
+                ),
             ).fetchone()
             if row is None:
                 raise HTTPException(status_code=404, detail="Recall target not found")
             response = {"id": str(row["id"]), "containment_state": row["containment_state"]}
-            _audit(conn, division, user["user_id"], "recall.target.updated", "alkes.recall_targets", str(row["id"]), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "recall.target.updated",
+                "alkes.recall_targets",
+                str(row["id"]),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
@@ -1109,7 +1166,10 @@ def close_recall(
                 (division_id, str(recall_id)),
             ).fetchone()
             if counts["total"] == 0 or counts["unresolved"] > 0:
-                raise HTTPException(status_code=409, detail="Recall cannot close while targets are missing or unresolved")
+                raise HTTPException(
+                    status_code=409,
+                    detail="Recall cannot close while targets are missing or unresolved",
+                )
             row = conn.execute(
                 """
                 UPDATE alkes.recall_cases
@@ -1119,8 +1179,20 @@ def close_recall(
                 """,
                 (user["subject"], request.closure_notes, division_id, str(recall_id)),
             ).fetchone()
-            response = {"id": str(row["id"]), "status": row["status"], "closed_at": row["closed_at"].isoformat()}
-            _audit(conn, division, user["user_id"], "recall.closed", "alkes.recall_cases", str(row["id"]), idempotency_key)
+            response = {
+                "id": str(row["id"]),
+                "status": row["status"],
+                "closed_at": row["closed_at"].isoformat(),
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "recall.closed",
+                "alkes.recall_cases",
+                str(row["id"]),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
@@ -2176,6 +2248,7 @@ class EquipmentServiceOrderCreate(StrictModel):
     findings: str | None = None
     actions_taken: str | None = None
 
+
 class EquipmentServiceOrderStatusChange(StrictModel):
     status: str = Field(pattern=r"^(scheduled|in_progress|completed|cancelled)$")
     findings: str | None = None
@@ -2366,8 +2439,6 @@ def create_equipment_service_order(
         ) from exc
 
 
-
-
 @router.patch("/equipment/service-orders/{service_order_id}/status")
 def update_equipment_service_order_status(
     division: str,
@@ -2402,12 +2473,16 @@ def update_equipment_service_order_status(
             if current is None:
                 raise HTTPException(status_code=404, detail="Equipment service order not found")
             if request.status not in transitions.get(current["status"], set()):
-                raise HTTPException(status_code=409, detail="Invalid equipment service status transition")
+                raise HTTPException(
+                    status_code=409, detail="Invalid equipment service status transition"
+                )
             if request.status == "completed" and not (
                 (request.findings or current["findings"])
                 and (request.actions_taken or current["actions_taken"])
             ):
-                raise HTTPException(status_code=422, detail="Completion requires findings and actions_taken")
+                raise HTTPException(
+                    status_code=422, detail="Completion requires findings and actions_taken"
+                )
             row = conn.execute(
                 """
                 UPDATE alkes.equipment_service_orders
@@ -2437,13 +2512,23 @@ def update_equipment_service_order_status(
                 "status": row["status"],
                 "completed_at": row["completed_at"].isoformat() if row["completed_at"] else None,
             }
-            _audit(conn, division, user["user_id"], "equipment.service.status_changed", "alkes.equipment_service_orders", str(row["id"]), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "equipment.service.status_changed",
+                "alkes.equipment_service_orders",
+                str(row["id"]),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
         raise
     except psycopg.Error as exc:
-        raise HTTPException(status_code=409, detail="Equipment service status change rejected") from exc
+        raise HTTPException(
+            status_code=409, detail="Equipment service status change rejected"
+        ) from exc
 
 
 # =====================================================================

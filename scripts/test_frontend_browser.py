@@ -118,7 +118,9 @@ def main() -> None:
         elif path == "/v1/supplier_alkes/purchase-orders" and request.method == "POST":
             payload = request.post_data_json or {}
             if not payload.get("lines") or not payload["lines"][0].get("uom_id"):
-                fulfill(route, {"detail": "PO line must include product, UOM, quantity and price"}, 422)
+                fulfill(
+                    route, {"detail": "PO line must include product, UOM, quantity and price"}, 422
+                )
             else:
                 fulfill(route, {"id": "PO-TEST", "status": "draft"})
         elif path == "/v1/supplier_alkes/imports/preview":
@@ -168,7 +170,7 @@ def main() -> None:
 
             page.fill(
                 "#tx-payload",
-                '{"po_number":"PO-TEST","supplier_id":"00000000-0000-0000-0000-000000000001","order_date":"2026-12-27","currency_code":"IDR","lines":[{"product_id":"00000000-0000-0000-0000-000000000002","uom_id":"00000000-0000-0000-0000-000000000003","ordered_qty":1,"unit_price":0}]}'
+                '{"po_number":"PO-TEST","supplier_id":"00000000-0000-0000-0000-000000000001","order_date":"2026-12-27","currency_code":"IDR","lines":[{"product_id":"00000000-0000-0000-0000-000000000002","uom_id":"00000000-0000-0000-0000-000000000003","ordered_qty":1,"unit_price":0}]}',
             )
             page.click("#tx-submit")
             page.wait_for_function(
