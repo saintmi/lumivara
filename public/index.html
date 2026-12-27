@@ -168,7 +168,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   const $=id=>document.getElementById(id);
   let neonToken=null,ownerToken=null,divisionToken=null,activeDivision=null,activeRole=null,pendingImportBatch=null;
   const ownerResources={supplier_alkes:["suppliers","products","warehouses","inventory_batches","sales_orders","equipment_assets"],cadas:["students","tutors","services","class_groups","enrollments"]};
-  const workflowResources={supplier_alkes:["purchase-orders","grn-staging","inventory-batches","serial-units","qc-inspections","inventory-ledger","inventory-balances","fefo-stock","recalls","sales-orders","picklists","delivery-runs","equipment-assets","equipment-service-orders"],cadas:["class-sessions","attendance"]};
+  const workflowResources={supplier_alkes:["purchase-orders","purchase-order-lines","grn-staging","grn-lines","inventory-batches","serial-units","qc-inspections","quarantine-events","inventory-ledger","inventory-balances","fefo-stock","recalls","recall-targets","sales-orders","sales-order-lines","picklists","picklist-lines","delivery-runs","delivery-run-orders","equipment-assets","equipment-events","equipment-service-orders","sales-document-intake","customers","customer-qualification"],cadas:["class-sessions","attendance"]};
   const operations={
     supplier_alkes:[
       ["Buat purchase order","POST","purchase-orders",{po_number:"PO-YYYY-0001",supplier_id:"UUID",order_date:"YYYY-MM-DD",lines:[]}],

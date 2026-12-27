@@ -94,7 +94,14 @@ def main() -> None:
         elif path == "/v1/supplier_alkes/me":
             fulfill(route, {"role": "division_admin", "subject": "division-admin"})
         elif path.startswith("/v1/supplier_alkes/owner/inspect/catalog/"):
-            fulfill(route, {"items": [{"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}]})
+            fulfill(
+                route,
+                {
+                    "items": [
+                        {"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}
+                    ]
+                },
+            )
         elif path.startswith("/v1/supplier_alkes/workflows/"):
             fulfill(route, {"items": [{"id": "WF-1", "status": "draft"}]})
         elif path == "/v1/supplier_alkes/purchase-orders" and request.method == "POST":
@@ -135,9 +142,14 @@ def main() -> None:
             page.wait_for_selector("#page-transactions.active")
             assert page.locator('[data-page="imports"]').is_visible()
 
-            page.fill("#tx-payload", '{"po_number":"PO-TEST","supplier_id":"00000000-0000-0000-0000-000000000001","order_date":"2026-12-27","lines":[]}')
+            page.fill(
+                "#tx-payload",
+                '{"po_number":"PO-TEST","supplier_id":"00000000-0000-0000-0000-000000000001","order_date":"2026-12-27","lines":[]}',
+            )
             page.click("#tx-submit")
-            page.wait_for_function("document.getElementById('tx-result').textContent.includes('PO-TEST')")
+            page.wait_for_function(
+                "document.getElementById('tx-result').textContent.includes('PO-TEST')"
+            )
             page.click('[data-page="imports"]')
             page.set_input_files(
                 "#import-file",
@@ -150,7 +162,9 @@ def main() -> None:
             page.click("#import-preview")
             page.wait_for_function("document.getElementById('import-apply').disabled === false")
             page.click("#import-apply")
-            page.wait_for_function("document.getElementById('import-status').textContent.includes('selesai')")
+            page.wait_for_function(
+                "document.getElementById('import-status').textContent.includes('selesai')"
+            )
 
             browser.close()
     finally:

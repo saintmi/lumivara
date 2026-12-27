@@ -29,5 +29,5 @@ assert 'id="auth-overlay"' in html
 assert 'id="page-owner"' in html
 assert 'id="page-transactions"' in html
 assert 'id="page-imports"' in html
-assert 'owner/mfa/verify' in html
+assert "owner/mfa/verify" in html
 print("Lumivara authenticated workspace shell: PASS")

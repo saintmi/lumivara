@@ -36,9 +36,7 @@ def totp_code(secret: str, timestamp: float | None = None) -> str:
     return str(binary % (10**TOTP_DIGITS)).zfill(TOTP_DIGITS)
 
 
-def verify_totp(
-    secret: str, code: str, timestamp: float | None = None, window: int = 1
-) -> bool:
+def verify_totp(secret: str, code: str, timestamp: float | None = None, window: int = 1) -> bool:
     if len(code) != TOTP_DIGITS or not code.isdigit():
         return False
     current = time.time() if timestamp is None else timestamp
@@ -51,13 +49,17 @@ def verify_totp(
 def _owner_auth_connection() -> psycopg.Connection:
     dsn = os.environ.get("DATABASE_URL_OWNER_AUTH")
     if not dsn:
-        raise HTTPException(status_code=503, detail="Owner authentication database is not configured")
+        raise HTTPException(
+            status_code=503, detail="Owner authentication database is not configured"
+        )
     try:
         conn = psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5)
         conn.execute(f"SET ROLE {OWNER_AUTH_ROLE}")
         return conn
     except psycopg.Error as exc:
-        raise HTTPException(status_code=503, detail="Owner authentication database unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Owner authentication database unavailable"
+        ) from exc
 
 
 def _owner_user(conn: psycopg.Connection, claims: dict[str, Any]) -> dict[str, Any]:
@@ -91,7 +93,9 @@ def _encryption_key() -> bytes:
     try:
         key = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
     except (ValueError, base64.binascii.Error) as exc:
-        raise HTTPException(status_code=503, detail="Owner TOTP encryption is not configured") from exc
+        raise HTTPException(
+            status_code=503, detail="Owner TOTP encryption is not configured"
+        ) from exc
     if len(key) != 32:
         raise HTTPException(status_code=503, detail="Owner TOTP encryption key must be 32 bytes")
     return key
@@ -191,10 +195,13 @@ def owner_mfa_enroll(claims: dict[str, Any]) -> dict[str, str]:
             """,
             (user["id"], encrypt_totp_secret(secret, str(user["id"]), key)),
         )
-    return {"secret": secret, "otpauth_uri": (
-        f"otpauth://totp/Lumivara%3A{OWNER_EMAIL}?secret={secret}"
-        f"&issuer=Lumivara&algorithm=SHA1&digits={TOTP_DIGITS}&period={TOTP_PERIOD_SECONDS}"
-    )}
+    return {
+        "secret": secret,
+        "otpauth_uri": (
+            f"otpauth://totp/Lumivara%3A{OWNER_EMAIL}?secret={secret}"
+            f"&issuer=Lumivara&algorithm=SHA1&digits={TOTP_DIGITS}&period={TOTP_PERIOD_SECONDS}"
+        ),
+    }
 
 
 def owner_mfa_confirm(request: TotpCodeRequest, claims: dict[str, Any]) -> dict[str, Any]:
