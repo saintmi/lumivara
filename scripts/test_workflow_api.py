@@ -3,8 +3,6 @@ from api.workflows import WORKFLOW_READS, router
 
 required = {
     ("POST", "/v1/{division}/purchase-orders"),
-    ("GET", "/v1/{division}/workflows/{resource}"),
-    ("GET", "/v1/{division}/workflows/{resource}/{record_id}"),
     ("POST", "/v1/{division}/purchase-orders/{po_id}/submit"),
     ("POST", "/v1/{division}/grn-staging"),
     ("POST", "/v1/{division}/grn-staging/{grn_id}/submit"),
@@ -13,7 +11,6 @@ required = {
     ("POST", "/v1/{division}/inventory/qc-inspections"),
     ("POST", "/v1/{division}/inventory/quarantine-events"),
     ("POST", "/v1/{division}/inventory/quarantine-events/{event_id}/release"),
-    ("POST", "/v1/{division}/inventory/receipts"),
     ("GET", "/v1/{division}/inventory/fefo"),
     ("POST", "/v1/{division}/recalls"),
     ("POST", "/v1/{division}/recalls/{recall_id}/targets"),
@@ -21,19 +18,48 @@ required = {
     ("POST", "/v1/{division}/recalls/{recall_id}/close"),
     ("POST", "/v1/{division}/enrollments"),
     ("PATCH", "/v1/{division}/enrollments/{enrollment_id}/status"),
-    ("PATCH", "/v1/{division}/equipment/service-orders/{service_order_id}/status"),
     ("POST", "/v1/{division}/class-sessions"),
     ("PUT", "/v1/{division}/class-sessions/{session_id}/attendance"),
+    ("POST", "/v1/{division}/inventory/receipts"),
+    ("POST", "/v1/{division}/sales-orders"),
+    ("POST", "/v1/{division}/sales-orders/{order_id}/status"),
+    ("POST", "/v1/{division}/picklists"),
+    ("POST", "/v1/{division}/picklists/{picklist_id}/reserve"),
+    ("PATCH", "/v1/{division}/picklists/{picklist_id}/lines/{line_id}"),
+    ("POST", "/v1/{division}/delivery-runs"),
+    ("POST", "/v1/{division}/delivery-runs/{run_id}/dispatch"),
+    ("POST", "/v1/{division}/delivery-runs/{run_id}/complete"),
+    ("POST", "/v1/{division}/returns"),
+    ("POST", "/v1/{division}/equipment/assets"),
+    ("POST", "/v1/{division}/equipment/assets/{asset_id}/lifecycle-events"),
+    ("POST", "/v1/{division}/equipment/service-orders"),
+    ("PATCH", "/v1/{division}/equipment/service-orders/{service_order_id}/status"),
+    ("GET", "/v1/{division}/students"),
+    ("GET", "/v1/{division}/tutors"),
+    ("GET", "/v1/{division}/services"),
+    ("GET", "/v1/{division}/class-groups"),
+    ("GET", "/v1/{division}/reports/enrollment-by-service"),
+    ("GET", "/v1/{division}/reports/attendance-by-session"),
+    ("GET", "/v1/{division}/owner/inspect/catalog/{resource}"),
+    ("GET", "/v1/{division}/workflows/{resource}"),
+    ("GET", "/v1/{division}/workflows/{resource}/{record_id}"),
 }
 actual = {
     (method, route.path) for route in router.routes for method in getattr(route, "methods", set())
 }
 missing = sorted(required - actual)
-assert not missing, f"Missing workflow routes: {missing}"
+extra = sorted(actual - required)
+assert not missing and not extra, f"Workflow route contract mismatch; missing={missing}, extra={extra}"
+for route in router.routes:
+    methods = getattr(route, "methods", set())
+    if methods & {"POST", "PUT", "PATCH", "DELETE"}:
+        parameters = route.dependant.header_params
+        idempotency = [parameter for parameter in parameters if parameter.alias == "Idempotency-Key"]
+        assert len(idempotency) == 1, f"Mutation lacks exact Idempotency-Key header: {route.path}"
 assert router.prefix == "/v1/{division}"
 assert app.title == "Lumivara API"
 assert any(route.path == "/healthz" for route in app.routes)
-print(f"workflow API route checks: PASS ({len(required)} required routes)")
+print(f"workflow API route checks: PASS ({len(required)} routes; mutation idempotency headers verified)")
 
 assert set(WORKFLOW_READS) == {"supplier_alkes", "cadas"}
 for division, resources in WORKFLOW_READS.items():
