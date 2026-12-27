@@ -289,6 +289,7 @@ def owner_mfa_confirm(request: TotpCodeRequest, claims: dict[str, Any]) -> dict[
         "recovery_codes": recovery_codes,
     }
 
+
 def owner_mfa_verify(request: TotpCodeRequest, claims: dict[str, Any]) -> dict[str, Any]:
     key = _encryption_key()
     denied = False
