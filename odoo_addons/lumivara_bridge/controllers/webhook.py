@@ -64,9 +64,7 @@ class LumivaraWebhookController(http.Controller):
                 model = existing.odoo_model or result.get("model")
                 record_id = existing.odoo_record_id or result.get("id")
                 if not model or not record_id:
-                    return self._response(
-                        {"error": "existing_event_missing_odoo_reference"}, 422
-                    )
+                    return self._response({"error": "existing_event_missing_odoo_reference"}, 422)
                 result.update(
                     {
                         "model": model,

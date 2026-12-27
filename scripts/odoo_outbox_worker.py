@@ -164,9 +164,7 @@ def process_one(
         return "empty"
     payload = row["payload"]
     if not isinstance(payload, dict):
-        return record_failure(
-            dsn, role, row, "Outbox payload must be a JSON object", 1
-        )
+        return record_failure(dsn, role, row, "Outbox payload must be a JSON object", 1)
     try:
         status, response = deliver_to_odoo(
             payload=payload,
@@ -180,9 +178,7 @@ def process_one(
     except OdooDeliveryError as exc:
         # The receiver must honor Idempotency-Key: retries can follow a lost response.
         retry_limit = max_attempts if exc.retryable else 1
-        state = record_failure(
-            dsn, role, row, str(exc) or "Odoo delivery failed", retry_limit
-        )
+        state = record_failure(dsn, role, row, str(exc) or "Odoo delivery failed", retry_limit)
         logger.warning("Odoo outbox item %s ended in %s", row["id"], state)
         return state
     except psycopg.Error as exc:
@@ -192,9 +188,7 @@ def process_one(
         logger.warning("Odoo outbox item %s ended in %s", row["id"], state)
         return state
     except ValueError as exc:
-        state = record_failure(
-            dsn, role, row, str(exc) or "Invalid Odoo outbox payload", 1
-        )
+        state = record_failure(dsn, role, row, str(exc) or "Invalid Odoo outbox payload", 1)
         logger.warning("Odoo outbox item %s ended in %s", row["id"], state)
         return state
 
