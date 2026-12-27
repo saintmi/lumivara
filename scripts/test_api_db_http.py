@@ -104,7 +104,12 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                   (division_id,sku,name,base_uom_id,requires_batch,requires_serial)
                 VALUES (%s,%s,%s,%s,true,false) RETURNING id
                 """,
-                (self.division_id, f"CI-BATCH-SKU-{suffix}", "CI batch tracked product", self.unit_id),
+                (
+                    self.division_id,
+                    f"CI-BATCH-SKU-{suffix}",
+                    "CI batch tracked product",
+                    self.unit_id,
+                ),
             ).fetchone()
             equipment_product = conn.execute(
                 """
@@ -112,7 +117,12 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                   (division_id,sku,name,base_uom_id,requires_batch,requires_serial)
                 VALUES (%s,%s,%s,%s,false,true) RETURNING id
                 """,
-                (self.division_id, f"CI-SERIAL-SKU-{suffix}", "CI serial tracked product", self.unit_id),
+                (
+                    self.division_id,
+                    f"CI-SERIAL-SKU-{suffix}",
+                    "CI serial tracked product",
+                    self.unit_id,
+                ),
             ).fetchone()
             supplier = conn.execute(
                 """
@@ -241,6 +251,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 "source_reference": f"CI-{suffix}",
                 "reason": "PostgreSQL lifecycle integration test",
             },
+            headers={"Idempotency-Key": f"CI-RECALL-CREATE-{suffix}"},
         )
         self.assertEqual(recall.status_code, 201, recall.text)
         recall_id = recall.json()["id"]
@@ -252,6 +263,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 "customer_name": "CI customer",
                 "affected_quantity": 1,
             },
+            headers={"Idempotency-Key": f"CI-RECALL-TARGET-CREATE-{suffix}"},
         )
         self.assertEqual(target.status_code, 201, target.text)
         target_id = target.json()["id"]
@@ -276,6 +288,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 "batch_id": None,
                 "serial_number": f"CI-SERIAL-{suffix}",
             },
+            headers={"Idempotency-Key": f"CI-SERIAL-CREATE-{suffix}"},
         )
         self.assertEqual(serial.status_code, 201, serial.text)
         asset = self.client.post(
@@ -287,6 +300,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 "customer_name": "CI customer",
                 "customer_site": "CI site",
             },
+            headers={"Idempotency-Key": f"CI-ASSET-CREATE-{suffix}"},
         )
         self.assertEqual(asset.status_code, 201, asset.text)
         service = self.client.post(
@@ -296,6 +310,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 "service_number": f"CI-SERVICE-{suffix}",
                 "service_type": "preventive",
             },
+            headers={"Idempotency-Key": f"CI-SERVICE-CREATE-{suffix}"},
         )
         self.assertEqual(service.status_code, 201, service.text)
         service_id = service.json()["id"]
