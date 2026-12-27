@@ -29,6 +29,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             did = conn.execute(
                 "SELECT id FROM core.divisions WHERE code=%s", (DIVISION,)
             ).fetchone()["id"]
+            cls.division_id = str(did)
             user = conn.execute(
                 """INSERT INTO core.app_users(auth_subject,email,display_name,is_active)
                    VALUES (%s,%s,'CI HTTP Integration',true) RETURNING id""",
@@ -50,6 +51,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 (did, f"HTTP-SKU-{uuid4().hex}", unit["id"]),
             ).fetchone()
             cls.product_id = str(product["id"])
+            cls.unit_id = str(unit["id"])
         cls.previous_override = app.dependency_overrides.get(verified_claims)
         app.dependency_overrides[verified_claims] = lambda: {"sub": cls.subject}
         cls.client = TestClient(app)
@@ -92,6 +94,201 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 "SELECT count(*) AS n FROM alkes.sales_orders WHERE order_number=%s", (number,)
             ).fetchone()["n"]
             self.assertEqual(count, 1)
+
+
+    def test_quarantine_recall_and_equipment_service_lifecycle(self):
+        suffix = uuid4().hex
+        with connect_test_db(self.dsn, row_factory=dict_row) as conn:
+            supplier = conn.execute(
+                """
+                INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
+                VALUES (%s,%s,'CI lifecycle supplier') RETURNING id
+                """,
+                (self.division_id, f"CI-SUP-{suffix}"),
+            ).fetchone()
+            purchase_order = conn.execute(
+                """
+                INSERT INTO alkes.purchase_orders(division_id,po_number,supplier_id)
+                VALUES (%s,%s,%s) RETURNING id
+                """,
+                (self.division_id, f"CI-PO-{suffix}", supplier["id"]),
+            ).fetchone()
+            po_line = conn.execute(
+                """
+                INSERT INTO alkes.purchase_order_lines
+                  (division_id,purchase_order_id,line_no,product_id,uom_id,ordered_qty,unit_price)
+                VALUES (%s,%s,1,%s,%s,1,0) RETURNING id
+                """,
+                (self.division_id, purchase_order["id"], self.product_id, self.unit_id),
+            ).fetchone()
+            grn = conn.execute(
+                """
+                INSERT INTO alkes.grn_staging
+                  (division_id,grn_number,purchase_order_id,received_by_subject)
+                VALUES (%s,%s,%s,%s) RETURNING id
+                """,
+                (self.division_id, f"CI-GRN-{suffix}", purchase_order["id"], self.subject),
+            ).fetchone()
+            grn_line = conn.execute(
+                """
+                INSERT INTO alkes.grn_staging_lines
+                  (division_id,grn_staging_id,purchase_order_id,purchase_order_line_id,
+                   received_qty,supplier_batch_no,expiry_date)
+                VALUES (%s,%s,%s,%s,1,%s,CURRENT_DATE + INTERVAL '365 days')
+                RETURNING id
+                """,
+                (
+                    self.division_id,
+                    grn["id"],
+                    purchase_order["id"],
+                    po_line["id"],
+                    f"CI-BATCH-{suffix}",
+                ),
+            ).fetchone()
+            warehouse = conn.execute(
+                """
+                INSERT INTO alkes.warehouses(division_id,code,name)
+                VALUES (%s,%s,'CI lifecycle warehouse') RETURNING id
+                """,
+                (self.division_id, f"CI-WH-{suffix}"),
+            ).fetchone()
+            batch = conn.execute(
+                """
+                INSERT INTO alkes.inventory_batches
+                  (division_id,product_id,warehouse_id,batch_number,expiry_date,quality_state)
+                VALUES (%s,%s,%s,%s,CURRENT_DATE + INTERVAL '365 days','released')
+                RETURNING id
+                """,
+                (self.division_id, self.product_id, warehouse["id"], f"CI-BATCH-{suffix}"),
+            ).fetchone()
+        opened = self.client.post(
+            f"/v1/{DIVISION}/inventory/quarantine-events",
+            json={
+                "batch_id": str(batch["id"]),
+                "serial_unit_id": None,
+                "reason_code": "CI_QC_HOLD",
+                "reason_detail": "PostgreSQL lifecycle integration test",
+            },
+            headers={"Idempotency-Key": f"CI-QUARANTINE-{suffix}"},
+        )
+        self.assertEqual(opened.status_code, 201, opened.text)
+        event_id = opened.json()["id"]
+        premature = self.client.post(
+            f"/v1/{DIVISION}/inventory/quarantine-events/{event_id}/release",
+            json={"release_notes": "Should be blocked before accepted QC"},
+            headers={"Idempotency-Key": f"CI-QUARANTINE-EARLY-{suffix}"},
+        )
+        self.assertEqual(premature.status_code, 409, premature.text)
+        qc = self.client.post(
+            f"/v1/{DIVISION}/inventory/qc-inspections",
+            json={
+                "grn_line_id": str(grn_line["id"]),
+                "batch_id": str(batch["id"]),
+                "serial_unit_id": None,
+                "inspection_number": f"CI-QC-{suffix}",
+                "result": "accepted",
+                "notes": "Accepted after quarantine opened",
+            },
+            headers={"Idempotency-Key": f"CI-QC-{suffix}"},
+        )
+        self.assertEqual(qc.status_code, 201, qc.text)
+        released = self.client.post(
+            f"/v1/{DIVISION}/inventory/quarantine-events/{event_id}/release",
+            json={"release_notes": "Accepted QC confirms release"},
+            headers={"Idempotency-Key": f"CI-QUARANTINE-RELEASE-{suffix}"},
+        )
+        self.assertEqual(released.status_code, 200, released.text)
+        with connect_test_db(self.dsn, row_factory=dict_row) as conn:
+            quality_state = conn.execute(
+                "SELECT quality_state FROM alkes.inventory_batches WHERE id=%s",
+                (batch["id"],),
+            ).fetchone()["quality_state"]
+            self.assertEqual(quality_state, "released")
+
+        recall = self.client.post(
+            f"/v1/{DIVISION}/recalls",
+            json={
+                "recall_number": f"CI-RECALL-{suffix}",
+                "source_type": "manufacturer",
+                "source_reference": f"CI-{suffix}",
+                "reason": "PostgreSQL lifecycle integration test",
+            },
+        )
+        self.assertEqual(recall.status_code, 201, recall.text)
+        recall_id = recall.json()["id"]
+        target = self.client.post(
+            f"/v1/{DIVISION}/recalls/{recall_id}/targets",
+            json={
+                "batch_id": str(batch["id"]),
+                "serial_unit_id": None,
+                "customer_name": "CI customer",
+                "affected_quantity": 1,
+            },
+        )
+        self.assertEqual(target.status_code, 201, target.text)
+        target_id = target.json()["id"]
+        updated_target = self.client.patch(
+            f"/v1/{DIVISION}/recalls/{recall_id}/targets/{target_id}",
+            json={"containment_state": "customer_notified", "notes": "Customer notified"},
+            headers={"Idempotency-Key": f"CI-RECALL-TARGET-{suffix}"},
+        )
+        self.assertEqual(updated_target.status_code, 200, updated_target.text)
+        closed = self.client.post(
+            f"/v1/{DIVISION}/recalls/{recall_id}/close",
+            json={"closure_notes": "All targets contained and customer notified"},
+            headers={"Idempotency-Key": f"CI-RECALL-CLOSE-{suffix}"},
+        )
+        self.assertEqual(closed.status_code, 200, closed.text)
+        self.assertEqual(closed.json()["status"], "closed")
+
+        serial = self.client.post(
+            f"/v1/{DIVISION}/inventory/serials",
+            json={
+                "product_id": self.product_id,
+                "batch_id": str(batch["id"]),
+                "serial_number": f"CI-SERIAL-{suffix}",
+            },
+        )
+        self.assertEqual(serial.status_code, 201, serial.text)
+        asset = self.client.post(
+            f"/v1/{DIVISION}/equipment/assets",
+            json={
+                "product_id": self.product_id,
+                "serial_unit_id": serial.json()["id"],
+                "asset_tag": f"CI-ASSET-{suffix}",
+                "customer_name": "CI customer",
+                "customer_site": "CI site",
+            },
+        )
+        self.assertEqual(asset.status_code, 201, asset.text)
+        service = self.client.post(
+            f"/v1/{DIVISION}/equipment/service-orders",
+            json={
+                "asset_id": asset.json()["id"],
+                "service_number": f"CI-SERVICE-{suffix}",
+                "service_type": "preventive",
+            },
+        )
+        self.assertEqual(service.status_code, 201, service.text)
+        service_id = service.json()["id"]
+        for status in ("scheduled", "in_progress"):
+            changed = self.client.patch(
+                f"/v1/{DIVISION}/equipment/service-orders/{service_id}/status",
+                json={"status": status},
+                headers={"Idempotency-Key": f"CI-SERVICE-{status}-{suffix}"},
+            )
+            self.assertEqual(changed.status_code, 200, changed.text)
+        completed = self.client.patch(
+            f"/v1/{DIVISION}/equipment/service-orders/{service_id}/status",
+            json={
+                "status": "completed",
+                "findings": "No abnormality",
+                "actions_taken": "Preventive maintenance completed",
+            },
+            headers={"Idempotency-Key": f"CI-SERVICE-COMPLETE-{suffix}"},
+        )
+        self.assertEqual(completed.status_code, 200, completed.text)
+        self.assertEqual(completed.json()["status"], "completed")
 
     def test_http_line_failure_rolls_back_order_and_idempotency(self):
         number, key = f"HTTP-ROLLBACK-{uuid4().hex}", f"HTTP-ROLLBACK-IDEM-{uuid4().hex}"
