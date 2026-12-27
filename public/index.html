@@ -105,7 +105,6 @@ button:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
     <section class="page" id="page-owner">
       <div class="eyebrow">PRIVATE OWNER AREA</div>
       <div class="heading"><div><h1>Dashboard Owner</h1><p>Inspeksi lintas divisi dengan akses hanya-baca.</p></div><div class="date" id="owner-session-expiry">Sesi Owner · 15 menit</div></div>
-      <div id="owner-recovery" class="callout" hidden><strong>Simpan recovery codes</strong><p id="owner-recovery-codes"></p></div>
       <div class="panel"><div class="panel-grid">
         <div class="panel-field"><label for="owner-division">Divisi</label><select id="owner-division"><option value="supplier_alkes">Supplier Alkes</option><option value="cadas">CADAS</option></select></div>
         <div class="panel-field"><label for="owner-resource">Data inspeksi</label><select id="owner-resource"></select></div>
@@ -156,17 +155,15 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
 
 <div class="auth-overlay" id="auth-overlay"><div class="auth-card">
   <div class="eyebrow">LUMIVARA · PRIVATE ACCESS</div><h2>Masuk ke Lumivara</h2>
-  <p>Email dan password diverifikasi oleh Neon Auth. Akun Owner diverifikasi melalui sesi Neon Auth dan hak akses Owner aktif.</p>
+  <p>Email dan password diverifikasi oleh Neon Auth. Akses Owner diberikan setelah pemeriksaan identitas dan role Owner aktif.</p>
   <div id="auth-login-step">
     <div class="auth-field"><label for="auth-email">Email</label><input id="auth-email" type="email" value="koenbroto@gmail.com" autocomplete="username" required></div>
     <div class="auth-field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" required></div>
     <div class="auth-actions"><button class="action-btn" id="auth-login">Masuk</button><button class="action-btn secondary" id="auth-reset">Kirim tautan reset password</button><button class="action-btn secondary" id="auth-verify-email">Kirim verifikasi email</button></div>
   </div>
-  <div id="auth-enroll-step" hidden><p>Tambahkan kunci ini ke aplikasi authenticator (TOTP), lalu masukkan kode 6 digit.</p><div class="secret-box" id="totp-secret"></div><div class="muted" id="totp-uri"></div><div class="auth-field"><label for="totp-enroll-code">Kode TOTP</label><input id="totp-enroll-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><div class="auth-actions"><button class="action-btn" id="totp-confirm">Aktifkan TOTP</button></div></div>
-  <div id="auth-verify-step" hidden><p>Masukkan kode TOTP 6 digit atau salah satu recovery code.</p><div class="auth-field"><label for="totp-login-code">Kode TOTP / recovery code</label><input id="totp-login-code" autocomplete="one-time-code" maxlength="32"></div><div class="auth-actions"><button class="action-btn" id="totp-verify">Verifikasi & masuk</button></div></div>
   <div id="auth-reset-step" hidden><p>Tautan reset terverifikasi. Buat password baru minimal 8 karakter, lalu masuk kembali menggunakan password tersebut.</p><div class="auth-field"><label for="reset-new-password">Password baru</label><input id="reset-new-password" type="password" autocomplete="new-password" minlength="8" required></div><div class="auth-field"><label for="reset-confirm-password">Ulangi password baru</label><input id="reset-confirm-password" type="password" autocomplete="new-password" minlength="8" required></div><div class="auth-actions"><button class="action-btn" id="auth-reset-submit">Simpan password baru</button><button class="action-btn secondary" id="auth-reset-cancel">Kembali ke login</button></div></div>
   <div id="auth-email-verify-step" hidden><p>Masukkan kode verifikasi 6 digit yang dikirim ke email Owner.</p><div class="auth-field"><label for="email-verification-code">Kode verifikasi email</label><input id="email-verification-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><div class="auth-actions"><button class="action-btn" id="auth-email-verify-submit">Verifikasi email</button><button class="action-btn secondary" id="auth-email-verify-resend">Kirim ulang kode</button><button class="action-btn secondary" id="auth-email-verify-cancel">Kembali ke login</button></div></div>
-  <div id="recovery-codes" hidden></div><div id="auth-message" class="auth-message" aria-live="polite">Sesi Neon Auth hanya disimpan sementara di memori halaman.</div>
+  <div id="auth-message" class="auth-message" aria-live="polite">Sesi Neon Auth hanya disimpan sementara di memori halaman.</div>
 </div></div>
 
 <script>
@@ -250,7 +247,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   async function neonRequest(path,body){const r=await fetch(AUTH_URL+path,{method:body?"POST":"GET",credentials:"include",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});return readResponse(r);}
   async function getNeonToken(){const response=await fetch(AUTH_URL+"/get-session",{method:"GET",credentials:"include",cache:"no-store"});const data=await readResponse(response);const token=response.headers.get("set-auth-jwt")||data.session?.token||data.session?.access_token||data.token;if(!token)throw new Error("Neon Auth tidak mengembalikan JWT melalui Set-Auth-Jwt.");neonToken=token;return {token,data};}
   async function apiRequest(path,token,method="GET",body){const headers={Authorization:"Bearer "+token,Accept:"application/json"};if(body!==undefined)headers["Content-Type"]="application/json";if(method==="POST")headers["X-Idempotency-Key"]=crypto.randomUUID();const r=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});return readResponse(r);}
-  function showStep(step){["login","enroll","verify","reset","email-verify"].forEach(n=>$("auth-"+n+"-step").hidden=n!==step);$("recovery-codes").hidden=true;}
+  function showStep(step){["login","reset","email-verify"].forEach(n=>$("auth-"+n+"-step").hidden=n!==step);}
   function inspectResetLink(){const params=new URLSearchParams(location.search),token=params.get("token"),error=params.get("error");if(token){showStep("reset");setMessage("Tautan reset ditemukan. Masukkan password baru.");return;}if(error){showStep("login");setMessage("Tautan reset tidak valid atau kedaluwarsa. Minta tautan baru.",true);}}
   function revealPrivateNav(role){document.querySelectorAll('[data-page="owner"],[data-page="transactions"],[data-page="imports"]').forEach(x=>x.hidden=true);if(role==="owner")document.querySelector('[data-page="owner"]').hidden=false;if(role==="division_admin"||role==="operator"){document.querySelector('[data-page="transactions"]').hidden=false;if(role==="division_admin")document.querySelector('[data-page="imports"]').hidden=false;}$("logout-button").hidden=false;}
   function showPage(page){const button=document.querySelector('[data-page="'+page+'"]');if(button)button.click();}
