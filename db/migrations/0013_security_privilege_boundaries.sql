@@ -9,4 +9,8 @@ REVOKE UPDATE ON TABLE core.audit_events
 REVOKE ALL PRIVILEGES ON TABLE auth.owner_mfa_credentials, auth.owner_mfa_recovery_codes
     FROM lumivara_owner_auth_login, lumivara_owner_auth_runtime;
 
+INSERT INTO core.schema_migrations (version, checksum_sha256)
+VALUES ('0013_security_privilege_boundaries', 'pending')
+ON CONFLICT (version) DO NOTHING;
+
 COMMIT;
