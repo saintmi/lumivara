@@ -69,6 +69,7 @@ def main() -> None:
             fulfill(route, {"status": True}, cors=True)
         elif path.endswith("/email-otp/send-verification-otp"):
             state["email_otp_payload"] = request.post_data_json or {}
+            state["email"] = state["email_otp_payload"].get("email", "")
             fulfill(route, {"success": True}, cors=True)
         elif path.endswith("/email-otp/verify-email"):
             payload = request.post_data_json or {}
