@@ -9,6 +9,7 @@ import struct
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
+
 import jwt
 import psycopg
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
