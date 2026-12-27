@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-24 (dedicated Neon project provisioned; strict single-main-branch policy; CI #627 PASS on exact main SHA)
+Last updated: 2026-12-28 (CI #795 PASS; password visibility regression coverage; production deployments READY on current main)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -3511,3 +3511,49 @@ Validation performed against committed GitHub contents:
 - Do not deploy before CI and environment validation. No repeated deployment attempts against a known Vercel quota failure.
 - No production data mutation, destructive migration, identity cutover, secret rotation, accounting posting, or restore without explicit authorization.
 - Update this roadmap on `main` after each verified wave; report PASS/BLOCKED/NOT VERIFIED distinctly.
+
+
+## 25.9 Password visibility regression, Neon Auth configuration audit and production deployment checkpoint — 2026-12-28
+
+**Code and CI**
+- Directly on GitHub `main`; current verified code commit before this roadmap update: `3d7c7808822cf95a9245ed0a404b18250f602235`.
+- Added browser assertions that every password input in the login/reset UI receives exactly one accessible show/hide control. The test covers all three current password fields: login password, new password and confirmation password; both reveal and conceal behavior are asserted.
+- CI #795 (`52136198986`) on exact code SHA `3d7c7808822cf95a9245ed0a404b18250f602235`: **SUCCESS, 2/2 jobs**. `package-and-static` and `postgresql-18-migrations` both PASS, including the expanded Chromium browser test, workflow API checks, PostgreSQL 18 migrations/integration, Ruff lint and format.
+- CI #794 (`52136017586`) on roadmap-only SHA `71fe30f5b178fe7eca7dd0c7b703164647c88bf1`: **SUCCESS, 2/2 jobs**.
+
+**Vercel deployment inventory**
+- Both linked production projects auto-deployed the current code SHA `3d7c7808822cf95a9245ed0a404b18250f602235` and are READY:
+  - `lumivara-erp`: deployment `dpl_DbGwbt5xM5NZ3DaAgmbXjtf3M4hG`; aliases include `https://lumivara-erp.vercel.app` and `https://lumivara-erp-appmi.vercel.app`.
+  - `lumivara-api`: deployment `dpl_F8mT929Kom1e1zvHtqb4Bq8iaALN`; aliases include `https://lumivara-api.vercel.app` and `https://lumivara-api-appmi.vercel.app`.
+- Important operational finding: pushing to GitHub `main` automatically triggered Production deployments in **both** Vercel projects, including for the documentation-only roadmap commit. No manual deployment was requested or created. This means the repository's current Git integration does not enforce the roadmap's intended CI-before-production-deploy gate. Treat this as a release-control risk; do not make additional unnecessary commits or deployment attempts. A future change to Git deployment policy must be reviewed carefully so it does not break the only production delivery path.
+- Deployment READY proves build/publication only. This execution environment could not reach the live HTTP endpoints for a fresh `/healthz`, `/readyz`, login or password-reset smoke test. Vercel runtime-log queries returned no records in the inspected window; absence of logs is not a successful request test.
+
+**Neon Auth configuration audit**
+- Read the existing Neon Auth configuration on the sole Neon `main` branch; no Neon settings or data were changed.
+- Email/password authentication is enabled; new sign-up is disabled; email verification is required; sign-in requires verified email; email verification method is OTP; automatic sign-in after verification is disabled; password reset revokes sessions.
+- Neon shared email provider is configured as sender `auth@mail.myneon.app` / `Neon Auth`; no custom SMTP provider is configured.
+- Trusted origins include the `lumivara-api.vercel.app`, `lumivara-erp.vercel.app` and `lumivara-erp-appmi.vercel.app` production origins. Localhost is disabled.
+- Neon Auth logs export is enabled, but the available Neon Auth log query returned no records in the inspected 7-day window. This does not prove messages were delivered or that no user-facing errors occurred.
+- Production environment-variable inventories on both Vercel projects still contain legacy `OWNER_TOTP_ENCRYPTION_KEY`, `OWNER_MFA_SIGNING_KEY`, `OWNER_MFA_ISSUER` and `OWNER_MFA_AUDIENCE` entries. Current source no longer performs TOTP enrollment/verification; the retained compatibility status route validates the Neon JWT and Owner membership only. These variables are stale configuration, not evidence that TOTP is active. The available Vercel connector has no environment-variable deletion operation, so no deletion was attempted. Remove them through the Vercel dashboard only after confirming no other deployed consumer depends on them.
+- The browser test proves the mocked reset callback and OTP verification flow. It does **not** prove the real shared email provider successfully delivered a reset link or OTP to the Owner's inbox. The previously reported production reset/verification failure therefore remains **OPEN**. Do not disable required email verification or weaken auth checks as a workaround.
+
+**Updated acceptance classification**
+- GitHub CI #793: PASS (2/2).
+- GitHub CI #794: PASS (2/2).
+- GitHub CI #795: PASS (2/2).
+- Password visibility toggle: PASS in browser regression for all current password fields.
+- Vercel builds on both linked projects for current code SHA: READY.
+- Fresh production HTTP readiness/login/reset/OTP smoke: NOT VERIFIED.
+- Real email delivery and Owner sign-in: OPEN.
+- Legacy TOTP environment-variable cleanup: OPEN (dashboard action; no connector deletion capability).
+- Odoo signed delivery/reconciliation, P4/P5 single-ledger and tax acceptance, backup/restore, observability/security and integrated UAT: OPEN.
+- Overall product: **NOT PRODUCTION-READY**.
+
+**Next safe actions**
+1. Complete a live production HTTP smoke check from a network path that can reach the Vercel domains; record HTTP status and sanitized response only.
+2. Complete a real Owner password-reset and email-OTP test using the Owner's inbox. If delivery fails, capture timestamp and sanitized error details, then inspect Neon Auth email provider and platform logs. Do not ask for passwords, OTPs or secret values in chat.
+3. Review and remove the four obsolete TOTP environment-variable entries from both Vercel projects only after verifying no remaining deployed consumer requires them. Do not remove `DATABASE_URL_OWNER_AUTH` or JWT/Neon Auth variables.
+4. Review the Vercel Git deployment policy so CI failures cannot publish a production deployment automatically. Do not disable the production path without a tested replacement.
+5. Continue W3–W6 in §25.8: transactional lifecycle acceptance, Odoo signed partner-master E2E/reconciliation, finance/tax single-ledger proof, backup/restore and final integrated release gates.
+
+**Guardrails:** GitHub `main` only; existing Neon project and its sole `main` only; PostgreSQL 18 only; no new branch/project; no secrets in Git/chat; no production data mutation, destructive DDL, identity cutover, secret rotation, accounting posting or restore without explicit owner authorization.
