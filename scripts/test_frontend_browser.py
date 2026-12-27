@@ -40,7 +40,14 @@ def main() -> None:
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=public_dir))
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    state = {"signed_in": False, "email": "", "totp_enabled": False, "reset_payload": None, "email_verified": False, "email_otp_payload": None}
+    state = {
+        "signed_in": False,
+        "email": "",
+        "totp_enabled": False,
+        "reset_payload": None,
+        "email_verified": False,
+        "email_otp_payload": None,
+    }
 
     def auth_mock(route) -> None:
         request = route.request
@@ -155,7 +162,11 @@ def main() -> None:
             page.wait_for_selector("#auth-reset-step:not([hidden])")
             page.fill("#reset-new-password", "new-browser-password-123")
             page.fill("#reset-confirm-password", "new-browser-password-123")
-            reset_toggle = page.locator("#reset-new-password").locator("xpath=..").locator("button.password-toggle")
+            reset_toggle = (
+                page.locator("#reset-new-password")
+                .locator("xpath=..")
+                .locator("button.password-toggle")
+            )
             reset_toggle.click()
             assert page.locator("#reset-new-password").get_attribute("type") == "text"
             reset_toggle.click()
@@ -178,15 +189,21 @@ def main() -> None:
             }
             page.fill("#email-verification-code", "abc123")
             page.click("#auth-email-verify-submit")
-            page.wait_for_function("document.getElementById('auth-message').textContent.includes('kode verifikasi 6 digit')")
+            page.wait_for_function(
+                "document.getElementById('auth-message').textContent.includes('kode verifikasi 6 digit')"
+            )
             page.fill("#email-verification-code", "654321")
             page.click("#auth-email-verify-submit")
-            page.wait_for_function("document.getElementById('auth-message').textContent.includes('Email berhasil diverifikasi')")
+            page.wait_for_function(
+                "document.getElementById('auth-message').textContent.includes('Email berhasil diverifikasi')"
+            )
             assert state["email_verified"] is True
 
             page.goto(base_url, wait_until="domcontentloaded")
             page.fill("#auth-password", "browser-test-password")
-            login_toggle = page.locator("#auth-password").locator("xpath=..").locator("button.password-toggle")
+            login_toggle = (
+                page.locator("#auth-password").locator("xpath=..").locator("button.password-toggle")
+            )
             login_toggle.click()
             assert page.locator("#auth-password").get_attribute("type") == "text"
             login_toggle.click()
