@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-28 (CI #798 PASS; workflow mutation idempotency fixed; production deployments READY on current main)
+Last updated: 2026-12-28 (CI #803 PASS; 41-route contract, mutation idempotency and operator read-only enforcement verified)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -3603,3 +3603,44 @@ Validation performed against committed GitHub contents:
 - Overall product remains **NOT PRODUCTION-READY**.
 
 **Controls reaffirmed:** GitHub `main` only; Neon project and its sole `main` only; PostgreSQL 18 only; no secret in chat/Git; no production data mutation, destructive DDL, identity cutover, accounting posting or restore without explicit owner authorization.
+
+
+## 25.11 Division-role enforcement and complete workflow contract — 2026-12-28
+
+**Security correction**
+- Source audit found that the shared workflow context helper allowed both `division_admin` and `operator`, and the same helper was being called by mutation endpoints. The frontend already declared operators read-only, so this was a backend authorization gap.
+- Added `_write_context`: all 31 POST/PATCH/PUT workflow mutation routes now require `division_admin`. The original `_context` remains available for read operations and continues to allow `operator` read access.
+- All 31 mutation route handlers were moved to `_write_context`; read routes (including FEFO, CADAS catalogs/reports, and workflow list/detail) continue using the read-capable context.
+- `scripts/test_workflow_api.py` now checks the exact 41-route method/path contract, verifies every mutation has exactly one `Idempotency-Key` header, and verifies every mutation endpoint calls the server-side `_write_context`.
+- `scripts/test_workflow_api.py` includes unit-level authorization checks: operator remains allowed by read context and receives 403 from write context; division_admin is accepted by write context.
+- `scripts/test_api_db_http.py` now uses a real `division_admin` fixture for transaction scenarios and adds an HTTP integration test proving an `operator` can read workflow records but receives 403 when attempting to create a sales order. This avoids treating an operator fixture as a privileged writer.
+- CI #801 initially exposed the mismatch in the old PostgreSQL HTTP test fixture (three tests expected operator writes); the fixture was corrected and a negative operator mutation test was added. CI #802 confirmed PostgreSQL integration PASS but stopped on a formatting-only failure. Both issues were corrected.
+
+**Verified release checkpoint**
+- CI #803 (`52137518102`) on exact source SHA `57091c93bf18eb2d65965e2f22eb0166f1010fe2`: **SUCCESS, 2/2 jobs**.
+  - `package-and-static`: PASS — browser Owner/division flows, password visibility, mutation idempotency, full 41-route and mutation-header contract, division-scoped catalog API, Ruff lint and format.
+  - `postgresql-18-migrations`: PASS — PostgreSQL 18 migration suite, RLS isolation, procurement/inventory/QC/quarantine/FEFO, CADAS enrollment/session/attendance, distribution/equipment/Odoo handoff, master-data import and PostgreSQL-backed workflow integration including operator read-only enforcement.
+- Both Vercel Production projects auto-published this exact SHA and are READY:
+  - `lumivara-erp`: `dpl_7g9mjo4h5yTRZcB8eefV6SFdWBpm`.
+  - `lumivara-api`: `dpl_FZYbM2oQhA49WLjfJizsezgLAJP3`.
+- These are Vercel build/publication results. Live HTTP readiness, production login, reset email delivery and end-to-end Owner sign-in are still NOT VERIFIED. The automatic Git-to-Production trigger before CI completion remains an unresolved release-control risk.
+
+**Acceptance state after W3 security slice**
+- 41/41 workflow route/method contracts: PASS.
+- 31/31 workflow mutation routes use exact `Idempotency-Key` server contract: PASS.
+- Frontend POST/PATCH/PUT idempotency header behavior and same-key retry: PASS in Chromium browser E2E.
+- `division_admin` mutation boundary: PASS in helper tests and PostgreSQL-backed HTTP integration.
+- `operator` read-only boundary: PASS in PostgreSQL-backed HTTP integration (read succeeds, mutation returns 403).
+- Owner password visibility toggle on all three current password fields: PASS in Chromium browser E2E.
+- CI #803: PASS 2/2; both Vercel projects: READY.
+- Guided business forms, removal of placeholder UUID/manual JSON entry, per-route business-rule and negative authorization coverage beyond the role boundary, real production auth/email smoke, custom SMTP, Odoo live reconciliation, P4/P5 finance/tax, backup/restore and W6 integrated UAT: OPEN.
+- Overall product remains **NOT PRODUCTION-READY**.
+
+**Next execution wave**
+1. W2: Configure a production-grade custom SMTP provider directly in Neon Console using a verified sender domain. Do not send SMTP/API secrets in chat or Git. Then test delivery and the real password-reset/Owner sign-in path. The Owner email is currently verified in Neon Auth, but the password and live session are not confirmed.
+2. W2: Resolve the Vercel Git deployment gate so production deployments cannot bypass CI; preserve a tested release path and avoid disabling production delivery without replacement.
+3. W3: Replace the generic JSON transaction editor and placeholder UUIDs with guided, division-aware forms, lookup selectors, validation, and explicit workflow state transitions. Keep server-side role and RLS checks authoritative.
+4. W3: Expand real PostgreSQL tests across all workflow lifecycle paths, including different-payload key conflict, duplicate replay, concurrent same-key requests, and role-negative cases for each division.
+5. W4–W6: Continue Odoo signed delivery/retry/reconciliation, single-ledger finance/tax acceptance, backup/restore without creating a second Neon branch, security/observability/runbooks, and integrated UAT.
+
+**Guardrails reaffirmed:** GitHub `main` only; the existing Neon project and its sole `main` only; PostgreSQL 18 only; no new branches/projects; no secrets in Git/chat; no production data mutation, destructive DDL, identity cutover, accounting posting or restore without explicit owner authorization.
