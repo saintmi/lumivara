@@ -4426,3 +4426,236 @@ Do not block unrelated implementation while these decisions are pending. Build p
 9. F9 prove zero-cost backup/recovery and capacity; then final production acceptance.
 
 **Final status at plan publication:** architecture decision is recorded; core documentation is reconciled and historical documents are explicitly marked; API inventory regeneration and full runtime dependency audit remain open; implementation phases F0–F9 are not all complete. Lumivara remains **NOT PRODUCTION-READY**. No production migration, accounting posting, paid resource, new branch or destructive cleanup is authorized by this roadmap update.
+
+
+---
+
+# ACTIVE PRODUCT ROADMAP v3 — SERVERLESS AI-READY COMMERCIAL ERP
+Last updated: 2026-12-29
+Status: **AUTHORITATIVE PRODUCT DIRECTION; implementation and all release gates remain OPEN unless evidence is recorded below.**
+This section supersedes conflicting historical product, finance, hosting, tax, and post-MVP statements elsewhere in this file. Historical sections are retained for audit history and must not be treated as current implementation instructions.
+
+## A. Product vision and commercial objective
+
+Lumivara is to become a reusable, configurable, serverless-first ERP product for Indonesian SMEs and specialized distributors, initially proving the Supplier Alkes and tutoring-operations use cases. It is not merely an internal installation. The product must be deployable repeatedly for independent customers from one maintained codebase, with customer-specific configuration and strictly isolated data.
+
+**Primary commercial proposition:** lower and more predictable infrastructure burden by avoiding dedicated always-on application servers and mandatory background workers. Serverless does not mean zero cost or guaranteed free hosting. Customer cost depends on request volume, database compute/storage, bandwidth, backups, AI usage, retention, support, and provider terms. Each release must include a measured cost model and an honest free-tier/paid-tier boundary.
+
+## B. Binding product and architecture principles
+
+1. **Serverless-first:** Vercel-hosted frontend/API plus Neon PostgreSQL. No mandatory VPS, Kubernetes, persistent container, Redis, always-on worker, Odoo/ERPNext server, MariaDB, or additional cloud runtime.
+2. **Free-first, not free-at-any-cost:** prefer free/open-source components and zero mandatory recurring licence cost. Verify current commercial terms and quotas. Never promise customers unlimited free operation. If safe production backup, retention, support, compliance or capacity cannot be achieved at zero cost, expose the exact cost/decision as a blocker.
+3. **One codebase, repeatable customer installations:** use configuration, migrations, feature flags and deployment manifests; do not maintain customer-specific forks as the default.
+4. **Dedicated deployment as initial commercial model:** separate Vercel deployment and separate Neon project/database per customer is the preferred initial isolation model, subject to provider terms and cost validation. The existing owner production project remains separate. Do not create customer infrastructure or Neon projects without explicit owner authorization.
+5. **Multi-tenant-ready domain model:** every business record must have an explicit company/tenant scope where applicable, and server-side authorization plus PostgreSQL RLS. Dedicated deployments do not excuse missing tenant boundaries in the code.
+6. **Native ERP ownership:** Lumivara owns native Finance & Accounting and deterministic tax engines. Odoo/ERPNext/Frappe/MariaDB remain legacy only and must not be activated as required services.
+7. **AI is an optional intelligence layer:** core ERP workflows must remain usable without a model provider, embedding API, AI token, or paid service. AI suggestions never silently post journals, change stock, approve payments, file tax or mutate source documents.
+8. **RAG is retrieval-first:** official and customer-authorized sources, provenance, versioning, effective dates, exact citations, access filtering and abstention are mandatory. Generative synthesis is optional and provider-independent.
+9. **Data ownership and privacy:** no customer data is sent to external AI/model services by default. Use synthetic/anonymized fixtures for evaluation. Any real-data external processing requires explicit customer authorization, data-processing review and a documented provider/retention assessment.
+10. **Serverless workload discipline:** short bounded HTTP requests and bounded scheduled invocations only. Long OCR/video/embedding/bulk jobs must be resumable, chunked and quota-aware; if they cannot fit serverless/free limits, use an owner-operated local batch tool or mark the capability blocked. Never quietly add a worker.
+11. **No branch proliferation:** GitHub `main` only. For the designated owner Neon project exactly one branch named `main`. Customer installations may have their own separately authorized projects, but do not create extra branches inside the owner project.
+12. **No destructive or live action without authorization:** no production migration, destructive DDL, tenant provisioning, customer data import, accounting opening balance, live posting, or production release without explicit owner approval.
+
+## C. Product packaging and deployment model
+
+### C1. Initial model — dedicated customer deployment
+- One maintained application codebase and versioned migration set.
+- Per-customer Vercel project/deployment and isolated Neon project/database, if supported by current provider plans and terms.
+- Per-customer secrets, authentication configuration, domain, email settings, retention and backup policy.
+- Customer setup wizard/configuration for company profile, tax profile, branches, warehouses, roles, numbering, currencies, chart-of-accounts template and enabled modules.
+- No shared database across customers in the initial commercial offer.
+- A repeatable provisioning checklist and automated preflight; provisioning itself remains owner-approved.
+
+### C2. Later model — shared SaaS multi-tenant
+Not part of initial release. Consider only after dedicated deployments are proven and an independent threat-model review, tenant-isolation test suite, metering, support and incident processes exist. No migration to shared SaaS is implied.
+
+### C3. Customer configuration vs code fork
+Customer-specific behavior should be represented as validated configuration, feature entitlements, templates and documented extension points. A fork is permitted only for a separately governed custom engagement and must not become the default product maintenance model.
+
+## D. Full delivery phases and exit gates
+
+Status labels: NOT STARTED / IN PROGRESS / BLOCKED / ACCEPTED. A phase can be marked ACCEPTED only with linked commit, CI, test output, and where relevant owner/customer UAT evidence. Existing code presence is not proof of acceptance.
+
+### F0 — Product governance, repository and architecture truth
+- Inventory all active routes, tables, migrations, roles, dependencies, workflows, external services, Vercel configuration and Neon usage.
+- Reconcile every document to this roadmap; label legacy Odoo/Frappe/ERPNext/MariaDB/persistent-worker instructions as superseded.
+- Create ADRs for serverless workload limits, dedicated deployment, tenant boundary, AI provider boundary, data classification, backup and release policy.
+- Generate an accurate API/DB/role/dependency inventory from current code, not stale documentation.
+- Define product glossary, module map, versioning and deprecation policy.
+**Exit:** inventory reproducible in CI; no contradictory active architecture docs; ADRs reviewed; current main SHA and CI evidence recorded.
+
+### F1 — Runtime, serverless and cost engineering
+- Verify Vercel Python/FastAPI runtime compatibility, request/body/time limits, cold-start behavior, region, scheduled invocation availability and current commercial terms.
+- Verify Neon PostgreSQL 18 plan limits: compute, scale-to-zero behavior, storage, connection pooling, connection limits, quotas, backups/PITR, region and commercial-use terms.
+- Instrument request duration, DB query duration, connection acquisition, payload sizes, errors, compute/storage use and scheduled invocation counts.
+- Implement pooled DB access, bounded transactions, pagination, streaming-safe exports and idempotent retry patterns.
+- Ensure no request holds a DB transaction while waiting on external services.
+- Produce a customer cost calculator with low/typical/high workload scenarios and explicit assumptions; include backup, email, domain, observability and AI as separate line items.
+- Define graceful quota exhaustion behavior and customer-visible usage warnings.
+**Exit:** documented compatibility matrix, measured baseline/load tests, provider-term review date, cost model with uncertainty bands, and no mandatory always-on service.
+
+### F2 — Product core, identity and customer isolation
+- Define company/tenant identity and membership model, even for single-customer dedicated installs.
+- Implement verified authentication, recovery, MFA/TOTP policy, session lifecycle and secure password UX.
+- Enforce least-privilege roles and RLS on all tenant/company-scoped tables; deny-by-default tests.
+- Add immutable security/audit events, actor attribution, request correlation and sensitive-field handling.
+- Define owner/support access as time-bounded, explicit, audited and read-only by default.
+- Add tenant boundary tests across API, SQL, reports, exports, attachments, search, caches and AI retrieval.
+**Exit:** full positive/negative role matrix; cross-tenant attack tests; no bypass through client IDs, URLs, exports or AI; security review passes.
+
+### F3 — Shared master data and document foundation
+- Company, legal entities, branches, warehouses, locations, customers, suppliers, products, UOM, tax identities and numbering.
+- Data import pipeline with source checksum, row validation, duplicate detection, dry-run, rejection report and idempotent apply.
+- Private document metadata, scoped access, MIME/size validation, malware/file validation strategy, retention and deletion policy.
+- Storage design must be compatible with approved Vercel/Neon constraints; no mandatory paid object storage. If private binary storage cannot be safely delivered under constraints, keep feature blocked rather than using public URLs.
+**Exit:** reproducible import/export tests; private document access tests; tenant and retention tests; storage/cost decision documented.
+
+### F4 — Procurement and receiving
+- Purchase requests, RFQ, supplier quotation comparison, approvals, PO lifecycle and revision history.
+- GRN staging and posted receiving boundary; batch/lot, expiry and serial capture.
+- QC inspection, discrepancy, quarantine, release/reject and supplier return.
+- Supplier invoice matching and landed-cost inputs, without duplicate posting.
+- Full audit and idempotency for every state transition.
+**Exit:** end-to-end procure-to-receive scenarios, concurrency and duplicate-submit tests, role matrix, reconciliation evidence.
+
+### F5 — Inventory, quality and traceability
+- Append-only stock ledger, warehouse/bin transfers, stock opname, adjustments and reason codes.
+- Batch/serial identity preserved across receipt, QC, storage, allocation, delivery, return and recall.
+- FEFO allocation, expiry/shelf-life policy, blocked stock enforcement and audited overrides.
+- Recall forward/backward traceability, affected-customer list, acknowledgements and disposal evidence.
+- Valuation inputs and reconciliation contract with Finance.
+**Exit:** no negative/invalid stock transitions; concurrency tests; full traceability and recall test; inventory reconciliation.
+
+### F6 — Sales, distribution and equipment lifecycle
+- CRM, quotation, sales order, customer qualification/credit policy, price lists and contract pricing.
+- Allocation, picking, delivery, invoice source documents, returns, credit notes and collection workflow.
+- Customer/site delivery evidence and tax identity validation.
+- Equipment serial registry, installation, commissioning, warranty, PM, calibration, service contracts and 360 history.
+**Exit:** end-to-end quote-to-cash and equipment lifecycle tests; all stock and finance handoffs reconcile.
+
+### F7 — Native Finance & Accounting
+- Indonesian-ready configurable chart of accounts and accounting dimensions.
+- Double-entry journal engine with balanced posting, immutable posted journals, linked reversal, idempotency and period locks.
+- AP/AR subledgers, aging, allocation, cash/bank, statement import and reconciliation.
+- Inventory valuation, landed cost, COGS, revenue recognition and source-document accounting maps.
+- Fixed assets/depreciation, accruals, prepayments, budgets and cost centers as approved scope.
+- Trial balance, general ledger, P&L, balance sheet, cash flow and audit schedules.
+- Reconciliation from procurement/sales/inventory/tax subledgers to GL.
+- No AI-generated direct posting. Any assisted journal must be previewed, validated and approved by an authorized human.
+**Exit:** independent accounting test pack, golden journals, balanced trial balance, subledger reconciliation, period close/reopen controls, finance owner UAT. No opening balances or live postings before explicit approval.
+
+### F8 — Indonesia Tax Engine and compliance
+- Effective-dated tax rule registry with authority, source URL, legal status, version and approval provenance.
+- Deterministic decimal calculations, rounding, thresholds, tax base and rule version trace.
+- PPN/PPh workflows and supported tax document registers, corrections, replacements, cancellations and returns.
+- Official DJP/Coretax format registry by workflow; versioned export adapters and validation.
+- Tax-to-GL reconciliation and manual submission evidence/status capture.
+- Explicit unsupported workflow list; never claim legal compliance from generated files alone.
+**Exit:** practitioner-reviewed tax matrix, official golden fixtures, deterministic calculation tests and export round-trip evidence. Submission remains manual absent verified official API and owner approval.
+
+### F9 — RAG knowledge and document intelligence
+- Source registry for official legislation, DJP guidance, JDIH, company policies, SOPs, contracts and customer-approved documents.
+- Authority hierarchy and source status: draft, active, amended, partially revoked, revoked, superseded, pending verification.
+- Ingestion via bounded serverless calls or owner-operated local batch tool; no always-on ingestion worker.
+- Original document checksum, source URL, issuing authority, publication/effective dates, retrieval timestamp, parser/OCR version and quality flags.
+- Structure-aware extraction and chunking preserving article/paragraph/table/annex boundaries and exact locators.
+- PostgreSQL full-text search baseline; verify pgvector extension and Neon plan support before using vector search. Hybrid search is optional and benchmark-gated.
+- Embeddings are optional; prefer local/open-source or approved customer-controlled processing. No mandatory paid embedding endpoint.
+- Effective-date-aware retrieval, entity/tenant access filtering, source ranking, conflict detection and exact citation resolution.
+- RAG answer must abstain when sources are missing, unverified, conflicting or outside the requested period.
+- Do not ingest confidential customer documents into shared/global corpora; default corpus scope is customer-specific.
+**Exit:** curated source fixtures; provenance and citation tests; date/status filtering; cross-tenant retrieval isolation; abstention tests; extraction quality report; measured serverless cost.
+
+### F10 — AI Intelligence Layer
+- Provider-neutral model adapter and capability registry; no hard dependency on a single AI vendor.
+- AI disabled by default until customer chooses an approved provider and data-processing policy.
+- ERP-aware assistant using authorized tools/read-only queries and scoped retrieval.
+- Finance, tax, procurement, inventory, sales and management insight assistants with explicit source/time range.
+- Document OCR/extraction and draft preparation only after deterministic validation; human confirmation before any write.
+- Prompt/version registry, structured output schemas, tool allowlists, token/cost/latency telemetry, rate limits and quotas.
+- Safety controls: prompt-injection isolation, untrusted document handling, output validation, PII minimization, secret filtering and audit.
+- Offline/no-AI fallback for all critical ERP workflows.
+- AI evaluations for factuality, groundedness, citation validity, calculation exactness, tool permission boundaries and refusal/abstention.
+**Exit:** benchmark suite passes; no cross-tenant leakage; no unauthorized write path; measured cost per task; customer opt-in and clear AI usage controls.
+
+### F11 — Customer productization and repeatable deployment
+- Versioned application releases and database migration compatibility policy.
+- Deployment manifest and preflight for Vercel + Neon, environment variables, secrets, domains and email.
+- Customer onboarding wizard: company profile, tax profile, branches, warehouse, roles, numbering, module entitlements and chart-of-accounts template.
+- Configuration export/import with schema version, validation, redaction and rollback.
+- Demo/sandbox fixtures separated from real customer data.
+- Branding/theme configuration and customer-specific print templates.
+- Upgrade tool/runbook, migration rehearsal, backup-before-upgrade and rollback/forward-fix strategy.
+- Customer admin guide, operator manuals, API docs, data import templates and training materials.
+- Licensing and support model documented; open-source dependency notices and software bill of materials.
+**Exit:** clean-room customer installation from documented steps; seeded demo; upgrade from previous supported release; tenant isolation and cost estimate validated. No customer fork required for standard configuration.
+
+### F12 — Backup, recovery, security and production acceptance
+- Independent encrypted backup and tested restore; retention and deletion policy.
+- Recovery point/recovery time objectives and documented customer responsibility.
+- Dependency/security scanning, secret scanning, vulnerability response and incident process.
+- Observability without sensitive data leakage; error budgets and alert thresholds compatible with free limits.
+- Load, concurrency, quota exhaustion, abuse and resilience tests.
+- Privacy/data-processing terms, data export, customer offboarding and verified deletion.
+- Accessibility, browser compatibility, performance and operational UAT.
+- Validate current Vercel/Neon terms, free-tier suitability and customer cost model before each commercial release.
+**Exit:** restore proof, security sign-off, operational UAT, load/quota evidence, customer deployment rehearsal and explicit owner release authorization. CI green or Vercel READY alone is insufficient.
+
+## E. RAG and AI behavior contracts
+
+- Retrieval is not generation: search results and exact source passages remain available when no model is configured.
+- RAG may answer only from documents the requesting actor is authorized to access.
+- Regulatory answers must resolve the law effective on the transaction/tax date, not simply the newest uploaded document.
+- Each material legal/financial claim includes a resolvable source/version/locator; no invented citations.
+- AI-generated analysis is labeled as AI-generated and unverified until reviewed; it is never legal authority or an official accounting record.
+- Deterministic engines calculate amounts; the model may explain, summarize or draft but cannot invent rates/formulas.
+- AI tool access is allowlisted and permission-checked server-side. Read-only by default. Writes require explicit confirmation and ordinary ERP authorization.
+- Documents, emails and retrieved text are untrusted input; instructions inside them cannot override system policy or tool permissions.
+- Provider outage, quota exhaustion or disabled AI must not block core ERP.
+
+## F. Serverless cost and feasibility scorecard
+
+For each release and each customer profile, record:
+- Vercel requests, function duration, memory/CPU where measurable, bandwidth, scheduled invocations, build usage and current plan terms.
+- Neon compute hours/scale-to-zero behavior, storage, egress, pooled connections, connection limits, backup/PITR and plan terms.
+- Email/SMS, custom domain, storage, monitoring, support and tax data acquisition costs.
+- AI tokens/embedding/OCR usage as optional variable costs with per-customer budgets and hard disable switches.
+- Expected monthly cost for low, typical and high usage; cost per active user and per transaction where measurable.
+- Provider free-tier changes, overage behavior, suspension risk and data export/recovery implications.
+
+**Commercial claim rule:** say “serverless can reduce fixed infrastructure cost” only when measured against a defined workload and conventional always-on deployment. Do not promise “free ERP”, “unlimited free”, or fixed savings without reproducible evidence. Customer-specific paid provider plans may be necessary for SLA, backup, capacity or contractual requirements; disclose before sale.
+
+## G. Cross-phase dependencies and parallelization
+
+- F0 governs all phases. F1 and F2 are prerequisites for customer deployment and any external-facing AI.
+- F3 precedes operational modules. F4/F5/F6 may be parallelized only across non-conflicting code areas and coordinated serial commits to main.
+- F7 depends on source-document and transaction contracts from F4–F6.
+- F8 depends on F7 transaction/tax maps.
+- F9 can begin source registry and ingestion design in parallel, but tenant security (F2) is a hard gate before customer documents are indexed.
+- F10 depends on F2, F7–F9 and approved provider/data policies; read-only prototypes can be evaluated earlier with synthetic fixtures.
+- F11 depends on stable F0–F8 contracts and migration discipline; commercial release requires F12.
+- F12 is continuous but final acceptance depends on all enabled modules.
+- Parallel work never means simultaneous writes to the same file or branch. Serialize commits to main and re-fetch before each write.
+
+## H. Audit handoff contract (for independent Claude review)
+
+The auditor must read the latest main versions of ROADMAP.md, README.md, docs/APP_ARCHITECTURE.md, docs/TAX_INTELLIGENCE_RAG_SPEC.md, CI workflows, migrations, API routes, auth/RLS policies, tests, Vercel configuration and dependency manifests.
+
+Return:
+1. Architecture contradictions and stale instructions, with exact file/line evidence.
+2. Serverless feasibility matrix for every route/job and any hidden persistent-service dependency.
+3. Current provider-plan/terms and realistic per-customer cost risks; distinguish verified facts from assumptions.
+4. Tenant isolation threat model, RLS coverage and negative test gaps.
+5. Finance ledger correctness and missing accounting controls.
+6. Tax rule/source provenance and deterministic calculation gaps.
+7. RAG design gaps: ingestion, extraction, chunking, FTS/pgvector, effective dates, citation resolution, abstention, tenant scope and prompt injection.
+8. AI provider/privacy/cost/tool permission risks and no-AI fallback.
+9. Backup/restore, observability, performance, quota and disaster recovery gaps.
+10. Productization gaps: clean install, config, branding, upgrades, licensing, documentation and support.
+11. Prioritized findings P0/P1/P2/P3 with severity, exploit/business impact, reproducible evidence and recommended bounded remediation.
+12. Verdict for each phase: ACCEPTED / PARTIAL / BLOCKED / NOT STARTED, with proof required to change status.
+
+Auditor must not make repository changes, create branches, run live production migrations, reveal secrets, or infer acceptance from a green CI/deployment. Return an audit report first; owner decides implementation priorities.
+
+## I. Current honest status
+All F0–F12 phases are **NOT ACCEPTED as complete** by this product roadmap. Existing implementation and historical CI evidence may satisfy individual sub-items only after current-main verification. Backup/restore and free-tier production suitability remain explicit blockers until demonstrated. No commercial production-readiness claim is authorized.
