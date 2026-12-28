@@ -1,3 +1,5 @@
+> **ACTIVE RAG/AI RUNTIME CONTRACT — 2026-12-29:** This specification is retrieval-first and serverless. Lumivara's native Finance & Accounting and deterministic tax engines are the intended system of record; Odoo is not an active ledger dependency. Runtime is Vercel serverless + the existing Neon PostgreSQL 18 project for the owner's installation. No always-on worker, VPS, paid AI/embedding API, or external AI processing of customer-confidential data is mandatory. PostgreSQL full-text search is the baseline; pgvector is optional only after actual Neon extension/plan compatibility is verified. Ingestion must be bounded/resumable or owner-operated locally. AI generation is optional, provider-neutral, read-only by default, and must never post journals, mutate stock, approve payments or file taxes. See [ROADMAP.md](../ROADMAP.md), ACTIVE PRODUCT ROADMAP v3, phases F9–F10.
+
 > **ARCHITECTURE OVERRIDE — 2026-12-29:** Any statement below assigning the official accounting/tax ledger to Odoo is superseded. Lumivara's active target is a native finance and deterministic tax engine under the strict-free serverless architecture in [ROADMAP.md](../ROADMAP.md). This document remains a specification for tax-source provenance, effective-date retrieval, citations and RAG safety; it does not authorize Odoo integration, paid model/API usage, automatic Coretax submission or external processing of identifiable taxpayer data.
 
 # Lumivara Tax Intelligence — RAG & Knowledge Base Specification
@@ -9,11 +11,11 @@ Related control document: [ROADMAP.md](../ROADMAP.md), section 14.11 onward
 
 ## 1. Purpose and boundaries
 
-This document defines the regulatory RAG, tax-case knowledge base, and analysis-memory contract for Lumivara Tax Intelligence. It is the source specification for the local laptop implementation agent.
+This document defines the regulatory RAG, tax-case knowledge base, and analysis-memory contract for Lumivara Tax Intelligence. It supports both the dedicated customer deployment model and local owner-operated ingestion where required by serverless limits.
 
-Tax Intelligence is an advisory, research, simulation, compliance-support and document-preparation system. Odoo remains the sole official accounting/tax ledger. This module must not create a second GL/AP/AR, post journals, mutate invoices, submit tax returns, or automate Coretax actions.
+Tax Intelligence is an advisory, research, simulation, compliance-support and document-preparation system. Lumivara's native Finance & Accounting and deterministic tax engines are the intended system of record. RAG must not post journals, mutate invoices, submit tax returns, or automate Coretax actions.
 
-The initial model trial is online/free-tier-first, with Gemini behind a replaceable provider adapter. Local LLM inference is optional and deferred. Never send identifiable/confidential taxpayer data to a free external model; use synthetic or anonymized benchmark data unless explicit authorization and an approved data-protection assessment exist. Paid API and automatic paid fallback remain disabled until the owner explicitly approves them.
+Model generation is optional and provider-neutral; no specific model vendor is the architecture default. Local/open-source or customer-controlled inference may be evaluated, but no model service is required for baseline retrieval. Never send identifiable/confidential taxpayer data to an external model; use synthetic or anonymized benchmark data unless the customer explicitly authorizes the provider and a data-protection assessment is approved. Paid API and automatic paid fallback remain disabled unless the owner explicitly approves them.
 
 ## 2. Source-of-truth hierarchy
 
@@ -197,6 +199,6 @@ If the laptop working tree is dirty, preserve it; do not reset, stash, rebase or
 
 - No model fine-tuning as a substitute for a traceable regulatory corpus.
 - No automatic tax filing, Coretax submission, journal posting or invoice mutation.
-- No second accounting/tax ledger alongside Odoo.
+- No second accounting/tax ledger or model-generated accounting record.
 - No production reliance on unverified model output or unverified secondary sources.
 - No new Neon project/branch, no MariaDB/Frappe/ERPNext runtime, and no automatic paid API usage.
