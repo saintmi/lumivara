@@ -26,6 +26,8 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
         os.environ["DATABASE_URL_ALKES"] = cls.dsn
         cls.subject = f"ci-http-admin-{uuid4().hex}"
         cls.operator_subject = f"ci-http-operator-{uuid4().hex}"
+        cls.cadas_operator_subject = f"ci-http-cadas-operator-{uuid4().hex}"
+        os.environ["DATABASE_URL_CADAS"] = cls.dsn
         with connect_test_db(cls.dsn, row_factory=dict_row) as conn:
             did = conn.execute(
                 "SELECT id FROM core.divisions WHERE code=%s", (DIVISION,)
@@ -50,6 +52,22 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 """INSERT INTO core.division_memberships(user_id,division_id,role_code)
                    VALUES (%s,%s,'operator')""",
                 (operator["id"], did),
+            )
+            cadas_id = conn.execute(
+                "SELECT id FROM core.divisions WHERE code='cadas'"
+            ).fetchone()["id"]
+            cadas_operator = conn.execute(
+                """INSERT INTO core.app_users(auth_subject,email,display_name,is_active)
+                   VALUES (%s,%s,'CI HTTP CADAS Operator',true) RETURNING id""",
+                (
+                    cls.cadas_operator_subject,
+                    f"{cls.cadas_operator_subject}@example.invalid",
+                ),
+            ).fetchone()
+            conn.execute(
+                """INSERT INTO core.division_memberships(user_id,division_id,role_code)
+                   VALUES (%s,%s,'operator')""",
+                (cadas_operator["id"], cadas_id),
             )
             unit = conn.execute(
                 """INSERT INTO alkes.units_of_measure(division_id,code,name,precision)
@@ -86,6 +104,48 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             self.assertEqual(mutation_response.status_code, 403, mutation_response.text)
         finally:
             app.dependency_overrides[verified_claims] = lambda: {"sub": self.subject}
+
+    def test_cadas_operator_cannot_mutate_attendance(self):
+        app.dependency_overrides[verified_claims] = lambda: {
+            "sub": self.cadas_operator_subject
+        }
+        try:
+            response = self.client.put(
+                f"/v1/cadas/class-sessions/{uuid4()}/attendance",
+                json={
+                    "records": [
+                        {
+                            "student_id": str(uuid4()),
+                            "attendance_status": "present",
+                            "notes": "operator denial test",
+                        }
+                    ]
+                },
+                headers={"Idempotency-Key": f"CADAS-OP-IDEM-{uuid4().hex}"},
+            )
+            self.assertEqual(response.status_code, 403, response.text)
+        finally:
+            app.dependency_overrides[verified_claims] = lambda: {"sub": self.subject}
+
+    def test_supplier_route_rejects_cross_division_path(self):
+        response = self.client.post(
+            "/v1/cadas/purchase-orders",
+            json={
+                "po_number": f"CROSS-{uuid4().hex}",
+                "supplier_id": str(uuid4()),
+                "order_date": "2026-12-28",
+                "lines": [
+                    {
+                        "product_id": self.product_id,
+                        "uom_id": self.unit_id,
+                        "ordered_qty": 1,
+                        "unit_price": 0,
+                    }
+                ],
+            },
+            headers={"Idempotency-Key": f"CROSS-DIV-IDEM-{uuid4().hex}"},
+        )
+        self.assertEqual(response.status_code, 404, response.text)
 
     def _payload(self, order_number, product_id=None):
         return {
