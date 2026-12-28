@@ -3765,3 +3765,51 @@ Validation performed against committed GitHub contents:
 - Do not enable identity cutover, production transactions, accounting postings, destructive DDL or restore without explicit authorization and completed acceptance.
 - Vercel Git integration continues to publish on push before CI completes; release gating remains OPEN.
 - Overall product remains **NOT PRODUCTION-READY**.
+
+
+## 25.15 W3 COMPLETE — Guided transaction UX, reference selectors and lifecycle acceptance — 2026-12-28
+
+**Decision: W3 is CLOSED as complete.** Scope is the guided division-aware transaction experience plus expanded workflow lifecycle, business-rule, and negative-role acceptance. This closure does not mean Lumivara is production-ready.
+
+### Delivered
+- Replaced the raw JSON transaction editor and manually typed path-ID JSON with structured, operation-aware forms in `public/index.html`.
+- Guided form coverage verified for all **27 Supplier Alkes operations** and all **4 CADAS operations**:
+  - Reference selectors are populated from the division-scoped master-data catalog or the allowlisted workflow read API.
+  - Nested line/record arrays support add/remove; multi-order dispatch uses a multi-select.
+  - UUID route parameters are selected from existing records, not manually typed.
+  - Date, datetime, numeric, enum, boolean, notes and serial-number inputs use matching controls.
+  - Required/optional rules are operation-aware and aligned to request models; invalid or unavailable required references block submission.
+  - Submit stays disabled until an explicit transaction confirmation is checked; server-side `division_admin` checks remain authoritative. Operator remains read-only.
+  - Existing mutation requests continue to send `Idempotency-Key`; retry of the same payload retains the same key until a successful response.
+- Added division-scoped CADAS enrollment lookup through `GET /v1/cadas/workflows/enrollments`, backed by `cadas.student_enrollments` under existing RLS. No schema migration or production data mutation was required.
+- Expanded HTTP/database acceptance:
+  - Supplier Alkes operator can read but is denied sales-order mutation.
+  - CADAS operator can read enrollment lookup but is denied attendance mutation.
+  - Cross-division purchase-order mutation path is rejected with 404.
+  - Purchase order can be submitted once; resubmission under a new idempotency key is rejected with 409.
+  - GRN staging without delivery-note evidence cannot be submitted; a GRN with object key and SHA-256 can be submitted.
+  - GRN stage/submit remains non-posting: inventory ledger count is unchanged.
+  - Existing lifecycle suite continues to cover inventory/QC/quarantine/recall/FEFO, sales-order/picklist/distribution, equipment lifecycle and service-order transitions.
+- Expanded browser acceptance iterates through every Supplier Alkes and CADAS operation form, then exercises PO creation with supplier/product/UOM selectors, same-key retry on recall containment update, CADAS attendance with session/student selectors, and operator read-only UI.
+- Existing route contract continues to verify all 41 workflow routes, exact `Idempotency-Key` on every mutation, and server-side `_write_context` guard on every mutation.
+
+### Final verification
+- GitHub Actions CI #841 (`52318042008`) on exact SHA `074bd28e717eb7f3e8f6833b6c32658f676122d6`: **SUCCESS, 2/2 jobs**.
+  - `package-and-static`: PASS — JavaScript/browser acceptance, all guided forms, catalog allowlist, 41-route contract, Ruff lint and Ruff format.
+  - `postgresql-18-migrations`: PASS — PostgreSQL 18 migrations and database-backed lifecycle/business-rule/role tests.
+- Production Vercel deployments for the same SHA reached READY:
+  - `lumivara-api`: `dpl_27pSEhoifbtNUuUpcSvopQNEEoVP`.
+  - `lumivara-erp`: `dpl_DiSMTW9kWED1WeuTWnkMT6uTqDf8`.
+- These verify CI and Vercel build/publication. They do not prove a live production login, real SMTP delivery, Odoo reconciliation, or real production transaction acceptance.
+- No production business rows were created or changed by this W3 work. No Neon branch/project was created and no database migration was applied.
+
+### W3 closure and remaining release blockers
+- W3: **COMPLETE**.
+- W2 custom SMTP and real password-reset/login acceptance remain OPEN.
+- W4 actual Odoo receiver installation, secure worker configuration and controlled reconciliation remain OPEN.
+- W5 external encrypted backups, selected PITR retention and restore drill remain OPEN.
+- W6 CI-gated deployment, security/observability alerts, runbooks and integrated UAT remain OPEN.
+- Vercel Git integration still publishes on push before CI completes; deployment gating remains OPEN.
+- Overall product remains **NOT PRODUCTION-READY**.
+
+**Guardrails unchanged:** work directly on existing GitHub `main`; one existing Neon project and its one existing `main` branch; PostgreSQL 18 only; no new branches/projects; no secrets in Git/chat; no destructive DDL, identity cutover, accounting posting, production restore or real transaction acceptance without explicit owner authorization.
