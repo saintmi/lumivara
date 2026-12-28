@@ -58,9 +58,7 @@ class TestLumivaraWebhook(HttpCase):
         key = f"ci-conflict-{uuid4()}"
         first, _, _ = self._post_event({"code": "CI-CONFLICT", "name": "First"}, key=key)
         self.assertEqual(first.status_code, 200, first.text)
-        conflict, _, _ = self._post_event(
-            {"code": "CI-CONFLICT", "name": "Changed"}, key=key
-        )
+        conflict, _, _ = self._post_event({"code": "CI-CONFLICT", "name": "Changed"}, key=key)
         self.assertEqual(conflict.status_code, 409, conflict.text)
         self.assertEqual(conflict.json()["error"], "idempotency_key_payload_conflict")
 
