@@ -4383,7 +4383,7 @@ Parallel work must not cause simultaneous writes to the same file or conflicting
 - These runs are on pre-update main SHA 00dc8677928705c701ed2f711435902677867589. The roadmap-only update must be followed by a fresh CI run on the resulting main SHA; no result is assumed in advance.
 
 ### O.3 Confirmed gaps and stale documentation
-1. **Critical architecture drift:** ROADMAP executive sections, README and APP_ARCHITECTURE still designate Odoo as the sole GL/AR/AP ledger despite the latest strict-free owner decision. This update supersedes the roadmap sections; README and APP_ARCHITECTURE must be reconciled immediately.
+1. **Critical architecture drift — core docs reconciled:** the active decision overlay supersedes historical Odoo-ledger sections. README.md and docs/APP_ARCHITECTURE.md were rewritten to the strict-free Vercel + Neon target. CI_STATUS.md was also aligned. Historical sections remain visible as evidence but are explicitly non-operative.
 2. **Finance gap:** no verified native chart of accounts, double-entry posting engine, GL, AP/AR, bank reconciliation or financial statement acceptance was found in the current route/schema inventory. F6 is OPEN.
 3. **Tax gap:** tax artifact queue and RAG specification are present, but deterministic end-to-end tax calculation and official-format golden-file acceptance are not proven. F7 is PARTIAL.
 4. **Backup gap:** workflow requires S3-compatible destination, credentials, age identity and dedicated self-hosted restore runner. Those are external dependencies and are not compatible with a guaranteed zero-cost target until a suitable free destination is verified. F9 is BLOCKED/PARTIAL.
@@ -4399,7 +4399,9 @@ Parallel work must not cause simultaneous writes to the same file or conflicting
 - [ ] Define native finance event contracts before retiring Odoo reference fields.
 - [ ] Disable live Odoo worker activation path after owner confirmation; preserve isolated bridge CI only if it remains useful as historical compatibility evidence.
 - [ ] Remove legacy Odoo addon/workflow/code only in a separate tested commit after dependency and data-retention review.
-- [ ] Update README, APP_ARCHITECTURE, W4/W5 guide, release runbook, tax docs and API inventory to the active architecture.
+- [x] Update README, APP_ARCHITECTURE and CI_STATUS to the active architecture (commits d4fe600, d58371e and 1aae334).
+- [x] Mark W4/W5 guide, release runbook, tax RAG spec, API inventory and historical development plan as superseded/stale (commits 28b3bde, 436df6e, 4cff864, 5ebe76f and 12906ea).
+- [ ] Regenerate API_ENDPOINT_INVENTORY.md from current source and tests; the warning banner is not a substitute for a fresh inventory.
 - [ ] Preserve audit history and do not drop any production table/column without an approved migration and rollback plan.
 
 ### O.5 Owner inputs needed only where a policy decision is genuinely missing
@@ -4423,4 +4425,4 @@ Do not block unrelated implementation while these decisions are pending. Build p
 8. F8 complete CADAS tutoring operations and minimal CADAS-Cara-Cerdas contract.
 9. F9 prove zero-cost backup/recovery and capacity; then final production acceptance.
 
-**Final status at plan publication:** architecture decision is recorded; roadmap re-audit is complete at source/document level described above; implementation phases F0–F9 are not all complete. Lumivara remains **NOT PRODUCTION-READY**. No production migration, accounting posting, paid resource, new branch or destructive cleanup is authorized by this roadmap update.
+**Final status at plan publication:** architecture decision is recorded; core documentation is reconciled and historical documents are explicitly marked; API inventory regeneration and full runtime dependency audit remain open; implementation phases F0–F9 are not all complete. Lumivara remains **NOT PRODUCTION-READY**. No production migration, accounting posting, paid resource, new branch or destructive cleanup is authorized by this roadmap update.
