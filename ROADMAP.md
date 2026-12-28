@@ -7,6 +7,30 @@ Product: Standalone Lumivara operational application for Supplier Alkes and CADA
 
 > **Document authority:** This file is the single source of truth for product scope, delivery phases, priorities, architecture decisions, UX direction, dependencies, acceptance gates and project status. Supporting documents provide detailed specifications and evidence; if they conflict with this roadmap, this roadmap governs until an explicit decision is recorded here and the supporting documents are reconciled.
 
+
+
+> ## ACTIVE ARCHITECTURE DECISION — 2026-12-29 (SUPERSEDES CONFLICTING LEGACY SECTIONS)
+>
+> **Binding owner decision:** hosting is STRICT; recurring licence and service cost must be FREE; open-source components are preferred. Do not add a paid service, paid API, paid database tier, paid storage, VPS, persistent worker, Odoo, ERPNext/Frappe, MariaDB, or third-party hosted LMS as a required runtime dependency. Any exception requires a separate explicit owner decision before implementation or spend.
+>
+> **Target runtime:** Vercel-hosted web/API + the existing Neon PostgreSQL 18 operational project (silent-tree-90780174, sole branch main) + GitHub main for source, CI and migration authority. Use serverless request/response execution and short bounded jobs only. Do not introduce a permanently running service. The existing Python/FastAPI API is the current implementation baseline; any runtime rewrite must be justified by measured compatibility/cost evidence, not preference.
+>
+> **Finance/tax ownership is changed:** retire the former Odoo-as-ledger target. Lumivara will own its native accounting and tax engines in PostgreSQL/application code. Odoo bridge/addon/outbox workflows are legacy compatibility artifacts, not active product dependencies. Do not enable or extend live Odoo delivery. Preserve the code and evidence until dependency audit proves safe removal; then decommission in a separately tested change. Never create duplicate ledgers during transition.
+>
+> **Accounting safety:** native GL/AP/AR must not be declared operational until chart of accounts, balanced double-entry posting, immutable journals/reversals, subledger reconciliation, period close, bank reconciliation, and financial statements pass independent PostgreSQL 18 tests and controlled owner-approved UAT. Do not migrate/import opening balances or post live accounting transactions without explicit owner authorization.
+>
+> **Tax safety:** implement versioned/effective-dated deterministic Indonesian tax rules and preparation/export workflows. Coretax/DJP submission remains manual unless an official, documented and owner-approved interface is independently verified. Never claim an export file is submitted/accepted without evidence.
+>
+> **Free-tier feasibility is a gate, not an assumption:** Vercel and Neon free allowances, limits, service terms, region, quotas, cold starts, execution duration, connection limits and production suitability must be measured and rechecked. Do not describe the platform as production-ready merely because a deployment is READY. If a required security, availability, backup, retention or compliance control cannot be achieved at zero cost, mark it BLOCKED and present the owner with the exact trade-off; do not silently upgrade or substitute a paid provider.
+>
+> **Backup exception:** durable independent encrypted backup is mandatory, but a genuinely suitable zero-cost external destination is not yet verified. GitHub Actions artifacts and a manual Neon snapshot are not accepted as the sole durable backup strategy. Phase F9 remains BLOCKED until a zero-cost destination and restore target are proven, or the owner explicitly revises the free-cost constraint.
+>
+> **CADAS boundary:** the Lumivara cadas schema is the tutoring-operations/administration domain (students, tutors, services, class groups, enrollment, sessions, attendance and operational finance references). Academic content, assessment, student learning progress and the CADAS learning engine remain in saintmi/cadas-cara-cerdas; they are not to be rebuilt or merged into Lumivara. FRTS remains an independent application. Cross-product integration is API/event-contract only, with explicit data minimization and no direct cross-schema writes.
+>
+> **Branch rule:** GitHub main only and exactly one branch main in the designated operational Neon project. Never create/use feature, test, preview, wave, recovery or temporary branches. Parallel execution means independent tasks coordinated and committed serially to the existing main, not parallel writes to the same file.
+>
+> The older sections in this document that designate Odoo as the official ledger, describe Frappe/ERPNext runtime, require Odoo W4 acceptance, or describe paid/unknown infrastructure are retained as historical audit evidence only. They are not active implementation instructions. The phase plan in **“Active delivery plan v2 — strict-free serverless architecture”** below is the current execution order and supersedes earlier phase descriptions where they conflict.
+
 ---
 
 ## 1. Executive direction
@@ -3893,3 +3917,510 @@ Validation performed against committed GitHub contents:
 **Additional branch-policy inventory finding:** the separate Neon POC project `flat-water-93355684` (`lumivara-balaka-poc-20261223`) has ten branches including its own `main` and nine historical wave/test branches. It is not the designated operational project `silent-tree-90780174`. No branch or project was deleted because that is destructive and requires explicit owner authorization. GitHub PRs #65–#70 still reference non-main head branches; they were not merged or deleted. No new branch was created during this work.
 
 **Closure:** W4 = isolated Odoo 18 CI PASS, live integration OPEN. W5 = synthetic encrypted restore CI PASS, external backup and real restore OPEN. Overall product remains **NOT PRODUCTION-READY**.
+
+
+---
+
+# Active delivery plan v2 — strict-free serverless architecture
+
+**Plan baseline:** 2026-12-29  
+**Repository baseline audited:** main at 00dc8677928705c701ed2f711435902677867589 before this roadmap update.  
+**Plan authority:** this section supersedes older phase/W4/W5 sequences wherever they conflict with the active architecture decision above.  
+**Execution rule:** phases may be developed in parallel only where contracts are independent; commits to the one existing main remain serialized. No branch creation. A phase can be marked COMPLETE only with evidence on the exact current main SHA and, where applicable, production-like or owner-approved UAT evidence.
+
+## A. Status vocabulary and release discipline
+
+- **COMPLETE:** acceptance criteria passed on the recorded SHA; evidence linked; no known critical gap within the declared scope.
+- **PARTIAL:** a real implementation exists, but at least one acceptance criterion is outstanding.
+- **OPEN:** not implemented or not adequately verified.
+- **BLOCKED:** cannot proceed under current free/strict constraints or missing owner-controlled dependency; record the exact blocker and safe alternatives.
+- **DEFERRED:** intentionally excluded from the current release, not silently assumed complete.
+- **LEGACY:** retained for audit/reference; must not be treated as an active runtime or new feature target.
+
+A green CI run proves only the checks executed by that workflow. A Vercel READY deployment proves publication/build status, not database connectivity, authentication, end-to-end business acceptance, backup recoverability or production readiness.
+
+## B. Architecture and product boundaries
+
+1. **Hosting/runtime:** Vercel serverless frontend/API. No long-lived application server, VM, VPS, container service or always-on worker.
+2. **Database:** existing Neon PostgreSQL 18 project and its one main branch. Use pooled connections and bounded transactions; measure concurrency and quota before enabling workload.
+3. **Application:** retain the current Python/FastAPI API and static HTML/JavaScript frontend as the working baseline. Split by domain service and API contract; do not rewrite wholesale without a proven need.
+4. **Domain schemas:** core (identity, membership, audit, shared reference), alkes (medical distribution operations), cadas (tutoring operations), finance (accounting), tax (tax/compliance), integration (outbox/inbox, external IDs and event contracts). Create schemas only through reviewed migrations.
+5. **Finance:** native double-entry accounting owned by Lumivara. Operational domains emit validated business events; finance controls mapping and posting. No second ledger.
+6. **Tax:** deterministic rules, effective-date-aware tax registers, evidence and official-format export. Coretax submission is manual by default.
+7. **CADAS:** Lumivara handles tutoring operations only; CADAS-Cara-Cerdas owns academic learning/assessment. FRTS remains separate.
+8. **Integrations:** API/event contracts with idempotency, payload version/hash, least-privilege service identity, retries and dead-letter/reconciliation. No direct cross-product table writes.
+9. **Storage:** object storage must be optional until a verified zero-cost, secure destination is available. Do not place sensitive student, supplier, invoice or tax files in public GitHub artifacts.
+10. **Observability:** use platform-provided free logs/metrics within verified limits; define explicit retention and redaction. No paid monitoring service as a mandatory dependency.
+
+## C. Phase F0 — Architecture, inventory and roadmap governance
+
+**Goal:** remove contradictory instructions and establish an evidence-backed implementation baseline.
+
+### F0.1 Decision and scope freeze
+- Record strict hosting/free-cost/open-source preference as binding.
+- Remove Odoo and ERPNext/Frappe as active runtime dependencies from the target design.
+- Confirm the current API and database schema as baseline; preserve legacy material for audit only.
+- Define what belongs to Lumivara Alkes, Lumivara CADAS operations, CADAS-Cara-Cerdas academic learning and FRTS.
+
+### F0.2 Repository and runtime inventory
+- Inventory every API route, UI operation, SQL table/view/function/trigger, migration, role, workflow, scheduled job, dependency and environment variable.
+- Map every route to domain, actor, role, schema, data classification, side effect and test.
+- Identify all Odoo/Frappe/MariaDB/Redis/Docker/worker references in runtime, CI, docs, scripts and deploy configuration.
+- Classify each reference as active, test-only, historical, removable or unresolved.
+- Verify the actual Vercel project/runtime configuration and the exact production deployment SHA without exposing secrets.
+
+### F0.3 Data and contract inventory
+- Create an authoritative data dictionary and entity relationship map.
+- Record API request/response schemas, idempotency behavior, event names, state machines and error contracts.
+- Identify duplicated fields, missing foreign keys, weak constraints, unscoped queries and cross-domain coupling.
+- Confirm the current migration catalog and live Neon state through read-only checks when available; never infer live application from CI.
+
+### F0.4 Gap and risk register
+- Rank gaps by security, data integrity, accounting correctness, regulatory risk, availability and usability.
+- Record dependency, owner action, acceptance evidence, free-tier feasibility and rollback path per gap.
+- Reconcile roadmap claims with exact CI/deployment evidence; mark stale claims as historical.
+
+**Deliverables:** architecture ADR, module ownership matrix, route/table inventory, dependency inventory, data dictionary, risk register and updated roadmap.  
+**Exit gate:** no unresolved architecture contradiction; every current runtime dependency is classified; all unknown production facts are labelled unknown rather than guessed.  
+**Status:** PARTIAL — source and roadmap audit completed for this update; full route/table/security/configuration inventory remains an execution item.
+
+## D. Phase F1 — Platform security and database foundation
+
+**Goal:** make identity, division isolation and database privileges safe before extending business workflows.
+
+### F1.1 Authentication and session lifecycle
+- Verify Neon Auth token issuer, audience, JWKS rotation, expiry and algorithm allowlist.
+- Test login, logout, refresh/session expiry, password reset, email verification, rate limiting and recovery.
+- Ensure user identity comes only from verified server-side claims and active database membership.
+- Do not use client-supplied division, role or owner flags as authorization evidence.
+- Provide safe password visibility toggles only as UI affordances; never log or persist plaintext passwords.
+
+### F1.2 Authorization and RLS
+- Verify separate runtime logins and non-login roles for Supplier Alkes, CADAS and owner read-only.
+- Ensure application logins are not superuser, table owner, BYPASSRLS, CREATEDB or CREATEROLE.
+- Verify forced RLS on every tenant-scoped table, including new finance/tax tables.
+- Test positive and negative role matrix, cross-division read/write denial, owner read-only and attachment access.
+- Test direct SQL attempts that bypass API guards.
+
+### F1.3 Audit and privilege boundaries
+- Ensure immutable audit rows cannot be updated/deleted by ordinary runtime roles.
+- Record actor, division, action, source entity, old/new state, reason, timestamp, request ID and idempotency key.
+- Review migration 0013 and every SECURITY DEFINER function for search_path, ownership, execute grants and privilege escalation.
+- Remove unused elevated privileges only after compatibility tests.
+
+### F1.4 Reliability and API guardrails
+- Standardize request IDs, error envelopes, input validation, payload size limits and timeouts.
+- Apply rate limits to authentication and expensive endpoints.
+- Verify idempotency key scope, payload hash, replay and conflict behavior for all mutations.
+- Add concurrency and transaction rollback tests for every critical state transition.
+
+**Deliverables:** role matrix, security test report, privilege review, auth acceptance and threat model.  
+**Exit gate:** all critical authorization tests pass; no cross-division leakage; no unresolved critical/high security issue.  
+**Status:** PARTIAL — migrations 0001–0013 and CI security/RLS tests are present; live authentication and all real user recovery flows still require production-like acceptance.
+
+## E. Phase F2 — Shared master data and document foundation
+
+**Goal:** ensure every downstream transaction uses canonical, qualified and traceable data.
+
+### F2.1 Shared identity and organizational masters
+- Company/entity, division, branch, warehouse, storage location and cost-center references.
+- Customer institution/site/contact and supplier/principal/manufacturer/brand masters.
+- Tax identity fields with validation and effective dates, not blanket mandatory fields.
+- Role-scoped CRUD, duplicate detection and merge-safe resolution.
+
+### F2.2 Product and service masters
+- SKU, product category, UOM and packaging conversion, barcode/GS1, batch/serial tracking flags.
+- Product authorization/registration evidence, supplier-principal authorization and validity windows.
+- CADAS tutoring services, subject/grade band, tutor capability, session duration and price list.
+- Versioned price lists and effective dates; prohibit silent retroactive changes.
+
+### F2.3 Master-data import
+- Source file checksum, row hashes, schema version, source identity and import manifest.
+- Preview/validation before apply; natural-key duplicates and foreign-key references.
+- Row-level rejection report with reasons; replay detection and safe retry.
+- Owner-approved initial import only; no opening stock, opening balance or historical transaction import by default.
+
+### F2.4 Documents and attachments
+- Define private file metadata, ownership, access scope, MIME/size validation and checksum.
+- Short-lived signed access only if supported by the selected zero-cost storage; otherwise keep upload/download capability blocked rather than public.
+- Malware/content validation and retention/deletion policy.
+- Test cross-division and cross-user access to private files.
+
+**Deliverables:** canonical master data model, import reports, file-access policy and CRUD acceptance.  
+**Exit gate:** no duplicate natural-key ambiguity; import replay safe; every document access passes role and division matrix.  
+**Status:** PARTIAL — master-data schema/import API foundations exist; broad CRUD, qualification lifecycle and secure file storage still need acceptance.
+
+## F. Phase F3 — Supplier Alkes procurement and receiving
+
+**Goal:** complete controlled purchasing and physical receiving without premature stock or accounting effects.
+
+### F3.1 Procurement lifecycle
+- Purchase request, RFQ, supplier quotation comparison, approval, PO draft/submit/amend/cancel/close.
+- Supplier lead time, MOQ, payment terms and approved supplier/product relationship.
+- Versioned approval thresholds and immutable decision history.
+- Partial delivery, over/under receipt and backorder rules.
+
+### F3.2 GRN staging and evidence
+- PO-linked GRN with delivery note, supplier invoice reference where appropriate, photos/documents and SHA-256.
+- Capture item quantities, UOM conversion, batch/lot, manufacture/expiry and serial numbers.
+- Validate expected vs actual quantities and record discrepancy disposition.
+- GRN submit is evidence only; never silently increase available stock or create finance postings.
+
+### F3.3 QC, quarantine and disposition
+- Inspection plans and configurable acceptance criteria by product/category.
+- QC pass/fail/conditional, evidence and inspector attribution.
+- Quarantine, release, reject, return-to-supplier, rework or disposal with independent authority where required.
+- Fail closed when QC or disposition evidence is missing.
+
+### F3.4 Supplier invoice and landed cost evidence
+- Capture supplier invoice and landed cost components as operational evidence.
+- Prevent duplicate invoice references and source replay.
+- Do not create AP or GL postings until native finance mapping and posting gates are active.
+
+**Deliverables:** end-to-end PO-to-GRN-to-QC workflow, discrepancy queue and evidence timeline.  
+**Exit gate:** PO/GRN quantities reconcile; GRN does not post stock; only approved QC disposition can release inventory.  
+**Status:** PARTIAL — schema and core create/submit endpoints exist; complete list/detail/edit/cancel/approval UX and production-like acceptance remain.
+
+## G. Phase F4 — Inventory, quality, FEFO and traceability
+
+**Goal:** establish a trustworthy stock ledger and prevent invalid stock allocation or dispatch.
+
+### F4.1 Inventory ledger
+- Append-only movement ledger with source document, actor, location, batch/serial, quantity, UOM, reason and idempotency key.
+- Balance is derived or transactionally maintained with reconciliation to ledger; no untraceable direct balance edits.
+- Receipt, transfer, adjustment, issue, return, damage, expiry, disposal and count variance.
+- Atomic stock movement and lock strategy with concurrency tests.
+
+### F4.2 Stock status and QC gates
+- Distinguish available, reserved, quarantine, recalled, expired, damaged, in-transit and disposed.
+- Enforce no pick/dispatch for expired, quarantined, recalled or blocked stock at database/service boundary.
+- Quarantine disposition requires reason, evidence, actor and immutable event.
+- Stock opname must produce approved adjustment movements, not overwrite balances.
+
+### F4.3 FEFO and reservation
+- FEFO order by expiry and approved shelf-life rule; deterministic tie-break by receipt/lot.
+- Reservation release/expiry and idempotent allocation.
+- Prevent over-allocation under concurrent requests using database locks/constraints.
+- Override requires role, reason, approver and audit event.
+
+### F4.4 Batch/serial traceability and recall
+- Trace supplier receipt to QC, warehouse, allocation, delivery and customer.
+- Forward/backward recall impact, customer acknowledgement, containment and closure evidence.
+- Serial equipment lineage cannot be duplicated or transferred without lifecycle validation.
+- Reconcile recalled quantities with on-hand, reserved, delivered, returned and disposed quantities.
+
+### F4.5 Valuation interface
+- Define FIFO/weighted-average or another approved valuation policy; do not assume one.
+- Record valuation inputs and landed cost allocation.
+- Emit finance events for receipt, issue, return, adjustment and COGS only after F6 mapping approval.
+
+**Deliverables:** stock ledger, stock reconciliation, FEFO and recall reports.  
+**Exit gate:** no negative or double-allocated stock; every movement traceable; recall and quarantine tests pass under concurrency.  
+**Status:** PARTIAL — migrations and lifecycle tests cover major foundations; complete transfer/adjustment/return/valuation workflows and full E2E acceptance remain.
+
+## H. Phase F5 — Sales, distribution and equipment lifecycle
+
+**Goal:** complete order-to-cash operational events without creating an unofficial accounting ledger.
+
+### F5.1 CRM, quotation and sales order
+- Lead/opportunity, quotation, contract/customer price, discount approval and sales order.
+- Customer qualification, authorization and validity checks.
+- Credit/hold indicators are advisory until finance owns an authoritative balance.
+- Amend/cancel/close with state and audit validation.
+
+### F5.2 Allocation, pick, pack and dispatch
+- Allocate by FEFO and serial identity; reserve stock atomically.
+- Picklist, packing, delivery run and Surat Jalan.
+- Scan/verify batch and serial at dispatch; block mismatched/held/expired stock.
+- Proof of delivery, partial delivery and customer acknowledgement.
+
+### F5.3 Returns and after-sales
+- Customer return authorization, received condition, QC, restock/quarantine/disposal decision.
+- Credit-note request as a finance event, not an accounting posting.
+- Warranty claims, service requests and customer complaint traceability.
+
+### F5.4 Equipment lifecycle
+- Equipment registry, serial, installation site, commissioning and acceptance.
+- Warranty, PM/calibration plan, service visit, certificate and due alerts.
+- Spare parts consumption and service billing only after stock/finance contracts pass.
+- Equipment 360 history from procurement through customer service.
+
+### F5.5 Operational reporting
+- Order backlog, fill rate, supplier performance, delivery performance, expiry exposure, recall exposure and service SLA.
+- Drill-down to source records; no unsupported KPI.
+
+**Deliverables:** tested order-to-delivery/return lifecycle and equipment service workflow.  
+**Exit gate:** dispatch reconciles to reservations and stock ledger; return and equipment history are traceable; all negative paths pass.  
+**Status:** PARTIAL — sales/picklist/delivery/returns/equipment foundations and guided forms exist; full live UAT and workflow completeness remain.
+
+## I. Phase F6 — Native finance and accounting engine
+
+**Goal:** make Lumivara the single authoritative ledger for its entities, with balanced, auditable accounting.
+
+### F6.1 Accounting policy and chart of accounts
+- Confirm legal entities, fiscal calendar, functional currency, accounting basis and reporting dimensions.
+- Design Indonesian-ready chart of accounts, account classes, control accounts and posting restrictions.
+- Map divisions, branches, projects, cost centers and product/service categories.
+- Effective-date account mapping; lock changes after use except controlled versioned updates.
+
+### F6.2 Double-entry journal engine
+- Journal header/lines, debit/credit, currency, FX rate/source, posting date, source document, actor and approval.
+- Enforce total debit = total credit per journal and currency policy.
+- Draft, validate, approve, post, reverse and close state machine.
+- Posted journals immutable; correction only through linked reversal/replacement.
+- Idempotent posting and unique source-event constraints; prevent duplicate posting on retry.
+
+### F6.3 General ledger and trial balance
+- GL account activity, opening/closing balances, period and dimension filters.
+- Trial balance, account ledger, journal register and reconciliation controls.
+- Enforce closed-period rules and controlled reopen procedure.
+- Independent SQL calculations must reconcile to application reports.
+
+### F6.4 Accounts payable
+- Supplier invoice capture, duplicate detection, PO/GRN three-way match where applicable.
+- AP invoice approval, due dates, credit/debit notes and supplier statements.
+- Payment proposal, payment execution evidence and allocation.
+- AP aging and supplier balance reconciliation.
+
+### F6.5 Accounts receivable
+- Customer invoice, credit note, due date, payment receipt and allocation.
+- Partial payments, overpayments, advances, write-off and refund workflow.
+- AR aging, customer statements, collections and dispute status.
+- CADAS tuition billing and Alkes sales billing use shared finance primitives but separate entity/division policy.
+
+### F6.6 Cash, bank and reconciliation
+- Cash/bank accounts, statement import format registry and checksum.
+- Match, split, partial match, fees, FX and unmatched item queue.
+- Reconciliation approval and immutable statement-period close.
+- No direct bank API dependency; CSV/manual import first.
+
+### F6.7 Fixed assets and depreciation
+- Asset register, acquisition/capitalization, useful life, residual value and depreciation method.
+- Depreciation schedule, impairment/disposal and journal integration.
+- Asset-to-serial equipment relationship where applicable without conflating medical device inventory and company-owned fixed assets.
+
+### F6.8 Financial statements and period close
+- Profit and loss, balance sheet, cash flow and supporting schedules.
+- Period checklist, accrual/deferral, reconciliation, lock and signed close evidence.
+- Comparative periods, drill-down to posted journals and source documents.
+- Budget/forecast is later enhancement; not a substitute for ledger accuracy.
+
+### F6.9 Finance control and acceptance
+- Property-based tests for balancing, currency, rounding, period and idempotency.
+- Concurrency, rollback, reversal, duplicate source and permission tests.
+- Golden fixtures independently calculated outside application code.
+- Reconcile AP/AR subledgers to GL and stock valuation/COGS to GL.
+- Owner-approved controlled UAT with synthetic data before any real posting.
+
+**Deliverables:** finance data model, posting engine, subledgers, reports and reconciliation evidence.  
+**Exit gate:** all accounting invariants pass; no unbalanced/duplicate journal; subledgers reconcile; owner accepts accounting policy.  
+**Status:** OPEN — current repository contains operational finance references and tax artifact preparation, not a verified native GL/AP/AR engine.
+
+## J. Phase F7 — Indonesia tax and compliance engine
+
+**Goal:** provide deterministic, versioned tax calculation and document preparation without unverified submission automation.
+
+### F7.1 Regulatory source registry
+- Official source identity, URL, authority, document number, issue/effective dates and status.
+- Amendment/supersession chain, retrieval timestamp, checksum and verification evidence.
+- Separate official law, official DJP guidance, court decisions, internal cases and AI-generated unverified notes.
+- Effective-date-aware retrieval and citation resolution; abstain when authoritative source is missing or conflicting.
+
+### F7.2 Tax profiles and rules
+- Entity, NPWP/NIK/NITKU and branch/site profiles as applicable.
+- PPN and PPh rules, taxable base, DPP, discounts, rounding and withholding categories.
+- Versioned rules with effective-from/to dates, source citations and deterministic test vectors.
+- Never let LLM/RAG output directly calculate or post tax; deterministic rules own calculation.
+
+### F7.3 Tax registers and document preparation
+- Input/output VAT registers and withholding registers.
+- e-Faktur and e-Bupot preparation, correction/replacement/cancellation tracking.
+- Tax-period close, tax-to-finance reconciliation and exception handling.
+- Generate only formats supported by verified official templates/schema; version and checksum each output.
+
+### F7.4 Coretax handoff
+- Manual export and authorized user upload to official Coretax portal by default.
+- Record operator, upload time, file checksum, reference/status evidence and rejection/correction history.
+- No automated login, scraping, browser bot or undocumented API.
+- Never label exported as filed or accepted without official evidence.
+
+### F7.5 Tax intelligence / RAG
+- Retrieve only verified source versions applicable to requested entity and tax period.
+- Every material legal claim carries exact source/article/paragraph and effective period.
+- Isolate synthetic and AI-unverified cases from authoritative precedent.
+- Do not send taxpayer-identifiable data to free external AI providers; use anonymized/synthetic fixtures unless separately authorized and assessed.
+
+**Deliverables:** tax rule registry, deterministic calculation suite, official-format golden files and manual Coretax UAT.  
+**Exit gate:** calculations match independently prepared fixtures; all outputs cite effective official rules; no unsupported submission claim.  
+**Status:** PARTIAL — tax artifact queue and RAG specification exist; calculation engine and verified export acceptance remain open.
+
+## K. Phase F8 — Lumivara CADAS operations and cross-product integration
+
+**Goal:** complete tutoring operations in Lumivara while preserving product and data boundaries.
+
+### F8.1 Lumivara CADAS operations
+- Student/guardian, tutor, tutoring service and class-group masters.
+- Enrollment lifecycle, schedule, session, attendance, cancellation and make-up class.
+- Tutor assignment, workload, compensation basis and session completion evidence.
+- Tuition invoice/receipt/payment allocation via native F6 finance engine.
+- Student/guardian privacy, consent, retention and access review.
+
+### F8.2 CADAS-Cara-Cerdas integration
+- Keep learning content, assessments, learning events, checkpoints, progress and academic analytics in saintmi/cadas-cara-cerdas.
+- Define minimal integration contract for student reference, enrollment eligibility, class/service and payment entitlement if needed.
+- Use stable external IDs and versioned API/event contracts; do not synchronize unnecessary personal or academic data.
+- No direct cross-database table access or shared credentials.
+- Teacher/student review is not a development blocker; owner retains academic responsibility.
+
+### F8.3 FRTS boundary
+- Keep saintmi/FRTS independently deployable and independently owned.
+- Integrate only through a separately approved API/event contract if a real business requirement exists.
+- Do not add FRTS runtime dependency to Lumivara or CADAS.
+
+### F8.4 Integration reliability
+- Outbox/inbox, idempotency, retries, replay, dead-letter and reconciliation.
+- Contract tests across repositories using synthetic data.
+- Least-privilege tokens, rotation, expiry and revocation.
+- Degrade safely if another application is unavailable.
+
+**Deliverables:** CADAS operations UAT, integration contracts and cross-repo contract tests.  
+**Exit gate:** each product remains independently usable; only minimal authorized data crosses boundaries; finance reconciles CADAS billing.  
+**Status:** PARTIAL — CADAS operational schema/routes exist; deeper tutoring lifecycle and cross-repo contract acceptance remain open.
+
+## L. Phase F9 — Backup, recovery, observability and production acceptance
+
+**Goal:** demonstrate that the system can be operated and recovered within verified zero-cost constraints.
+
+### F9.1 Backup design
+- Select a genuinely zero-cost, independent destination with documented quotas, encryption, access controls, retention and exportability.
+- Encrypt client-side before upload; keep keys outside repository and separate from storage credentials.
+- Produce checksum, manifest, source SHA, schema version, timestamp and object size.
+- Do not use GitHub artifacts or manual Neon snapshot as the only long-term backup.
+
+### F9.2 Restore and recovery
+- Restore exact encrypted backup to an isolated PostgreSQL 18 target that is not production and not a new Neon branch.
+- Verify schema/migration catalog, row counts, constraints, RLS, roles, indexes and representative file objects.
+- Run application smoke and business reconciliation after restore.
+- Measure RPO/RTO; owner must approve targets before the test.
+- Document incident, corruption, credential compromise and accidental deletion procedures.
+
+### F9.3 Observability and operations
+- Health vs readiness endpoints; readiness checks database, role, schema and RLS without leaking secrets.
+- Structured redacted logs, request IDs, latency/error metrics and rate-limit signals.
+- Alert on database quota, connection exhaustion, 5xx, auth failure, idempotency conflict, outbox backlog and reconciliation variance.
+- Define on-call/owner escalation and operational runbooks without mandatory paid monitoring.
+
+### F9.4 Free-tier and capacity acceptance
+- Verify current Vercel and Neon free-plan limits/terms and the workload forecast.
+- Measure cold start, execution duration, DB connections, query latency, storage, egress and peak concurrency.
+- Prove no scheduled/worker job exceeds serverless execution constraints.
+- If required controls cannot be met free, mark BLOCKED; do not upgrade or create a substitute service.
+
+### F9.5 Release gate
+- Exact release SHA and full CI evidence.
+- Security/RLS/authentication acceptance.
+- E2E workflow tests for PO-to-stock, order-to-delivery/return, equipment service, CADAS enrollment/session/attendance, finance posting and tax export.
+- Backup restore evidence and measured RPO/RTO.
+- Monitoring, incident and rollback runbooks.
+- Owner authorizes the exact SHA and any live data/accounting operation.
+- Post-deploy smoke tests prove live auth, DB readiness, representative read-only and controlled write workflows.
+
+**Deliverables:** verified backup/restore, operational runbooks, capacity report and release sign-off.  
+**Exit gate:** all P0/P1 critical controls pass and every enabled module has exact-main evidence; no unresolved critical/high risk.  
+**Status:** BLOCKED/PARTIAL — encrypted backup workflow scaffolding and synthetic CI exist; zero-cost independent storage and real restore remain unproven.
+
+## M. Cross-phase workstreams and dependency order
+
+| Workstream | Can run in parallel with | Must wait for |
+|---|---|---|
+| F0 inventory and contracts | documentation cleanup, CI audit | none |
+| F1 auth/RLS/security | F0, static UX audit | F0 role/domain inventory |
+| F2 master data | F1 test design | F1 tenant/RLS contract |
+| F3 procurement/receiving | F2 UI prototypes | F2 product/supplier contracts |
+| F4 inventory/FEFO | F3 reporting design | F3 receipt/QC state contract |
+| F5 sales/distribution/equipment | F4 reporting design | F4 reservation/stock ledger contracts |
+| F6 native finance | F0 accounting policy research, F2 master data | approved entity/CoA policy and source event contracts |
+| F7 tax | F6 tax-account mapping, F0 official-source registry | F6 entity/period/accounting contracts |
+| F8 CADAS operations | F1/F2, F6 finance primitives | identity/master data and finance contract |
+| F9 recovery/release | CI and observability design | stable schema, security, workflows and owner-approved recovery targets |
+
+Parallel work must not cause simultaneous writes to the same file or conflicting migrations. Each migration is appended in numeric order, reviewed, tested on disposable PostgreSQL 18 CI, then only separately authorized live application to Neon main.
+
+## N. Mandatory cross-phase acceptance checklist
+
+- [ ] One GitHub branch only: existing main; no new branch.
+- [ ] One designated operational Neon project and exactly one branch main.
+- [ ] No Odoo/ERPNext/Frappe/MariaDB runtime or required external service.
+- [ ] Vercel/Neon free-plan limits and terms verified against actual workload.
+- [ ] Every route has owner, division, role, schema, side-effect and test mapping.
+- [ ] Every tenant table has forced RLS and positive/negative tests.
+- [ ] No runtime role has superuser/BYPASSRLS/table-owner privilege.
+- [ ] All mutations are validated, idempotent, auditable and transactionally safe.
+- [ ] Stock ledger is append-only; no invalid stock can be reserved or dispatched.
+- [ ] Native finance posts only balanced immutable journals and reconciles AP/AR/stock.
+- [ ] Tax outputs use effective official rules and exact verified templates.
+- [ ] CADAS learning engine remains separate from tutoring operations.
+- [ ] Private file access has been tested; no sensitive files are exposed through public artifacts.
+- [ ] Independent encrypted backup and exact-backup restore have passed.
+- [ ] Live auth, readiness, workflow and recovery checks have passed on exact release SHA.
+- [ ] Owner has authorized the exact production release and any live financial/data operations.
+
+## O. Current-main audit findings and reconciliation actions — 2026-12-29
+
+### O.1 Verified repository baseline
+- Repository: saintmi/lumivara; default branch: main.
+- Exact pre-update main SHA: 00dc8677928705c701ed2f711435902677867589.
+- Main branch protection is currently reported disabled; do not interpret that as permission to create branches or bypass CI.
+- Current migration files are 0001 through 0013; current app CI explicitly validates migration catalog count 13 and 50 base tables in its isolated PostgreSQL 18 service.
+- CI currently contains an application workflow, an Odoo 18 bridge workflow, an Odoo outbox scheduled workflow and encrypted backup/restore workflow. Odoo workflows are now LEGACY and must not be activated as live integrations.
+- API is Python/FastAPI with psycopg and PyJWT; frontend is a static HTML/JavaScript shell published on Vercel. This is the implementation baseline, not a recommendation to add a separate always-on backend.
+- The API inventory document is dated against an older SHA and must be regenerated from current api/main.py, api/workflows.py and route tests before being used as a complete route count.
+
+### O.2 Latest exact-main CI evidence before this roadmap commit
+- App CI run 52330633108: SUCCESS.
+- Odoo 18 bridge isolated acceptance run 52330633171: SUCCESS (legacy/test-only evidence; not a live integration requirement).
+- Backup/restore synthetic smoke run 52330633022: SUCCESS (synthetic CI only; not independent production backup/restore).
+- These runs are on pre-update main SHA 00dc8677928705c701ed2f711435902677867589. The roadmap-only update must be followed by a fresh CI run on the resulting main SHA; no result is assumed in advance.
+
+### O.3 Confirmed gaps and stale documentation
+1. **Critical architecture drift:** ROADMAP executive sections, README and APP_ARCHITECTURE still designate Odoo as the sole GL/AR/AP ledger despite the latest strict-free owner decision. This update supersedes the roadmap sections; README and APP_ARCHITECTURE must be reconciled immediately.
+2. **Finance gap:** no verified native chart of accounts, double-entry posting engine, GL, AP/AR, bank reconciliation or financial statement acceptance was found in the current route/schema inventory. F6 is OPEN.
+3. **Tax gap:** tax artifact queue and RAG specification are present, but deterministic end-to-end tax calculation and official-format golden-file acceptance are not proven. F7 is PARTIAL.
+4. **Backup gap:** workflow requires S3-compatible destination, credentials, age identity and dedicated self-hosted restore runner. Those are external dependencies and are not compatible with a guaranteed zero-cost target until a suitable free destination is verified. F9 is BLOCKED/PARTIAL.
+5. **Serverless risk:** scheduled Odoo worker and backup workflow are GitHub Actions jobs, not Vercel serverless functions. Odoo worker is legacy; backup workflow is gated and cannot be called an active production backup.
+6. **Storage gap:** current repository stores private object references but does not prove a production-grade zero-cost private object-storage implementation and access policy. Keep file operations restricted until validated.
+7. **API inventory drift:** docs/API_ENDPOINT_INVENTORY.md audit basis is older than current main. Regenerate it from current source and test contracts; do not rely on its old route count.
+8. **Live environment gap:** CI tests isolated PostgreSQL 18. The last roadmap evidence records Neon migration 0013 applied and privilege hardening, but this audit did not execute live Neon SQL. Treat live state as last recorded evidence, not freshly re-verified.
+9. **Production readiness:** current-main CI pass and Vercel publication do not prove live auth/password reset, end-to-end transaction workflows, finance, tax, private file access, backup restore or production capacity. Overall status remains NOT PRODUCTION-READY.
+
+### O.4 Legacy decommission checklist
+- [ ] Search all runtime imports, environment variables, migrations, tables, triggers, docs and CI for Odoo/Frappe/ERPNext/MariaDB references.
+- [ ] Prove no active business route or UI requires Odoo identifiers or response state.
+- [ ] Define native finance event contracts before retiring Odoo reference fields.
+- [ ] Disable live Odoo worker activation path after owner confirmation; preserve isolated bridge CI only if it remains useful as historical compatibility evidence.
+- [ ] Remove legacy Odoo addon/workflow/code only in a separate tested commit after dependency and data-retention review.
+- [ ] Update README, APP_ARCHITECTURE, W4/W5 guide, release runbook, tax docs and API inventory to the active architecture.
+- [ ] Preserve audit history and do not drop any production table/column without an approved migration and rollback plan.
+
+### O.5 Owner inputs needed only where a policy decision is genuinely missing
+- Accounting entity scope and legal entity names/NPWP profiles.
+- Accounting policy: fiscal year, currency, chart-of-accounts conventions, inventory valuation method and depreciation policy.
+- Tax policy: applicable transaction categories and approved official export templates.
+- Zero-cost backup destination with sufficient privacy, encryption, retention and restore capability; if none exists, owner must decide whether to accept a documented recovery limitation or revise the free-cost constraint.
+- Business-specific approval thresholds, credit policy, stock shelf-life and consignment rules.
+
+Do not block unrelated implementation while these decisions are pending. Build policy-neutral foundations and synthetic tests, but do not post real financial transactions or assert tax compliance.
+
+## P. Next execution order (after roadmap reconciliation)
+
+1. F0 finish current-source inventory and reconcile README/APP_ARCHITECTURE/API inventory.
+2. F1 complete live auth and security acceptance without changing production data.
+3. F2 finish master data and private attachment boundaries.
+4. F3/F4 complete procurement, QC, stock ledger, transfer/adjustment, FEFO and recall E2E.
+5. F5 complete sales, delivery, returns and equipment E2E.
+6. F6 build native finance from a reviewed accounting policy; this is a new major workstream, not a minor Odoo replacement.
+7. F7 build deterministic tax rules and official-format exports.
+8. F8 complete CADAS tutoring operations and minimal CADAS-Cara-Cerdas contract.
+9. F9 prove zero-cost backup/recovery and capacity; then final production acceptance.
+
+**Final status at plan publication:** architecture decision is recorded; roadmap re-audit is complete at source/document level described above; implementation phases F0–F9 are not all complete. Lumivara remains **NOT PRODUCTION-READY**. No production migration, accounting posting, paid resource, new branch or destructive cleanup is authorized by this roadmap update.
