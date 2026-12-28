@@ -12,12 +12,18 @@ def test_frontend_is_publishable_and_honest():
         'id="page-alkes"',
         'id="page-cadas"',
         'fetch("/healthz"',
-        "autentikasi",
-        "belum diaktifkan",
-        "Odoo",
-        "Neon PostgreSQL 18",
+        "Neon Auth",
+        "Finance &amp; Accounting Lumivara",
+        "GL/AP/AR native belum tersedia",
+        "Ledger native Lumivara",
     ):
         assert marker in html
+    assert "Odoo" not in html
+    assert "Login belum diaktifkan" not in html
+    assert 'id="auth-email" type="email" autocomplete="username" required' in html
+    email_line = next(line for line in html.splitlines() if 'id="auth-email"' in line)
+    assert "value=" not in email_line
+    assert "installPasswordVisibility" in html and "MutationObserver" in html
     assert "DATABASE_URL_" not in html
     assert "JWT_JWKS_URL" not in html
     assert "Bearer " not in html

@@ -1,3 +1,5 @@
+> **HISTORICAL LEGAL DRAFT — superseded 2026-12-29:** This analysis assumes the former Frappe/ERPNext in-process integration and Odoo-era dependency set. The current standalone FastAPI/PostgreSQL application has a different dependency and distribution profile. Do not treat the recommendation below as a current legal conclusion. Re-run the file-level dependency/license and distribution-model review against current main before third-party code reuse or customer release. Current authority: [ROADMAP.md](../ROADMAP.md).
+
 # LIC-04 — Lumivara Custom App License and Distribution Model Recommendation (Draft)
 
 Last updated: 2026-12-18  

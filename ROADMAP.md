@@ -75,10 +75,10 @@ The two separate Vercel projects point to the same GitHub repository and exact c
 
 - **F7 Native Finance & Accounting is NOT STARTED:** no `finance` schema, no accounting tables and no finance/accounting/journal/ledger API routes were found in the current database/source inventory.
 - **F8 Indonesia Tax Engine is NOT STARTED:** no `tax` schema or tax API routes were found. The tax specification is an architecture/specification document, not implementation evidence.
-- **Owner MFA is not active:** `api/owner_mfa.py` returns `enabled=false` and `second_factor_required=false`; migration 0013 revokes access to the retained Owner MFA tables from the live Owner auth roles. F2 security acceptance must explicitly resolve the Owner second-factor policy before release.
+- **Owner MFA is not active:** `api/owner_mfa.py` returns `enabled=false` and `second_factor_required=false`; migration 0013 revokes access to the retained Owner MFA tables from the live Owner auth roles. F2 security acceptance must explicitly resolve the Owner second-factor policy before release. The Owner identity email is hard-coded server-side in `api/owner_mfa.py`; move it to protected deployment configuration before repeatable customer productization, without exposing it in the public frontend.
 - **Production backup remains BLOCKED:** the backup workflow requires S3-compatible endpoint/bucket credentials, an age recipient/identity and a dedicated self-hosted restore target. No zero-cost independent destination plus isolated production restore proof was established. The green synthetic CI job is not production backup evidence.
 - **Legacy Odoo remains present:** Odoo bridge code and a scheduled outbox workflow still exist. The scheduled worker is gated by repository variable `LUMIVARA_ODOO_WORKER_ENABLED` or a manual force input; the actual repository-variable value was not inspected. Keep live delivery disabled and verify the gate before any further run.
-- **Current API inventory:** `api/main.py` declares 9 routes and `api/workflows.py` declares 41 routes (50 total). No finance or tax route is present. The API inventory support document is updated in this same checkpoint.
+- **Current API/UI inventory:** `api/main.py` declares 9 routes and `api/workflows.py` declares 41 routes (50 total). No finance or tax route is present. The public UI copy is corrected in this follow-up: it no longer identifies Odoo as the ledger or claims Neon Auth login is disabled. Account-specific sign-in and all authenticated business flows still require owner-controlled browser UAT.
 
 #### 0.5 OSS-0 source/version due diligence checkpoint
 
@@ -86,7 +86,7 @@ The following source snapshots were verified for evaluation only. No third-party
 
 | Candidate | Pinned source snapshot | License / evidence | Current decision |
 |---|---|---|---|
-| Tryton server | `trytond 8.2.6`; PyPI source archive SHA-256 `6e7f9fbe8745bc51aad6d397a2abb346457152c9df1596e79f61aa32e4d704` | GPL-3.0-or-later; PyPI reports no build provenance for this artifact. Official purchase, stock and accounting module docs remain the behavioral reference. | Reference only; do not add a daemon/server runtime to Vercel. Verify module-specific licenses and dependencies before source reuse. |
+| Tryton server | `trytond 8.2.6`; PyPI source archive SHA-256 `6e7f9fbe8745bc51c9de66d397a2abb346457152c9df1596e79f61aa32e4d704` | GPL-3.0-or-later; PyPI reports no build provenance for this artifact. Official purchase, stock and accounting module docs remain the behavioral reference. | Reference only; do not add a daemon/server runtime to Vercel. Verify module-specific licenses and dependencies before source reuse. |
 | Dolibarr | Release `24.0.4`, commit `4865620345dcca93e42bad34479d19c850bceea2` | GPL-3-or-later; official release notes and compatibility table list PostgreSQL support. Git tag is unsigned. Its PHP application is not a second Lumivara runtime. | Workflow/acceptance-test reference only; no code import before file-level copyleft/dependency review. |
 | OpenBusinessERP | Release `v18.5.0`, commit `d729ae01c15fd1c72eee4388a9d325014fcbc7cb` | AGPL-3.0; Git tag is unsigned. Its published tax/legal disclaimer does not establish Indonesian tax compliance. | Bounded synthetic/local architecture comparison only; no production dependency or copied code yet. |
 
