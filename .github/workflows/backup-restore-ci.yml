@@ -50,7 +50,7 @@ jobs:
             -c 'CREATE DATABASE lumivara_backup_ci'
           docker run --rm --network host -e PGPASSWORD=backup-ci-only-password postgres:18 \
             psql -h 127.0.0.1 -U postgres -d lumivara_backup_ci -v ON_ERROR_STOP=1 \
-            -c 'CREATE SCHEMA core; CREATE TABLE core.backup_probe(id bigint PRIMARY KEY, payload text NOT NULL); INSERT INTO core.backup_probe VALUES (1, ''lumivara-backup-test''), (2, ''restore-integrity'')'
+            -c 'CREATE SCHEMA core; CREATE TABLE core.backup_probe(id bigint PRIMARY KEY, payload text NOT NULL); INSERT INTO core.backup_probe VALUES (1, $q$lumivara-backup-test$q$), (2, $q$restore-integrity$q$)'
 
           docker run --rm --network host -e PGPASSWORD=backup-ci-only-password -v "$RUNNER_TEMP:/backup" postgres:18 \
             pg_dump -h 127.0.0.1 -U postgres -d lumivara_backup_ci --format=custom --no-acl --file=/backup/lumivara-ci.dump
