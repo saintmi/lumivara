@@ -96,6 +96,28 @@ Source evidence: [Tryton server package](https://pypi.org/project/trytond/8.2.6/
 
 ---
 
+#### 0.6 UI/authentication correction and retest — 2026-12-29
+
+Integrated code/test commits: `91fac4d335cc4c625d70f9430ad0ca2972c3ac26`, `c8c6d7bf4d6bb93aa75d702aecb74e095456816e`, `60e3fdc52d92b597369360b6790f8d4f36d1f578`.
+
+- Removed the stale public statement that login was disabled because JWT/JWKS were missing; the UI now accurately describes Neon Auth and server-side JWT plus division/Owner authorization. This is a description of the implemented flow, not a claim that every real account has passed UAT.
+- Removed the prefilled Owner email from the public login form. Browser tests now use the synthetic `owner@example.test` identity and fill the field explicitly; no real account email is embedded in the test fixture.
+- Removed the stale Odoo-as-ledger copy from the finance page. The page now states that native GL/AP/AR and tax are not yet available and must not display financial balances or postings before F7/F8 acceptance.
+- Corrected the frontend static-test harness: its main assertion function had been defined but never called by the script CI executes. The function is now invoked; the test checks for no hard-coded JWT while allowing the dynamic `Authorization: Bearer + token` header required by the session.
+- Browser acceptance now explicitly fills the email for email verification and Owner login; the password-visibility toggles are exercised across login/reset fields.
+
+**Retest evidence on exact current code/test SHA `60e3fdc52d92b597369360b6790f8d4f36d1f578`:**
+
+- [App CI run 52355218718](https://github.com/saintmi/lumivara/actions/runs/52355218718): **SUCCESS**, both package/static/browser and PostgreSQL 18 migration/integration jobs.
+- [Synthetic backup/restore run 52355218880](https://github.com/saintmi/lumivara/actions/runs/52355218880): **SUCCESS**, synthetic fixture only.
+- [Legacy Odoo bridge run 52355219117](https://github.com/saintmi/lumivara/actions/runs/52355219117): **SUCCESS**, compatibility acceptance only.
+
+The earlier app CI failures on commits `91fac` and `c8c6d7b` were investigated from job logs and corrected in `60e3`; do not treat those intermediate failures as the final state. The final exact-SHA runs above are green.
+
+**Production smoke check:** `lumivara-erp` deployment `dpl_F7pLCi8ydtY2w6hsYXXmi2e1gEYn` is READY on commit `c8c6d7b`; `/` and `/owner` return HTTP 200 and the live HTML no longer contains the old Odoo-ledger/login-disabled copy or a prefilled email. `lumivara-api` deployment `dpl_8ejsdEcaLHGMnrQ6FNKGi2gmjQkQ` is READY on commit `91fac`; `/healthz` and `/readyz` both return HTTP 200. Vercel runtime-error queries for both projects returned no error clusters in the selected one-hour window.
+
+**Not yet proven:** real Owner sign-in, real email verification, real password reset, authenticated live division workflows, and end-to-end finance/inventory transactions still require owner-controlled UAT with the actual account. The UI correction does not remove the server-side hard-coded Owner identity in `api/owner_mfa.py`; move that value to protected deployment configuration before customer productization.
+
 ### A. Integration principle: reuse proven behavior, not another ERP runtime
 
 Lumivara remains the product, UI, API and PostgreSQL 18 system of record. The target remains Vercel serverless + the existing Neon PostgreSQL 18 project/branch `main` + GitHub `main`. Do not install or depend on a second ERP runtime, persistent application server, MariaDB, Odoo, ERPNext/Frappe, paid hosted service or paid API. Do not create a second ledger or a second source of truth.

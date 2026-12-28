@@ -37,3 +37,18 @@ Audited commit: `f248b161130721e20e739462ac456eb1256a8482`.
 No failing job was present in these exact-SHA runs; therefore no auto-fix/retest cycle was triggered. The latest Vercel Production deployments for both `lumivara-erp` and `lumivara-api` are READY at the same SHA. Live `/healthz` and `/readyz` on `lumivara-api.vercel.app` both returned HTTP 200. Vercel runtime-error queries returned no error clusters in the selected seven-day window.
 
 The active backup workflow still requires a configured independent S3-compatible destination, age recipient/identity and isolated restore target. Those production settings and a zero-cost independent restore proof remain unverified; keep F12 BLOCKED. The Odoo scheduled worker remains legacy and must be disabled; its gate is controlled by the `LUMIVARA_ODOO_WORKER_ENABLED` repository variable or manual force input, whose current value was not inspected.
+
+
+## UI/authentication correction — exact-SHA retest 2026-12-29
+
+| Commit | Workflow | Run | Result | Finding / resolution |
+|---|---|---:|---|---|
+| `91fac4d` | App CI | 52354525611 | **FAIL** | Browser fixture assumed the public email field remained prefilled. Removed that privacy-risking prefill and changed the fixture to an explicit synthetic test identity. |
+| `c8c6d7b` | App CI | 52355047041 | **FAIL** | Enabling the previously skipped static assertions exposed an over-broad assertion that prohibited the Bearer scheme itself. The assertion now permits dynamic JWT header construction and rejects hard-coded JWT text. |
+| `60e3fdc` | [App CI](https://github.com/saintmi/lumivara/actions/runs/52355218718) | 52355218718 | **SUCCESS** | Both jobs completed: package/static/browser acceptance and PostgreSQL 18 migrations/integration. |
+| `60e3fdc` | [Synthetic backup/restore](https://github.com/saintmi/lumivara/actions/runs/52355218880) | 52355218880 | **SUCCESS** | Synthetic fixture only; does not prove production backup. |
+| `60e3fdc` | [Legacy Odoo bridge](https://github.com/saintmi/lumivara/actions/runs/52355219117) | 52355219117 | **SUCCESS** | Compatibility test only; not an active runtime or ledger. |
+
+The static UI helper is now invoked by the script run in CI. Browser acceptance uses `owner@example.test`, fills email explicitly for OTP and Owner login, and verifies password visibility controls. No production user credentials were used.
+
+Production frontend `lumivara-erp` commit `c8c6d7b` is READY; `/` and `/owner` return HTTP 200 and stale Odoo/login-disabled copy and prefilled email are absent. API project `lumivara-api` commit `91fac` remains READY; `/healthz` and `/readyz` return HTTP 200. Vercel runtime-error queries returned no error clusters for either project in the selected one-hour window. Real account login, email verification, password reset and authenticated live business workflows remain unverified.
