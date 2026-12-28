@@ -67,7 +67,7 @@ jobs:
           docker run --rm -v "$RUNNER_TEMP:/backup:ro" postgres:18 \
             pg_restore --list /backup/lumivara.dump > "$RUNNER_TEMP/restore-toc.txt"
           test -s "$RUNNER_TEMP/restore-toc.txt"
-          grep -q 'TABLE DATA core.schema_migrations' "$RUNNER_TEMP/restore-toc.txt"
+          grep -Eq 'TABLE DATA[[:space:]]+core[[:space:]]+schema_migrations' "$RUNNER_TEMP/restore-toc.txt"
 
           age -r "$AGE_RECIPIENT" -o "$encrypted" "$dump"
           encrypted_sha256="$(sha256sum "$encrypted" | awk '{print $1}')"
@@ -143,5 +143,8 @@ jobs:
           age --decrypt -i "$RUNNER_TEMP/age-identity.txt" -o "$dump" "$encrypted"
           docker run --rm --network host -v "$RUNNER_TEMP:/backup:ro" -e LUMIVARA_RESTORE_DATABASE_URL="$RESTORE_DATABASE_URL" postgres:18 \
             sh -ec 'pg_restore --exit-on-error --no-owner --no-acl --dbname="$LUMIVARA_RESTORE_DATABASE_URL" /backup/lumivara.restore.dump'
-          docker run --rm --network host -e LUMIVARA_RESTORE_DATABASE_URL="$RESTORE_DATABASE_URL" postgres:18 \
-            sh -ec 'psql --no-psqlrc --set=ON_ERROR_STOP=1 --dbname="$LUMIVARA_RESTORE_DATABASE_URL" --command="SELECT count(*) >= 13 AS migrations_ok FROM core.schema_migrations;"'
+          migration_count="$(docker run --rm --network host -e LUMIVARA_RESTORE_DATABASE_URL="$RESTORE_DATABASE_URL" postgres:18 sh -ec 'psql --no-psqlrc --set=ON_ERROR_STOP=1 --tuples-only --no-align --dbname="$LUMIVARA_RESTORE_DATABASE_URL" --command="SELECT count(*) FROM core.schema_migrations;"')"
+          table_count="$(docker run --rm --network host -e LUMIVARA_RESTORE_DATABASE_URL="$RESTORE_DATABASE_URL" postgres:18 sh -ec 'psql --no-psqlrc --set=ON_ERROR_STOP=1 --tuples-only --no-align --dbname="$LUMIVARA_RESTORE_DATABASE_URL" --command="SELECT count(*) FROM information_schema.tables WHERE table_schema IN (''core'',''alkes'',''cadas'',''integration'',''auth'') AND table_type=''BASE TABLE'';"')"
+          test "$migration_count" -ge 13
+          test "$table_count" -ge 50
+          echo "Restore drill passed: $migration_count migrations and $table_count application tables."
