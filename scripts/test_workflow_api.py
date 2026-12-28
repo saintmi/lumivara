@@ -69,23 +69,31 @@ for route in router.routes:
         )
 assert router.prefix == "/v1/{division}"
 
-with (
-    patch("api.workflows.current_user", return_value={"role": "operator"}),
-    patch("api.workflows._division_connection", return_value=("dsn", "role", None)),
-):
-    assert _context("supplier_alkes", {}, "supplier_alkes")[0]["role"] == "operator"
-    try:
-        _write_context("supplier_alkes", {}, "supplier_alkes")
-    except HTTPException as exc:
-        assert exc.status_code == 403
-    else:
-        raise AssertionError("Operator must not be allowed to mutate workflows")
+for division in ("supplier_alkes", "cadas"):
+    with (
+        patch("api.workflows.current_user", return_value={"role": "operator"}),
+        patch("api.workflows._division_connection", return_value=("dsn", "role", None)),
+    ):
+        assert _context(division, {}, division)[0]["role"] == "operator"
+        try:
+            _write_context(division, {}, division)
+        except HTTPException as exc:
+            assert exc.status_code == 403
+        else:
+            raise AssertionError(f"Operator must not mutate {division} workflows")
 
 with (
     patch("api.workflows.current_user", return_value={"role": "division_admin"}),
     patch("api.workflows._division_connection", return_value=("dsn", "role", None)),
 ):
-    assert _write_context("supplier_alkes", {}, "supplier_alkes")[0]["role"] == "division_admin"
+    for division in ("supplier_alkes", "cadas"):
+        assert _write_context(division, {}, division)[0]["role"] == "division_admin"
+    try:
+        _write_context("cadas", {}, "supplier_alkes")
+    except HTTPException as exc:
+        assert exc.status_code == 404
+    else:
+        raise AssertionError("Cross-division workflow access must be rejected")
 assert app.title == "Lumivara API"
 assert any(route.path == "/healthz" for route in app.routes)
 print(
@@ -93,6 +101,9 @@ print(
 )
 
 assert set(WORKFLOW_READS) == {"supplier_alkes", "cadas"}
+assert "enrollments" in WORKFLOW_READS["cadas"]
+assert WORKFLOW_READS["cadas"]["enrollments"][0] == "cadas.student_enrollments"
+assert "enrollment_code" in WORKFLOW_READS["cadas"]["enrollments"][1]
 for division, resources in WORKFLOW_READS.items():
     assert resources, f"Workflow read catalog is empty: {division}"
     for resource, (table, columns, order_by, has_id) in resources.items():
