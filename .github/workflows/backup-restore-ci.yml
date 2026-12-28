@@ -1,0 +1,74 @@
+name: Lumivara backup and restore smoke test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lumivara-backup-restore-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic-backup-restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: backup-ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U postgres -d postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install age encryption utility
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age
+      - name: Dump, encrypt, decrypt and restore synthetic PostgreSQL 18 data
+        run: |
+          set -euo pipefail
+          umask 077
+          dump="$RUNNER_TEMP/lumivara-ci.dump"
+          encrypted="$RUNNER_TEMP/lumivara-ci.dump.age"
+          decrypted="$RUNNER_TEMP/lumivara-ci-restored.dump"
+          identity="$RUNNER_TEMP/lumivara-ci-age-identity.txt"
+          recipient="$RUNNER_TEMP/lumivara-ci-age-recipient.txt"
+          trap 'rm -f "$dump" "$encrypted" "$decrypted" "$identity" "$recipient"' EXIT
+
+          docker run --rm --network host -e PGPASSWORD=backup-ci-only-password postgres:18 \
+            psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c 'CREATE DATABASE lumivara_backup_ci'
+          docker run --rm --network host -e PGPASSWORD=backup-ci-only-password postgres:18 \
+            psql -h 127.0.0.1 -U postgres -d lumivara_backup_ci -v ON_ERROR_STOP=1 \
+            -c 'CREATE SCHEMA core; CREATE TABLE core.backup_probe(id bigint PRIMARY KEY, payload text NOT NULL); INSERT INTO core.backup_probe VALUES (1, ''lumivara-backup-test''), (2, ''restore-integrity'')'
+
+          docker run --rm --network host -e PGPASSWORD=backup-ci-only-password -v "$RUNNER_TEMP:/backup" postgres:18 \
+            pg_dump -h 127.0.0.1 -U postgres -d lumivara_backup_ci --format=custom --no-acl --file=/backup/lumivara-ci.dump
+          docker run --rm -v "$RUNNER_TEMP:/backup:ro" postgres:18 pg_restore --list /backup/lumivara-ci.dump > "$RUNNER_TEMP/lumivara-ci-toc.txt"
+          test -s "$RUNNER_TEMP/lumivara-ci-toc.txt"
+
+          age-keygen -o "$identity" 2>/dev/null
+          age-keygen -y "$identity" > "$recipient"
+          age -r "$(cat "$recipient")" -o "$encrypted" "$dump"
+          age --decrypt -i "$identity" -o "$decrypted" "$encrypted"
+          cmp --silent "$dump" "$decrypted"
+
+          docker run --rm --network host -e PGPASSWORD=backup-ci-only-password postgres:18 \
+            psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c 'CREATE DATABASE lumivara_restore_ci'
+          docker run --rm --network host -e PGPASSWORD=backup-ci-only-password -v "$RUNNER_TEMP:/backup:ro" postgres:18 \
+            pg_restore -h 127.0.0.1 -U postgres -d lumivara_restore_ci --exit-on-error --no-owner --no-acl /backup/lumivara-ci-restored.dump
+          restored_count="$(docker run --rm --network host -e PGPASSWORD=backup-ci-only-password postgres:18 \
+            psql -h 127.0.0.1 -U postgres -d lumivara_restore_ci -Atc 'SELECT count(*) FROM core.backup_probe')"
+          test "$restored_count" = "2"
+          echo "Synthetic PostgreSQL 18 dump, age encryption, decryption and full restore: PASS"
