@@ -4659,3 +4659,7 @@ Auditor must not make repository changes, create branches, run live production m
 
 ## I. Current honest status
 All F0–F12 phases are **NOT ACCEPTED as complete** by this product roadmap. Existing implementation and historical CI evidence may satisfy individual sub-items only after current-main verification. Backup/restore and free-tier production suitability remain explicit blockers until demonstrated. No commercial production-readiness claim is authorized.
+
+
+## J. Repository branch inventory note — verified 2026-12-29
+A GitHub branch-list read after this documentation update showed that the repository still contains numerous historical `ci/*`, `docs/*`, `feat/*`, `feature/*`, `fix/*`, `integration/*`, `marathon/*`, `test/*` and `wave*` branches in addition to `main`. This work created no branch and all four documentation updates were committed directly to `main`. No historical branch was checked out, used, merged or deleted. Branch cleanup is a separate owner-controlled operation and must not be performed implicitly. Until an authorized cleanup is completed, the accurate statement is **“main is the only branch used for current work”**, not “the repository contains only main”.
