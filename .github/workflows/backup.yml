@@ -1,0 +1,147 @@
+name: Lumivara encrypted PostgreSQL backup
+
+on:
+  schedule:
+    - cron: "30 17 * * *"
+  workflow_dispatch:
+    inputs:
+      force_run:
+        description: Run once even when scheduled backups are disabled
+        required: false
+        default: false
+        type: boolean
+      run_restore_drill:
+        description: Restore this backup to the isolated self-hosted recovery target
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lumivara-encrypted-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: vars.LUMIVARA_BACKUP_ENABLED == 'true' || inputs.force_run == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      object_key: ${{ steps.upload.outputs.object_key }}
+      encrypted_sha256: ${{ steps.upload.outputs.encrypted_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install age and AWS CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age awscli
+      - name: Dump, encrypt, upload and verify read-back
+        id: upload
+        env:
+          DATABASE_URL: ${{ secrets.LUMIVARA_BACKUP_DATABASE_URL }}
+          S3_ENDPOINT: ${{ secrets.LUMIVARA_BACKUP_S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.LUMIVARA_BACKUP_S3_BUCKET }}
+          S3_REGION: ${{ secrets.LUMIVARA_BACKUP_S3_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.LUMIVARA_BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.LUMIVARA_BACKUP_S3_SECRET_ACCESS_KEY }}
+          AGE_RECIPIENT: ${{ secrets.LUMIVARA_BACKUP_AGE_RECIPIENT }}
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in DATABASE_URL S3_ENDPOINT S3_BUCKET S3_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AGE_RECIPIENT; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required backup setting: $name (configure the matching LUMIVARA_BACKUP_* GitHub secret)."
+              exit 2
+            fi
+          done
+          dump="$RUNNER_TEMP/lumivara.dump"
+          encrypted="$RUNNER_TEMP/lumivara.dump.age"
+          readback="$RUNNER_TEMP/lumivara.readback.age"
+          trap 'rm -f "$dump" "$encrypted" "$readback" "$RUNNER_TEMP/lumivara.dump.age.sha256" "$RUNNER_TEMP/manifest.json" "$RUNNER_TEMP/restore-toc.txt"' EXIT
+
+          docker run --rm --network host -v "$RUNNER_TEMP:/backup" -e LUMIVARA_DATABASE_URL="$DATABASE_URL" postgres:18 \
+            sh -ec 'pg_dump --dbname="$LUMIVARA_DATABASE_URL" --format=custom --no-acl --file=/backup/lumivara.dump'
+          docker run --rm -v "$RUNNER_TEMP:/backup:ro" postgres:18 \
+            pg_restore --list /backup/lumivara.dump > "$RUNNER_TEMP/restore-toc.txt"
+          test -s "$RUNNER_TEMP/restore-toc.txt"
+          grep -q 'TABLE DATA core.schema_migrations' "$RUNNER_TEMP/restore-toc.txt"
+
+          age -r "$AGE_RECIPIENT" -o "$encrypted" "$dump"
+          encrypted_sha256="$(sha256sum "$encrypted" | awk '{print $1}')"
+          printf '%s  %s\n' "$encrypted_sha256" "lumivara.dump.age" > "$RUNNER_TEMP/lumivara.dump.age.sha256"
+
+          date_path="$(date -u +%Y/%m/%d)"
+          object_key="lumivara/postgresql18/$date_path/lumivara-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.dump.age"
+          aws --region "$S3_REGION" --endpoint-url "$S3_ENDPOINT" s3 cp "$encrypted" "s3://$S3_BUCKET/$object_key" --no-progress
+          aws --region "$S3_REGION" --endpoint-url "$S3_ENDPOINT" s3 cp "$RUNNER_TEMP/lumivara.dump.age.sha256" "s3://$S3_BUCKET/$object_key.sha256" --no-progress
+          aws --region "$S3_REGION" --endpoint-url "$S3_ENDPOINT" s3 cp "$encrypted" "$readback" --no-progress
+
+          readback_sha256="$(sha256sum "$readback" | awk '{print $1}')"
+          test "$readback_sha256" = "$encrypted_sha256"
+          object_size="$(stat -c '%s' "$encrypted")"
+          remote_size="$(aws --region "$S3_REGION" --endpoint-url "$S3_ENDPOINT" s3api head-object --bucket "$S3_BUCKET" --key "$object_key" --query ContentLength --output text)"
+          test "$object_size" = "$remote_size"
+
+          printf '{"created_at":"%s","source_sha":"%s","object_key":"%s","encrypted_sha256":"%s","encrypted_bytes":%s,"format":"pg_dump-custom+age","postgres_major":18}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$GITHUB_SHA" "$object_key" "$encrypted_sha256" "$object_size" > "$RUNNER_TEMP/manifest.json"
+          aws --region "$S3_REGION" --endpoint-url "$S3_ENDPOINT" s3 cp "$RUNNER_TEMP/manifest.json" "s3://$S3_BUCKET/$object_key.manifest.json" --content-type application/json --no-progress
+          echo "object_key=$object_key" >> "$GITHUB_OUTPUT"
+          echo "encrypted_sha256=$encrypted_sha256" >> "$GITHUB_OUTPUT"
+          echo "Encrypted backup uploaded and read-back SHA-256 verified. Object key: $object_key"
+
+  restore-drill:
+    if: inputs.run_restore_drill == true
+    needs: backup
+    runs-on: [self-hosted, lumivara-secure-restore]
+    timeout-minutes: 60
+    steps:
+      - name: Install age and AWS CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age awscli
+      - name: Download, decrypt and restore to isolated PostgreSQL 18
+        env:
+          S3_ENDPOINT: ${{ secrets.LUMIVARA_BACKUP_S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.LUMIVARA_BACKUP_S3_BUCKET }}
+          S3_REGION: ${{ secrets.LUMIVARA_BACKUP_S3_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.LUMIVARA_BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.LUMIVARA_BACKUP_S3_SECRET_ACCESS_KEY }}
+          AGE_IDENTITY: ${{ secrets.LUMIVARA_BACKUP_AGE_IDENTITY }}
+          RESTORE_DATABASE_URL: ${{ secrets.LUMIVARA_RESTORE_DATABASE_URL }}
+          PRODUCTION_DATABASE_URL: ${{ secrets.LUMIVARA_BACKUP_DATABASE_URL }}
+          OBJECT_KEY: ${{ needs.backup.outputs.object_key }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in S3_ENDPOINT S3_BUCKET S3_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AGE_IDENTITY RESTORE_DATABASE_URL PRODUCTION_DATABASE_URL OBJECT_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required restore-drill setting: $name"
+              exit 2
+            fi
+          done
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          production = urlparse(os.environ["PRODUCTION_DATABASE_URL"])
+          restore = urlparse(os.environ["RESTORE_DATABASE_URL"])
+          if not restore.hostname or not restore.path.strip("/"):
+              raise SystemExit("Restore URL must identify a dedicated database")
+          if (production.hostname, production.path) == (restore.hostname, restore.path):
+              raise SystemExit("Refusing to restore to the production database")
+          if restore.hostname.endswith(".neon.tech"):
+              raise SystemExit("Restore target must be an isolated non-Neon PostgreSQL 18 environment")
+          PY
+          encrypted="$RUNNER_TEMP/lumivara.restore.age"
+          dump="$RUNNER_TEMP/lumivara.restore.dump"
+          trap 'rm -f "$encrypted" "$dump" "$RUNNER_TEMP/age-identity.txt"' EXIT
+          printf '%s\n' "$AGE_IDENTITY" > "$RUNNER_TEMP/age-identity.txt"
+          chmod 600 "$RUNNER_TEMP/age-identity.txt"
+          aws --region "$S3_REGION" --endpoint-url "$S3_ENDPOINT" s3 cp "s3://$S3_BUCKET/$OBJECT_KEY" "$encrypted" --no-progress
+          age --decrypt -i "$RUNNER_TEMP/age-identity.txt" -o "$dump" "$encrypted"
+          docker run --rm --network host -v "$RUNNER_TEMP:/backup:ro" -e LUMIVARA_RESTORE_DATABASE_URL="$RESTORE_DATABASE_URL" postgres:18 \
+            sh -ec 'pg_restore --exit-on-error --no-owner --no-acl --dbname="$LUMIVARA_RESTORE_DATABASE_URL" /backup/lumivara.restore.dump'
+          docker run --rm --network host -e LUMIVARA_RESTORE_DATABASE_URL="$RESTORE_DATABASE_URL" postgres:18 \
+            sh -ec 'psql --no-psqlrc --set=ON_ERROR_STOP=1 --dbname="$LUMIVARA_RESTORE_DATABASE_URL" --command="SELECT count(*) >= 13 AS migrations_ok FROM core.schema_migrations;"'
