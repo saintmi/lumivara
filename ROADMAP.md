@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-28 (CI #815 PASS; Neon migration 0013 applied; audit/TOTP privileges hardened)
+Last updated: 2026-12-29 (open-source acceleration plan and main-only branch inventory confirmed)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -33,6 +33,76 @@ Product: Standalone Lumivara operational application for Supplier Alkes and CADA
 
 ---
 
+## ACTIVE DELIVERY ADDENDUM — OPEN-SOURCE ACCELERATION PLAN (2026-12-29)
+
+This addendum is binding for current implementation and supersedes older roadmap text that proposes Odoo as the official ledger, ERPNext/Frappe as runtime, Balaka as a candidate runtime, or any non-main Git branch. Those entries remain historical evidence only and are not execution instructions.
+
+### A. Integration principle: reuse proven behavior, not another ERP runtime
+
+Lumivara remains the product, UI, API and PostgreSQL 18 system of record. The target remains Vercel serverless + the existing Neon PostgreSQL 18 project/branch `main` + GitHub `main`. Do not install or depend on a second ERP runtime, persistent application server, MariaDB, Odoo, ERPNext/Frappe, paid hosted service or paid API. Do not create a second ledger or a second source of truth.
+
+Open-source projects are evaluated as **reference implementations and optional bounded code sources**, not as wholesale replacements. Prefer this order:
+1. Extract business rules, state diagrams, validation cases, edge cases, UX patterns and test scenarios.
+2. Reimplement/adapt the required behavior in Lumivara's existing FastAPI/PostgreSQL architecture.
+3. Reuse a source-code component only after exact version, file-level license, transitive dependency, security, compatibility and attribution review is recorded.
+4. Never copy a whole module or schema blindly. Preserve Lumivara's RLS/division isolation, immutable audit trail, append-only inventory movements, idempotency, transaction boundaries and serverless limits.
+5. No external candidate may write directly to Lumivara's production database or become a parallel posting engine.
+
+### B. Candidate source evaluation
+
+| Candidate | Use in Lumivara | Verified fit and constraints | Decision |
+|---|---|---|---|
+| Tryton | Primary business-process and accounting/inventory reference for F4, F5, F7 and parts of F6 | Official modules document purchase lifecycle, supplier shipments, invoices/exceptions/returns; stock locations, movements, shipment, inventory and stock valuation; and double-entry accounting, journals, reconciliation, fiscal periods and statements. The project/module ecosystem uses GPL-family licenses; review each exact component before any source reuse. A full Tryton server is not a target runtime under the strict serverless/no-persistent-service decision. | **Adopt as reference first; source reuse only after legal/technical gate.** |
+| Dolibarr | Secondary workflow/UX reference for F3, F4, F5 and F6 | Mature ERP/CRM feature set includes supplier/customer records, purchase orders, receipts, stock, lots/serials, sales, invoices, payments and REST/SOAP APIs; supports PostgreSQL. Core is GPL-3-or-later and some bundled dependencies have separate licenses. Its PHP application is not to be installed as a second Lumivara runtime. | **Use workflow and acceptance-test patterns; no direct code import before copyleft review.** |
+| OpenBusinessERP | Architecture and implementation-pattern reference for FastAPI/PostgreSQL modules, accounting, purchasing, stock and bank reconciliation | Repository describes FastAPI, SQLAlchemy, Pydantic, Alembic, PostgreSQL and module manifests. It is AGPL-3.0; network-use source obligations and its small-team/project maturity, country-specific accounting depth, tax limitations and release evidence must be reviewed. Do not assume its tax/accounting is Indonesia-ready. | **Evaluate selectively in a bounded local/synthetic proof; do not adopt as production dependency yet.** |
+| ERPNext/Frappe | Historical workflow comparison only | Its standard deployment/database architecture conflicts with the binding PostgreSQL-only, no-MariaDB/no-Frappe runtime decision. | **Do not integrate or restore.** |
+
+Reference links:
+- Tryton source: https://github.com/tryton/tryton ; purchase: https://docs.tryton.org/latest/modules-purchase/ ; stock: https://docs.tryton.org/latest/modules-stock/ ; accounting: https://docs.tryton.org/latest/modules-account/
+- Dolibarr source and license/features: https://github.com/Dolibarr/dolibarr
+- OpenBusinessERP source, architecture and license: https://github.com/datadrivenconstruction/OpenBusinessERP
+
+The source review recorded here is a shortlist, not a legal opinion or a declaration that any third-party code has been approved for incorporation. Maintain a dependency/source register with repository URL, pinned commit/tag, license identifier, files used, notices, modifications, security review, compatibility result and decision owner. If license obligations are incompatible with Lumivara's distribution model, use behavioral reference only and implement independently.
+
+### C. Module-by-module acceleration map
+
+| Lumivara module | Reference to inspect | Lumivara implementation boundary |
+|---|---|---|
+| F2 Identity, role and division isolation | Proven RBAC/RLS patterns; do not transplant another ERP's auth | Keep Neon Auth/JWT validation, server-side authorization, PostgreSQL RLS and division-scoped roles. Re-test all API, report, export, attachment and search paths. |
+| F3 Master data and document foundation | Dolibarr third-party/product catalog; Tryton party/product patterns | Keep Lumivara's canonical IDs and import pipeline. Add supplier/customer/product/UOM/warehouse validation and duplicate-safe import. |
+| F4 Procurement and receiving | Tryton Purchase; Dolibarr purchase orders and reception | Adapt PR/RFQ/quotation/PO/GRN state machines, PO-GRN reconciliation, idempotent receipt staging, QC handoff and supplier return. GRN staging is not stock posting. |
+| F5 Inventory, quality and traceability | Tryton Stock; Dolibarr lot/serial and warehouse workflows | Preserve append-only movement ledger, lot/serial, expiry, FEFO, quarantine/release, recall, bin transfers and stock valuation interfaces. Do not import generic stock balances as truth. |
+| F6 Sales, distribution and equipment | Dolibarr sales/shipping; Tryton sale/stock/asset concepts | Adapt quote-to-cash, qualification, allocation, picking, delivery, returns and equipment 360. Keep all stock and accounting handoffs auditable. |
+| F7 Native finance and accounting | Tryton Account as primary accounting control/reference; OpenBusinessERP as secondary implementation comparison | Implement native COA, double-entry journals, immutable posting/reversal, AP/AR, aging, bank reconciliation, inventory valuation, close controls and financial statements in Lumivara PostgreSQL. No opening balances or live posting without explicit owner authorization. |
+| F8 Indonesian tax | Official DJP/Coretax documents and practitioner-reviewed golden fixtures; open-source projects only as generic workflow reference | Build deterministic effective-dated Indonesian rules, tax registers, versioned exports and reconciliation. No foreign tax presets treated as Indonesian law; no automatic DJP submission without verified official interface and authorization. |
+| F9 Reporting and RAG | PostgreSQL FTS first; pgvector only after Neon support/cost proof; optional read-only reporting tools | Read-only access, division filters, source provenance and citations. No direct ledger writes. |
+| F10 AI | Provider-neutral/open models only after privacy, cost and capability review | Read-only by default; draft/assist only. Deterministic code calculates money/tax/stock. Human-authorized ERP workflow remains mandatory for writes. |
+| F11 Productization | Reusable open-source install/configuration and migration patterns | Keep dedicated deployment per customer initially; no shared multi-tenant SaaS assumption. Maintain SBOM and notices. |
+
+### D. Delivery waves and acceptance
+
+1. **Wave OSS-0 — source and license due diligence:** pin current stable tags/commits; inspect license and notices; dependency and vulnerability scan; map exact modules/files to Lumivara requirements; produce a source reuse decision register. No production changes.
+2. **Wave OSS-1 — F4/F5 operational workflow acceleration:** compare Tryton Purchase/Stock and Dolibarr procurement/lot workflows against Lumivara's current API/schema/tests. Reuse test scenarios and documented behavior first. Implement missing bounded changes in existing FastAPI/PostgreSQL modules.
+3. **Wave OSS-2 — F6 distribution and equipment:** use reference workflows for sales, delivery, returns, service, maintenance and serial history. Keep alkes-specific qualification, recall and equipment controls native.
+4. **Wave OSS-3 — F7 accounting foundation:** derive a control matrix from Tryton Account and compare OpenBusinessERP's journal/subledger patterns. Build and test Lumivara-native double-entry, reconciliation and period close. Do not import live balances or activate live posting.
+5. **Wave OSS-4 — F8 Indonesian tax:** build legal-source registry and practitioner-reviewed golden cases. Generic open-source tax implementations are not legal authority.
+6. **Wave OSS-5 — UX, reporting and productization:** adapt proven list/form/search/exception patterns; keep the existing frontend and serverless API; complete license notices, SBOM and clean-install evidence.
+
+Every wave is delivered by serial commits directly to the existing GitHub `main`. Independent analysis may proceed in parallel, but writes to the same repository/file are serialized. Run CI against the exact resulting main SHA. Do not mark a phase ACCEPTED from code presence, green CI alone, or a candidate project's own test results; require Lumivara acceptance tests and relevant owner UAT.
+
+### E. Non-negotiable implementation gates
+
+- Exactly one GitHub branch: `main`. Exactly one operational Neon branch: `main`. Never create a feature, test, temporary, preview, recovery or integration branch again.
+- Do not create PRs that require a new head branch. Commit approved changes directly to the existing `main`.
+- No wholesale ERP replacement, second runtime, MariaDB, Frappe, ERPNext, Odoo, persistent worker or paid service without a new explicit owner decision.
+- No production SQL/data writes, migrations, deployment, stock posting, journal posting, opening-balance import or tax submission without the required explicit authorization and preflight evidence.
+- Keep source code, reference patterns and generated artifacts distinct. Never copy source code without exact license and dependency review.
+- Preserve security invariants: deny-by-default authorization, RLS division isolation, immutable audit, actor attribution, idempotency, transactional posting, append-only stock ledger and no duplicate ledger.
+- Every implementation change includes migration review, unit/integration/negative tests, concurrency/idempotency tests where relevant, exact-SHA CI evidence and roadmap status update.
+- If a candidate requires a persistent service or exceeds Vercel/Neon free-tier limits, reject it as a runtime dependency; extract the business behavior and implement within the approved architecture or mark the requirement BLOCKED.
+
+---
+
 ## 1. Executive direction
 
 Lumivara is a standalone application and replaces the former ERPNext/Frappe runtime. ERPNext, Frappe and MariaDB are legacy reference material only; they are not runtime, CI, staging or production dependencies. The operational database is Neon PostgreSQL 18. The application is deployed independently, with Vercel as the frontend/API hosting target and GitHub `main` as the source/migration/test authority.
@@ -43,7 +113,7 @@ The product serves two isolated divisions over a shared identity, audit and auth
 - **CADAS:** students/guardians, tutors, tutoring services, class groups, enrollments, sessions and attendance. CADAS is an operational tutoring-finance reporting domain, not an academic content platform.
 - **Owner:** cross-division inspection visibility with read-only database access. Operational users receive exactly one division runtime role.
 
-Odoo is the sole official accounting and tax ledger: GL, AR and AP stay in Odoo. Lumivara must not create duplicate accounting ledgers or post accounting entries locally. The integration boundary is an auditable, idempotent outbox/handoff and reconciliation reference. The current Odoo bridge synchronizes supplier/customer partner master data only; it does not post invoices, payments, journals or tax entries.
+**Native Lumivara finance decision (2026-12-29):** Lumivara owns its native GL, AP/AR, accounting periods, bank reconciliation and tax-preparation engines in PostgreSQL 18. Odoo is retired as a target runtime and ledger; existing bridge/outbox code is legacy compatibility evidence only and must not be extended or enabled for live financial posting. No second ledger is permitted.
 
 The clean-start database begins empty. Import only verified Supplier Alkes and CADAS master data supplied by the owner. Do not import opening balances, opening stock, historical POs/GRNs, sales, invoices, payments, enrollments, attendance or accounting history unless the owner separately authorizes a specific dataset.
 
@@ -67,7 +137,7 @@ The clean-start database begins empty. Import only verified Supplier Alkes and C
 - Enforce division isolation in PostgreSQL RLS using separate database runtime roles. Do not trust client-supplied division identifiers or custom session GUCs for authorization. Ordinary database logins must inherit exactly one division role; owner inspection uses a read-only role.
 - All stock movement must be append-only and attributable. Never allow expired, quarantined, recalled or blocked stock to be picked or dispatched. Batch/serial identity must survive receipt, QC, storage, allocation, issue, return and recall.
 - QC acceptance is required before ordinary stock is released. GRN staging alone is not a stock movement or balance.
-- Odoo remains the sole official GL/AR/AP and tax ledger. Use idempotency keys, payload hashes, signed transport, retries and reconciliation evidence. Never duplicate accounting postings in Lumivara.
+- Lumivara's native PostgreSQL accounting and tax engines are the only intended ledger authority. Preserve idempotency, payload hashes, immutable journals, reversals and reconciliation evidence. Odoo bridge/outbox artifacts are legacy only and must not post live finance.
 - Master-data import must validate file SHA-256, row SHA-256, required fields, references, duplicate natural keys and source replay. Every rejected row must have a structured rejection record and report. Apply only validated master data; no historical transactions or opening balances at clean start.
 - Keep customer/guardian data division-scoped and collect only fields required by the approved workflow.
 - Coretax/DJP submissions remain manual by authorized users. Do not build or assume a DJP/Coretax API. File generation is not proof of submission or acceptance.
@@ -113,7 +183,7 @@ The clean-start database begins empty. Import only verified Supplier Alkes and C
 - Complete equipment 360 history.
 
 ### 3.5 Finance and accounting
-- Odoo owns the sole General Ledger, AR/AP, accounting periods, bank reconciliation and statutory accounting/tax workflows. ERPNext remains the source of operational commercial and inventory events; it must not create a second live accounting ledger.
+- Lumivara owns the native General Ledger, AP/AR, accounting periods, bank reconciliation and tax-preparation workflows. Operational commercial and inventory events originate in Lumivara; no external ERP is a second ledger authority.
 - Indonesian chart of accounts, accounting policies, fiscal periods, dimensions, branches, cost/profit centers and project accounting.
 - AR/AP, aging, collections, payment allocation, supplier payments and credit controls.
 - Cash/bank, bank statement import, matching and reconciliation.
@@ -121,7 +191,7 @@ The clean-start database begins empty. Import only verified Supplier Alkes and C
 - Budget controls, financial statements, cash-flow and management reporting.
 - Stock valuation, landed cost, revenue/expense recognition and tax-account mapping.
 - Reconciliation between commercial documents, stock valuation, tax subledgers/registers and the General Ledger.
-- Odoo configuration/localization owns accounting policy, posting, AR/AP and tax execution. Lumivara owns the integration contract, operational-to-accounting mapping, validation, reconciliation, exception UX and audit evidence across ERPNext and Odoo.
+- Lumivara owns accounting policy configuration, posting, AP/AR, tax rules, source-document mappings, validation, reconciliation, exception UX and audit evidence. Indonesian tax rules require official-source provenance and practitioner-reviewed fixtures.
 
 ### 3.6 Indonesia tax and compliance operations
 - Lumivara-owned tax subledger/register linked to ERPNext source documents and GL entries; tax calculations must not silently mutate accounting postings.
@@ -4662,4 +4732,4 @@ All F0–F12 phases are **NOT ACCEPTED as complete** by this product roadmap. Ex
 
 
 ## J. Repository branch inventory note — verified 2026-12-29
-A GitHub branch-list read after this documentation update showed that the repository still contains numerous historical `ci/*`, `docs/*`, `feat/*`, `feature/*`, `fix/*`, `integration/*`, `marathon/*`, `test/*` and `wave*` branches in addition to `main`. This work created no branch and all four documentation updates were committed directly to `main`. No historical branch was checked out, used, merged or deleted. Branch cleanup is a separate owner-controlled operation and must not be performed implicitly. Until an authorized cleanup is completed, the accurate statement is **“main is the only branch used for current work”**, not “the repository contains only main”.
+The owner confirmed that all non-main GitHub branches have been deleted. A fresh GitHub branch-list check for this roadmap update returned exactly one branch: `main`. No open pull requests were returned by the repository open-PR search. This update is committed directly to the existing `main`. **Permanent rule: never create another branch.** Any future roadmap, code, CI or remediation work must be committed serially to `main`; if a tool or workflow attempts to create a branch, stop and use a main-only path instead.
