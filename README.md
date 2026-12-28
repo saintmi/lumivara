@@ -46,3 +46,15 @@ CI success and Vercel READY do not prove live authentication, end-to-end product
 9. Recovery, observability, capacity and production acceptance.
 
 See ROADMAP.md for detailed phases, subphases, dependencies, status and exit criteria.
+## Commercial product direction — serverless-first and AI-ready
+
+Lumivara is being productized as a configurable ERP that can be deployed repeatedly for independent customers from one maintained codebase. The initial commercial target is a dedicated Vercel deployment and isolated Neon database/project per customer, subject to current provider terms, capacity, backup and cost validation. Shared multi-tenant SaaS is deferred.
+
+- Serverless is intended to reduce fixed always-on infrastructure, not to promise zero cost or unlimited free hosting.
+- Core ERP remains fully usable with AI disabled.
+- RAG is retrieval-first, source-grounded and tenant-scoped. PostgreSQL full-text search is baseline; pgvector is optional after compatibility verification.
+- AI providers and embeddings are optional, replaceable and customer-approved. No mandatory paid AI API.
+- AI is read-only by default and cannot autonomously post accounting, mutate stock, approve payments or submit tax.
+- Customer configuration, branding, module entitlements and deployment settings should not require a source-code fork.
+
+See [ACTIVE PRODUCT ROADMAP v3](ROADMAP.md#active-product-roadmap-v3--serverless-ai-ready-commercial-erp) and [Active Serverless Architecture](docs/APP_ARCHITECTURE.md).
