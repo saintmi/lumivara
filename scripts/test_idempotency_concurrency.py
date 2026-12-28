@@ -12,6 +12,8 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from uuid import uuid4
 
+from fastapi import HTTPException
+
 import psycopg
 from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
@@ -82,6 +84,34 @@ class IdempotencyTests(unittest.TestCase):
                     """,
                     (did, key, "b" * 64, '{"status":"ok"}'),
                 )
+
+    def test_04_same_key_replays_original_response_and_rejects_payload_change(self):
+        key = f"idem-replay-{uuid4().hex}"
+        body = {"order_number": f"SO-{uuid4().hex}", "amount": "125000"}
+        response = {"id": str(uuid4()), "status": "created"}
+
+        with self._conn() as conn:
+            self._role(conn)
+            digest = _idempotency(conn, DIVISION, key, "test:replay", body)
+            self.assertNotIsInstance(digest, dict)
+            _save_idempotency(conn, DIVISION, key, "test:replay", digest, response)
+
+        with self._conn() as conn:
+            self._role(conn)
+            replay = _idempotency(conn, DIVISION, key, "test:replay", body)
+            self.assertEqual(replay, response)
+
+        with self._conn() as conn:
+            self._role(conn)
+            with self.assertRaises(HTTPException) as raised:
+                _idempotency(
+                    conn,
+                    DIVISION,
+                    key,
+                    "test:replay",
+                    {"order_number": body["order_number"], "amount": "250000"},
+                )
+            self.assertEqual(raised.exception.status_code, 409)
 
     def test_03_concurrent_same_key_replays_one_committed_response(self):
         key = f"idem-concurrent-{uuid4().hex}"
