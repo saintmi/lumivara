@@ -44,13 +44,13 @@ for marker in (
     'id="tx-path-form"',
     'id="tx-confirm"',
     'id="tx-refresh-lookups"',
-    'function renderOperationForm()',
-    'function loadLookup(resource)',
-    'function isOptionalField(key)',
+    "function renderOperationForm()",
+    "function loadLookup(resource)",
+    "function isOptionalField(key)",
     'multiple?"multi":"lookup"',
 ):
     assert marker in html, marker
 assert 'id="tx-payload"' not in html
 assert 'id="tx-path-params"' not in html
-assert 'catalog/' in html and 'workflows/' in html
+assert "catalog/" in html and "workflows/" in html
 print("Lumivara guided transaction form shell and lookup contract: PASS")
