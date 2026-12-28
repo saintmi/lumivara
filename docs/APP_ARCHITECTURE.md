@@ -1,57 +1,66 @@
-# Lumivara — Standalone NeonDB Architecture
+# Lumivara — Active Serverless Architecture
 
-Status: **Target architecture; implementation migration in progress.**
+**Status:** Target architecture; phased implementation and acceptance remain in progress.  
+**Authority:** [../ROADMAP.md](../ROADMAP.md), especially the active architecture decision and delivery plan v2.
 
-## Runtime boundary
+## 1. Binding runtime constraints
 
-Lumivara is being replatformed as a standalone application. It must not depend on ERPNext/Frappe or MariaDB at runtime. The prior Frappe v16/ERPNext v16 app is retained only as a temporary reference for business rules, field semantics and workflow inventory.
+- Vercel serverless frontend/API only.
+- Existing Neon PostgreSQL 18 project and its sole main branch.
+- GitHub main only for source, migrations and CI.
+- Free recurring licence/service cost; open-source preferred.
+- No VPS, always-on worker, persistent container, Odoo, ERPNext/Frappe, MariaDB or mandatory paid API/storage.
+- Current Python/FastAPI API and static HTML/JavaScript frontend are the implementation baseline. Do not rewrite without measured justification.
+- Validate current free-plan terms, limits, quota, region, cold starts, execution duration, connections and workload capacity before production claims.
 
-- Frontend: Vercel.
-- API: server-side Vercel functions or a dedicated API service if long-running work requires it.
-- Database: Neon PostgreSQL 18.
-- Schema source of truth: ordered, versioned SQL migrations in GitHub.
-- Odoo: sole official GL/AR/AP and accounting ledger.
+## 2. Domain ownership
 
-## Division and authorization model
+- core: identity, division membership, shared references, audit and platform controls.
+- alkes: supplier/customer/product masters, procurement, receiving, QC, quarantine, stock ledger, batch/serial, FEFO, sales, dispatch, returns, recall and equipment lifecycle.
+- cadas: tutoring operations—students/guardians, tutors, services, class groups, enrollments, sessions and attendance.
+- finance: native chart of accounts, journals, GL, AP, AR, cash/bank, reconciliation, fixed assets and financial statements.
+- tax: effective-dated deterministic tax rules, registers, tax artifacts, official format registry and manual Coretax handoff.
+- integration: API/event contracts, outbox/inbox, external identifiers, idempotency, retry and reconciliation.
 
-- Supplier Alkes and CADAS have separate operational workspaces and access boundaries.
-- Every tenant-owned row is scoped to a stable division identifier.
-- Actor identity is derived from verified server-side authentication, never from request payloads.
-- PostgreSQL RLS enforces division isolation using a non-owner runtime role.
-- Owner cross-division visibility is explicit, least-privilege and audited.
-- Application runtime must not own tables, bypass RLS, or use superuser credentials.
+CADAS academic content, assessment, learning progress and learning intelligence remain in saintmi/cadas-cara-cerdas. FRTS remains independent. Cross-product communication must use versioned API/event contracts with least-privilege credentials and minimal data. No direct cross-product table writes.
 
-## Domain ownership
+## 3. Finance and tax
 
-Lumivara owns operational master data and workflows for supplier/principal/customer qualification, procurement and receiving, products, warehouses, batches/serials, stock movement, quality control, recalls, sales/dispatch, collections follow-up, equipment/service lifecycle, tax artifact preparation, audit events and Odoo handoff references.
+Lumivara is the intended sole finance/accounting ledger. Odoo is no longer an active target dependency. Build native double-entry accounting only after policy and entity scope are agreed. Enforce balanced journals, immutable posted entries, reversal-based corrections, source idempotency, closed-period controls and AP/AR-to-GL reconciliation.
 
-Odoo owns official GL/AR/AP, payment accounting and accounting/tax ledger state. Lumivara must not create a parallel accounting ledger or infer posted status without Odoo evidence.
+Tax calculations must be deterministic, versioned and effective-date-aware, with verified official source citations and golden test fixtures. Coretax/DJP submission is manual by default. Do not claim submitted or accepted without official evidence.
 
-## Data and transaction invariants
+## 4. Security and database invariants
 
-- Use foreign keys, unique constraints, CHECK constraints and idempotency keys for critical records.
-- Stock mutations are transactional and append traceable stock-movement events; no direct balance-only updates.
-- Batch/serial lineage, expiry, quarantine, recall and disposition gates must be enforced server-side.
-- Critical transitions record actor, timestamp, source, prior/new state, reason and idempotency key.
-- External handoffs use a transactional outbox/inbox, payload hash, schema version, retry/dead-letter handling and reconciliation.
-- Files are stored outside PostgreSQL; the database stores metadata, access policy and immutable object references.
+- Actor identity is derived from verified server-side authentication, never client-supplied division or role fields.
+- Supplier Alkes and CADAS runtime roles are separate; owner inspection is read-only.
+- Force RLS on every tenant-scoped table, including finance and tax.
+- Application roles must not be superuser, table owner or BYPASSRLS.
+- Critical transitions are transactional, idempotent and audited.
+- Stock movements are append-only and traceable. Expired, quarantined, recalled or blocked stock cannot be allocated or dispatched.
+- Posted journals are immutable; corrections use linked reversals.
+- Private file access must be division-scoped and verified; do not expose sensitive files through public URLs or CI artifacts.
 
-## Migration and deployment gates
+## 5. Serverless execution model
 
-1. Inventory the prior Frappe DocTypes, hooks, reports, jobs, permissions and integrations as source material.
-2. Define canonical PostgreSQL models and data dictionary before production DDL.
-3. Add versioned SQL migrations and migration-from-empty/upgrade tests.
-4. Implement RLS and positive/negative role matrix for owner, Supplier Alkes and CADAS.
-5. Port domain services and frontend incrementally; do not copy Frappe system tables.
-6. Validate lifecycle, concurrency, idempotency, audit, Odoo boundary, backup/restore and recovery.
-7. Apply reviewed migrations only to Neon `main`; do not create any other Neon branch.
-8. Move Vercel runtime to Neon pooled connections through secret configuration.
-9. Cut over only after exact schema/data reconciliation and owner authorization.
+Use bounded HTTP requests and short idempotent tasks compatible with Vercel execution constraints. Do not rely on a permanent worker or Redis queue. Use PostgreSQL-backed transactional outbox/inbox for durable event intent; dispatch only through a verified serverless/scheduled mechanism within free limits. Long-running or high-frequency processing is BLOCKED until a zero-cost compatible mechanism is proven.
 
-## Current blockers
+Database connections must use pooled connections and short transactions. Avoid holding transactions across external calls. Retry only idempotent operations and record attempts/dead-letter state.
 
-- Neon live SQL currently returns HTTP 402 due to account/project quota exhaustion. The live Neon schema cannot presently be inspected or changed.
-- Existing app source and old CI still contain Frappe/ERPNext assumptions. The old CI must not be treated as Neon acceptance.
-- No MariaDB data source is active. Import historical records only from an owner-supplied, checksummed export; otherwise seed clean Neon data from approved master data.
+## 6. Backup and recovery
 
-See [NEONDB_STANDALONE_MIGRATION.md](NEONDB_STANDALONE_MIGRATION.md).
+Independent encrypted backup is mandatory. The existing S3-compatible workflow is scaffolding only and requires a destination, credentials and dedicated restore runner. A suitable zero-cost independent destination has not been verified. GitHub artifacts and a manual Neon snapshot are not sufficient as the sole durable strategy. Do not enable a paid provider or upgrade without explicit owner decision.
+
+## 7. Delivery gates
+
+1. Inventory and reconcile routes, tables, roles, dependencies and contracts.
+2. Complete authentication, RLS, audit and privilege acceptance.
+3. Complete master data and private file boundary.
+4. Complete procurement, receiving, QC, stock ledger and FEFO.
+5. Complete sales, delivery, returns and equipment lifecycle.
+6. Build and independently test native finance.
+7. Build deterministic tax rules and official-format exports.
+8. Complete CADAS tutoring operations and minimal cross-product contracts.
+9. Prove backup/restore, observability, free-tier capacity and release readiness.
+
+All migrations are versioned SQL, tested against disposable PostgreSQL 18 in CI, and applied to the existing Neon main only after explicit owner authorization. Never create another branch. A READY deployment or green CI is not by itself production acceptance.
