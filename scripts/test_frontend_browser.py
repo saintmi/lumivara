@@ -47,6 +47,7 @@ def main() -> None:
         "email_verified": False,
         "email_otp_payload": None,
         "mutation_requests": [],
+        "po_payload": None,
         "patch_attempts": 0,
         "patch_keys": [],
     }
@@ -118,6 +119,8 @@ def main() -> None:
         elif path == "/v1/supplier_alkes/me":
             if state["email"] == "division.admin@example.com":
                 fulfill(route, {"role": "division_admin", "subject": "division-admin"})
+            elif state["email"] == "operator@example.com":
+                fulfill(route, {"role": "operator", "subject": "division-operator"})
             else:
                 fulfill(route, {"detail": "Division membership required"}, 403)
         elif path == "/v1/cadas/me":
@@ -135,24 +138,51 @@ def main() -> None:
         elif path == "/v1/cadas/class-sessions/SESSION-1/attendance" and request.method == "PUT":
             fulfill(route, {"session_id": "SESSION-1", "updated": 1})
         elif path.startswith("/v1/supplier_alkes/owner/inspect/catalog/"):
-            fulfill(
-                route,
-                {
-                    "items": [
-                        {"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}
-                    ]
-                },
-            )
-        elif path.startswith("/v1/supplier_alkes/workflows/"):
-            fulfill(route, {"items": [{"id": "WF-1", "status": "draft"}]})
+            fulfill(route, {"items": [{"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}]})
+        elif "/catalog/" in path:
+            resource = path.rsplit("/", 1)[-1]
+            fixtures = {
+                "suppliers": [{"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}],
+                "products": [{"id": "PROD-1", "sku": "SKU-1", "name": "Test Product"}],
+                "units": [{"id": "UOM-1", "code": "EA", "name": "Each"}],
+                "warehouses": [{"id": "WH-1", "code": "WH-01", "name": "Main Warehouse"}],
+                "students": [{"id": "STU-1", "student_code": "S-01", "full_name": "Test Student"}],
+                "services": [{"id": "SRV-1", "service_code": "MATH", "name": "Matematika"}],
+                "class_groups": [{"id": "GRP-1", "group_code": "G-01", "name": "Kelas 9"}],
+            }
+            fulfill(route, {"items": fixtures.get(resource, [])})
+        elif "/workflows/" in path and request.method == "GET":
+            resource = path.split("/workflows/", 1)[1].split("?", 1)[0]
+            fixtures = {
+                "purchase-orders": [{"id": "PO-1", "po_number": "PO-1", "status": "draft"}],
+                "purchase-order-lines": [{"id": "POL-1", "line_no": 1}],
+                "grn-staging": [{"id": "GRN-1", "grn_number": "GRN-1"}],
+                "grn-lines": [{"id": "GRNL-1", "supplier_batch_no": "B-1"}],
+                "inventory-batches": [{"id": "BATCH-1", "batch_number": "B-1"}],
+                "serial-units": [{"id": "SER-1", "serial_number": "SN-1"}],
+                "qc-inspections": [{"id": "QC-1", "inspection_number": "QC-1"}],
+                "quarantine-events": [{"id": "EVT-1", "reason_code": "QC"}],
+                "recalls": [{"id": "RCL-1", "recall_number": "RCL-1"}],
+                "recall-targets": [{"id": "TGT-1", "customer_name": "Test Customer"}],
+                "sales-orders": [{"id": "SO-1", "order_number": "SO-1"}],
+                "sales-order-lines": [{"id": "SOL-1", "line_no": 1}],
+                "picklists": [{"id": "PICK-1", "picklist_number": "PICK-1"}],
+                "picklist-lines": [{"id": "PL-1"}],
+                "delivery-runs": [{"id": "RUN-1", "run_number": "RUN-1"}],
+                "equipment-assets": [{"id": "ASSET-1", "asset_tag": "ASSET-1"}],
+                "equipment-service-orders": [{"id": "SVC-1", "service_number": "SVC-1"}],
+                "class-sessions": [{"id": "SESSION-1", "session_code": "SESSION-1"}],
+                "attendance": [{"id": "ATT-1"}],
+                "enrollments": [{"id": "ENR-1", "enrollment_code": "ENR-1"}],
+            }
+            fulfill(route, {"items": fixtures.get(resource, [{"id": "WF-1", "status": "draft"}])})
         elif path == "/v1/supplier_alkes/purchase-orders" and request.method == "POST":
             payload = request.post_data_json or {}
+            state["po_payload"] = payload
             if not payload.get("lines") or not payload["lines"][0].get("uom_id"):
-                fulfill(
-                    route, {"detail": "PO line must include product, UOM, quantity and price"}, 422
-                )
+                fulfill(route, {"detail": "PO line must include product, UOM, quantity and price"}, 422)
             else:
-                fulfill(route, {"id": "PO-TEST", "status": "draft"})
+                fulfill(route, {"id": "PO-TEST", "po_number": payload.get("po_number"), "status": "draft"})
         elif path == "/v1/supplier_alkes/imports/preview":
             fulfill(route, {"batch_id": "batch-1", "status": "validated", "row_count": 1})
         elif path == "/v1/supplier_alkes/imports/batch-1/apply":
@@ -257,22 +287,37 @@ def main() -> None:
             page.wait_for_selector("#page-transactions.active")
             assert page.locator('[data-page="imports"]').is_visible()
 
-            page.fill(
-                "#tx-payload",
-                '{"po_number":"PO-TEST","supplier_id":"00000000-0000-0000-0000-000000000001","order_date":"2026-12-27","currency_code":"IDR","lines":[{"product_id":"00000000-0000-0000-0000-000000000002","uom_id":"00000000-0000-0000-0000-000000000003","ordered_qty":1,"unit_price":0}]}',
-            )
+            assert page.locator("#tx-payload").count() == 0
+            assert page.locator("#tx-path-params").count() == 0
+            page.wait_for_selector('#tx-form [data-path="supplier_id"]')
+            page.fill('#tx-form [data-path="po_number"]', "PO-TEST")
+            page.select_option('#tx-form [data-path="supplier_id"]', "SUP-1")
+            page.fill('#tx-form [data-path="order_date"]', "2026-12-28")
+            page.select_option('#tx-form [data-path="currency_code"]', "IDR")
+            page.select_option('#tx-form [data-path="lines.0.product_id"]', "PROD-1")
+            page.select_option('#tx-form [data-path="lines.0.uom_id"]', "UOM-1")
+            page.fill('#tx-form [data-path="lines.0.ordered_qty"]', "1")
+            page.fill('#tx-form [data-path="lines.0.unit_price"]', "0")
+            assert page.locator("#tx-submit").is_disabled()
+            page.check("#tx-confirm")
+            assert page.locator("#tx-submit").is_enabled()
             page.click("#tx-submit")
             page.wait_for_function(
                 "document.getElementById('tx-result').textContent.includes('PO-TEST')"
             )
+            assert state["po_payload"]["supplier_id"] == "SUP-1"
+            assert state["po_payload"]["lines"][0]["product_id"] == "PROD-1"
+            assert state["po_payload"]["lines"][0]["uom_id"] == "UOM-1"
             assert state["mutation_requests"][-1]["method"] == "POST"
             assert state["mutation_requests"][-1]["key"]
+
             page.select_option("#tx-operation", index=12)
-            page.fill("#tx-path-params", '{"recall_id":"RCL-1","target_id":"TGT-1"}')
-            page.fill(
-                "#tx-payload",
-                '{"containment_state":"customer_notified","notes":"browser retry test"}',
-            )
+            page.wait_for_selector('#tx-path-form [data-path="recall_id"]')
+            page.select_option('#tx-path-form [data-path="recall_id"]', "RCL-1")
+            page.select_option('#tx-path-form [data-path="target_id"]', "TGT-1")
+            page.select_option('#tx-form [data-path="containment_state"]', "customer_notified")
+            page.fill('#tx-form [data-path="notes"]', "browser retry test")
+            page.check("#tx-confirm")
             page.click("#tx-submit")
             page.wait_for_function(
                 "document.getElementById('auth-message').textContent.includes('Temporary test outage')"
@@ -308,17 +353,27 @@ def main() -> None:
             page.click("#auth-login")
             page.wait_for_selector("#page-transactions.active")
             page.select_option("#tx-operation", index=3)
-            page.fill("#tx-path-params", '{"session_id":"SESSION-1"}')
-            page.fill(
-                "#tx-payload",
-                '{"records":[{"student_id":"00000000-0000-0000-0000-000000000001","attendance_status":"present","notes":null}]}',
-            )
+            page.wait_for_selector('#tx-path-form [data-path="session_id"]')
+            page.select_option('#tx-path-form [data-path="session_id"]', "SESSION-1")
+            page.select_option('#tx-form [data-path="records.0.student_id"]', "STU-1")
+            page.select_option('#tx-form [data-path="records.0.attendance_status"]', "present")
+            page.check("#tx-confirm")
             page.click("#tx-submit")
             page.wait_for_function(
                 "document.getElementById('tx-result').textContent.includes('SESSION-1')"
             )
             assert state["mutation_requests"][-1]["method"] == "PUT"
             assert state["mutation_requests"][-1]["key"]
+
+            state["signed_in"] = False
+            state["email"] = ""
+            page.reload(wait_until="domcontentloaded")
+            page.fill("#auth-email", "operator@example.com")
+            page.fill("#auth-password", "browser-test-password")
+            page.click("#auth-login")
+            page.wait_for_selector("#page-transactions.active")
+            page.check("#tx-confirm")
+            assert page.locator("#tx-submit").is_disabled()
 
             browser.close()
     finally:
