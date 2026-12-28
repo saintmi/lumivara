@@ -64,3 +64,39 @@ Independent encrypted backup is mandatory. The existing S3-compatible workflow i
 9. Prove backup/restore, observability, free-tier capacity and release readiness.
 
 All migrations are versioned SQL, tested against disposable PostgreSQL 18 in CI, and applied to the existing Neon main only after explicit owner authorization. Never create another branch. A READY deployment or green CI is not by itself production acceptance.
+
+---
+
+## 8. Commercial product architecture — serverless-first, AI-ready
+
+Lumivara is designed as a repeatable product, not a one-off customer fork. The authoritative phases, constraints and acceptance gates are in [ROADMAP.md](../ROADMAP.md), “ACTIVE PRODUCT ROADMAP v3”.
+
+### 8.1 Deployment topology
+- Initial commercial topology: one Vercel deployment and one isolated Neon project/database per customer, after current provider terms, capacity, backup and cost are verified.
+- The owner's existing Lumivara deployment/database remains independent from customer installations.
+- Shared SaaS/multi-tenant hosting is deferred. Tenant/company scope and RLS remain mandatory in the codebase even for dedicated deployments.
+- One maintained codebase, versioned migrations, validated configuration and feature entitlements; avoid customer-specific forks.
+- No mandatory VPS, persistent worker, Redis, Odoo/ERPNext/Frappe, MariaDB or additional cloud runtime.
+
+### 8.2 Serverless request/job contract
+- HTTP handlers are bounded, stateless and safe to retry where idempotency is defined.
+- Use pooled Neon connections and short transactions; never keep a transaction open during external network calls.
+- Long-running ingestion, OCR, embedding and exports must be chunked/resumable and fit verified serverless quotas. Otherwise provide owner-operated local batch execution or mark blocked; do not add a permanent worker.
+- Core ERP workflows must function with AI disabled and when provider/database quotas are exhausted, with explicit safe degradation.
+
+### 8.3 AI and RAG boundaries
+- RAG is retrieval-first: source registry, checksum/versioning, authority/status metadata, effective dates, structure-aware chunks, access-filtered retrieval and resolvable citations.
+- PostgreSQL full-text search is the baseline. pgvector is optional only after extension and plan compatibility are tested against the actual Neon project.
+- Embeddings and generation are optional provider adapters. No paid API, external model or third-party hosted AI is a mandatory dependency.
+- Customer documents remain within the customer's isolated deployment/database by default. No external AI processing of confidential or personal data without explicit customer authorization and documented review.
+- AI is read-only by default. It may draft or explain; deterministic business logic calculates amounts. No autonomous journal posting, inventory mutation, approval, payment, or tax filing.
+- Retrieved documents and user-uploaded content are untrusted data; prompt injection must not change authorization or tool policy.
+- Every answer shows source provenance and applicable dates, or explicitly abstains.
+
+### 8.4 Product configuration and customer lifecycle
+- Customer-specific company profile, legal/tax profile, branches, warehouses, roles, numbering, chart-of-account template, branding, print templates and module entitlements are configuration, not code forks.
+- Provide clean-install preflight, migration rehearsal, backup-before-upgrade, configuration import/export, data export and offboarding/deletion workflow.
+- Customer provisioning and production data operations require explicit authorization.
+
+### 8.5 Cost and commercial truth
+Serverless can reduce fixed infrastructure cost by removing always-on compute, but does not guarantee zero or lower total cost for every workload. Measure request volume, function duration, database compute/storage/egress, backup, email, domain, support and optional AI usage. Verify current Vercel and Neon terms before quoting. Do not promise unlimited free hosting or production-grade backup/SLA on a free plan without evidence.
