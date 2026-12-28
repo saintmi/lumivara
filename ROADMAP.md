@@ -92,7 +92,7 @@ The following source snapshots were verified for evaluation only. No third-party
 
 Source evidence: [Tryton server package](https://pypi.org/project/trytond/8.2.6/), [Dolibarr 24.0.4 release](https://github.com/Dolibarr/dolibarr/releases/tag/24.0.4), [Dolibarr release compatibility](https://wiki.dolibarr.org/index.php/Releases), [OpenBusinessERP v18.5.0 release](https://github.com/datadrivenconstruction/OpenBusinessERP/releases/tag/v18.5.0), [OpenBusinessERP license and disclaimer](https://github.com/datadrivenconstruction/OpenBusinessERP).
 
-**Wave status:** OSS-0 is **PARTIAL** (source versions and high-level licenses pinned; full file-level license, transitive SBOM, vulnerability, provenance and compatibility audit still open). OSS-1 procurement/inventory implementation, OSS-2 distribution/equipment, OSS-3 native accounting, OSS-4 Indonesian tax and OSS-5 productization are not accepted. Continue independent workstreams in parallel, but serialize commits to this one `main` branch and run exact-SHA CI after each integrated change.
+**Wave status:** OSS-0 is **PARTIAL** (Python dependency vulnerability scan, CycloneDX SBOM and license inventory are complete for the current resolution; third-party ERP source file-level license/provenance/security review and a fully hashed lockfile remain open). OSS-1 procurement/inventory implementation, OSS-2 distribution/equipment, OSS-3 native accounting, OSS-4 Indonesian tax and OSS-5 productization are not accepted. Continue independent workstreams in parallel, but serialize commits to this one `main` branch and run exact-SHA CI after each integrated change.
 
 ---
 
@@ -159,6 +159,24 @@ The live Neon database was inspected with SELECT/catalog queries only. No produc
 **F4-F6 status:** operational foundations exist, but they remain PARTIAL until the missing workflows above have implementation, database integration tests, role-isolation tests and owner UAT. **F7/F8:** NOT STARTED. **F9 backup:** BLOCKED until an independently encrypted zero-cost destination and isolated restore are proven.
 
 **F7 dependency requiring owner policy:** define whether Supplier Alkes and CADAS map to one legal entity or separate legal entities before chart-of-accounts, opening-balance and posting controls are designed. Do not infer legal-entity structure from the two operational divisions.
+
+#### 0.8 Python supply-chain audit — 2026-12-29
+
+CI now installs `pip-audit` and `pip-licenses` from development requirements, audits both runtime and development dependency resolutions, generates CycloneDX 1.4 SBOMs, emits a license inventory and uploads the evidence as a 30-day GitHub Actions artifact.
+
+Exact audited commit: `b564a3e03605ac595158b79f88f5b419c045071f`.
+
+- [App CI run 52356678472](https://github.com/saintmi/lumivara/actions/runs/52356678472): **SUCCESS**, including the dependency audit and both existing CI jobs.
+- [Synthetic backup/restore run 52356678474](https://github.com/saintmi/lumivara/actions/runs/52356678474): **SUCCESS**.
+- [Legacy Odoo bridge run 52356678552](https://github.com/saintmi/lumivara/actions/runs/52356678552): **SUCCESS**, compatibility test only.
+- `pip-audit` reported **No known vulnerabilities found** for both `requirements-runtime.txt` and `requirements-dev.txt`.
+- SBOM contents: 26 resolved runtime components and 32 resolved development components. The separate `pip-licenses` report covers 55 installed packages and reports known license identifiers for all listed packages.
+- License items requiring notices/compatibility tracking include `LGPL-3.0-only` for Psycopg/Psycopg Binary and `MPL-2.0` for Certifi. Other listed packages are MIT/BSD/Apache/PSF-family licenses; no GPL/AGPL dependency appeared in this resolved Python inventory.
+- Artifact: [`lumivara-supply-chain`](https://github.com/saintmi/lumivara/actions/runs/52356678472/artifacts/18074174477), SHA-256 `9e0f16ed167fb2b5ef440813656abcc8f5f5aa5557f2fc5b37d28954f3ef625f`, 4,153 bytes, 30-day retention.
+
+**Remaining supply-chain gap:** `requirements-runtime.txt` and `requirements-dev.txt` still use version ranges and no committed fully hashed lockfile exists. The SBOM records this run's resolution but does not freeze future deployments. Third-party ERP source code still requires per-file license, provenance, SBOM, vulnerability and compatibility review before any code reuse.
+
+**Updated OSS-0 status:** Python runtime/development vulnerability scan and license inventory are complete for the audited resolution; candidate-project source review and reproducible dependency lock remain PARTIAL. No Tryton, Dolibarr or OpenBusinessERP code has been copied into Lumivara.
 
 ### A. Integration principle: reuse proven behavior, not another ERP runtime
 

@@ -52,3 +52,17 @@ The active backup workflow still requires a configured independent S3-compatible
 The static UI helper is now invoked by the script run in CI. Browser acceptance uses `owner@example.test`, fills email explicitly for OTP and Owner login, and verifies password visibility controls. No production user credentials were used.
 
 Production frontend `lumivara-erp` commit `c8c6d7b` is READY; `/` and `/owner` return HTTP 200 and stale Odoo/login-disabled copy and prefilled email are absent. API project `lumivara-api` commit `91fac` remains READY; `/healthz` and `/readyz` return HTTP 200. Vercel runtime-error queries returned no error clusters for either project in the selected one-hour window. Real account login, email verification, password reset and authenticated live business workflows remain unverified.
+
+
+## Python supply-chain audit — exact commit 2026-12-29
+
+Audited commit: `b564a3e03605ac595158b79f88f5b419c045071f`.
+
+- [App CI run 52356678472](https://github.com/saintmi/lumivara/actions/runs/52356678472): **SUCCESS**; package/static/browser checks, PostgreSQL 18 migrations/integration and dependency audit all passed.
+- [Synthetic backup/restore run 52356678474](https://github.com/saintmi/lumivara/actions/runs/52356678474): **SUCCESS**.
+- [Legacy Odoo bridge run 52356678552](https://github.com/saintmi/lumivara/actions/runs/52356678552): **SUCCESS**, compatibility only.
+- `pip-audit`: no known vulnerabilities found in runtime and development requirement resolutions.
+- CycloneDX 1.4 SBOM: 26 runtime components and 32 development components. License report: 55 packages, with known license identifiers for all.
+- Notable licenses: Psycopg/Psycopg Binary `LGPL-3.0-only`; Certifi `MPL-2.0`; remaining inventory is MIT/BSD/Apache/PSF-family.
+- [GitHub Actions artifact](https://github.com/saintmi/lumivara/actions/runs/52356678472/artifacts/18074174477), SHA-256 `9e0f16ed167fb2b5ef440813656abcc8f5f5aa5557f2fc5b37d28954f3ef625f`, 4,153 bytes, expires 2027-01-27.
+- Dependency declarations remain version ranges; no fully hashed committed lockfile exists yet. The SBOM is a snapshot, not a deterministic lock.
