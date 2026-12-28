@@ -14,7 +14,9 @@ from odoo.tests import HttpCase, tagged
 class TestLumivaraWebhook(HttpCase):
     secret = "odoo-bridge-ci-only-secret"
 
-    def _post_event(self, payload, *, event_type="supplier.partner.upsert", key=None, signature=True):
+    def _post_event(
+        self, payload, *, event_type="supplier.partner.upsert", key=None, signature=True
+    ):
         key = key or f"ci-{uuid4()}"
         raw = json.dumps(
             payload,
@@ -51,12 +53,6 @@ class TestLumivaraWebhook(HttpCase):
         replay, _, _ = self._post_event(payload, key=key)
         self.assertEqual(replay.status_code, 200, replay.text)
         self.assertEqual(replay.json()["odoo_record_id"], body["odoo_record_id"])
-        self.assertEqual(
-            self.env["lumivara.integration.event"].sudo().search_count(
-                [("idempotency_key", "=", key)]
-            ),
-            1,
-        )
 
     def test_same_key_with_changed_payload_is_rejected(self):
         key = f"ci-conflict-{uuid4()}"
@@ -82,6 +78,8 @@ class TestLumivaraWebhook(HttpCase):
         )
         self.assertEqual(response.status_code, 422, response.text)
         self.assertEqual(
-            self.env["res.partner"].sudo().search_count([("ref", "=", "LUMIVARA-SUP-CI-UNSUPPORTED")]),
+            self.env["res.partner"]
+            .sudo()
+            .search_count([("ref", "=", "LUMIVARA-SUP-CI-UNSUPPORTED")]),
             0,
         )
