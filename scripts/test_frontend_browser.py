@@ -138,11 +138,20 @@ def main() -> None:
         elif path == "/v1/cadas/class-sessions/SESSION-1/attendance" and request.method == "PUT":
             fulfill(route, {"session_id": "SESSION-1", "updated": 1})
         elif path.startswith("/v1/supplier_alkes/owner/inspect/catalog/"):
-            fulfill(route, {"items": [{"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}]})
+            fulfill(
+                route,
+                {
+                    "items": [
+                        {"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}
+                    ]
+                },
+            )
         elif "/catalog/" in path:
             resource = path.rsplit("/", 1)[-1]
             fixtures = {
-                "suppliers": [{"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}],
+                "suppliers": [
+                    {"id": "SUP-1", "supplier_code": "SUP-01", "legal_name": "Test Supplier"}
+                ],
                 "products": [{"id": "PROD-1", "sku": "SKU-1", "name": "Test Product"}],
                 "units": [{"id": "UOM-1", "code": "EA", "name": "Each"}],
                 "warehouses": [{"id": "WH-1", "code": "WH-01", "name": "Main Warehouse"}],
@@ -180,9 +189,14 @@ def main() -> None:
             payload = request.post_data_json or {}
             state["po_payload"] = payload
             if not payload.get("lines") or not payload["lines"][0].get("uom_id"):
-                fulfill(route, {"detail": "PO line must include product, UOM, quantity and price"}, 422)
+                fulfill(
+                    route, {"detail": "PO line must include product, UOM, quantity and price"}, 422
+                )
             else:
-                fulfill(route, {"id": "PO-TEST", "po_number": payload.get("po_number"), "status": "draft"})
+                fulfill(
+                    route,
+                    {"id": "PO-TEST", "po_number": payload.get("po_number"), "status": "draft"},
+                )
         elif path == "/v1/supplier_alkes/imports/preview":
             fulfill(route, {"batch_id": "batch-1", "status": "validated", "row_count": 1})
         elif path == "/v1/supplier_alkes/imports/batch-1/apply":
@@ -300,9 +314,7 @@ def main() -> None:
                     "document.getElementById('tx-form').dataset.ready === 'true'"
                 )
             page.select_option("#tx-operation", index=0)
-            page.wait_for_function(
-                "document.getElementById('tx-form').dataset.ready === 'true'"
-            )
+            page.wait_for_function("document.getElementById('tx-form').dataset.ready === 'true'")
             assert page.locator("#tx-payload").count() == 0
             assert page.locator("#tx-path-params").count() == 0
             page.wait_for_selector('#tx-form [data-path="supplier_id"]')
