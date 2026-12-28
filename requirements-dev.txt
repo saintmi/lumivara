@@ -1,3 +1,5 @@
 ruff>=0.14,<1
 
 playwright>=1.55,<2
+pip-audit>=2.9,<3
+pip-licenses>=5,<6
