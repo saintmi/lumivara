@@ -3329,6 +3329,25 @@ WORKFLOW_READS: dict[str, dict[str, tuple[str, tuple[str, ...], str, bool]]] = {
         ),
     },
     "cadas": {
+        "enrollments": (
+            "cadas.student_enrollments",
+            (
+                "id",
+                "enrollment_code",
+                "student_id",
+                "service_id",
+                "class_group_id",
+                "start_date",
+                "end_date",
+                "status",
+                "agreed_price",
+                "notes",
+                "created_at",
+                "updated_at",
+            ),
+            "created_at",
+            True,
+        ),
         "class-sessions": (
             "cadas.class_sessions",
             (
