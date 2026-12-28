@@ -467,6 +467,127 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
         self.assertEqual(completed.status_code, 200, completed.text)
         self.assertEqual(completed.json()["status"], "completed")
 
+    def test_purchase_order_and_grn_evidence_lifecycle(self):
+        suffix = uuid4().hex
+        with connect_test_db(self.dsn, row_factory=dict_row) as conn:
+            conn.execute("SET ROLE lumivara_supplier_alkes_runtime")
+            supplier = conn.execute(
+                """INSERT INTO alkes.suppliers(division_id,supplier_code,legal_name)
+                   VALUES (%s,%s,'HTTP lifecycle supplier') RETURNING id""",
+                (self.division_id, f"HTTP-LIFE-SUP-{suffix}"),
+            ).fetchone()
+            ledger_before = conn.execute(
+                "SELECT count(*) AS n FROM alkes.inventory_ledger WHERE division_id=%s",
+                (self.division_id,),
+            ).fetchone()["n"]
+
+        created_po = self.client.post(
+            f"/v1/{DIVISION}/purchase-orders",
+            json={
+                "po_number": f"HTTP-LIFE-PO-{suffix}",
+                "supplier_id": str(supplier["id"]),
+                "order_date": "2026-12-28",
+                "currency_code": "IDR",
+                "lines": [
+                    {
+                        "product_id": self.product_id,
+                        "uom_id": self.unit_id,
+                        "ordered_qty": 2,
+                        "unit_price": 0,
+                    }
+                ],
+            },
+            headers={"Idempotency-Key": f"HTTP-LIFE-PO-CREATE-{suffix}"},
+        )
+        self.assertEqual(created_po.status_code, 201, created_po.text)
+        po_id = created_po.json()["id"]
+
+        submitted_po = self.client.post(
+            f"/v1/{DIVISION}/purchase-orders/{po_id}/submit",
+            headers={"Idempotency-Key": f"HTTP-LIFE-PO-SUBMIT-{suffix}"},
+        )
+        self.assertEqual(submitted_po.status_code, 200, submitted_po.text)
+        duplicate_submit = self.client.post(
+            f"/v1/{DIVISION}/purchase-orders/{po_id}/submit",
+            headers={"Idempotency-Key": f"HTTP-LIFE-PO-RESUBMIT-{suffix}"},
+        )
+        self.assertEqual(duplicate_submit.status_code, 409, duplicate_submit.text)
+
+        with connect_test_db(self.dsn, row_factory=dict_row) as conn:
+            conn.execute("SET ROLE lumivara_supplier_alkes_runtime")
+            po_line = conn.execute(
+                """SELECT id FROM alkes.purchase_order_lines
+                   WHERE division_id=%s AND purchase_order_id=%s""",
+                (self.division_id, po_id),
+            ).fetchone()
+            self.assertIsNotNone(po_line)
+
+        staged_without_evidence = self.client.post(
+            f"/v1/{DIVISION}/grn-staging",
+            json={
+                "grn_number": f"HTTP-LIFE-GRN-NO-EVIDENCE-{suffix}",
+                "purchase_order_id": po_id,
+                "lines": [
+                    {
+                        "purchase_order_line_id": str(po_line["id"]),
+                        "received_qty": 2,
+                        "serial_numbers": [],
+                    }
+                ],
+            },
+            headers={"Idempotency-Key": f"HTTP-LIFE-GRN-STAGE-{suffix}"},
+        )
+        self.assertEqual(staged_without_evidence.status_code, 201, staged_without_evidence.text)
+        self.assertEqual(staged_without_evidence.json()["posting"], "none")
+        rejected_submit = self.client.post(
+            f"/v1/{DIVISION}/grn-staging/{staged_without_evidence.json()['id']}/submit",
+            headers={"Idempotency-Key": f"HTTP-LIFE-GRN-REJECT-{suffix}"},
+        )
+        self.assertEqual(rejected_submit.status_code, 409, rejected_submit.text)
+
+        staged_with_evidence = self.client.post(
+            f"/v1/{DIVISION}/grn-staging",
+            json={
+                "grn_number": f"HTTP-LIFE-GRN-WITH-EVIDENCE-{suffix}",
+                "purchase_order_id": po_id,
+                "delivery_note_object_key": f"test-evidence/{suffix}.pdf",
+                "delivery_note_sha256": "a" * 64,
+                "lines": [
+                    {
+                        "purchase_order_line_id": str(po_line["id"]),
+                        "received_qty": 2,
+                        "serial_numbers": [],
+                    }
+                ],
+            },
+            headers={"Idempotency-Key": f"HTTP-LIFE-GRN-STAGE-VALID-{suffix}"},
+        )
+        self.assertEqual(staged_with_evidence.status_code, 201, staged_with_evidence.text)
+        submitted_grn = self.client.post(
+            f"/v1/{DIVISION}/grn-staging/{staged_with_evidence.json()['id']}/submit",
+            headers={"Idempotency-Key": f"HTTP-LIFE-GRN-SUBMIT-{suffix}"},
+        )
+        self.assertEqual(submitted_grn.status_code, 200, submitted_grn.text)
+        with connect_test_db(self.dsn, row_factory=dict_row) as conn:
+            conn.execute("SET ROLE lumivara_supplier_alkes_runtime")
+            statuses = conn.execute(
+                """SELECT status FROM alkes.grn_staging
+                   WHERE division_id=%s AND id = ANY(%s::uuid[]) ORDER BY grn_number""",
+                (
+                    self.division_id,
+                    [
+                        staged_without_evidence.json()["id"],
+                        staged_with_evidence.json()["id"],
+                    ],
+                ),
+            ).fetchall()
+            ledger_after = conn.execute(
+                "SELECT count(*) AS n FROM alkes.inventory_ledger WHERE division_id=%s",
+                (self.division_id,),
+            ).fetchone()["n"]
+        self.assertEqual([row["status"] for row in statuses], ["draft", "submitted"])
+        self.assertEqual(ledger_after, ledger_before, "GRN staging/submission must not post inventory")
+
     def test_http_line_failure_rolls_back_order_and_idempotency(self):
         number, key = f"HTTP-ROLLBACK-{uuid4().hex}", f"HTTP-ROLLBACK-IDEM-{uuid4().hex}"
         response = self.client.post(
