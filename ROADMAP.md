@@ -3878,3 +3878,18 @@ Validation performed against committed GitHub contents:
   - Backup/restore synthetic smoke #6 (`52330236707`): **SUCCESS**.
   - Odoo 18 bridge acceptance #15 (`52330236691`): **SUCCESS**.
 - This confirms the roadmap/guide documentation changes did not break the app, synthetic recovery pipeline, or Odoo 18 addon CI. It does not change the external live-integration blockers above.
+
+
+## 25.18 Exact current-main verification — 2026-12-28
+
+**Exact current main SHA:** `9d022e60efa7da32d41c021dc288c44ffc6e1d23`.
+
+- Odoo bridge CI **#15** (`52330236691`): **SUCCESS** on the exact SHA. Odoo 18 + PostgreSQL 18 installed the bridge addon and ran four HTTP acceptance tests; 0 failed and 0 errors.
+- Main app CI **#861** (`52330236722`): **SUCCESS, 2/2 jobs** on the exact SHA.
+- Backup/restore synthetic CI **#6** (`52330236707`): **SUCCESS** on the exact SHA. Synthetic PostgreSQL 18 dump, age encryption/decryption and full restore passed.
+- Both Vercel Production deployments for the exact SHA reached **READY**: `lumivara-api` deployment `dpl_E6jdWU8nfEocPG1ei1AurPiNw8yZ`; `lumivara-erp` deployment `dpl_96N9U6PVMb3RQSzBwEX1mdfWTPsi`.
+- These are code/isolated-CI and Vercel publication results only. No live Odoo endpoint was installed or reconciled; no production database dump was uploaded to an independent provider; no real backup was restored. W4 and W5 remain OPEN.
+
+**Additional branch-policy inventory finding:** the separate Neon POC project `flat-water-93355684` (`lumivara-balaka-poc-20261223`) has ten branches including its own `main` and nine historical wave/test branches. It is not the designated operational project `silent-tree-90780174`. No branch or project was deleted because that is destructive and requires explicit owner authorization. GitHub PRs #65–#70 still reference non-main head branches; they were not merged or deleted. No new branch was created during this work.
+
+**Closure:** W4 = isolated Odoo 18 CI PASS, live integration OPEN. W5 = synthetic encrypted restore CI PASS, external backup and real restore OPEN. Overall product remains **NOT PRODUCTION-READY**.
