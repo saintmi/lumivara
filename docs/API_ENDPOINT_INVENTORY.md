@@ -1,3 +1,5 @@
+> **STALE INVENTORY WARNING — 2026-12-29:** The audit basis recorded below predates current main and is not a complete/current route inventory. Rebuild the endpoint inventory from current api/main.py, api/workflows.py, frontend operation definitions and current tests before using route counts or declaring coverage. The active architecture and module boundaries are in [ROADMAP.md](../ROADMAP.md). Legacy Odoo endpoint references are not active product requirements.
+
 # Lumivara API Endpoint Inventory
 
 Audit basis: GitHub `main` at commit `a90eca77eed063995c906df4ed6bcc1c97c6fce4` (2026-12-26). This document inventories routes declared by `api/index.py`, `api/main.py`, and `api/workflows.py`. It is a source-code inventory, not evidence of a live deployment or successful end-to-end execution.
