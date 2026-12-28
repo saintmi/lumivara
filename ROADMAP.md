@@ -118,6 +118,48 @@ The earlier app CI failures on commits `91fac` and `c8c6d7b` were investigated f
 
 **Not yet proven:** real Owner sign-in, real email verification, real password reset, authenticated live division workflows, and end-to-end finance/inventory transactions still require owner-controlled UAT with the actual account. The UI correction does not remove the server-side hard-coded Owner identity in `api/owner_mfa.py`; move that value to protected deployment configuration before customer productization.
 
+#### 0.7 Live schema inventory and execution-gap map — 2026-12-29
+
+The live Neon database was inspected with SELECT/catalog queries only. No production writes or migrations were performed.
+
+| Schema | Tables | Current contents |
+|---|---:|---|
+| `alkes` | 28 | Suppliers/customers/products/UOM/warehouses; purchase orders; GRN staging; batches/serials; QC/quarantine; append-only inventory ledger; recalls; sales orders; picklists; delivery runs; equipment assets/lifecycle/service orders. |
+| `cadas` | 7 | Students, tutors, services, class groups, enrollments, class sessions and attendance. |
+| `core` | 6 | App users, division memberships, divisions, audit events, idempotency and schema migration ledger. |
+| `integration` | 7 | Four master-import tables plus three retained Odoo outbox/reference/attempt tables. |
+| `auth` | 2 | Owner MFA credentials and recovery-code tables. |
+| **Total** | **50** | No `finance` or `tax` schema exists. |
+
+#### 0.7.1 Security and identity evidence
+
+- 48/50 application tables have RLS enabled and forced, supported by 98 policies. The two no-RLS exceptions are `core.divisions` (runtime roles are SELECT-only) and `core.schema_migrations` (not granted to division runtime roles; owner login/read-only only).
+- Runtime division roles have no `BYPASSRLS` privilege.
+- The database has one active `core.app_users` record and two `owner` division-membership rows. This confirms an Owner identity mapping exists; it does not prove that a real Neon Auth sign-in succeeds.
+- `auth.owner_mfa_credentials` and `auth.owner_mfa_recovery_codes` each contain zero rows. The current API status is `enabled=false`, `second_factor_required=false`; Owner second-factor policy remains an explicit F2 decision.
+
+#### 0.7.2 Operational scope and missing workflows
+
+| Workstream | Implemented database/API foundation | Gaps before acceptance |
+|---|---|---|
+| F4 Procurement/receiving | Supplier/product masters, PO/lines, GRN staging/lines, submission workflow. | Supplier invoice matching, AP liability, supplier returns/credit-note lifecycle and full three-way match. |
+| F5 Inventory/QC | Batch/serial traceability, QC, quarantine, append-only stock ledger, FEFO, recalls. | Stock transfers, cycle counts/stocktake, approved adjustments, valuation/costing and full warehouse reconciliation. |
+| F6 Sales/distribution | Sales orders/lines, picklists, delivery runs/orders, returns through stock ledger. | Customer invoicing, AR, credit notes, payment/collection allocation and complete quote-to-cash acceptance. |
+| F6 Equipment | Assets, lifecycle events and service orders. | Preventive-maintenance schedules, calibration register/certificates, warranty claims and full asset 360-degree history. |
+| CADAS operations | Students, tutors, services, class groups, enrollments, sessions and attendance. | Tuition billing, invoices, receipts/payment allocation and finance reconciliation. |
+| F7/F8 Finance/tax | No schema, tables or API routes. | Native GL/AP/AR/cash/bank/reconciliation and Indonesian tax rules/registers/exports remain unimplemented. |
+
+#### 0.7.3 Legacy Odoo containment
+
+- `integration.odoo_outbox`, `integration.odoo_references` and `integration.odoo_sync_attempts` all contain zero rows.
+- No `enqueue_odoo_outbox`/delivery call site was found in current `api/workflows.py`.
+- Neither Vercel Production project has `ODOO_WEBHOOK_URL` or `ODOO_WEBHOOK_SECRET` configured. The Odoo bridge and outbox worker are therefore legacy compatibility assets, not a functioning production integration. Keep the worker disabled; do not add a new Odoo runtime.
+- Retain the empty tables until a separately tested migration/removal plan exists; do not drop them as part of unrelated work.
+
+**F4-F6 status:** operational foundations exist, but they remain PARTIAL until the missing workflows above have implementation, database integration tests, role-isolation tests and owner UAT. **F7/F8:** NOT STARTED. **F9 backup:** BLOCKED until an independently encrypted zero-cost destination and isolated restore are proven.
+
+**F7 dependency requiring owner policy:** define whether Supplier Alkes and CADAS map to one legal entity or separate legal entities before chart-of-accounts, opening-balance and posting controls are designed. Do not infer legal-entity structure from the two operational divisions.
+
 ### A. Integration principle: reuse proven behavior, not another ERP runtime
 
 Lumivara remains the product, UI, API and PostgreSQL 18 system of record. The target remains Vercel serverless + the existing Neon PostgreSQL 18 project/branch `main` + GitHub `main`. Do not install or depend on a second ERP runtime, persistent application server, MariaDB, Odoo, ERPNext/Frappe, paid hosted service or paid API. Do not create a second ledger or a second source of truth.

@@ -223,3 +223,30 @@ All operational routes are mounted under `/v1/{division}`; division authorizatio
 - Route declaration count and green CI do not prove full transaction-level business acceptance or production readiness.
 
 This snapshot supersedes older route counts and statements below that assign the accounting ledger to Odoo. Odoo bridge references are legacy-only and do not authorize live Odoo delivery.
+
+
+## Live Neon schema inventory and workflow gaps — 2026-12-29
+
+Read-only source: Neon project `silent-tree-90780174`, branch `main`, database `lumivara`, PostgreSQL 18.7. No production data was changed.
+
+| Schema | Tables | Current objects |
+|---|---:|---|
+| `alkes` | 28 | Procurement, GRN staging, batches/serials, QC/quarantine, stock ledger, recalls, sales/distribution, equipment/service. |
+| `cadas` | 7 | Students, tutors, services, groups, enrollments, sessions, attendance. |
+| `core` | 6 | Identity, memberships, divisions, audit, idempotency and migrations. |
+| `integration` | 7 | Four import tables plus three empty legacy Odoo tables. |
+| `auth` | 2 | Empty Owner MFA credential and recovery-code tables. |
+| **Total** | **50** | No finance or tax schema. |
+
+RLS is enabled and forced on 48/50 tables with 98 policies. `core.divisions` is the SELECT-only global lookup exception for runtime roles; `core.schema_migrations` is not granted to division runtime roles. Runtime division roles do not have BYPASSRLS.
+
+### Operational gaps from the live schema
+
+- Procurement/receiving exists, but supplier invoices, three-way match and AP do not.
+- Inventory traceability/QC/FEFO/recall exists, but stock transfer, cycle count, valuation/costing and full warehouse reconciliation do not.
+- Sales orders, picklists, delivery and returns exist, but customer invoices, AR, credit notes and payment allocation do not.
+- Equipment assets/lifecycle/service orders exist, but PM schedules, calibration register and warranty claims do not.
+- CADAS tutoring operations exist, but tuition billing and receipts/payment allocation do not.
+- No native finance or tax tables/routes exist; F7/F8 remain not started.
+
+The three legacy Odoo integration tables are empty. Current `api/workflows.py` has no Odoo outbox enqueue/delivery call site, and neither Vercel Production project has Odoo webhook endpoint/secret variables configured. Keep Odoo code/tables classified as legacy compatibility only; do not activate a second ERP runtime.
