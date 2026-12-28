@@ -3841,3 +3841,32 @@ Validation performed against committed GitHub contents:
 - `docs/W4_W5_EXECUTION_GUIDE.md` is the execution checklist and records the exact remaining secrets, provider and restore-runner requirements.
 
 **W4 and W5 remain OPEN.** Code and automation scaffolding are ready, but missing external system access, credentials, destination and approved recovery environment prevent honest closure. Overall product remains **NOT PRODUCTION-READY**.
+
+
+## 25.17 W4/W5 exact-main CI re-audit — 2026-12-28
+
+**Audit baseline:** GitHub `main` at `622e8d79428133162b7db27569750044e10cba65`. No branch was created or checked out for this audit.
+
+### W4 — Odoo bridge CI evidence
+- Odoo 18 bridge acceptance workflow run **#13** (`52329768023`) on the exact main SHA above: **SUCCESS**. The isolated Odoo 18 + PostgreSQL 18 addon installation and acceptance test completed successfully.
+- This upgrades W4's code/CI evidence: signed partner upsert, idempotent replay, changed-payload conflict and invalid-signature rejection are exercised against an actual Odoo 18 CI service container.
+- This is not a live customer Odoo environment. No real Odoo URL, server build/edition, company mapping, secure webhook secret or live receiver installation has been verified. No real supplier/customer import was reconciled against the target `res.partner` records.
+- The worker remains disabled unless `LUMIVARA_ODOO_WORKER_ENABLED=true`; do not enable it until the target and required secrets are securely configured and one controlled reconciliation is approved.
+- **W4 status: CODE + ISOLATED ODOO 18 CI PASS / LIVE INTEGRATION OPEN.** Do not claim W4 complete.
+
+### W5 — backup and restore CI evidence
+- Backup/restore smoke workflow run **#4** (`52329768157`) on the exact main SHA above: **SUCCESS**. Its synthetic PostgreSQL 18 fixture was dumped, encrypted, decrypted and restored successfully in CI.
+- Main application CI run **#859** (`52329768091`) on the same SHA: **SUCCESS**; both `package-and-static` and `postgresql-18-migrations` jobs passed. This includes the current migration/bootstrap, privilege, RLS and workflow integration coverage.
+- The smoke test proves the synthetic local archive/encryption/restore path only. It does not prove a production backup, independent object-storage upload/read-back, or restore of the exact production backup.
+- The scheduled external backup remains gated pending approved provider/bucket/lifecycle and secure GitHub Actions configuration. The restore drill still requires a dedicated isolated PostgreSQL 18 target and secured self-hosted runner.
+- **W5 status: PIPELINE + SYNTHETIC RESTORE CI PASS / EXTERNAL BACKUP + REAL RESTORE OPEN.** Do not claim W5 complete.
+
+### Infrastructure and branch-policy audit finding
+- The designated operational Neon project `silent-tree-90780174` (`lumivara-standalone`) is PostgreSQL 18 and has exactly one ready/default branch: `main` (`br-sparkling-cell-bipuumhs`). Its history retention remains 21,600 seconds (6 hours); no scheduled snapshots are configured. No database write or migration was performed in this audit.
+- A second Neon project, `flat-water-93355684` (`lumivara-balaka-poc-20261223`), still exists and its branch inventory contains `main` plus multiple historical wave/test branches. This conflicts with the roadmap's one-project/one-branch policy. It is not the designated operational project. It was not modified or deleted because deletion is destructive and requires explicit owner authorization.
+- GitHub also reports open PRs #65–#70 whose head refs are not `main`. They were not merged, deleted or rewritten in this audit. The project policy remains direct work on the existing `main`; these legacy PR refs need an explicit disposition before claiming repository-wide one-branch compliance.
+
+### Closure decision
+- W4 and W5 are **not closed**: external live-system evidence and owner-controlled configuration are still absent. CI success is recorded accurately and must not be conflated with production acceptance.
+- No live Odoo transaction, accounting posting, production backup, production restore, Neon branch/project mutation, or secret change was performed.
+- Overall Lumivara remains **NOT PRODUCTION-READY**. W6/release acceptance and owner go-live authorization remain separate gates.
