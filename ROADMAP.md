@@ -3870,3 +3870,11 @@ Validation performed against committed GitHub contents:
 - W4 and W5 are **not closed**: external live-system evidence and owner-controlled configuration are still absent. CI success is recorded accurately and must not be conflated with production acceptance.
 - No live Odoo transaction, accounting posting, production backup, production restore, Neon branch/project mutation, or secret change was performed.
 - Overall Lumivara remains **NOT PRODUCTION-READY**. W6/release acceptance and owner go-live authorization remain separate gates.
+
+
+### Final rerun on documentation-complete main SHA — 2026-12-28
+- After the W4/W5 evidence updates were committed, all three workflows were rerun on exact main SHA `9d022e60efa7da32d41c021dc288c44ffc6e1d23`:
+  - App CI #861 (`52330236722`): **SUCCESS**.
+  - Backup/restore synthetic smoke #6 (`52330236707`): **SUCCESS**.
+  - Odoo 18 bridge acceptance #15 (`52330236691`): **SUCCESS**.
+- This confirms the roadmap/guide documentation changes did not break the app, synthetic recovery pipeline, or Odoo 18 addon CI. It does not change the external live-integration blockers above.
