@@ -37,6 +37,65 @@ Product: Standalone Lumivara operational application for Supplier Alkes and CADA
 
 This addendum is binding for current implementation and supersedes older roadmap text that proposes Odoo as the official ledger, ERPNext/Frappe as runtime, Balaka as a candidate runtime, or any non-main Git branch. Those entries remain historical evidence only and are not execution instructions.
 
+### 0. MARATHON EXECUTION SNAPSHOT — 2026-12-29
+
+**Audit status:** source, CI, live Vercel and live Neon read-only checks completed for the current main snapshot. No failing job was found in the three workflows below, so there was no failing test to auto-fix or rerun. This is an audit checkpoint, not phase acceptance.
+
+**Exact audited source commit:** `f248b161130721e20e739462ac456eb1256a8482` (GitHub `main`).
+
+#### 0.1 Exact-SHA CI evidence
+
+- [Lumivara app CI — run 52352694037](https://github.com/saintmi/lumivara/actions/runs/52352694037): **SUCCESS**. Both `package-and-static` and `postgresql-18-migrations` completed successfully. The jobs covered Python 3.14 package/import checks, Neon Auth JWT and Owner authorization primitives, frontend static/browser checks, catalog/workflow APIs, Ruff lint/format, PostgreSQL 18 migrations, security/RLS, procurement, CADAS tutoring operations, inventory/QC/recall/FEFO, distribution/equipment, import and idempotency/concurrency tests.
+- [Synthetic backup/restore CI — run 52352693978](https://github.com/saintmi/lumivara/actions/runs/52352693978): **SUCCESS**. This proves only the disposable synthetic PostgreSQL 18 dump/encrypt/decrypt/restore fixture.
+- [Legacy Odoo bridge CI — run 52352693966](https://github.com/saintmi/lumivara/actions/runs/52352693966): **SUCCESS**. This is a compatibility test only; it does not reinstate Odoo as a runtime or ledger.
+
+#### 0.2 Live Vercel smoke checks
+
+Both Vercel projects linked to `saintmi/lumivara` published Production deployments for the exact audited SHA `f248b161130721e20e739462ac456eb1256a8482`:
+
+- `lumivara-erp`: deployment `dpl_BMAqqsqka12oFWczxXd6cd1n5ytQ`, state **READY**.
+- `lumivara-api`: deployment `dpl_EnGcpoJ43dGK5eermZKsQpxPuDGX`, state **READY**.
+- `https://lumivara-api.vercel.app/healthz`: HTTP 200, `{"status":"ok","service":"lumivara-api"}`.
+- `https://lumivara-api.vercel.app/readyz`: HTTP 200, `{"status":"ready"}`.
+- Both public root URLs returned HTTP 200. Vercel's runtime-error query returned no error clusters for either project in the selected seven-day window.
+
+The two separate Vercel projects point to the same GitHub repository and exact commit, and both serve the Lumivara shell at `/`. This may be an intentional split, but the topology is not yet documented as necessary; F1 must verify whether one project is redundant before any project is deleted or changed. READY and health endpoints do not prove authenticated business workflows or production readiness.
+
+#### 0.3 Live Neon read-only verification
+
+- Project: `lumivara-standalone` (`silent-tree-90780174`), region `aws-ap-southeast-1`, PostgreSQL 18.
+- Operational branch inventory: exactly one active branch, `main` (`br-sparkling-cell-bipuumhs`); it is the default branch. No Neon branch was created during this audit.
+- Database `lumivara`: PostgreSQL `18.7`; 13 registered migrations and 50 application tables across `alkes`, `auth`, `cadas`, `core` and `integration`.
+- 48 of the 50 application tables have RLS enabled and forced. The two exceptions are deliberate global/control tables: `core.divisions` is SELECT-only for runtime roles; `core.schema_migrations` is not granted to division runtime roles and is readable only by the owner login/read-only roles. Both were checked against actual table privileges.
+- Division runtime roles have `rolbypassrls=false`; the elevated `lumivara_owner` role is the database administration role and must never be used as an application runtime credential.
+- All inspected migration checksum entries are populated with canonical values; no `pending` or `recorded-by-ci` checksum marker remains in the live migration ledger.
+- These checks were SELECT/catalog reads only. No production DDL, migration, data mutation, posting or restore was run.
+
+#### 0.4 Material gaps confirmed against live state and current source
+
+- **F7 Native Finance & Accounting is NOT STARTED:** no `finance` schema, no accounting tables and no finance/accounting/journal/ledger API routes were found in the current database/source inventory.
+- **F8 Indonesia Tax Engine is NOT STARTED:** no `tax` schema or tax API routes were found. The tax specification is an architecture/specification document, not implementation evidence.
+- **Owner MFA is not active:** `api/owner_mfa.py` returns `enabled=false` and `second_factor_required=false`; migration 0013 revokes access to the retained Owner MFA tables from the live Owner auth roles. F2 security acceptance must explicitly resolve the Owner second-factor policy before release.
+- **Production backup remains BLOCKED:** the backup workflow requires S3-compatible endpoint/bucket credentials, an age recipient/identity and a dedicated self-hosted restore target. No zero-cost independent destination plus isolated production restore proof was established. The green synthetic CI job is not production backup evidence.
+- **Legacy Odoo remains present:** Odoo bridge code and a scheduled outbox workflow still exist. The scheduled worker is gated by repository variable `LUMIVARA_ODOO_WORKER_ENABLED` or a manual force input; the actual repository-variable value was not inspected. Keep live delivery disabled and verify the gate before any further run.
+- **Current API inventory:** `api/main.py` declares 9 routes and `api/workflows.py` declares 41 routes (50 total). No finance or tax route is present. The API inventory support document is updated in this same checkpoint.
+
+#### 0.5 OSS-0 source/version due diligence checkpoint
+
+The following source snapshots were verified for evaluation only. No third-party code has been copied into Lumivara.
+
+| Candidate | Pinned source snapshot | License / evidence | Current decision |
+|---|---|---|---|
+| Tryton server | `trytond 8.2.6`; PyPI source archive SHA-256 `6e7f9fbe8745bc51aad6d397a2abb346457152c9df1596e79f61aa32e4d704` | GPL-3.0-or-later; PyPI reports no build provenance for this artifact. Official purchase, stock and accounting module docs remain the behavioral reference. | Reference only; do not add a daemon/server runtime to Vercel. Verify module-specific licenses and dependencies before source reuse. |
+| Dolibarr | Release `24.0.4`, commit `4865620345dcca93e42bad34479d19c850bceea2` | GPL-3-or-later; official release notes and compatibility table list PostgreSQL support. Git tag is unsigned. Its PHP application is not a second Lumivara runtime. | Workflow/acceptance-test reference only; no code import before file-level copyleft/dependency review. |
+| OpenBusinessERP | Release `v18.5.0`, commit `d729ae01c15fd1c72eee4388a9d325014fcbc7cb` | AGPL-3.0; Git tag is unsigned. Its published tax/legal disclaimer does not establish Indonesian tax compliance. | Bounded synthetic/local architecture comparison only; no production dependency or copied code yet. |
+
+Source evidence: [Tryton server package](https://pypi.org/project/trytond/8.2.6/), [Dolibarr 24.0.4 release](https://github.com/Dolibarr/dolibarr/releases/tag/24.0.4), [Dolibarr release compatibility](https://wiki.dolibarr.org/index.php/Releases), [OpenBusinessERP v18.5.0 release](https://github.com/datadrivenconstruction/OpenBusinessERP/releases/tag/v18.5.0), [OpenBusinessERP license and disclaimer](https://github.com/datadrivenconstruction/OpenBusinessERP).
+
+**Wave status:** OSS-0 is **PARTIAL** (source versions and high-level licenses pinned; full file-level license, transitive SBOM, vulnerability, provenance and compatibility audit still open). OSS-1 procurement/inventory implementation, OSS-2 distribution/equipment, OSS-3 native accounting, OSS-4 Indonesian tax and OSS-5 productization are not accepted. Continue independent workstreams in parallel, but serialize commits to this one `main` branch and run exact-SHA CI after each integrated change.
+
+---
+
 ### A. Integration principle: reuse proven behavior, not another ERP runtime
 
 Lumivara remains the product, UI, API and PostgreSQL 18 system of record. The target remains Vercel serverless + the existing Neon PostgreSQL 18 project/branch `main` + GitHub `main`. Do not install or depend on a second ERP runtime, persistent application server, MariaDB, Odoo, ERPNext/Frappe, paid hosted service or paid API. Do not create a second ledger or a second source of truth.

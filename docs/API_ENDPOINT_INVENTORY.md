@@ -1,4 +1,4 @@
-> **STALE INVENTORY WARNING — 2026-12-29:** The audit basis recorded below predates current main and is not a complete/current route inventory. Rebuild the endpoint inventory from current api/main.py, api/workflows.py, frontend operation definitions and current tests before using route counts or declaring coverage. The active architecture and module boundaries are in [ROADMAP.md](../ROADMAP.md). Legacy Odoo endpoint references are not active product requirements.
+> **CURRENT SOURCE SNAPSHOT — 2026-12-29 (current main):** The old audit checkpoints and route tables below are historical evidence and must not be used as current route counts. Current source hashes: `api/main.py` `5003e99d3b85741276f561bcfd36809761231c98`, `api/workflows.py` `caee0b8ff9d6832665d3f3e0b87d14a4c2b61290`, `api/owner_mfa.py` `ddd1e175dd1f713a6d8b79fc9af21afc463bd42c`. Current declared route count is 50: 9 in `api/main.py` and 41 in `api/workflows.py`. Current main source has no Finance/Accounting or Tax API routes; live Neon also has no `finance` or `tax` schema. Owner MFA is not active (`enabled=false`, `second_factor_required=false`). The current route families and exact-SHA live/CI evidence are summarized in the latest checkpoint in [ROADMAP.md](../ROADMAP.md).
 
 # Lumivara API Endpoint Inventory
 
@@ -186,3 +186,40 @@ The Odoo outbox worker is implemented in `scripts/odoo_outbox_worker.py` with le
 - That deployed commit contains the /owner SPA rewrite, Owner MFA API routes, and Neon Managed Auth GET /get-session / Set-Auth-Jwt flow. Owner MFA Production environment variables were created before this deployment.
 - Production Owner URL: https://lumivara-api.vercel.app/owner. The route is deployed, but live password reset/email verification, first TOTP enrollment and a complete authenticated sign-in have not yet been verified.
 - Current main is newer (code commit 0eea4dfa19122e7bb5a136d88cc7970ac1c94d7d plus documentation checkpoint 69c10772d77841dc0771f38a718cc09b7623b9c7). The deployed release therefore does not yet contain the latest quarantine, recall and equipment lifecycle changes.
+
+
+## Current main route inventory snapshot — 2026-12-29
+
+Exact source revision: GitHub `main` audited at `f248b161130721e20e739462ac456eb1256a8482`.
+
+### Core routes — 9 in `api/main.py`
+
+- `GET /healthz`, `GET /readyz`.
+- `GET /v1/{division}/me`.
+- `GET /v1/{division}/catalog/{resource}`.
+- `POST /v1/{division}/imports/preview`.
+- `POST /v1/{division}/imports/{batch_id}/apply`.
+- `GET /v1/{division}/imports`, `GET /v1/{division}/imports/{batch_id}`.
+- `GET /v1/owner/mfa/status`.
+
+### Operational routes — 41 in `api/workflows.py`
+
+- Procurement/receiving: purchase orders, PO submit, GRN staging and submit.
+- Inventory/quality: batches, serials, QC inspections, quarantine open/release, FEFO, QC-released receipts.
+- Recall: create, add/update target, close.
+- CADAS: enrollment create/status, class sessions, attendance, students, tutors, services, class groups, enrollment-by-service and attendance-by-session reports.
+- Sales/distribution: sales orders/status, picklists/reserve/line-pick, delivery runs/dispatch/complete, returns.
+- Equipment: asset create, lifecycle events, service orders/status.
+- Owner/workflow reads: owner inspection catalog, workflow list and detail.
+
+All operational routes are mounted under `/v1/{division}`; division authorization and database role selection remain server-side.
+
+### Current gaps confirmed
+
+- No finance/accounting routes, ledger posting routes, AP/AR, journal, bank reconciliation or financial statement routes.
+- No tax calculation/register/export/Coretax routes.
+- No finance/tax schemas or tables in the live Neon database.
+- Owner MFA status endpoint explicitly reports no second factor required. This is not an accepted MFA control.
+- Route declaration count and green CI do not prove full transaction-level business acceptance or production readiness.
+
+This snapshot supersedes older route counts and statements below that assign the accounting ledger to Odoo. Odoo bridge references are legacy-only and do not authorize live Odoo delivery.

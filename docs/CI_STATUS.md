@@ -23,3 +23,17 @@ The PostgreSQL 18 job applies ordered migrations to an empty disposable CI datab
 - A Vercel READY deployment proves build/publication, not live authentication, database readiness, business workflow acceptance, finance/tax correctness or recoverability.
 - No production migration, destructive DDL, real finance posting, restore or paid service activation without explicit owner authorization.
 - Never expose secrets in logs, docs, commits or chat.
+
+## Exact current-main evidence — 2026-12-29
+
+Audited commit: `f248b161130721e20e739462ac456eb1256a8482`.
+
+| Workflow | Run | Result | Interpretation |
+|---|---:|---|---|
+| [Lumivara app CI](https://github.com/saintmi/lumivara/actions/runs/52352694037) | 52352694037 | **SUCCESS** — both jobs | Python 3.14 static/import/browser checks, Ruff, PostgreSQL 18 migrations and integration tests passed on the exact audited SHA. |
+| [Synthetic backup/restore CI](https://github.com/saintmi/lumivara/actions/runs/52352693978) | 52352693978 | **SUCCESS** | Synthetic PostgreSQL 18 dump/encryption/decryption/restore only; not proof of production backup destination or production restore. |
+| [Legacy Odoo bridge acceptance](https://github.com/saintmi/lumivara/actions/runs/52352693966) | 52352693966 | **SUCCESS** | Compatibility test only; Odoo remains legacy and is not an active runtime/ledger. |
+
+No failing job was present in these exact-SHA runs; therefore no auto-fix/retest cycle was triggered. The latest Vercel Production deployments for both `lumivara-erp` and `lumivara-api` are READY at the same SHA. Live `/healthz` and `/readyz` on `lumivara-api.vercel.app` both returned HTTP 200. Vercel runtime-error queries returned no error clusters in the selected seven-day window.
+
+The active backup workflow still requires a configured independent S3-compatible destination, age recipient/identity and isolated restore target. Those production settings and a zero-cost independent restore proof remain unverified; keep F12 BLOCKED. The Odoo scheduled worker remains legacy and must be disabled; its gate is controlled by the `LUMIVARA_ODOO_WORKER_ENABLED` repository variable or manual force input, whose current value was not inspected.
