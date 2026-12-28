@@ -1,3 +1,5 @@
+> **HISTORICAL PLAN — 2026-12-29:** This document describes the former Frappe/ERPNext implementation sequence. It is not the active phase plan. Use [ROADMAP.md](../ROADMAP.md), section “Active delivery plan v2 — strict-free serverless architecture”, for all current priorities and acceptance gates. Preserve this document as historical evidence until its dependencies and records are reconciled.
+
 # Development Plan — Frappe App
 
 The authoritative business roadmap is [ROADMAP.md](../ROADMAP.md) in this repository (`saintmi/lumivara`). The historical `saintmi/lumivara-erp` repository is supporting documentation only and is not an authoritative roadmap. This document sequences application code only.
