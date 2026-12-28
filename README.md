@@ -1,31 +1,48 @@
-# Lumivara — Standalone Application
+# Lumivara — Modular Serverless Operations Platform
 
-<aside>
-**Current acceptance status — 2026-12-27: NEON MAIN MIGRATIONS 0001–0012 APPLIED; 50 TABLES, 48 FORCED-RLS TABLES, 98 POLICIES VERIFIED.** CI #771 and #772 passed, including PostgreSQL 18 integration tests for quarantine release/rejection, recall closure, equipment service lifecycle and Chromium browser E2E. Owner login uses the verified Neon Auth email/password session; server-side Owner identity and both active division memberships are checked against Neon PostgreSQL before read-only cross-division inspection is granted. Owner identity and both division memberships are provisioned. The READY Production deployment includes the /owner page and its Neon Auth session-JWT flow; access it at https://lumivara-api.vercel.app/owner. Owner login acceptance still requires a real browser test using the owner's Neon Auth password. The deployed commit is behind current main, so the newest workflow changes are not live. Odoo delivery still requires the real webhook URL and secret. A pre-marathon manual Neon snapshot exists; scheduled backups are disabled for this project and a restore drill is blocked by the main-only branch rule. **Overall status: NOT PRODUCTION-READY.**
-</aside>
+**Authoritative roadmap:** [ROADMAP.md](ROADMAP.md)  
+**Current product status:** NOT PRODUCTION-READY  
+**Runtime target:** Vercel serverless + existing Neon PostgreSQL 18 + GitHub main  
+**Cost constraint:** free services only; no paid runtime dependency without explicit owner decision.
 
-## Target architecture
+## Binding architecture
 
-- Frontend: Vercel.
-- Backend/API: server-side Vercel functions or a separately deployed API service when required.
-- Operational database: Neon PostgreSQL 18.
-- Database migrations: versioned SQL in GitHub, applied to Neon `main`.
-- Business divisions: Supplier Alkes and CADAS, with separate operational access and owner cross-division inspection.
-- Accounting: Odoo is the sole official GL/AR/AP ledger. Lumivara stores Odoo references, handoff state and reconciliation evidence only.
+Lumivara is a standalone modular application for Supplier Alkes distribution operations and CADAS tutoring administration. It uses the existing Neon PostgreSQL 18 operational project and its single main branch. The current implementation baseline is a Python/FastAPI API and static HTML/JavaScript frontend published through Vercel.
 
-## Database authority
+- Hosting: Vercel serverless only; no VPS, persistent worker, or separately hosted application server.
+- Database: existing Neon PostgreSQL 18 project, exactly one main branch.
+- Source and migrations: GitHub main only.
+- Finance and accounting: native Lumivara double-entry ledger, to be built and independently accepted.
+- Tax: native deterministic, versioned tax rules and document preparation; Coretax submission is manual by default.
+- Odoo, ERPNext/Frappe and MariaDB: legacy/reference only, not runtime dependencies.
+- CADAS academic content and assessment remain in saintmi/cadas-cara-cerdas. Lumivara cadas is tutoring operations only.
+- FRTS remains independent.
 
-Neon project: `lumivara-standalone` (`silent-tree-90780174`)  
-Database: `lumivara`  
-PostgreSQL: `18.7`, Singapore (`aws-ap-southeast-1`)  
-Authoritative branch: `main` (`br-sparkling-cell-bipuumhs`) — exactly one branch
+## Current database baseline
 
-**Absolute Neon branch policy: exactly one branch named `main`; never create or use another branch for any reason.** Do not use MariaDB for local development, CI, staging or production.
+Project: lumivara-standalone (silent-tree-90780174)  
+Database: lumivara  
+PostgreSQL: 18  
+Authoritative branch: main (br-sparkling-cell-bipuumhs)
 
-## Migration status and acceptance
+Never create or use another GitHub or Neon branch. Do not create another Neon project to bypass quotas. No production migration, destructive DDL, opening-balance import, live accounting posting or restore without explicit owner authorization.
 
-The existing code in this repository was pinned to Frappe `v16.66.0` and ERPNext `v16.63.0`, with a MariaDB-based install workflow. That stack cannot be moved to Neon by changing a connection string. It is legacy reference material and is not an accepted Neon runtime.
+## Acceptance status
 
-The standalone replacement must implement PostgreSQL schema, row-level security, server-side authorization, division isolation, transactional inventory lifecycles, idempotent Odoo handoff, audit lineage, and backup/restore. Do not claim completion until the new application and migrations pass PostgreSQL 18 acceptance against Neon.
+The repository contains migrations 0001–0013 and CI tests for PostgreSQL 18, division RLS, role boundaries, procurement/GRN evidence, inventory/QC/recall/FEFO, CADAS tutoring operations, workflow APIs and idempotency. The last recorded CI runs on the pre-roadmap-update main SHA are documented in ROADMAP.md.
 
-See the [NeonDB standalone migration plan](docs/NEONDB_STANDALONE_MIGRATION.md), [API endpoint inventory](docs/API_ENDPOINT_INVENTORY.md) and the [authoritative roadmap](ROADMAP.md).
+CI success and Vercel READY do not prove live authentication, end-to-end production workflows, native accounting, tax correctness, private-file storage, independent backup/restore or free-tier capacity. Those remain explicit roadmap gates.
+
+## Product modules
+
+1. Shared identity, division isolation, authorization and audit.
+2. Shared master data and secure document references.
+3. Supplier Alkes procurement and receiving.
+4. Inventory, QC, quarantine, FEFO, batch/serial traceability and recall.
+5. Sales, dispatch, returns and equipment lifecycle.
+6. Native finance: GL, AP, AR, cash/bank, reconciliation and financial statements.
+7. Indonesian tax rules, registers, exports and manual Coretax handoff.
+8. CADAS tutoring operations and optional minimal integration with CADAS-Cara-Cerdas.
+9. Recovery, observability, capacity and production acceptance.
+
+See ROADMAP.md for detailed phases, subphases, dependencies, status and exit criteria.
