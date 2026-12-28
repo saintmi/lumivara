@@ -3813,3 +3813,31 @@ Validation performed against committed GitHub contents:
 - Overall product remains **NOT PRODUCTION-READY**.
 
 **Guardrails unchanged:** work directly on existing GitHub `main`; one existing Neon project and its one existing `main` branch; PostgreSQL 18 only; no new branches/projects; no secrets in Git/chat; no destructive DDL, identity cutover, accounting posting, production restore or real transaction acceptance without explicit owner authorization.
+
+
+## 25.16 W4/W5 execution — automation and evidence prepared, live dependencies outstanding — 2026-12-28
+
+### W4 — Odoo bridge
+- Added an Odoo 18 addon acceptance suite covering signed supplier upsert, exact idempotent replay, changed-payload HTTP 409 and invalid-signature HTTP 401.
+- Added `.github/workflows/odoo-bridge-ci.yml` to install and test the addon against an isolated Odoo 18 + PostgreSQL 18 CI database.
+- Added `.github/workflows/odoo-outbox-worker.yml`: five-minute schedule, batch size 20, bounded retry/dead-letter behavior, and an explicit repository-variable gate `LUMIVARA_ODOO_WORKER_ENABLED=true`. It does not claim rows while disabled.
+- Added `docs/W4_W5_EXECUTION_GUIDE.md` with exact secure configuration and installation steps.
+- The addon targets Odoo **18.0**. No actual Odoo instance URL/version/company is present in the repository or available connected runtime. The connected Railway projects do not expose a Lumivara Odoo service. No live addon install, endpoint test, or real supplier/customer reconciliation has occurred.
+- W4 is **IMPLEMENTED IN CODE / LIVE-INTEGRATION BLOCKED**. Do not enable the worker until the real Odoo 18 target and the three required Actions/Odoo secrets are configured and one controlled reconciliation is approved.
+
+### W5 — encrypted backup and restore pipeline
+- Added `.github/workflows/backup.yml`: daily schedule at 17:30 UTC (01:30 Balikpapan), gated by `LUMIVARA_BACKUP_ENABLED=true`; custom-format PostgreSQL 18 `pg_dump`, age public-key encryption, S3-compatible upload, SHA-256 sidecar, object read-back checksum, remote object-size verification and source-SHA manifest.
+- Added an optional full restore drill, manually dispatched only, on a dedicated self-hosted runner labelled `lumivara-secure-restore`. It decrypts the backup on that isolated runner, refuses a Neon or exact production target, restores into a dedicated PostgreSQL 18 target, and checks migration/table inventory.
+- The backup workflow is intentionally disabled until the external bucket, lifecycle policy, scoped credentials, encryption recipient and Actions secrets are configured. The restore drill is also blocked until the private age identity, isolated restore URL and secure runner exist.
+- Rechecked Neon: project `silent-tree-90780174`, PostgreSQL 18, exactly one branch `main` (`br-sparkling-cell-bipuumhs`); history retention remains 6 hours; automatic snapshot schedule is empty; one manual snapshot exists (`lumivara-main-pre-marathon-2026-12-27`, expires 2027-01-26).
+- Current Neon plan is Free. Neon documentation states automated snapshot schedules are available on paid plans; snapshot storage is priced at $0.09/GB-month. One manual snapshot already exists under the Free-plan limit. No plan upgrade, retention change, paid schedule, bucket creation or external storage spend was initiated.
+- W5 is **PIPELINE IMPLEMENTED / ACTIVATION AND RESTORE DRILL BLOCKED**. It is not complete until a successful encrypted backup reaches an independent provider and that exact backup is restored and verified in an isolated PostgreSQL 18 environment.
+
+### Evidence and safety
+- No production business rows, production schema or Neon branch were changed for W4/W5.
+- No live Odoo partner records were created and no accounting posting was made.
+- No production backup was executed or uploaded; no restore was performed.
+- No new GitHub branch, Neon branch or Neon project was created.
+- `docs/W4_W5_EXECUTION_GUIDE.md` is the execution checklist and records the exact remaining secrets, provider and restore-runner requirements.
+
+**W4 and W5 remain OPEN.** Code and automation scaffolding are ready, but missing external system access, credentials, destination and approved recovery environment prevent honest closure. Overall product remains **NOT PRODUCTION-READY**.
