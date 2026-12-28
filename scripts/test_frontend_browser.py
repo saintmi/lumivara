@@ -197,12 +197,11 @@ def main() -> None:
             browser = playwright.chromium.launch()
             page = browser.new_page()
             page.on("pageerror", lambda error: print("BROWSER PAGE ERROR:", error))
-            page.on(
-                "console",
-                lambda message: print("BROWSER CONSOLE ERROR:", message.text)
-                if message.type == "error"
-                else None,
-            )
+            def log_console(message) -> None:
+                if message.type == "error":
+                    print("BROWSER CONSOLE ERROR:", message.text)
+
+            page.on("console", log_console)
             page.route("**/lumivara/auth/**", auth_mock)
             page.route("**/v1/**", api_mock)
             base_url = f"http://127.0.0.1:{server.server_port}"
