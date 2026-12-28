@@ -110,6 +110,8 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             "sub": self.cadas_operator_subject
         }
         try:
+            enrollment_read = self.client.get("/v1/cadas/workflows/enrollments?limit=10")
+            self.assertEqual(enrollment_read.status_code, 200, enrollment_read.text)
             response = self.client.put(
                 f"/v1/cadas/class-sessions/{uuid4()}/attendance",
                 json={
