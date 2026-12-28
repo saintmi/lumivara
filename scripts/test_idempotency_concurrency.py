@@ -12,9 +12,8 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from uuid import uuid4
 
-from fastapi import HTTPException
-
 import psycopg
+from fastapi import HTTPException
 from lumivara_test_guard import connect_test_db, get_test_dsn, validate_test_env
 from psycopg.rows import dict_row
 
