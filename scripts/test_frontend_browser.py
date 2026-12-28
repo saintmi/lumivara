@@ -287,6 +287,16 @@ def main() -> None:
             page.wait_for_selector("#page-transactions.active")
             assert page.locator('[data-page="imports"]').is_visible()
 
+            # Every Supplier Alkes operation must render without a raw JSON editor or unresolved lookup.
+            for operation_index in range(26):
+                page.select_option("#tx-operation", index=operation_index)
+                page.wait_for_function(
+                    "document.getElementById('tx-form').dataset.ready === 'true'"
+                )
+            page.select_option("#tx-operation", index=0)
+            page.wait_for_function(
+                "document.getElementById('tx-form').dataset.ready === 'true'"
+            )
             assert page.locator("#tx-payload").count() == 0
             assert page.locator("#tx-path-params").count() == 0
             page.wait_for_selector('#tx-form [data-path="supplier_id"]')
@@ -352,7 +362,15 @@ def main() -> None:
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
             page.wait_for_selector("#page-transactions.active")
+            for operation_index in range(4):
+                page.select_option("#tx-operation", index=operation_index)
+                page.wait_for_function(
+                    "document.getElementById('tx-form').dataset.ready === 'true'"
+                )
             page.select_option("#tx-operation", index=3)
+            page.wait_for_function(
+                "document.getElementById('tx-form').dataset.ready === 'true'"
+            )
             page.wait_for_selector('#tx-path-form [data-path="session_id"]')
             page.select_option('#tx-path-form [data-path="session_id"]', "SESSION-1")
             page.select_option('#tx-form [data-path="records.0.student_id"]', "STU-1")
