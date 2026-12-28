@@ -106,7 +106,7 @@ def main() -> None:
         if path == "/healthz":
             fulfill(route, {"status": "ok"})
         elif path == "/v1/owner/mfa/status":
-            if state["email"] == "koenbroto@gmail.com":
+            if state["email"] == "owner@example.test":
                 fulfill(route, {"owner": state["email"], "enabled": False})
             else:
                 fulfill(route, {"detail": "Owner identity required"}, 403)
@@ -257,10 +257,11 @@ def main() -> None:
             }
             assert page.locator("#auth-login-step").is_visible()
 
+            page.fill("#auth-email", "owner@example.test")
             page.click("#auth-verify-email")
             page.wait_for_selector("#auth-email-verify-step:not([hidden])")
             assert state["email_otp_payload"] == {
-                "email": "koenbroto@gmail.com",
+                "email": "owner@example.test",
                 "type": "email-verification",
             }
             page.fill("#email-verification-code", "abc123")
@@ -276,6 +277,7 @@ def main() -> None:
             assert state["email_verified"] is True
 
             page.goto(base_url, wait_until="domcontentloaded")
+            page.fill("#auth-email", "owner@example.test")
             page.fill("#auth-password", "browser-test-password")
             login_toggle = (
                 page.locator("#auth-password").locator("xpath=..").locator("button.password-toggle")
@@ -294,7 +296,7 @@ def main() -> None:
 
             state["signed_in"] = False
             page.reload(wait_until="domcontentloaded")
-            page.fill("#auth-email", "koenbroto@gmail.com")
+            page.fill("#auth-email", "owner@example.test")
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
             page.wait_for_selector("#page-owner.active")

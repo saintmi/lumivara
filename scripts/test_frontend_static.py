@@ -27,8 +27,10 @@ def test_frontend_is_publishable_and_honest():
     assert "DATABASE_URL_" not in html
     assert "JWT_JWKS_URL" not in html
     assert "Bearer " not in html
-    assert "password" not in html.lower() or "kata sandi" in html.lower()
+    assert 'id="auth-password" type="password"' in html
 
+
+test_frontend_is_publishable_and_honest()
 
 html = Path("public/index.html").read_text(encoding="utf-8")
 assert 'id="auth-overlay"' in html
