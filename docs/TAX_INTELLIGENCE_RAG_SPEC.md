@@ -1,3 +1,5 @@
+> **ARCHITECTURE OVERRIDE — 2026-12-29:** Any statement below assigning the official accounting/tax ledger to Odoo is superseded. Lumivara's active target is a native finance and deterministic tax engine under the strict-free serverless architecture in [ROADMAP.md](../ROADMAP.md). This document remains a specification for tax-source provenance, effective-date retrieval, citations and RAG safety; it does not authorize Odoo integration, paid model/API usage, automatic Coretax submission or external processing of identifiable taxpayer data.
+
 # Lumivara Tax Intelligence — RAG & Knowledge Base Specification
 
 Status: **Architecture specification — implementation not yet verified**  
