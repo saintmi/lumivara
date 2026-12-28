@@ -85,3 +85,14 @@ Do not increase Neon history retention or enable paid scheduled snapshots withou
 - Recorded source SHA, backup object key, encrypted checksum, restore timestamp, schema/table/migration checks, measured RPO/RTO and reviewer evidence.
 
 Until the external destination and secure restore target are configured and a full restore passes, W5 remains **IMPLEMENTED / EXECUTION BLOCKED**, not complete.
+
+
+## 2026-12-28 exact-main verification update
+
+- Audited main SHA `622e8d79428133162b7db27569750044e10cba65`.
+- Odoo 18 bridge CI run #13 (`52329768023`): SUCCESS. Isolated Odoo 18 + PostgreSQL 18 addon install and acceptance tests passed. This is CI evidence, not a live target Odoo reconciliation.
+- Backup/restore smoke run #4 (`52329768157`): SUCCESS. Synthetic PostgreSQL 18 dump/encrypt/decrypt/restore passed. This is not a production backup or independent bucket restore.
+- Main application CI run #859 (`52329768091`): SUCCESS, both jobs passed on the same SHA.
+- W4 remains open until the real Odoo 18 endpoint/addon installation, secure runtime secrets and a controlled partner reconciliation are evidenced.
+- W5 remains open until an approved independent bucket/lifecycle, scheduled encrypted backup, read-back verification and restore of that exact backup into the isolated PostgreSQL 18 target are evidenced.
+- No live Odoo record, accounting posting, production backup/restore, Neon branch or project was changed. Keep both feature gates disabled until their secure prerequisites are complete.
