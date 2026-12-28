@@ -3731,3 +3731,37 @@ Validation performed against committed GitHub contents:
 5. W6: resolve Vercel CI deployment gating, security/observability alerts, operational runbooks and integrated UAT.
 
 **Guardrails:** GitHub `main` only; the existing Neon project and its sole `main` only; PostgreSQL 18 only; no new branches/projects; no secrets in Git/chat; no production data mutation, destructive DDL, identity cutover, accounting posting or restore without explicit owner authorization.
+
+
+## 25.14 Idempotency replay and changed-payload conflict acceptance — 2026-12-28
+
+**W3 acceptance expansion**
+- Extended `scripts/test_idempotency_concurrency.py` with a PostgreSQL-backed acceptance test for three distinct outcomes using one operation/key:
+  1. First request stores the original response.
+  2. An exact same-key/same-payload replay returns the original response.
+  3. Reusing that key with a changed payload is rejected with HTTP 409.
+- Existing concurrent same-key test remains in place and verifies that two concurrent requests converge on one committed response and one idempotency ledger row.
+- The implementation uses PostgreSQL transaction-scoped advisory locking. PostgreSQL documents that transaction-level advisory locks wait on conflicting locks and are released automatically at transaction end; see the [PostgreSQL 18 explicit-locking documentation](https://www.postgresql.org/docs/18/explicit-locking.html).
+- First CI attempt #817 identified only a Ruff import-order issue in the new test. The PostgreSQL 18 integration job passed, including the new replay/conflict test; import ordering was corrected without changing application runtime code.
+- CI #818 (`52244498864`) on exact SHA `a713c59f2a9426cc033300755778220b7391be34`: **SUCCESS, 2/2 jobs**.
+  - `package-and-static`: PASS — frontend/browser acceptance, catalog API, 41-route workflow contract, idempotency header contract, Ruff lint and format.
+  - `postgresql-18-migrations`: PASS — PostgreSQL 18 migration/business integration suite, including concurrent same-key replay, exact replay and changed-payload HTTP 409.
+- Both Vercel Production deployments for the same SHA reached READY:
+  - `lumivara-api`: `dpl_8evgW1rEUWaNuMj2cMWmxHugxKCE`.
+  - `lumivara-erp`: `dpl_7zJk2ie2btU9oY3uHhizcPJDc27g`.
+- These are code publication/build results only. This commit changes a test file; it does not deliver the planned guided transaction UI or prove live production HTTP/auth acceptance.
+
+**W3 remaining**
+- Guided division-aware transaction forms, lookup selectors, required-field validation and workflow-specific state/error handling remain OPEN. The current transaction screen still accepts generic JSON and manually entered path UUIDs.
+- Broader workflow lifecycle/negative-role tests for each business operation remain OPEN beyond the existing 41-route contract, mutation role boundary and idempotency tests.
+- Same-key/same-payload replay, changed-payload conflict and concurrent same-key behavior are now covered by the isolated PostgreSQL 18 CI suite; this is not a live production load/concurrency test.
+
+**W2 recheck**
+- Read-only Neon Auth inspection still reports the shared Neon SMTP provider (`auth@mail.myneon.app`), not a custom SMTP provider. Email/password remains enabled and email verification is required. The Owner account's previous verified state does not prove a fresh password-reset email or successful live sign-in.
+- Owner action remains required: configure a custom SMTP provider and verified sender domain in Neon Console, then request and complete a real password reset/sign-in test. Do not send SMTP credentials in chat or Git.
+
+**Guardrails and release posture**
+- GitHub `main` only; existing Neon project and sole `main` only; PostgreSQL 18 only; no new branches/projects; no secrets in Git/chat.
+- Do not enable identity cutover, production transactions, accounting postings, destructive DDL or restore without explicit authorization and completed acceptance.
+- Vercel Git integration continues to publish on push before CI completes; release gating remains OPEN.
+- Overall product remains **NOT PRODUCTION-READY**.
