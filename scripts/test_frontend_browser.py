@@ -211,6 +211,7 @@ def main() -> None:
             browser = playwright.chromium.launch()
             page = browser.new_page()
             page.on("pageerror", lambda error: print("BROWSER PAGE ERROR:", error))
+
             def log_console(message) -> None:
                 if message.type == "error":
                     print("BROWSER CONSOLE ERROR:", message.text)
@@ -386,9 +387,7 @@ def main() -> None:
                     "document.getElementById('tx-form').dataset.ready === 'true'"
                 )
             page.select_option("#tx-operation", index=3)
-            page.wait_for_function(
-                "document.getElementById('tx-form').dataset.ready === 'true'"
-            )
+            page.wait_for_function("document.getElementById('tx-form').dataset.ready === 'true'")
             page.wait_for_selector('#tx-path-form [data-path="session_id"]')
             page.select_option('#tx-path-form [data-path="session_id"]', "SESSION-1")
             page.select_option('#tx-form [data-path="records.0.student_id"]', "STU-1")
