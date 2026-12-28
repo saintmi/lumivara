@@ -35,7 +35,7 @@ jobs:
           ODOO_LUMIVARA_WEBHOOK_SECRET: odoo-bridge-ci-only-secret
         run: |
           set -euo pipefail
-          docker run --rm --network host \
+          docker run --rm --network host --entrypoint odoo \
             -v "$GITHUB_WORKSPACE/odoo_addons:/mnt/extra-addons:ro" \
             -e ODOO_LUMIVARA_WEBHOOK_SECRET \
             odoo:18.0 \
