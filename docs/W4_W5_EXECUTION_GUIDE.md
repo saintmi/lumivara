@@ -1,3 +1,5 @@
+> **LEGACY NOTICE — 2026-12-29:** This guide documents the former Odoo bridge and S3 backup implementation. Under the active strict-free serverless architecture in [ROADMAP.md](../ROADMAP.md), Odoo delivery is not an active integration and must not be enabled. The S3 workflow is scaffolding only and is not an approved zero-cost backup solution. Do not configure paid services or secrets from this guide. Retain the remainder as historical implementation/evidence until the dependency audit authorizes removal.
+
 # W4 and W5 execution guide
 
 Updated: 2026-12-28  
