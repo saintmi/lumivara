@@ -26,7 +26,8 @@ def test_frontend_is_publishable_and_honest():
     assert "installPasswordVisibility" in html and "MutationObserver" in html
     assert "DATABASE_URL_" not in html
     assert "JWT_JWKS_URL" not in html
-    assert "Bearer " not in html
+    assert 'Authorization:"Bearer "+token' in html
+    assert "Bearer eyJ" not in html
     assert 'id="auth-password" type="password"' in html
 
 
