@@ -1,3 +1,5 @@
+> **SUPERSEDED — 2026-12-29:** This runbook contains historical Frappe/ERPNext, MariaDB, Redis, Odoo and persistent-worker assumptions. It is not an active deployment procedure. Follow the strict-free Vercel + Neon PostgreSQL 18 serverless architecture and the F0–F9 acceptance gates in [ROADMAP.md](../../ROADMAP.md). Do not run any command below against production without a new serverless-specific runbook and explicit owner authorization. Retained for historical audit only.
+
 # Lumivara release readiness and recovery runbook
 
 Status: **Preparation only — no production deployment authorized**  
