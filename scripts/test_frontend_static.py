@@ -47,7 +47,7 @@ for marker in (
     'function renderOperationForm()',
     'function loadLookup(resource)',
     'function isOptionalField(key)',
-    'data-kind="multi"',
+    'multiple?"multi":"lookup"',
 ):
     assert marker in html, marker
 assert 'id="tx-payload"' not in html
