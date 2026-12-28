@@ -53,9 +53,9 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                    VALUES (%s,%s,'operator')""",
                 (operator["id"], did),
             )
-            cadas_id = conn.execute(
-                "SELECT id FROM core.divisions WHERE code='cadas'"
-            ).fetchone()["id"]
+            cadas_id = conn.execute("SELECT id FROM core.divisions WHERE code='cadas'").fetchone()[
+                "id"
+            ]
             cadas_operator = conn.execute(
                 """INSERT INTO core.app_users(auth_subject,email,display_name,is_active)
                    VALUES (%s,%s,'CI HTTP CADAS Operator',true) RETURNING id""",
@@ -106,9 +106,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
             app.dependency_overrides[verified_claims] = lambda: {"sub": self.subject}
 
     def test_cadas_operator_cannot_mutate_attendance(self):
-        app.dependency_overrides[verified_claims] = lambda: {
-            "sub": self.cadas_operator_subject
-        }
+        app.dependency_overrides[verified_claims] = lambda: {"sub": self.cadas_operator_subject}
         try:
             enrollment_read = self.client.get("/v1/cadas/workflows/enrollments?limit=10")
             self.assertEqual(enrollment_read.status_code, 200, enrollment_read.text)
@@ -588,7 +586,9 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 (self.division_id,),
             ).fetchone()["n"]
         self.assertEqual([row["status"] for row in statuses], ["draft", "submitted"])
-        self.assertEqual(ledger_after, ledger_before, "GRN staging/submission must not post inventory")
+        self.assertEqual(
+            ledger_after, ledger_before, "GRN staging/submission must not post inventory"
+        )
 
     def test_http_line_failure_rolls_back_order_and_idempotency(self):
         number, key = f"HTTP-ROLLBACK-{uuid4().hex}", f"HTTP-ROLLBACK-IDEM-{uuid4().hex}"
