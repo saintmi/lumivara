@@ -4744,16 +4744,41 @@ Status labels: NOT STARTED / IN PROGRESS / BLOCKED / ACCEPTED. A phase can be ma
 - Equipment serial registry, installation, commissioning, warranty, PM, calibration, service contracts and 360 history.
 **Exit:** end-to-end quote-to-cash and equipment lifecycle tests; all stock and finance handoffs reconcile.
 
+## F7 architecture decision — two independent legal entities
+
+**Decision owner confirmation, 2026-12-29:** Supplier Alkes and CADAS are **two separate legal entities**, not divisions of one legal entity.
+
+- Supplier Alkes maps to existing operational division `supplier_alkes`.
+- CADAS maps to existing operational division `cadas`.
+- The current Neon `core.divisions` rows are operational security scopes. They must not be treated as proof of legal identity, tax registration, or permission to combine accounting books.
+- Lumivara remains one application and one Neon project/database, but maintains two legally separate accounting books. Each legal entity owns its own chart of accounts, fiscal periods, journals, numbering sequences, tax registrations, bank/cash accounts, AP/AR control accounts, fixed assets and statutory reports.
+- Every financial document, journal header/line, tax artifact and reconciliation record must carry a non-null `legal_entity_id`. Enforce composite foreign keys so journal lines, subledger documents and source documents cannot cross legal entities.
+- Operational `division_id` remains on existing Alkes/CADAS source records. A controlled, immutable mapping links each operational division to exactly one legal entity. Financial posting derives and verifies the legal entity from the source record on the server; never trust a client-supplied entity ID.
+- Inter-entity transactions are not ordinary cross-division transfers. They require explicit counterparty, documented source evidence, reciprocal due-to/due-from entries, independent approval and matching reconciliation in both books. Do not auto-post or consolidate them in the first F7 release.
+- No consolidated GL, consolidated tax filing, shared cash pool, cross-entity netting or shared opening balance is implied. If a future management consolidation is required, it must be a separate non-statutory reporting layer with elimination controls and explicit owner approval.
+- Do not invent registered legal names, NPWP/NITKU, NIB, VAT status, addresses, tax office, currency or opening balances. These are controlled onboarding facts and must be provided/verified before production posting or F8 activation.
+
+### Required F7/F8 build sequence
+
+1. **F3 legal master:** add legal-entity master and one-to-one division mapping; store verified registration facts with effective dates and source evidence. Keep the two entity identities separate.
+2. **F7 foundation:** entity-scoped COA, account classes/control-account mapping, fiscal years/periods, journals, journal numbering, immutable posted journal and lines, reversal links, idempotency, period close/lock and audit trail.
+3. **F7 subledgers:** separate AP, AR, cash/bank, fixed assets and inventory valuation per entity; require source-to-GL reconciliation.
+4. **F7 reports:** separate trial balance, GL, P&L, balance sheet, cash flow, aging, tax control accounts and period-close schedules for each entity.
+5. **F8 tax:** maintain independent tax profiles and effective-dated PPN/PPh rules per legal entity; tax document sequences, withholding/collection evidence and DJP/Coretax exports must be entity-bound.
+6. **Acceptance:** cross-entity negative tests at API, DB/RLS, report, export, attachment and RAG layers; golden double-entry journals; concurrent/idempotent posting; balanced trial balance; subledger-to-GL reconciliation; locked-period rejection; linked reversal; per-entity tax golden fixtures.
+
+**Gate:** the owner has resolved the legal-entity count and boundary. F7 architecture is now **UNBLOCKED FOR DESIGN/IMPLEMENTATION**. Production accounting setup, tax activation, opening balances and live posting remain blocked until the actual legal registration data, COA approval and finance owner authorization are supplied. No production migration is applied by this decision alone.
+
 ### F7 — Native Finance & Accounting
-- Indonesian-ready configurable chart of accounts and accounting dimensions.
+- Two independent legal-entity books (Supplier Alkes and CADAS), each with its own Indonesian-ready configurable chart of accounts, accounting dimensions, fiscal periods, journal sequences and tax identity; no cross-entity posting by default.
 - Double-entry journal engine with balanced posting, immutable posted journals, linked reversal, idempotency and period locks.
 - AP/AR subledgers, aging, allocation, cash/bank, statement import and reconciliation.
 - Inventory valuation, landed cost, COGS, revenue recognition and source-document accounting maps.
 - Fixed assets/depreciation, accruals, prepayments, budgets and cost centers as approved scope.
 - Trial balance, general ledger, P&L, balance sheet, cash flow and audit schedules.
-- Reconciliation from procurement/sales/inventory/tax subledgers to GL.
+- Reconciliation from procurement/sales/inventory/tax subledgers to each legal entity's GL; cross-entity transactions require reciprocal, independently approved and reconciled entries.
 - No AI-generated direct posting. Any assisted journal must be previewed, validated and approved by an authorized human.
-**Exit:** independent accounting test pack, golden journals, balanced trial balance, subledger reconciliation, period close/reopen controls, finance owner UAT. No opening balances or live postings before explicit approval.
+**Exit:** independent accounting test pack for each legal entity, golden journals, balanced per-entity trial balances, subledger reconciliation, period close/reopen controls, cross-entity isolation tests and finance owner UAT. No opening balances or live postings before verified registration data and explicit approval.
 
 ### F8 — Indonesia Tax Engine and compliance
 - Effective-dated tax rule registry with authority, source URL, legal status, version and approval provenance.
@@ -4840,7 +4865,7 @@ For each release and each customer profile, record:
 
 - F0 governs all phases. F1 and F2 are prerequisites for customer deployment and any external-facing AI.
 - F3 precedes operational modules. F4/F5/F6 may be parallelized only across non-conflicting code areas and coordinated serial commits to main.
-- F7 depends on source-document and transaction contracts from F4–F6.
+- F7 depends on source-document and transaction contracts from F4–F6. The owner confirmed Supplier Alkes and CADAS are two separate legal entities; maintain separate books and derive legal entity from the server-side division-to-entity mapping.
 - F8 depends on F7 transaction/tax maps.
 - F9 can begin source registry and ingestion design in parallel, but tenant security (F2) is a hard gate before customer documents are indexed.
 - F10 depends on F2, F7–F9 and approved provider/data policies; read-only prototypes can be evaluated earlier with synthetic fixtures.
