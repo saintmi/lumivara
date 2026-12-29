@@ -31,13 +31,13 @@ END $$;
 
 -- Seed active documents on both sides plus a superseded document.
 INSERT INTO knowledge.documents(division_id,legal_entity_id,title,source,status,effective_date,content_hash,created_by_subject)
-SELECT (SELECT id FROM core.divisions WHERE code='supplier_alkes'), (SELECT id FROM core.legal_entities le JOIN core.divisions d ON d.id=le.division_id WHERE d.code='supplier_alkes'), 'SOP Penerimaan Barang', 'SOP', 'active', CURRENT_DATE, repeat(md5('sop-1'),2), 'ci-tester'
+SELECT (SELECT id FROM core.divisions WHERE code='supplier_alkes'), (SELECT le.id FROM core.legal_entities le JOIN core.divisions d ON d.id=le.division_id WHERE d.code='supplier_alkes'), 'SOP Penerimaan Barang', 'SOP', 'active', CURRENT_DATE, repeat(md5('sop-1'),2), 'ci-tester'
 FROM core.divisions d JOIN core.legal_entities le ON le.division_id=d.id WHERE d.code='supplier_alkes';
 INSERT INTO knowledge.documents(division_id,legal_entity_id,title,source,status,effective_date,content_hash,created_by_subject)
-SELECT (SELECT id FROM core.divisions WHERE code='cadas'), (SELECT id FROM core.legal_entities le JOIN core.divisions d ON d.id=le.division_id WHERE d.code='cadas'), 'SOP Pembimbingan', 'SOP', 'active', CURRENT_DATE, repeat(md5('sop-2'),2), 'ci-tester'
+SELECT (SELECT id FROM core.divisions WHERE code='cadas'), (SELECT le.id FROM core.legal_entities le JOIN core.divisions d ON d.id=le.division_id WHERE d.code='cadas'), 'SOP Pembimbingan', 'SOP', 'active', CURRENT_DATE, repeat(md5('sop-2'),2), 'ci-tester'
 FROM core.divisions d JOIN core.legal_entities le ON le.division_id=d.id WHERE d.code='cadas';
 INSERT INTO knowledge.documents(division_id,legal_entity_id,title,source,status,effective_date,content_hash,created_by_subject)
-SELECT (SELECT id FROM core.divisions WHERE code='supplier_alkes'), (SELECT id FROM core.legal_entities le JOIN core.divisions d ON d.id=le.division_id WHERE d.code='supplier_alkes'), 'SOP Lama Dicabut', 'SOP', 'superseded', CURRENT_DATE, repeat(md5('sop-3'),2), 'ci-tester'
+SELECT (SELECT id FROM core.divisions WHERE code='supplier_alkes'), (SELECT le.id FROM core.legal_entities le JOIN core.divisions d ON d.id=le.division_id WHERE d.code='supplier_alkes'), 'SOP Lama Dicabut', 'SOP', 'superseded', CURRENT_DATE, repeat(md5('sop-3'),2), 'ci-tester'
 FROM core.divisions d JOIN core.legal_entities le ON le.division_id=d.id WHERE d.code='supplier_alkes';
 
 INSERT INTO knowledge.document_versions(division_id,document_id,version_no,content_text,content_hash,created_at)
