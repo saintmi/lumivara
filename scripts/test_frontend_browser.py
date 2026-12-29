@@ -107,7 +107,10 @@ def main() -> None:
             fulfill(route, {"status": "ok"})
         elif path == "/v1/owner/mfa/status":
             if state["email"] == "owner@example.test":
-                fulfill(route, {"owner": state["email"], "enabled": False, "enforcement_enabled": False})
+                fulfill(
+                    route,
+                    {"owner": state["email"], "enabled": False, "enforcement_enabled": False},
+                )
             else:
                 fulfill(route, {"detail": "Owner identity required"}, 403)
         elif path == "/v1/supplier_alkes/legal-entity":
