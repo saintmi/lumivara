@@ -17,7 +17,7 @@ One application and one shared operational database serve both entities. Their l
 - Database: existing Neon PostgreSQL 18 project `silent-tree-90780174`, database `lumivara`, sole operational branch `main` (`br-sparkling-cell-bipuumhs`).
 - Source, migrations and CI: GitHub `main` only. Never create branches or PRs.
 - Current implementation baseline: Python/FastAPI API and static HTML/JavaScript frontend.
-- Finance/accounting: Lumivara-native double-entry ledger, not yet implemented/accepted.
+- Finance/accounting: Lumivara-native double-entry ledger implemented as schema foundation (F7), not yet live or accepted.
 - Tax: native deterministic, versioned Indonesian tax rules and document preparation; Coretax/DJP submission is manual by default.
 - Odoo, ERPNext/Frappe and MariaDB: legacy/reference only, not runtime dependencies or active ledgers.
 - CADAS academic content, assessment and learning engine remain in `saintmi/cadas-cara-cerdas`; Lumivara CADAS is tutoring operations/administration only.
@@ -43,7 +43,7 @@ F11 customer productization is **DEFERRED/INACTIVE** and is not part of the curr
 
 ## Current acceptance status
 
-The repository contains migrations 0001–0013 and CI coverage for PostgreSQL 18, division RLS, role boundaries, procurement/GRN evidence, inventory/QC/recall/FEFO, CADAS tutoring operations, workflow APIs and idempotency. These foundations do not mean the corresponding phases are accepted.
+The repository contains migrations 0001–0017 and CI coverage for PostgreSQL 18, division RLS, role boundaries, procurement/GRN evidence, inventory/QC/recall/FEFO, CADAS tutoring operations, workflow APIs and idempotency. These foundations do not mean the corresponding phases are accepted.
 
 CI success and Vercel READY do not prove live authentication, end-to-end production workflows, native accounting, tax correctness, independent backup/restore or free-tier capacity. Those remain explicit roadmap gates. See [ROADMAP.md](ROADMAP.md) for exact-SHA evidence and current blockers.
 
