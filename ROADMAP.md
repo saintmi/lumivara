@@ -25,108 +25,6 @@ These decisions were explicitly provided by the owner and must be treated as set
 
 
 
-## LATEST AS-BUILT SYNCHRONIZATION — GITHUB MAIN + LIVE NEON (2026-12-29)
-
-**Authority and precedence:** This is the latest read-only reconciliation of the repository and the actual Neon database. It supersedes older audit snapshots below wherever they differ, including the earlier 0.7 inventory and the pre-legal-entity-decision note. It does not claim production acceptance. All database inspection in this pass used SELECT/catalog reads only; no production data, schema, roles, branches or settings were changed.
-
-### 1. Exact source and CI state
-
-- Repository: `saintmi/lumivara`; default branch: `main`.
-- Current `main` HEAD at audit: `45239e4564d2639f984901257fafb9e1441083e9` — [commit](https://github.com/saintmi/lumivara/commit/45239e4564d2639f984901257fafb9e1441083e9).
-- The HEAD commit is a roadmap documentation commit. Its exact-SHA GitHub Actions push runs all completed successfully:
-  - [App CI #891 / run 52483724826](https://github.com/saintmi/lumivara/actions/runs/52483724826) — SUCCESS.
-  - [Backup and restore smoke #36 / run 52483724866](https://github.com/saintmi/lumivara/actions/runs/52483724866) — SUCCESS; synthetic CI evidence only, not production backup/restore.
-  - [Odoo bridge acceptance #45 / run 52483724852](https://github.com/saintmi/lumivara/actions/runs/52483724852) — SUCCESS; compatibility test only, not approval to activate Odoo.
-- The commit status API also reports successful Vercel contexts for `lumivara-erp` and `lumivara-api`. This status alone does not prove the live Production deployments run this exact SHA. Production source-SHA mapping and authenticated browser UAT remain unverified in this pass.
-- No new GitHub branch or PR was created. All source changes remain on `main`.
-
-### 2. Actual Neon project and branch state
-
-Read-only Neon inspection confirms:
-
-| Item | Actual value |
-|---|---|
-| Project | `lumivara-standalone` / `silent-tree-90780174` |
-| Region | `aws-ap-southeast-1` |
-| Database | `lumivara` |
-| PostgreSQL | `18.7` |
-| Branch inventory | Exactly one branch: `main` |
-| Branch ID | `br-sparkling-cell-bipuumhs` |
-| Default / primary | Yes / yes |
-| Branch state | `ready` |
-| Branch protection | Not enabled |
-| Logical size | 37,568,512 bytes (about 35.8 MiB) |
-| Migration ledger | 13 applied versions, `0001_core_foundation` through `0013_security_privilege_boundaries` |
-
-**Migration integrity qualification:** the live ledger contains 13 version rows with populated SHA-256 checksums. This audit has not yet recomputed each checksum from the exact migration source files in the current GitHub HEAD; therefore source-to-live checksum parity remains an explicit F0 task. Do not infer that every migration file is byte-identical merely because the database records a checksum.
-
-### 3. Actual live schema inventory
-
-Neon reports 50 application tables (excluding Neon Auth/system schemas), distributed as follows:
-
-| Schema | Tables | Verified live purpose |
-|---|---:|---|
-| `alkes` | 28 | Supplier/customer/product masters, purchasing and GRN staging, warehouses, batches/serials, QC, quarantine, stock ledger, recalls, sales orders, picklists, delivery runs, equipment and service orders |
-| `cadas` | 7 | Students, tutors, services, class groups, enrollments, class sessions and attendance |
-| `core` | 6 | Users, division memberships, divisions, audit events, API idempotency and migration ledger |
-| `integration` | 7 | Four master-data import tables plus three retained Odoo compatibility tables |
-| `auth` | 2 | Owner MFA credential and recovery-code tables |
-| **Total** | **50** | **No `finance` or `tax` schema/table exists** |
-
-Live functions include stock/QC/quarantine/recall/equipment transition guards and CADAS enrollment/session validation. The database has actual workflow foundations; table existence alone is not proof that complete user journeys are accepted.
-
-### 4. Security, identity and data facts
-
-- 48/50 application tables have both RLS enabled and FORCE RLS enabled. The two exceptions are `core.divisions` (global division lookup; runtime access is SELECT-only) and `core.schema_migrations` (migration control ledger; not granted to division runtime roles).
-- The live policy catalog contains 98 policies.
-- Runtime roles `lumivara_supplier_alkes_runtime` and `lumivara_cadas_runtime` have neither superuser nor `BYPASSRLS` privilege. The elevated `lumivara_owner` database role has `BYPASSRLS` and is strictly an administrative credential, never an application runtime credential.
-- `core.divisions` contains exactly two active operational divisions: `supplier_alkes` and `cadas`. These are not legal-entity master records.
-- `core.app_users` contains one user and `core.division_memberships` contains two membership rows. This database fact does not prove that the real Owner can complete login, verification or reset in the deployed application.
-- `auth.owner_mfa_credentials` and `auth.owner_mfa_recovery_codes` each contain zero rows. MFA is therefore **not enrolled/active** in the live database; the presence of the tables is not MFA acceptance.
-- No legal-entity master or division-to-legal-entity mapping is present in the live schemas. The owner decision that Supplier Alkes and CADAS are two separate legal entities is binding, but the database implementation of that decision is still missing.
-- The three legacy Odoo tables (`integration.odoo_outbox`, `odoo_references`, `odoo_sync_attempts`) are retained and currently empty. They are compatibility residue, not a functioning active ledger/integration.
-
-### 5. Evidence-based phase status — replace optimistic feature-count interpretation
-
-| Canonical phase | Status now | What exists | What still prevents acceptance |
-|---|---|---|---|
-| F0 — baseline/control | PARTIAL | Main SHA, single Neon branch, live catalog and exact-SHA CI identified | Recompute all 13 source migration checksums; verify production Vercel source SHA; reconcile stale docs/config; capture full route/test/deployment evidence |
-| F1 — identity | PARTIAL | One app-user record, two division memberships, Neon Auth schema, login/runtime role separation | Real Owner login, email verification and password-reset UAT; confirm deployed auth provider/config and account lifecycle |
-| F2 — security | PARTIAL / BLOCKED for release | 48/50 forced-RLS tables, 98 policies, runtime roles without BYPASSRLS | Owner MFA/recovery is not enrolled; verify every role grant, API auth boundary, password visibility/reset security, negative cross-division tests and real-account UAT |
-| F3 — legal entities | NOT STARTED | Two operational divisions exist; separate legal-entity decision is binding | Create verified legal-entity master and server-enforced division-to-entity mapping; no legal/tax identifiers may be invented |
-| F4 — procurement, inventory and warehouse | PARTIAL | Supplier/product/warehouse, PO, GRN staging, batches/serials, QC/quarantine, append-only stock ledger, FEFO and recall foundations | Supplier invoice/three-way match and returns; stock transfers/counts/adjustments; valuation/costing and warehouse reconciliation; full journey and isolation tests |
-| F5 — sales, distribution and equipment | PARTIAL | Sales orders, picklists, delivery runs/orders, stock-ledger return foundation, equipment assets/events/service orders | Customer invoices/AR/credit notes/payment allocation; complete quote-to-cash; PM schedules, calibration evidence, warranty claims and full lifecycle tests |
-| F6 — CADAS operations and billing | PARTIAL | Students, tutors, services, groups, enrollment, sessions and attendance | Tuition billing, invoices, receipts/payment allocation and receivables reconciliation; keep academic learning engine outside Lumivara |
-| F7 — native accounting/GL | NOT STARTED | No finance schema, tables or API implementation in live DB | Entity-specific COA, journals, AP/AR, cash/bank, immutable posting/reversal, reconciliation, period close, statements and inter-entity controls |
-| F8 — Indonesian tax | NOT STARTED | No tax schema/tables/API implementation in live DB | Verified legal/tax profiles, versioned rules, registers, export formats, tax-to-GL reconciliation and official-source golden tests |
-| F9 — RAG/knowledge | NOT STARTED (bounded design may proceed) | No live finance/tax data to index; no accepted production knowledge registry evidenced here | Source registry/provenance, entity/division permission filtering, retention and safe abstention; real data indexing waits for F1–F3 |
-| F10 — AI | NOT STARTED | No accepted production AI workflow evidenced here | Read-only default, permission-scoped tools, source citations, deterministic calculations, approval before writes and quota-safe operation |
-| F11 — customer productization | DEFERRED / INACTIVE | Legacy commercial/product architecture text remains in supporting docs | No execution while Lumivara is internal-only; reconcile conflicting README and architecture prose |
-| F12 — production acceptance/recovery | BLOCKED | Synthetic backup/restore CI passes | Independent durable encrypted zero-cost backup destination, isolated restore, measured RPO/RTO, production source-SHA mapping, owner UAT, security/capacity/runbooks |
-
-**Phase-status rule:** F1/F2/F4/F5/F6 have meaningful implementation foundations but remain PARTIAL. F3, F7, F8, F9 and F10 are not implemented/accepted as described above. F12 remains BLOCKED. No phase becomes ACCEPTED based on CI green, a route count, a schema object, or Vercel READY alone.
-
-### 6. Repository/document drift discovered
-
-The current README and `docs/APP_ARCHITECTURE.md` still contain commercial/productization language, per-customer Neon projects and customer lifecycle requirements. These conflict with the binding owner decision that Lumivara is an internal application for exactly two legal entities. The binding owner decision and this roadmap govern; the stale passages must be removed or clearly marked historical/deferred in a separate documentation cleanup. Do not let F11 requirements leak into F1–F10 implementation.
-
-The roadmap's older live-schema audit paragraph that says the legal-entity structure is still undecided is obsolete. The owner has since confirmed two separate legal entities. The current implementation gap is not a policy question: it is the missing legal-entity master and server-side mapping in F3.
-
-### 7. Immediate execution sequence after synchronization
-
-1. Finish F0: compare the 13 live migration ledger checksums with migration source files on the exact `main` SHA; verify all migration ordering/upgrade-from-empty tests and the two Production deployment source SHAs.
-2. Resolve F1/F2: inspect the current auth implementation and Vercel auth settings, then close real Owner login/verification/reset/MFA and negative division-access tests. Do not seed MFA or change the live account without owner-controlled action.
-3. Implement F3 legal-entity master/mapping in code and disposable PostgreSQL tests first; production DDL remains separately owner-authorized.
-4. Continue F4/F5/F6 gaps using synthetic data and stable entity contracts.
-5. Design and test F7 native accounting only after F3 ownership mapping is stable; do not post live journals/opening balances.
-6. Build F8 from verified Indonesian legal/tax sources and accepted F7 mappings.
-7. Start F9/F10 with synthetic/non-sensitive sources; real-data indexing requires accepted access controls.
-8. Keep F12 blocked until independent backup and isolated restore are proven.
-
-**No production mutation was performed in this synchronization.** The next work is source/repository reconciliation and test-environment implementation, not live Neon schema changes.
-
----
-
 ## LATEST EXECUTION PLAN — OWNER'S FINALIZATION DESIGN (2026-12-29)
 
 **Authority:** This section incorporates the owner's latest "Rancangan Finalisasi Lanjutan Lumivara ERP" and is the current execution plan. It supplements the F0–F12 product phases below; it does not create a second numbering system or override the binding architecture/cost/security decisions above. Where older phase descriptions conflict, this section and the binding decisions above govern. Update status only from evidence on the exact current `main` SHA.
@@ -312,47 +210,61 @@ The earlier app CI failures on commits `91fac` and `c8c6d7b` were investigated f
 
 **Not yet proven:** real Owner sign-in, real email verification, real password reset, authenticated live division workflows, and end-to-end finance/inventory transactions still require owner-controlled UAT with the actual account. The UI correction does not remove the server-side hard-coded Owner identity in `api/owner_mfa.py`; move that value to protected deployment configuration before customer productization.
 
-#### 0.7 Live schema inventory and execution-gap map — 2026-12-29
+#### 0.7 Live schema inventory and execution-gap map — synchronized 2026-12-29
 
-The live Neon database was inspected with SELECT/catalog queries only. No production writes or migrations were performed.
+This is the consolidated as-built record for the existing roadmap, not a separate roadmap or a new execution plan. It supersedes earlier 0.7 wording where it conflicts. Source inspection: GitHub `saintmi/lumivara` branch `main`, audited HEAD `45239e4564d2639f984901257fafb9e1441083e9`; live Neon read-only inspection on project `silent-tree-90780174`, branch `br-sparkling-cell-bipuumhs`, database `lumivara`. Queries were SELECT/catalog-only; no production schema/data/role/branch changes were made.
 
-| Schema | Tables | Current contents |
+**Repository and delivery evidence**
+- The audited source HEAD was `45239e4564d2639f984901257fafb9e1441083e9`. App CI #891 (run 52483724826), synthetic backup/restore #36 (run 52483724866), and legacy Odoo compatibility #45 (run 52483724852) completed SUCCESS on that SHA.
+- The two Vercel commit-status contexts were successful at that checkpoint, but this did not establish that current Production deployments serve that exact SHA. Production deployment-to-SHA mapping and authenticated browser UAT remain unverified.
+- Neon has exactly one operational branch, `main` (`br-sparkling-cell-bipuumhs`), which is default/primary and READY. PostgreSQL is 18.7 in `aws-ap-southeast-1`; database logical size was 37,568,512 bytes.
+- The migration ledger has 13 applied versions, `0001_core_foundation` through `0013_security_privilege_boundaries`, with populated SHA-256 checksum values. Recomputing and matching every checksum against the exact migration files on GitHub `main` remains an F0 task; populated ledger checksums alone do not prove source parity.
+
+| Schema | Tables | Verified live contents |
 |---|---:|---|
-| `alkes` | 28 | Suppliers/customers/products/UOM/warehouses; purchase orders; GRN staging; batches/serials; QC/quarantine; append-only inventory ledger; recalls; sales orders; picklists; delivery runs; equipment assets/lifecycle/service orders. |
-| `cadas` | 7 | Students, tutors, services, class groups, enrollments, class sessions and attendance. |
-| `core` | 6 | App users, division memberships, divisions, audit events, idempotency and schema migration ledger. |
-| `integration` | 7 | Four master-import tables plus three retained Odoo outbox/reference/attempt tables. |
-| `auth` | 2 | Owner MFA credentials and recovery-code tables. |
-| **Total** | **50** | No `finance` or `tax` schema exists. |
+| `alkes` | 28 | Supplier/customer/product/UOM/warehouse masters, PO and GRN staging, batches/serials, QC/quarantine, append-only stock ledger, recalls, sales orders, picklists, delivery, equipment and service orders |
+| `cadas` | 7 | Students, tutors, services, class groups, enrollments, sessions and attendance |
+| `core` | 6 | App users, division memberships, divisions, audit events, idempotency and migration ledger |
+| `integration` | 7 | Four master-import tables and three retained Odoo compatibility tables |
+| `auth` | 2 | Owner MFA credentials and recovery codes |
+| **Total** | **50** | **No finance or tax schema/tables** |
 
-#### 0.7.1 Security and identity evidence
+#### 0.7.1 Security, identity and legal-entity state
 
-- 48/50 application tables have RLS enabled and forced, supported by 98 policies. The two no-RLS exceptions are `core.divisions` (runtime roles are SELECT-only) and `core.schema_migrations` (not granted to division runtime roles; owner login/read-only only).
-- Runtime division roles have no `BYPASSRLS` privilege.
-- The database has one active `core.app_users` record and two `owner` division-membership rows. This confirms an Owner identity mapping exists; it does not prove that a real Neon Auth sign-in succeeds.
-- `auth.owner_mfa_credentials` and `auth.owner_mfa_recovery_codes` each contain zero rows. The current API status is `enabled=false`, `second_factor_required=false`; Owner second-factor policy remains an explicit F2 decision.
+- 48/50 application tables have RLS enabled and FORCE RLS enabled, with 98 policies in the live policy catalog. The two exceptions are `core.divisions` (global lookup; runtime roles have SELECT-only access) and `core.schema_migrations` (not granted to division runtime roles).
+- Division runtime roles do not have superuser or `BYPASSRLS` privileges. The elevated `lumivara_owner` role has `BYPASSRLS` and must remain an administrative credential, never an application runtime credential.
+- `core.divisions` has the two operational divisions `supplier_alkes` and `cadas`. These are not legal-entity records.
+- `core.app_users` contains one user; `core.division_memberships` contains two membership rows. This does not prove successful real Owner login, email verification or password reset.
+- `auth.owner_mfa_credentials` and `auth.owner_mfa_recovery_codes` each contain zero rows. MFA is not enrolled/active in the live database; the Owner MFA/recovery policy and real-account acceptance remain F2 work.
+- The owner has already confirmed Supplier Alkes and CADAS are **two separate legal entities**. No legal-entity master or division-to-entity mapping exists in the live schema yet. F3 must implement the binding decision; it is not an unresolved policy question.
+- The three legacy Odoo tables (`integration.odoo_outbox`, `odoo_references`, `odoo_sync_attempts`) are empty. They are retained compatibility residue. Do not activate an Odoo runtime or drop these tables without a separate tested decommission plan.
 
-#### 0.7.2 Operational scope and missing workflows
+#### 0.7.2 Operational workflow inventory and phase status
 
-| Workstream | Implemented database/API foundation | Gaps before acceptance |
-|---|---|---|
-| F4 Procurement/receiving | Supplier/product masters, PO/lines, GRN staging/lines, submission workflow. | Supplier invoice matching, AP liability, supplier returns/credit-note lifecycle and full three-way match. |
-| F5 Inventory/QC | Batch/serial traceability, QC, quarantine, append-only stock ledger, FEFO, recalls. | Stock transfers, cycle counts/stocktake, approved adjustments, valuation/costing and full warehouse reconciliation. |
-| F6 Sales/distribution | Sales orders/lines, picklists, delivery runs/orders, returns through stock ledger. | Customer invoicing, AR, credit notes, payment/collection allocation and complete quote-to-cash acceptance. |
-| F6 Equipment | Assets, lifecycle events and service orders. | Preventive-maintenance schedules, calibration register/certificates, warranty claims and full asset 360-degree history. |
-| CADAS operations | Students, tutors, services, class groups, enrollments, sessions and attendance. | Tuition billing, invoices, receipts/payment allocation and finance reconciliation. |
-| F7/F8 Finance/tax | No schema, tables or API routes. | Native GL/AP/AR/cash/bank/reconciliation and Indonesian tax rules/registers/exports remain unimplemented. |
+| Canonical phase | Live foundation | Remaining acceptance gaps | Status |
+|---|---|---|---|
+| F0 — baseline/control | Main SHA, single Neon branch, live schema and exact-SHA CI evidence | Recompute 13 migration checksums against source; verify Production deployment SHAs; reconcile stale docs/config and retain exact-SHA evidence | PARTIAL |
+| F1 — identity | One app-user record, two division memberships, Neon Auth and separated runtime roles | Real Owner login, email verification, password reset and account lifecycle UAT | PARTIAL |
+| F2 — security | 48/50 tables with forced RLS, 98 policies, division runtime roles without BYPASSRLS | MFA/recovery not enrolled; complete role-grant/API-boundary review, password UX/security checks and negative cross-division tests | PARTIAL; release blocked |
+| F3 — legal entities | Owner decision and two operational divisions are known | Legal-entity master, verified legal profiles, server-enforced division-to-entity mapping and authorization tests | NOT STARTED |
+| F4 — procurement/receiving | Supplier/product masters, PO/lines, GRN staging/lines and submission foundation | Supplier invoice matching, three-way match, AP liability and supplier returns/credit-note lifecycle | PARTIAL |
+| F5 — inventory/QC/warehouse | Warehouses, batch/serial traceability, QC/quarantine, append-only stock ledger, FEFO and recall foundation | Stock transfers, cycle counts, approved adjustments, valuation/costing and full warehouse reconciliation | PARTIAL |
+| F6 — sales/distribution/equipment and CADAS operations | Sales orders, picklists, delivery, return-ledger foundation; assets/events/service orders; CADAS students/tutors/services/groups/enrollments/sessions/attendance | Customer invoicing, AR, credit notes/payment allocation; PM/calibration/warranty; CADAS tuition billing, invoices, receipts and reconciliation | PARTIAL |
+| F7 — native accounting/GL | No finance schema, tables or API routes | Entity-specific COA, AP/AR, cash/bank, balanced immutable journals/reversals, reconciliation, close, statements and inter-entity controls | NOT STARTED |
+| F8 — Indonesian tax | No tax schema, tables or API routes | Verified tax profiles, versioned rules, registers/exports, tax-to-GL reconciliation and official-source tests | NOT STARTED |
+| F9 — RAG/knowledge | No accepted production knowledge registry evidenced in this audit | Provenance, entity/division-filtered access, retention and safe abstention; use synthetic/non-sensitive data until F1–F3 controls pass | NOT STARTED |
+| F10 — AI | No accepted production AI workflow evidenced in this audit | Read-only default, permission-scoped tools, citations, deterministic calculations, explicit approval for writes and quota-safe operation | NOT STARTED |
+| F11 — productization | Not part of internal two-entity scope | Remains deferred/inactive; remove commercial/customer-tenant language from active instructions | DEFERRED |
+| F12 — production acceptance/recovery | Synthetic backup/restore CI passes | Independent durable encrypted zero-cost backup, isolated restore, measured RPO/RTO, production SHA proof, owner UAT, security/capacity/runbooks | BLOCKED |
 
-#### 0.7.3 Legacy Odoo containment
+**Phase interpretation:** F1/F2/F4/F5/F6 have implementation foundations but are not accepted. F3/F7/F8/F9/F10 are not implemented/accepted as stated. F12 remains blocked. CI success, route counts, schema presence and Vercel READY are not substitutes for end-to-end acceptance.
 
-- `integration.odoo_outbox`, `integration.odoo_references` and `integration.odoo_sync_attempts` all contain zero rows.
-- No `enqueue_odoo_outbox`/delivery call site was found in current `api/workflows.py`.
-- Neither Vercel Production project has `ODOO_WEBHOOK_URL` or `ODOO_WEBHOOK_SECRET` configured. The Odoo bridge and outbox worker are therefore legacy compatibility assets, not a functioning production integration. Keep the worker disabled; do not add a new Odoo runtime.
-- Retain the empty tables until a separately tested migration/removal plan exists; do not drop them as part of unrelated work.
+#### 0.7.3 Repository and architecture drift
 
-**F4-F6 status:** operational foundations exist, but they remain PARTIAL until the missing workflows above have implementation, database integration tests, role-isolation tests and owner UAT. **F7/F8:** NOT STARTED. **F9 backup:** BLOCKED until an independently encrypted zero-cost destination and isolated restore are proven.
+The README and `docs/APP_ARCHITECTURE.md` still contain commercial/productization, per-customer deployment and customer lifecycle language. These conflict with the binding internal-only scope for exactly two legal entities. The master roadmap and owner decisions govern; reconcile supporting documentation in a separate documentation-cleanup task. Do not allow F11 requirements to leak into F0–F10.
 
-**F7 dependency requiring owner policy:** define whether Supplier Alkes and CADAS map to one legal entity or separate legal entities before chart-of-accounts, opening-balance and posting controls are designed. Do not infer legal-entity structure from the two operational divisions.
+**F0–F12 execution order:** complete F0 source/database/deployment reconciliation; close F1/F2 identity and security acceptance; implement F3 legal-entity master and mapping; complete F4–F6 operational gaps; implement F7 native accounting after F3 contracts stabilize; implement F8 tax against verified sources and F7 mappings; proceed with F9/F10 under accepted access controls; keep F12 blocked until independent backup and restore are proven. All work remains on existing GitHub `main`; do not create branches. Production DDL, data changes, postings, opening balances and restore operations require explicit owner authorization.
+
 
 #### 0.8 Python supply-chain audit — 2026-12-29
 
