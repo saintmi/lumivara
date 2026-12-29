@@ -107,9 +107,13 @@ def main() -> None:
             fulfill(route, {"status": "ok"})
         elif path == "/v1/owner/mfa/status":
             if state["email"] == "owner@example.test":
-                fulfill(route, {"owner": state["email"], "enabled": False})
+                fulfill(route, {"owner": state["email"], "enabled": False, "enforcement_enabled": False})
             else:
                 fulfill(route, {"detail": "Owner identity required"}, 403)
+        elif path == "/v1/supplier_alkes/legal-entity":
+            fulfill(route, {"legal_entity": {"legal_name": None, "tax_identifier": None}})
+        elif path == "/v1/supplier_alkes/owner/tax-configuration":
+            fulfill(route, {"configured": False, "profile": None, "categories": []})
         elif path in {
             "/v1/owner/mfa/enroll",
             "/v1/owner/mfa/confirm",
