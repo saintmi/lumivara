@@ -1,7 +1,7 @@
 # Lumivara — Active Serverless Architecture
 
 **Status:** Target architecture; phased implementation and acceptance remain in progress.  
-**Authority:** [../ROADMAP.md](../ROADMAP.md), especially the active architecture decision and delivery plan v2.
+**Authority:** [../ROADMAP.md](../ROADMAP.md), especially the binding owner decisions and canonical F0–F12 / Wave 0–8 execution plan.
 
 ## 1. Binding runtime constraints
 
@@ -26,7 +26,7 @@ CADAS academic content, assessment, learning progress and learning intelligence 
 
 ## 3. Finance and tax
 
-Lumivara is the intended sole finance/accounting ledger. Odoo is no longer an active target dependency. Build native double-entry accounting only after policy and entity scope are agreed. Enforce balanced journals, immutable posted entries, reversal-based corrections, source idempotency, closed-period controls and AP/AR-to-GL reconciliation.
+Lumivara is the intended sole finance/accounting ledger. Odoo is no longer an active target dependency. Supplier Alkes and CADAS are two separate legal entities served by one internal application and database. Build the legal-entity master and server-enforced division-to-entity mapping in F3, then native double-entry accounting with separate statutory books for each entity. Enforce balanced journals, immutable posted entries, reversal-based corrections, source idempotency, closed-period controls and AP/AR-to-GL reconciliation.
 
 Tax calculations must be deterministic, versioned and effective-date-aware, with verified official source citations and golden test fixtures. Coretax/DJP submission is manual by default. Do not claim submitted or accepted without official evidence.
 
@@ -34,7 +34,7 @@ Tax calculations must be deterministic, versioned and effective-date-aware, with
 
 - Actor identity is derived from verified server-side authentication, never client-supplied division or role fields.
 - Supplier Alkes and CADAS runtime roles are separate; owner inspection is read-only.
-- Force RLS on every tenant-scoped table, including finance and tax.
+- Force RLS on every division/entity-scoped table, including finance and tax. This is internal two-legal-entity isolation, not external-customer tenancy.
 - Application roles must not be superuser, table owner or BYPASSRLS.
 - Critical transitions are transactional, idempotent and audited.
 - Stock movements are append-only and traceable. Expired, quarantined, recalled or blocked stock cannot be allocated or dispatched.
@@ -67,15 +67,15 @@ All migrations are versioned SQL, tested against disposable PostgreSQL 18 in CI,
 
 ---
 
-## 8. Commercial product architecture — serverless-first, AI-ready
+## 8. Internal deployment and operations architecture
 
-Lumivara is designed as a repeatable product, not a one-off customer fork. The authoritative phases, constraints and acceptance gates are in [ROADMAP.md](../ROADMAP.md), “ACTIVE PRODUCT ROADMAP v3”.
+Lumivara is one internal application for exactly two owner-confirmed legal entities, Supplier Alkes and CADAS. It is not a commercial customer product. Do not implement customer onboarding, customer-isolated tenants, per-customer deployments, commercial licensing or SaaS entitlements. The authoritative scope and acceptance gates are in [ROADMAP.md](../ROADMAP.md).
 
 ### 8.1 Deployment topology
-- Initial commercial topology: one Vercel deployment and one isolated Neon project/database per customer, after current provider terms, capacity, backup and cost are verified.
-- The owner's existing Lumivara deployment/database remains independent from customer installations.
-- Shared SaaS/multi-tenant hosting is deferred. Tenant/company scope and RLS remain mandatory in the codebase even for dedicated deployments.
-- One maintained codebase, versioned migrations, validated configuration and feature entitlements; avoid customer-specific forks.
+- One Vercel application topology and the existing single Neon PostgreSQL project/database/branch serve both legal entities.
+- Do not create separate deployments or databases merely because the legal entities are distinct.
+- Keep one maintained codebase, versioned migrations and validated internal configuration.
+- Legal-entity records and division-to-entity mapping are authoritative server-side data; do not treat operational divisions as legal persons.
 - No mandatory VPS, persistent worker, Redis, Odoo/ERPNext/Frappe, MariaDB or additional cloud runtime.
 
 ### 8.2 Serverless request/job contract
@@ -93,15 +93,16 @@ Lumivara is designed as a repeatable product, not a one-off customer fork. The a
 - Retrieved documents and user-uploaded content are untrusted data; prompt injection must not change authorization or tool policy.
 - Every answer shows source provenance and applicable dates, or explicitly abstains.
 
-### 8.4 Product configuration and customer lifecycle
-- Customer-specific company profile, legal/tax profile, branches, warehouses, roles, numbering, chart-of-account template, branding, print templates and module entitlements are configuration, not code forks.
-- Provide clean-install preflight, migration rehearsal, backup-before-upgrade, configuration import/export, data export and offboarding/deletion workflow.
-- Customer provisioning and production data operations require explicit authorization.
+### 8.4 Internal configuration and lifecycle
+- Maintain separate verified legal/tax profiles, COA, periods, numbering, AP/AR, bank accounts and statutory reporting for Supplier Alkes and CADAS within the one application.
+- Operational divisions map to legal entities through controlled server-side records and authorization checks.
+- Provide migration preflight/rehearsal, backup-before-upgrade, controlled configuration import/export and data export.
+- Production data operations require explicit owner authorization.
 
-### 8.5 Cost and commercial truth
-Serverless can reduce fixed infrastructure cost by removing always-on compute, but does not guarantee zero or lower total cost for every workload. Measure request volume, function duration, database compute/storage/egress, backup, email, domain, support and optional AI usage. Verify current Vercel and Neon terms before quoting. Do not promise unlimited free hosting or production-grade backup/SLA on a free plan without evidence.
+### 8.5 Cost and operational truth
+Serverless can reduce fixed infrastructure cost by removing always-on compute, but does not guarantee zero or lower total cost for every workload. Measure request volume, function duration, database compute/storage/egress, backup, email, domain and optional AI usage. Verify current Vercel and Neon terms before release. Do not promise unlimited free hosting or production-grade backup/SLA on a free plan without evidence.
 
 
 ## Legal-entity boundary (owner-confirmed 2026-12-29)
 
-Supplier Alkes and CADAS are two separate legal entities. Existing `core.divisions` rows remain operational/security scopes, not legal-identity records. A controlled one-to-one division-to-legal-entity mapping must resolve the entity server-side for every finance/tax source. Maintain separate statutory books, COA, periods, journal sequences, AP/AR, cash/bank, fixed assets, inventory valuation, tax profile and statutory reports. Cross-entity posting and default consolidation are prohibited. Intercompany activity requires reciprocal independently approved and reconciled entries. Actual registered names and tax identifiers must be verified during onboarding; never infer them from division labels. See [ADR-001](ADR-001-LEGAL-ENTITY-ACCOUNTING-BOUNDARY.md).
+Supplier Alkes and CADAS are two separate legal entities. Existing `core.divisions` rows remain operational/security scopes, not legal-identity records. A controlled one-to-one division-to-legal-entity mapping must resolve the entity server-side for every finance/tax source. Maintain separate statutory books, COA, periods, journal sequences, AP/AR, cash/bank, fixed assets, inventory valuation, tax profile and statutory reports. Cross-entity posting and default consolidation are prohibited. Intercompany activity requires reciprocal independently approved and reconciled entries. Actual registered names and tax identifiers must be verified before activating finance/tax; never infer them from division labels. See [ADR-001](ADR-001-LEGAL-ENTITY-ACCOUNTING-BOUNDARY.md).
