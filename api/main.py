@@ -20,6 +20,7 @@ from api.owner_mfa import (
     mfa_enroll,
     mfa_verify,
     owner_mfa_claims,
+    owner_sensitive_claims,
     owner_mfa_status,
 )
 
@@ -73,24 +74,25 @@ RUNTIME_READINESS_CONFIG = (
     (
         "DATABASE_URL_ALKES",
         "lumivara_supplier_alkes_runtime",
-        ("core", "alkes", "integration"),
-        ("alkes", "integration"),
+        ("core", "alkes", "integration", "finance", "tax", "knowledge"),
+        ("alkes", "integration", "finance", "tax", "knowledge"),
         False,
     ),
     (
         "DATABASE_URL_CADAS",
         "lumivara_cadas_runtime",
-        ("core", "cadas", "integration"),
-        ("cadas", "integration"),
+        ("core", "cadas", "integration", "finance", "tax", "knowledge"),
+        ("cadas", "integration", "finance", "tax", "knowledge"),
         False,
     ),
     (
         "DATABASE_URL_OWNER_READONLY",
         "lumivara_owner_readonly",
-        ("core", "alkes", "cadas", "integration"),
-        ("alkes", "cadas", "integration"),
+        ("core", "alkes", "cadas", "integration", "finance", "tax", "knowledge"),
+        ("alkes", "cadas", "integration", "finance", "tax", "knowledge"),
         True,
     ),
+    ("DATABASE_URL_OWNER_AUTH", "lumivara_owner_auth_runtime", ("auth", "core"), ("auth",), False),
 )
 
 

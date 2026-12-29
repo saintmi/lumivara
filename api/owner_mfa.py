@@ -9,6 +9,7 @@ import time
 from typing import Annotated, Any
 
 import jwt
+from cryptography.fernet import Fernet, InvalidToken
 import psycopg
 from fastapi import Header, HTTPException
 from jwt import PyJWKClient
@@ -25,6 +26,9 @@ MFA_ISSUER = "Lumivara ERP"
 MFA_CODE_DIGITS = 6
 MFA_INTERVAL_SECONDS = 30
 MFA_BACKUP_CODE_COUNT = 8
+MFA_LOCK_THRESHOLD = 5
+MFA_LOCK_SECONDS = 900
+STEP_UP_SECONDS = 300
 
 
 def _require_owner_identity_configured() -> None:
@@ -33,6 +37,37 @@ def _require_owner_identity_configured() -> None:
             status_code=503,
             detail="Owner identity is not configured in deployment settings",
         )
+
+
+def _fernet() -> Fernet:
+    key = os.environ.get("LUMIVARA_MFA_ENCRYPTION_KEY")
+    if not key:
+        raise HTTPException(status_code=503, detail="MFA encryption is not configured")
+    try:
+        return Fernet(key.encode("ascii"))
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=503, detail="MFA encryption key is invalid") from exc
+
+
+def _issue_step_up(subject: str) -> str:
+    key = os.environ.get("LUMIVARA_MFA_ENCRYPTION_KEY")
+    if not key:
+        raise HTTPException(status_code=503, detail="MFA step-up signing is not configured")
+    secret = hashlib.sha256(("lumivara-step-up:" + key).encode("ascii")).hexdigest()
+    now = int(time.time())
+    return jwt.encode({"sub": subject, "mfa": True, "iat": now, "exp": now + STEP_UP_SECONDS}, secret, algorithm="HS256")
+
+
+def _verify_step_up(token: str, subject: str) -> bool:
+    key = os.environ.get("LUMIVARA_MFA_ENCRYPTION_KEY")
+    if not key:
+        return False
+    secret = hashlib.sha256(("lumivara-step-up:" + key).encode("ascii")).hexdigest()
+    try:
+        claims = jwt.decode(token, secret, algorithms=["HS256"], options={"require": ["sub", "iat", "exp"]})
+        return claims.get("sub") == subject and claims.get("mfa") is True
+    except jwt.PyJWTError:
+        return False
 
 
 def _owner_auth_connection() -> psycopg.Connection:
@@ -121,22 +156,20 @@ def _backup_codes() -> list[str]:
 
 
 def _hash_backup_code(code: str) -> str:
-    return hashlib.sha256(("lumivara:mfa:backup:" + code).encode("utf-8")).hexdigest()
+    pepper = os.environ.get("LUMIVARA_MFA_BACKUP_PEPPER")
+    if not pepper:
+        raise HTTPException(status_code=503, detail="MFA recovery-code hashing is not configured")
+    return hmac.new(pepper.encode("utf-8"), code.upper().encode("ascii"), hashlib.sha256).hexdigest()
 
 
 def _secret_ciphertext_to_b32(secret_ciphertext: bytes | str | None) -> str:
-    """Convert the stored MFA secret column to a Base32 string for TOTP verification.
-
-    The auth.owner_mfa_credentials.secret_ciphertext column is bytea. When MFA is
-    activated by the owner, the stored value must be readable as a Base32-encoded
-    TOTP secret (RFC 6238). This helper decodes bytea to UTF-8 text; any
-    owner-defined encryption layer must be applied before this point.
-    """
     if secret_ciphertext is None:
         return ""
-    if isinstance(secret_ciphertext, bytes):
-        return secret_ciphertext.decode("utf-8")
-    return str(secret_ciphertext)
+    token = secret_ciphertext.encode("ascii") if isinstance(secret_ciphertext, str) else secret_ciphertext
+    try:
+        return _fernet().decrypt(token).decode("ascii")
+    except (InvalidToken, UnicodeDecodeError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="Stored MFA secret cannot be decrypted") from exc
 
 
 def owner_mfa_claims(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
@@ -171,143 +204,111 @@ def owner_mfa_claims(authorization: Annotated[str | None, Header()] = None) -> d
     return claims
 
 
-def owner_mfa_status(claims: dict[str, Any]) -> dict[str, Any]:
-    """Owner MFA status (read-only).
-
-    MFA enrollment/confirmation/verification is implemented but not active until the
-    owner restores MFA table privileges (migration) and completes real-account UAT.
-    """
-    _require_owner_identity_configured()
+def _mfa_row(claims: dict[str, Any]) -> dict[str, Any] | None:
     with _owner_auth_connection() as conn:
-        _owner_user(conn, claims)
-    enrolled = False
-    try:
-        row = conn.execute(
-            """
-            SELECT enabled FROM auth.owner_mfa_credentials
-            WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
-            ORDER BY created_at DESC LIMIT 1
-            """,
-            (claims.get("sub"),),
+        return conn.execute(
+            """SELECT c.user_id,c.enabled,c.enforcement_enabled,c.failed_attempts,c.locked_until,c.secret_ciphertext
+               FROM auth.owner_mfa_credentials c JOIN core.app_users u ON u.id=c.user_id
+               WHERE u.auth_subject=%s""", (claims["sub"],)
         ).fetchone()
-        if row is not None:
-            enrolled = bool(row["enabled"])
-    except psycopg.Error:
-        # MFA tables are not yet accessible (privileges revoked by migration 0013);
-        # enrollment requires owner-approved migration to restore access.
-        enrolled = False
-    return {
-        "owner": OWNER_EMAIL,
-        "enabled": enrolled,
-        "second_factor_required": enrolled,
-        "enrollment_available": False,
-    }
+
+
+def owner_sensitive_claims(
+    authorization: Annotated[str | None, Header()] = None,
+    x_lumivara_mfa: Annotated[str | None, Header(alias="X-Lumivara-MFA")] = None,
+) -> dict[str, Any]:
+    claims = owner_mfa_claims(authorization)
+    row = _mfa_row(claims)
+    if row and row["enabled"] and row["enforcement_enabled"]:
+        if not x_lumivara_mfa or not _verify_step_up(x_lumivara_mfa, claims["sub"]):
+            raise HTTPException(status_code=428, detail="Owner MFA step-up verification required")
+    return claims
+
+
+def owner_mfa_status(claims: dict[str, Any]) -> dict[str, Any]:
+    _require_owner_identity_configured()
+    row = _mfa_row(claims)
+    enabled = bool(row and row["enabled"])
+    enforced = bool(row and row["enforcement_enabled"])
+    return {"owner": OWNER_EMAIL, "enabled": enabled, "enforcement_enabled": enforced,
+            "second_factor_required": enabled and enforced, "enrollment_available": True}
 
 
 def mfa_enroll(claims: dict[str, Any]) -> dict[str, Any]:
-    """Begin TOTP enrollment: generate a secret and backup codes (not yet persisted).
-
-    Persistence requires MFA table privileges to be restored (owner-approved migration
-    0018). Until then, enrollment returns the secret for out-of-band setup and is
-    NOT activated.
-    """
     _require_owner_identity_configured()
-    with _owner_auth_connection() as conn:
-        _owner_user(conn, claims)
     secret = _totp_generate_secret()
     backup_codes = _backup_codes()
-    return {
-        "owner": OWNER_EMAIL,
-        "secret": secret,
-        "provisioning_url": (
-            f"otpauth://totp/{MFA_ISSUER}:{OWNER_EMAIL}?secret={secret}"
-            f"&issuer={MFA_ISSUER}&digits={MFA_CODE_DIGITS}"
-            f"&period={MFA_INTERVAL_SECONDS}"
-        ),
-        "backup_codes": backup_codes,
-        "activated": False,
-        "note": "Secret must be confirmed via /v1/owner/mfa/confirm; MFA remains inactive until owner restores DB privileges and completes UAT.",
-    }
+    ciphertext = _fernet().encrypt(secret.encode("ascii"))
+    hashes = [_hash_backup_code(code) for code in backup_codes]
+    with _owner_auth_connection() as conn:
+        user = _owner_user(conn, claims)
+        current = conn.execute("SELECT enabled FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
+                               (user["id"],)).fetchone()
+        if current and current["enabled"]:
+            raise HTTPException(status_code=409, detail="MFA is already enabled")
+        conn.execute(
+            """INSERT INTO auth.owner_mfa_credentials(user_id,secret_ciphertext,enabled,enforcement_enabled,failed_attempts,locked_until)
+               VALUES(%s,%s,false,false,0,NULL)
+               ON CONFLICT(user_id) DO UPDATE SET secret_ciphertext=EXCLUDED.secret_ciphertext,
+                 enabled=false,enforcement_enabled=false,failed_attempts=0,locked_until=NULL,updated_at=now()""",
+            (user["id"], ciphertext))
+        conn.execute("DELETE FROM auth.owner_mfa_recovery_codes WHERE user_id=%s", (user["id"],))
+        conn.executemany("INSERT INTO auth.owner_mfa_recovery_codes(user_id,code_hash) VALUES(%s,%s)",
+                         [(user["id"], value) for value in hashes])
+    return {"owner": OWNER_EMAIL, "secret": secret,
+            "provisioning_url": f"otpauth://totp/{MFA_ISSUER}:{OWNER_EMAIL}?secret={secret}&issuer={MFA_ISSUER}&digits=6&period=30",
+            "backup_codes": backup_codes, "activated": False,
+            "note": "Simpan recovery codes sekarang. Konfirmasi dengan kode TOTP untuk mengaktifkan MFA."}
 
 
 def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
-    """Confirm TOTP enrollment by validating a code against the generated secret.
-
-    Confirmation persists the enabled state to auth.owner_mfa_credentials, which
-    requires MFA table privileges (owner-approved migration 0018). Until privileges
-    are restored, confirmation is rejected with 503.
-    """
-    _require_owner_identity_configured()
-    # The secret is supplied out-of-band (from enrollment response); verification
-    # against a persisted secret happens at /v1/owner/mfa/verify once activated.
     with _owner_auth_connection() as conn:
-        _owner_user(conn, claims)
-        try:
-            row = conn.execute(
-                """
-                SELECT secret_ciphertext, enabled FROM auth.owner_mfa_credentials
-                WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
-                ORDER BY created_at DESC LIMIT 1
-                """,
-                (claims.get("sub"),),
-            ).fetchone()
-        except psycopg.Error as exc:
-            raise HTTPException(
-                status_code=503,
-                detail="MFA tables are not accessible; owner-approved migration required",
-            ) from exc
-    if row is None or not row["enabled"]:
-        raise HTTPException(status_code=409, detail="No active MFA enrollment to confirm")
-    if not _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code):
-        raise HTTPException(status_code=400, detail="Invalid TOTP code")
-    return {"owner": OWNER_EMAIL, "confirmed": True}
+        user = _owner_user(conn, claims)
+        row = conn.execute("SELECT secret_ciphertext FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
+                           (user["id"],)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=409, detail="Enrollment has not been started")
+        if not _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code):
+            raise HTTPException(status_code=400, detail="Invalid TOTP code")
+        conn.execute("UPDATE auth.owner_mfa_credentials SET enabled=true,failed_attempts=0,locked_until=NULL,updated_at=now() WHERE user_id=%s",
+                     (user["id"],))
+    return {"owner": OWNER_EMAIL, "confirmed": True, "enabled": True}
 
 
 def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
-    """Step-up MFA verification for sensitive owner operations.
-
-    Validates a TOTP code (or single-use backup code) against the enrolled secret.
-    Rejected when MFA is not active or DB privileges are not restored.
-    """
-    _require_owner_identity_configured()
     with _owner_auth_connection() as conn:
-        _owner_user(conn, claims)
-        try:
-            row = conn.execute(
-                """
-                SELECT secret_ciphertext, enabled FROM auth.owner_mfa_credentials
-                WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
-                  AND enabled
-                ORDER BY created_at DESC LIMIT 1
-                """,
-                (claims.get("sub"),),
-            ).fetchone()
-        except psycopg.Error as exc:
-            raise HTTPException(
-                status_code=503,
-                detail="MFA tables are not accessible; owner-approved migration required",
-            ) from exc
-    if row is None:
-        raise HTTPException(status_code=403, detail="MFA is not active for this owner")
-    if _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code):
-        return {"owner": OWNER_EMAIL, "verified": True, "method": "totp"}
-    # Try single-use backup code.
-    try:
-        backup_row = conn.execute(
-            """
-            SELECT code_hash, used_at FROM auth.owner_mfa_recovery_codes
-            WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
-              AND used_at IS NULL
-            """,
-            (claims.get("sub"),),
-        ).fetchall()
-    except psycopg.Error:
-        backup_row = []
-    code_hash = _hash_backup_code(totp_code)
-    for br in backup_row:
-        if hmac.compare_digest(br["code_hash"], code_hash):
-            return {"owner": OWNER_EMAIL, "verified": True, "method": "backup_code"}
-    raise HTTPException(status_code=400, detail="Invalid TOTP or backup code")
+        user = _owner_user(conn, claims)
+        row = conn.execute(
+            "SELECT secret_ciphertext,enabled,failed_attempts,locked_until FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
+            (user["id"],)).fetchone()
+        if row is None or not row["enabled"]:
+            raise HTTPException(status_code=403, detail="MFA is not active for this owner")
+        if row["locked_until"] and row["locked_until"].timestamp() > time.time():
+            raise HTTPException(status_code=429, detail="MFA is temporarily locked")
+        valid = _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
+        method = "totp"
+        if not valid:
+            code_hash = _hash_backup_code(totp_code)
+            used = conn.execute(
+                """UPDATE auth.owner_mfa_recovery_codes SET used_at=now()
+                   WHERE id=(SELECT id FROM auth.owner_mfa_recovery_codes
+                     WHERE user_id=%s AND code_hash=%s AND used_at IS NULL
+                     LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id""",
+                (user["id"], code_hash)).fetchone()
+            valid = used is not None
+            method = "backup_code"
+        if not valid:
+            attempts = int(row["failed_attempts"]) + 1
+            conn.execute(
+                """UPDATE auth.owner_mfa_credentials SET failed_attempts=%s,
+                   locked_until=CASE WHEN %s THEN now()+(%s*interval '1 second') ELSE locked_until END,
+                   updated_at=now() WHERE user_id=%s""",
+                (attempts, attempts >= MFA_LOCK_THRESHOLD, MFA_LOCK_SECONDS, user["id"]))
+            raise HTTPException(status_code=400, detail="Invalid TOTP or recovery code")
+        conn.execute("UPDATE auth.owner_mfa_credentials SET failed_attempts=0,locked_until=NULL,last_verified_at=now(),updated_at=now() WHERE user_id=%s",
+                     (user["id"],))
+    return {"owner": OWNER_EMAIL, "verified": True, "method": method,
+            "step_up_token": _issue_step_up(claims["sub"]), "expires_in": STEP_UP_SECONDS}
 
 
 def mfa_enforce(claims: dict[str, Any], enabled: bool) -> dict[str, Any]:
@@ -333,4 +334,8 @@ def mfa_enforce(claims: dict[str, Any], enabled: bool) -> dict[str, Any]:
         raise HTTPException(
             status_code=409, detail="MFA must be enrolled before enforcement can be toggled"
         )
+    with _owner_auth_connection() as conn:
+        user = _owner_user(conn, claims)
+        conn.execute("UPDATE auth.owner_mfa_credentials SET enforcement_enabled=%s,updated_at=now() WHERE user_id=%s",
+                     (enabled, user["id"]))
     return {"owner": OWNER_EMAIL, "enforcement_enabled": bool(enabled)}
