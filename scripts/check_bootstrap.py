@@ -26,7 +26,7 @@ def main() -> None:
         )
 
     tests = sorted((ROOT / "db" / "tests").glob("*.sql"))
-    assert len(tests) == 17, f"Expected 17 database acceptance tests, found {len(tests)}"
+    assert len(tests) == 18, f"Expected 18 database acceptance tests, found {len(tests)}"
 
     python_files = list((ROOT / "api").rglob("*.py")) + list((ROOT / "scripts").rglob("*.py"))
     for path in python_files:
