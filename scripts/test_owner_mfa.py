@@ -46,6 +46,7 @@ class OwnerAuthTests(unittest.TestCase):
         self.assertEqual(OWNER_AUTH_ROLE, "lumivara_owner_auth_runtime")
         self.assertTrue(callable(owner_mfa_status))
         from api.owner_mfa import owner_sensitive_claims
+
         self.assertTrue(callable(owner_sensitive_claims))
 
 
