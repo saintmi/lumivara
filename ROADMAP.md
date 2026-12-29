@@ -5017,3 +5017,35 @@ All F0–F12 phases are **NOT ACCEPTED as complete** by this product roadmap. Ex
 
 ## J. Repository branch inventory note — verified 2026-12-29
 The owner confirmed that all non-main GitHub branches have been deleted. A fresh GitHub branch-list check for this roadmap update returned exactly one branch: `main`. No open pull requests were returned by the repository open-PR search. This update is committed directly to the existing `main`. **Permanent rule: never create another branch.** Any future roadmap, code, CI or remediation work must be committed serially to `main`; if a tool or workflow attempts to create a branch, stop and use a main-only path instead.
+
+
+## Wave 1 execution audit — 2026-12-29 (current-main evidence)
+
+Audit target: `main` SHA `53d689f32792ff2c7e986665f238335e3e645145`. This is a source/CI audit only; no production account, schema, or data was changed.
+
+### F0 deployment/CI recheck
+- **PASS for source-linked checks:** GitHub combined status on this exact SHA reports `Vercel – lumivara-erp` and `Vercel – lumivara-api` as `success`.
+- **PASS for commit-linked workflows:** push-triggered app CI, backup/restore smoke test, and Odoo bridge acceptance runs are completed successfully on this SHA. Odoo bridge remains compatibility-only and is not a product acceptance gate.
+- **Still BLOCKED/PARTIAL:** these statuses do not prove that production's currently-serving deployment maps to this SHA, nor that the backup smoke test writes to an independent durable encrypted destination and completes an isolated production recovery. F0 remains PARTIAL until both are independently evidenced.
+
+### F1 identity/authentication findings
+- **PARTIAL — password visibility UX:** current `public/index.html` adds a show/hide control to every password input present at initial render and dynamically inserted password inputs (MutationObserver). Current login and password-reset fields are covered by this mechanism. This verifies source implementation only, not deployed browser behavior or accessibility/UAT.
+- **PARTIAL — reset and email verification UX:** the page wires Neon Auth endpoints for password-reset request/submit and email OTP verification/resend. No repository evidence in this audit proves provider-side email delivery, token expiry/single-use, resend throttling, reset invalidation, enumeration resistance, or successful owner UAT. The owner's previously reported failures therefore remain unresolved until end-to-end tests pass.
+- **BLOCKED — Owner MFA:** `api/owner_mfa.py` validates Neon JWT and Owner membership, but its status response explicitly reports `enabled: false` and `second_factor_required: false`. The historical TOTP migration creates credential/recovery tables, while migration 0013 revokes runtime access to those tables. Existing Owner MFA test asserts enrollment/confirm/verify routes are absent. This is not an implemented second-factor/recovery flow; do not describe MFA as enabled or accepted. A supported second-factor design and its recovery/lockout/session-invalidation tests are still required.
+- **Security note:** the Owner auth source contains a fixed Owner email identity check and the historical migration provisions a fixed auth subject. Treat this as a provisioning constraint requiring a secure owner-controlled lifecycle; do not expose identity details in UI or loosen the check without a replacement authorization design.
+
+### F2 security findings
+- **PARTIAL:** Neon JWT verification tests cover accepted EdDSA token, wrong issuer rejection, and fail-closed missing configuration. Current division API uses verified claims and membership lookup. These are useful controls but do not by themselves prove complete route coverage, cross-division negative isolation, owner-vs-runtime privilege boundaries, or all RLS policy behavior.
+- **REQUIRED NEXT:** execute/extend negative tests for Supplier Alkes token against CADAS routes and vice versa; inactive user/membership; forged client division/entity identifiers; runtime role privilege escalation; audit-event mutation; and object-level cross-division IDs. Test only with disposable CI fixtures.
+
+### F3 legal-entity foundation findings
+- **BLOCKED — schema absent in current migration baseline:** core foundation defines divisions, app users, memberships and division-scoped operational tables, but no authoritative legal-entity master or division-to-legal-entity mapping was found in the current migration set. The roadmap's two-entity decision remains binding.
+- **Implementation direction:** prepare a new additive migration and server-side entity-resolution contract on source/CI fixtures. It must model exactly two distinct legal persons and map each existing operational division to one legal entity, with constraints preventing ambiguous/missing mapping. Do not invent registered legal names, NPWP/NITKU, tax status or opening balances. Do not apply the migration to production without explicit owner authorization.
+
+### Wave 1 verdict
+- F1: **PARTIAL / BLOCKED** — baseline JWT login integration and password visibility code exist; reset/email end-to-end and Owner MFA acceptance are not proven, and the current MFA status explicitly disables second factor.
+- F2: **PARTIAL** — JWT verification and division membership checks exist; complete negative isolation/privilege evidence is still required.
+- F3: **BLOCKED** — legal-entity master and authoritative division mapping are absent from current migrations.
+- Wave 1 is **NOT ACCEPTED**. Continue source-level implementation and synthetic CI tests; no production DDL or live-account changes.
+
+Permanent execution constraints remain: work only on existing `main`, never create branches/PRs; serialize repository writes; no production migration, account mutation, financial posting, or backup/restore operation without explicit owner authorization.
