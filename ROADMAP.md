@@ -25,6 +25,82 @@ These decisions were explicitly provided by the owner and must be treated as set
 
 
 
+## LATEST EXECUTION PLAN — OWNER'S FINALIZATION DESIGN (2026-12-29)
+
+**Authority:** This section incorporates the owner's latest "Rancangan Finalisasi Lanjutan Lumivara ERP" and is the current execution plan. It supplements the F0–F12 product phases below; it does not create a second numbering system or override the binding architecture/cost/security decisions above. Where older phase descriptions conflict, this section and the binding decisions above govern. Update status only from evidence on the exact current `main` SHA.
+
+### Audit of the proposed design — refinements adopted
+
+The proposed eight-wave marathon is directionally sound and is retained. The following refinements close ambiguities before execution:
+
+1. **Keep one phase vocabulary.** "Wave" is the delivery cadence; F0–F12 remain the canonical roadmap identifiers. The mapping below prevents Wave 4 being confused with legacy Odoo/W4 notes or F6/F7/F8 numbering.
+2. **Separate operational billing from statutory accounting.** CADAS Wave 4 may create invoices, receipts, payment allocations and receivables evidence, but it must not imply a production GL posting until F7 is accepted and authorized. Operational subledger events must have stable source IDs, legal-entity ownership and idempotent accounting contracts for later F7 integration.
+3. **Make the legal-entity master explicit.** Division/business-operation codes are not themselves legal persons. F3 must provide exactly two verified legal-entity records and a server-enforced mapping from each operational division to its owning entity; every financial, procurement, sales, inventory-costing, tax and document record must inherit/validate that entity. Do not invent legal names, NPWP/NITKU, tax status or opening balances.
+4. **Resolve Owner MFA as a Wave 1 requirement, not a silent assumption.** The current recorded baseline says the old TOTP flow is disabled. Wave 1 must implement and test the approved Owner second-factor/recovery design, rate limits, recovery abuse controls and session invalidation. Do not claim MFA accepted while the live account flow has not passed owner-controlled UAT. Do not restore the revoked legacy TOTP tables blindly.
+5. **Treat email verification, password reset and password visibility as end-to-end UX/security flows.** Test delivery, token expiry, single-use semantics, enumeration resistance, resend throttling, reset invalidation and visibility toggles on every password field, not just static presence.
+6. **Parallelize work, serialize integration.** Start independent audits/design/implementation for Waves 2–4 and F7/F8 contracts while Wave 1 is being closed, but enforce Wave 1/F3 security and entity gates before accepting cross-entity or production-facing workflows. No concurrent writes to the same files/migrations; integrate and commit serially to `main`.
+7. **Use acceptance evidence, not feature counts.** Every work item needs scope, owner/workstream, dependency, implementation evidence, positive tests, negative/security tests, exact-SHA CI evidence and a verdict (ACCEPTED / PARTIAL / BLOCKED / NOT STARTED). A route, table, mock, synthetic CI run or Vercel READY state alone is not acceptance.
+8. **Separate test environments from production.** All migration, posting, restore and destructive tests use disposable CI/local fixtures unless the owner explicitly authorizes a named production action. No live account changes, opening-balance import, journal posting, production DDL or restore without explicit authorization.
+9. **Make backup a release gate without fabricating a free solution.** F12 must verify an independent durable encrypted destination, retention/deletion, credential isolation and an isolated restore with measured RPO/RTO. If no compliant zero-cost option exists, retain BLOCKED and report the precise owner decision needed; CI artifacts are not production backup.
+10. **Correct the final release definition.** Production acceptance requires real owner-controlled authentication/UAT, two-entity negative isolation tests, full operational journeys, F7/F8 acceptance, security/dependency review, capacity/plan suitability, backup/restore and exact production SHA verification. No blanket "ready" claim based only on CI/deployment.
+
+### Canonical wave-to-phase execution map
+
+| Delivery wave | Canonical phase(s) | Scope and exit evidence |
+|---|---|---|
+| Wave 0 — baseline and project controls | F0 | Exact `main` SHA, branch/PR inventory, CI, Vercel-to-source mapping, Neon read-only inventory, migration/checksum audit, stale-doc reconciliation and verified blocker register. No production mutation. |
+| Wave 1 — identity, security and legal-entity foundation | F1 + F2 + F3 | Owner login, email verification/reset, password visibility, Owner MFA/recovery, internal roles, server-side division-to-legal-entity mapping, RLS/API/audit isolation, one- and two-entity access tests. Owner-controlled real-account UAT is required for final acceptance. |
+| Wave 2 — procurement, inventory and warehouse | F4 | Supplier/master data, PO, receiving, invoice matching/returns, batch/serial, QC/quarantine/recall, FEFO, stock transfers/counts/adjustments and inventory valuation/reconciliation. |
+| Wave 3 — sales, distribution and equipment | F5 | Quotation/order, pick/dispatch/delivery/POD, customer invoice/AR, returns/credit/payment allocation, equipment lifecycle, maintenance/calibration/warranty. |
+| Wave 4 — CADAS operations and operational billing | F6 | Students/tutors/services/classes/enrollment/sessions/attendance, tuition billing, invoice/receipt/payment allocation and receivables reconciliation. Academic content/assessment remains in CADAS-Cara-Cerdas. No statutory GL posting before F7 acceptance. |
+| Wave 5 — native accounting and GL | F7 | Separate COA/opening-balance controls, balanced double-entry, immutable journals/reversals, AP/AR, cash/bank/reconciliation, approvals, close/reopen, statements, inter-entity reciprocal entries and management-only consolidation. No opening balances/live postings without owner approval. |
+| Wave 6 — Indonesia tax engine | F8 | Entity-specific tax profiles, effective-dated/versioned rules, verified PPN/PPh scope, deterministic rounding, document/correction registers, Coretax/DJP export validation, tax-to-GL reconciliation and evidence register. Official submission remains manual unless an approved official interface is verified. |
+| Wave 7 — knowledge, reporting and AI | F9 + F10 | Entity-permission-scoped RAG, source provenance/effective dates/citations/abstention, management insights, read-only AI tools by default and human approval for every write. May begin bounded design/source registry earlier; production data indexing waits for access controls. |
+| Wave 8 — production acceptance and recovery | F12 (with F0–F10 release gates) | Independent encrypted backup, isolated restore, security/dependency/performance/concurrency/quota checks, production deployment exact-SHA verification, end-to-end UAT, runbooks and incident recovery. F11 customer productization remains deferred/inactive under the internal-only decision. |
+
+**Important naming correction:** The canonical phase mapping is F4 procurement/inventory, F5 sales/distribution/equipment, F6 CADAS operations, F7 accounting, F8 tax, F9 RAG, F10 AI, F11 deferred productization, F12 recovery/production acceptance. Do not label Wave 4 as Odoo, and do not describe accounting as F6.
+
+### Parallel workstream plan and gates
+
+- **A — F1/F2/F3 identity, security and entity foundation:** critical path. Audit and remediation begin first; entity-scoped integration acceptance depends on this foundation.
+- **B — F4 procurement/inventory:** can proceed against synthetic fixtures and stable entity contract while A is in progress.
+- **C — F5 sales/distribution/equipment:** can proceed against synthetic fixtures; inventory dependencies and source-event contracts must be explicit.
+- **D — F6 CADAS operations/billing:** can proceed against synthetic fixtures; preserve operational billing evidence separately from statutory GL.
+- **E — F7 native accounting:** design COA/journal/subledger contracts and golden fixtures in parallel; integrate after source contracts from F4–F6 are stable. No live postings.
+- **F — F8 tax:** tax-law/source research and entity tax-profile design may proceed in parallel; implementation integration depends on F7 tax maps and verified legal/tax facts.
+- **G — F9/F10 RAG and AI:** source registry and synthetic-data prototypes may proceed; real sensitive data indexing and tool access depend on F1/F2.
+- **H — F12 CI/CD, backup and recovery:** continuous work; production backup acceptance remains blocked until an independent zero-cost destination and isolated restore are actually demonstrated.
+
+**Integration discipline:** All work occurs on the existing GitHub `main` only. Never create branches or PRs. Independent work may be prepared in isolated working contexts, but writes to the same repository are serialized: re-fetch current `main`, apply one coherent change, run targeted tests, run relevant full CI, record exact resulting SHA, then take the next integration. No parallel commit/write races.
+
+### Required acceptance record for every workstream
+
+Each phase/subphase must record:
+- Current status: NOT STARTED / IN PROGRESS / PARTIAL / BLOCKED / ACCEPTED.
+- Exact `main` commit SHA and changed paths/migrations.
+- Implemented user journey and API/database contracts.
+- Positive functional tests and negative authorization/entity-isolation tests.
+- Migration-from-empty and upgrade-path tests on disposable PostgreSQL 18.
+- Idempotency, concurrency, rollback/reversal and audit evidence where applicable.
+- CI workflow/run URLs and final conclusion on the exact SHA.
+- Production UAT status separately from synthetic/CI evidence.
+- Explicit unresolved blocker and the smallest owner decision needed, if any.
+
+### Immediate execution order
+
+1. Reconcile the current `main` source, roadmap, README, architecture docs, migrations, API, UI, CI and deployment SHA under Wave 0; treat old snapshots as historical, not current proof.
+2. Close Wave 1/F1–F3 blockers, especially real authentication/reset/MFA UX and legal-entity authorization contracts.
+3. In parallel, continue F4, F5 and F6 implementation/acceptance on synthetic fixtures, plus F7/F8 design and golden-test preparation.
+4. Integrate the stable operational event contracts into F7; complete F7 independent ledger tests before any live finance use.
+5. Complete F8 against verified legal/tax sources and F7 mappings.
+6. Continue F9/F10 within the data-permission and no-autonomous-write controls.
+7. Keep F12 backup/recovery work active; do not waive the gate if free durable storage is unavailable.
+8. Reconcile README and supporting docs to this roadmap; keep F11 productization deferred unless the owner changes the internal-only scope.
+
+**Current execution status after this plan update:** this is a plan correction, not evidence that any wave has passed. Existing code/CI may support individual sub-items only after verification against the exact current `main` SHA. Do not upgrade any phase status solely because this plan has been written.
+
+---
+
 > ## ACTIVE ARCHITECTURE DECISION — 2026-12-29 (SUPERSEDES CONFLICTING LEGACY SECTIONS)
 >
 > **Binding owner decision:** hosting is STRICT; recurring licence and service cost must be FREE; open-source components are preferred. Do not add a paid service, paid API, paid database tier, paid storage, VPS, persistent worker, Odoo, ERPNext/Frappe, MariaDB, or third-party hosted LMS as a required runtime dependency. Any exception requires a separate explicit owner decision before implementation or spend.
