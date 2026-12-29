@@ -159,7 +159,7 @@ def _hash_backup_code(code: str) -> str:
     pepper = os.environ.get("LUMIVARA_MFA_BACKUP_PEPPER")
     if not pepper:
         raise HTTPException(status_code=503, detail="MFA recovery-code hashing is not configured")
-    return hmac.new(pepper.encode("utf-8"), code.upper().encode("ascii"), hashlib.sha256).hexdigest()
+    return hmac.new(pepper.encode("utf-8"), code.upper().encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def _secret_ciphertext_to_b32(secret_ciphertext: bytes | str | None) -> str:
