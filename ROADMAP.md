@@ -25,6 +25,108 @@ These decisions were explicitly provided by the owner and must be treated as set
 
 
 
+## LATEST AS-BUILT SYNCHRONIZATION — GITHUB MAIN + LIVE NEON (2026-12-29)
+
+**Authority and precedence:** This is the latest read-only reconciliation of the repository and the actual Neon database. It supersedes older audit snapshots below wherever they differ, including the earlier 0.7 inventory and the pre-legal-entity-decision note. It does not claim production acceptance. All database inspection in this pass used SELECT/catalog reads only; no production data, schema, roles, branches or settings were changed.
+
+### 1. Exact source and CI state
+
+- Repository: `saintmi/lumivara`; default branch: `main`.
+- Current `main` HEAD at audit: `45239e4564d2639f984901257fafb9e1441083e9` — [commit](https://github.com/saintmi/lumivara/commit/45239e4564d2639f984901257fafb9e1441083e9).
+- The HEAD commit is a roadmap documentation commit. Its exact-SHA GitHub Actions push runs all completed successfully:
+  - [App CI #891 / run 52483724826](https://github.com/saintmi/lumivara/actions/runs/52483724826) — SUCCESS.
+  - [Backup and restore smoke #36 / run 52483724866](https://github.com/saintmi/lumivara/actions/runs/52483724866) — SUCCESS; synthetic CI evidence only, not production backup/restore.
+  - [Odoo bridge acceptance #45 / run 52483724852](https://github.com/saintmi/lumivara/actions/runs/52483724852) — SUCCESS; compatibility test only, not approval to activate Odoo.
+- The commit status API also reports successful Vercel contexts for `lumivara-erp` and `lumivara-api`. This status alone does not prove the live Production deployments run this exact SHA. Production source-SHA mapping and authenticated browser UAT remain unverified in this pass.
+- No new GitHub branch or PR was created. All source changes remain on `main`.
+
+### 2. Actual Neon project and branch state
+
+Read-only Neon inspection confirms:
+
+| Item | Actual value |
+|---|---|
+| Project | `lumivara-standalone` / `silent-tree-90780174` |
+| Region | `aws-ap-southeast-1` |
+| Database | `lumivara` |
+| PostgreSQL | `18.7` |
+| Branch inventory | Exactly one branch: `main` |
+| Branch ID | `br-sparkling-cell-bipuumhs` |
+| Default / primary | Yes / yes |
+| Branch state | `ready` |
+| Branch protection | Not enabled |
+| Logical size | 37,568,512 bytes (about 35.8 MiB) |
+| Migration ledger | 13 applied versions, `0001_core_foundation` through `0013_security_privilege_boundaries` |
+
+**Migration integrity qualification:** the live ledger contains 13 version rows with populated SHA-256 checksums. This audit has not yet recomputed each checksum from the exact migration source files in the current GitHub HEAD; therefore source-to-live checksum parity remains an explicit F0 task. Do not infer that every migration file is byte-identical merely because the database records a checksum.
+
+### 3. Actual live schema inventory
+
+Neon reports 50 application tables (excluding Neon Auth/system schemas), distributed as follows:
+
+| Schema | Tables | Verified live purpose |
+|---|---:|---|
+| `alkes` | 28 | Supplier/customer/product masters, purchasing and GRN staging, warehouses, batches/serials, QC, quarantine, stock ledger, recalls, sales orders, picklists, delivery runs, equipment and service orders |
+| `cadas` | 7 | Students, tutors, services, class groups, enrollments, class sessions and attendance |
+| `core` | 6 | Users, division memberships, divisions, audit events, API idempotency and migration ledger |
+| `integration` | 7 | Four master-data import tables plus three retained Odoo compatibility tables |
+| `auth` | 2 | Owner MFA credential and recovery-code tables |
+| **Total** | **50** | **No `finance` or `tax` schema/table exists** |
+
+Live functions include stock/QC/quarantine/recall/equipment transition guards and CADAS enrollment/session validation. The database has actual workflow foundations; table existence alone is not proof that complete user journeys are accepted.
+
+### 4. Security, identity and data facts
+
+- 48/50 application tables have both RLS enabled and FORCE RLS enabled. The two exceptions are `core.divisions` (global division lookup; runtime access is SELECT-only) and `core.schema_migrations` (migration control ledger; not granted to division runtime roles).
+- The live policy catalog contains 98 policies.
+- Runtime roles `lumivara_supplier_alkes_runtime` and `lumivara_cadas_runtime` have neither superuser nor `BYPASSRLS` privilege. The elevated `lumivara_owner` database role has `BYPASSRLS` and is strictly an administrative credential, never an application runtime credential.
+- `core.divisions` contains exactly two active operational divisions: `supplier_alkes` and `cadas`. These are not legal-entity master records.
+- `core.app_users` contains one user and `core.division_memberships` contains two membership rows. This database fact does not prove that the real Owner can complete login, verification or reset in the deployed application.
+- `auth.owner_mfa_credentials` and `auth.owner_mfa_recovery_codes` each contain zero rows. MFA is therefore **not enrolled/active** in the live database; the presence of the tables is not MFA acceptance.
+- No legal-entity master or division-to-legal-entity mapping is present in the live schemas. The owner decision that Supplier Alkes and CADAS are two separate legal entities is binding, but the database implementation of that decision is still missing.
+- The three legacy Odoo tables (`integration.odoo_outbox`, `odoo_references`, `odoo_sync_attempts`) are retained and currently empty. They are compatibility residue, not a functioning active ledger/integration.
+
+### 5. Evidence-based phase status — replace optimistic feature-count interpretation
+
+| Canonical phase | Status now | What exists | What still prevents acceptance |
+|---|---|---|---|
+| F0 — baseline/control | PARTIAL | Main SHA, single Neon branch, live catalog and exact-SHA CI identified | Recompute all 13 source migration checksums; verify production Vercel source SHA; reconcile stale docs/config; capture full route/test/deployment evidence |
+| F1 — identity | PARTIAL | One app-user record, two division memberships, Neon Auth schema, login/runtime role separation | Real Owner login, email verification and password-reset UAT; confirm deployed auth provider/config and account lifecycle |
+| F2 — security | PARTIAL / BLOCKED for release | 48/50 forced-RLS tables, 98 policies, runtime roles without BYPASSRLS | Owner MFA/recovery is not enrolled; verify every role grant, API auth boundary, password visibility/reset security, negative cross-division tests and real-account UAT |
+| F3 — legal entities | NOT STARTED | Two operational divisions exist; separate legal-entity decision is binding | Create verified legal-entity master and server-enforced division-to-entity mapping; no legal/tax identifiers may be invented |
+| F4 — procurement, inventory and warehouse | PARTIAL | Supplier/product/warehouse, PO, GRN staging, batches/serials, QC/quarantine, append-only stock ledger, FEFO and recall foundations | Supplier invoice/three-way match and returns; stock transfers/counts/adjustments; valuation/costing and warehouse reconciliation; full journey and isolation tests |
+| F5 — sales, distribution and equipment | PARTIAL | Sales orders, picklists, delivery runs/orders, stock-ledger return foundation, equipment assets/events/service orders | Customer invoices/AR/credit notes/payment allocation; complete quote-to-cash; PM schedules, calibration evidence, warranty claims and full lifecycle tests |
+| F6 — CADAS operations and billing | PARTIAL | Students, tutors, services, groups, enrollment, sessions and attendance | Tuition billing, invoices, receipts/payment allocation and receivables reconciliation; keep academic learning engine outside Lumivara |
+| F7 — native accounting/GL | NOT STARTED | No finance schema, tables or API implementation in live DB | Entity-specific COA, journals, AP/AR, cash/bank, immutable posting/reversal, reconciliation, period close, statements and inter-entity controls |
+| F8 — Indonesian tax | NOT STARTED | No tax schema/tables/API implementation in live DB | Verified legal/tax profiles, versioned rules, registers, export formats, tax-to-GL reconciliation and official-source golden tests |
+| F9 — RAG/knowledge | NOT STARTED (bounded design may proceed) | No live finance/tax data to index; no accepted production knowledge registry evidenced here | Source registry/provenance, entity/division permission filtering, retention and safe abstention; real data indexing waits for F1–F3 |
+| F10 — AI | NOT STARTED | No accepted production AI workflow evidenced here | Read-only default, permission-scoped tools, source citations, deterministic calculations, approval before writes and quota-safe operation |
+| F11 — customer productization | DEFERRED / INACTIVE | Legacy commercial/product architecture text remains in supporting docs | No execution while Lumivara is internal-only; reconcile conflicting README and architecture prose |
+| F12 — production acceptance/recovery | BLOCKED | Synthetic backup/restore CI passes | Independent durable encrypted zero-cost backup destination, isolated restore, measured RPO/RTO, production source-SHA mapping, owner UAT, security/capacity/runbooks |
+
+**Phase-status rule:** F1/F2/F4/F5/F6 have meaningful implementation foundations but remain PARTIAL. F3, F7, F8, F9 and F10 are not implemented/accepted as described above. F12 remains BLOCKED. No phase becomes ACCEPTED based on CI green, a route count, a schema object, or Vercel READY alone.
+
+### 6. Repository/document drift discovered
+
+The current README and `docs/APP_ARCHITECTURE.md` still contain commercial/productization language, per-customer Neon projects and customer lifecycle requirements. These conflict with the binding owner decision that Lumivara is an internal application for exactly two legal entities. The binding owner decision and this roadmap govern; the stale passages must be removed or clearly marked historical/deferred in a separate documentation cleanup. Do not let F11 requirements leak into F1–F10 implementation.
+
+The roadmap's older live-schema audit paragraph that says the legal-entity structure is still undecided is obsolete. The owner has since confirmed two separate legal entities. The current implementation gap is not a policy question: it is the missing legal-entity master and server-side mapping in F3.
+
+### 7. Immediate execution sequence after synchronization
+
+1. Finish F0: compare the 13 live migration ledger checksums with migration source files on the exact `main` SHA; verify all migration ordering/upgrade-from-empty tests and the two Production deployment source SHAs.
+2. Resolve F1/F2: inspect the current auth implementation and Vercel auth settings, then close real Owner login/verification/reset/MFA and negative division-access tests. Do not seed MFA or change the live account without owner-controlled action.
+3. Implement F3 legal-entity master/mapping in code and disposable PostgreSQL tests first; production DDL remains separately owner-authorized.
+4. Continue F4/F5/F6 gaps using synthetic data and stable entity contracts.
+5. Design and test F7 native accounting only after F3 ownership mapping is stable; do not post live journals/opening balances.
+6. Build F8 from verified Indonesian legal/tax sources and accepted F7 mappings.
+7. Start F9/F10 with synthetic/non-sensitive sources; real-data indexing requires accepted access controls.
+8. Keep F12 blocked until independent backup and isolated restore are proven.
+
+**No production mutation was performed in this synchronization.** The next work is source/repository reconciliation and test-environment implementation, not live Neon schema changes.
+
+---
+
 ## LATEST EXECUTION PLAN — OWNER'S FINALIZATION DESIGN (2026-12-29)
 
 **Authority:** This section incorporates the owner's latest "Rancangan Finalisasi Lanjutan Lumivara ERP" and is the current execution plan. It supplements the F0–F12 product phases below; it does not create a second numbering system or override the binding architecture/cost/security decisions above. Where older phase descriptions conflict, this section and the binding decisions above govern. Update status only from evidence on the exact current `main` SHA.
