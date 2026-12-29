@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-007_dev_plan",
+  "title": "Lumivara ERP Development Plan",
+  "category": "Administration",
+  "document_type": "Development plan",
+  "source": "Repository docs",
+  "source_url": "docs/DEVELOPMENT_PLAN.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Development plan document covering project scope, phases, and implementation approach for Lumivara ERP."
+}

@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-028_repository_sync_audit",
+  "title": "Repository Sync and Audit Fix Report",
+  "category": "Reports",
+  "document_type": "Audit report",
+  "source": "Repository reports",
+  "source_url": "reports/REPOSITORY_SYNC_AND_AUDIT_FIX_REPORT.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Report covering repository synchronization, audit fixes, defect resolution, and CI workflow updates for Lumivara ERP."
+}

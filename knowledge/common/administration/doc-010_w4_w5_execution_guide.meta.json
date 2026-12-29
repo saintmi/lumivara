@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-010_w4_w5_execution_guide",
+  "title": "W4 W5 Execution Guide",
+  "category": "Administration",
+  "document_type": "Execution guide",
+  "source": "Repository docs",
+  "source_url": "docs/W4_W5_EXECUTION_GUIDE.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Execution guide for Wave 4 (procurement, inventory, warehouse) and Wave 5 (native accounting and GL). Covers implementation steps, acceptance criteria, and dependencies between waves."
+}

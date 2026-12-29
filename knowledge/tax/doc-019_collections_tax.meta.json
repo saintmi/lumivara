@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-019_collections_tax",
+  "title": "P3-05 Collections Tax",
+  "category": "Technical",
+  "document_type": "Technical specification",
+  "source": "Repository docs",
+  "source_url": "docs/P3-05_COLLECTIONS_TAX.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Technical specification for tax collections processing covering tax calculation, validation, and reporting procedures."
+}

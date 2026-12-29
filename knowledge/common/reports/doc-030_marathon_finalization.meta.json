@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-030_marathon_finalization",
+  "title": "Marathon Finalization Report",
+  "category": "Reports",
+  "document_type": "Marathon report",
+  "source": "Repository reports",
+  "source_url": "reports/MARATHON_FINALIZATION_REPORT.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Final report covering marathon completion including all workstreams, test results, environment remediation, and production readiness assessment."
+}

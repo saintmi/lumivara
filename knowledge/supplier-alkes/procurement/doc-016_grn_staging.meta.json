@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-016_grn_staging",
+  "title": "P3-02 GRN Staging",
+  "category": "Technical",
+  "document_type": "Technical specification",
+  "source": "Repository docs",
+  "source_url": "docs/P3-02_GRN_STAGING.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Supplier Alkes",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Technical specification for Goods Receipt Note (GRN) staging process, covering receipt validation, discrepancy handling, and submission workflow."
+}

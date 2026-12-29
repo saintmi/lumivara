@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-024_release_readiness_runbook",
+  "title": "Release Readiness Runbook",
+  "category": "Administration",
+  "document_type": "Runbook",
+  "source": "Repository docs",
+  "source_url": "docs/release/RELEASE_READINESS_RUNBOOK.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Runbook for release readiness verification covering pre-release checks, deployment procedures, rollback procedures, and operational readiness criteria."
+}

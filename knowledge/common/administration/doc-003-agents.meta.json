@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-003-agents",
+  "title": "Lumivara ERP Operational Rules (AGENTS.md)",
+  "category": "Administration",
+  "document_type": "Operational rules",
+  "source": "Repository root",
+  "source_url": "AGENTS.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Permanent operational instructions for coding agents. Covers repository rules (main branch only, no push/deploy/production changes), legal/tax identity policy (NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION), status classifications, development priorities P0-P4, testing policy (synthetic fixtures only), pre-work and post-work checklists, owner approval requirements, and prohibited actions."
+}

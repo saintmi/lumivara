@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-023_private_file_http_trial",
+  "title": "P6 Private File HTTP Trial",
+  "category": "Technical",
+  "document_type": "Trial documentation",
+  "source": "Repository docs",
+  "source_url": "docs/p6/PRIVATE_FILE_HTTP_TRIAL.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Documentation for P6 private file HTTP trial covering file upload, secure delivery, and access control for private documents."
+}

@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-022_grn_receipt_conversion",
+  "title": "P3 GRN Receipt Conversion Contract",
+  "category": "Technical",
+  "document_type": "Technical contract",
+  "source": "Repository docs",
+  "source_url": "docs/P3_GRN_RECEIPT_CONVERSION_CONTRACT.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Supplier Alkes",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Technical contract for GRN receipt conversion covering conversion rules, validation, and integration with inventory ledger."
+}

@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-006_adr_001_legal_entity_accounting",
+  "title": "ADR-001 Legal Entity Accounting Boundary",
+  "category": "Architecture",
+  "document_type": "Architecture decision record",
+  "source": "Repository docs",
+  "source_url": "docs/ADR-001-LEGAL-ENTITY-ACCOUNTING-BOUNDARY.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Architecture decision record establishing legal entity accounting boundary. Mandates separate COA, GL, journals, AP/AR, tax profiles, and audit trails per legal entity (Supplier Alkes and CADAS) within one internal application. Server-enforced entity selection and authorization."
+}

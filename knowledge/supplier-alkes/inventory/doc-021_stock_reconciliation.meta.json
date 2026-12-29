@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-021_stock_reconciliation",
+  "title": "P3 Stock Reconciliation Decision",
+  "category": "Technical",
+  "document_type": "Technical decision",
+  "source": "Repository docs",
+  "source_url": "docs/P3_STOCK_RECONCILIATION_DECISION.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Supplier Alkes",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Technical decision document for stock reconciliation covering reconciliation procedures, discrepancy handling, and inventory adjustment workflows."
+}

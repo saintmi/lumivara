@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-005_api_endpoint_inventory",
+  "title": "API Endpoint Inventory",
+  "category": "Technical",
+  "document_type": "Technical specification",
+  "source": "Repository docs",
+  "source_url": "docs/API_ENDPOINT_INVENTORY.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Complete inventory of all API endpoints including accounting reports (trial-balance, balance-sheet, profit-loss, cash-flow, ledger), tax calculation, legal entity lookup, knowledge search/ingest, procurement, inventory, sales, distribution, equipment, and CADAS operations."
+}

@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-004-app_architecture",
+  "title": "Lumivara ERP Application Architecture",
+  "category": "Technical",
+  "document_type": "Architecture specification",
+  "source": "Repository docs",
+  "source_url": "docs/APP_ARCHITECTURE.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Application architecture document describing FastAPI backend on Vercel serverless functions, Neon PostgreSQL 18 database, Row Level Security, division-scoped runtime roles, API routes, and native accounting/tax engine foundations."
+}

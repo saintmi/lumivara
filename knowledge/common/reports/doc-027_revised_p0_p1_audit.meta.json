@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-027_revised_p0_p1_audit",
+  "title": "Revised P0 P1 Audit Final Report",
+  "category": "Reports",
+  "document_type": "Audit report",
+  "source": "Repository reports",
+  "source_url": "reports/REVISED_P0_P1_AUDIT_FINAL_REPORT.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Final report for revised P0 (authentication) and P1 (authorization) audit covering login, password reset, email verification, MFA, role-based access control, and division isolation."
+}

@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-012_master_data_import_template",
+  "title": "Master Data Import Template",
+  "category": "Technical",
+  "document_type": "Template specification",
+  "source": "Repository docs",
+  "source_url": "docs/MASTER_DATA_IMPORT_TEMPLATE.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Template for master data import covering suppliers, customers, products, warehouses, and other master data entities. Includes CSV format specifications and validation rules."
+}

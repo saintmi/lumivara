@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-001-roadmap",
+  "title": "Lumivara ERP Master Roadmap",
+  "category": "Administration",
+  "document_type": "Strategic plan",
+  "source": "Repository root",
+  "source_url": "ROADMAP.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Single source of truth for product scope, delivery phases F0-F12, priorities, architecture decisions, dependencies, acceptance gates, and project status. Includes binding owner decisions on legal entity separation, internal-only scope, server-enforced authorization, and inter-entity transaction rules."
+}

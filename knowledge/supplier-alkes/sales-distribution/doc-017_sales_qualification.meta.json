@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-017_sales_qualification",
+  "title": "P3-03 Sales Qualification",
+  "category": "Technical",
+  "document_type": "Technical specification",
+  "source": "Repository docs",
+  "source_url": "docs/P3-03_SALES_QUALIFICATION.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Supplier Alkes",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Technical specification for sales qualification process covering customer qualification, order validation, and approval criteria."
+}

@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-008_tax_rag_spec",
+  "title": "Tax Intelligence RAG Specification",
+  "category": "Technical",
+  "document_type": "Technical specification",
+  "source": "Repository docs",
+  "source_url": "docs/TAX_INTELLIGENCE_RAG_SPEC.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Specification for tax intelligence RAG system. Covers source hierarchy (official DJP/Ministry of Finance regulations), data integrity rules, extraction quality, amendment overlays (PP 55/2022 amended by PP 20/2026, PMK 114/2025 revokes earlier PMKs), and corpus inventory requirements."
+}

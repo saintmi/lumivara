@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-002-readme",
+  "title": "Lumivara ERP README",
+  "category": "Administration",
+  "document_type": "Project overview",
+  "source": "Repository root",
+  "source_url": "README.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Project overview describing standalone ERP for Supplier Alkes and CADAS on Neon PostgreSQL 18. Covers migrations 0001-0019, CI coverage for division RLS, role boundaries, procurement/GRN evidence, inventory/QC/recall/FEFO, CADAS tutoring operations, workflow APIs, idempotency, and F7 native accounting foundation."
+}

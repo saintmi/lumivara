@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-015_external_identifier",
+  "title": "P3-01 External Identifier",
+  "category": "Technical",
+  "document_type": "Technical specification",
+  "source": "Repository docs",
+  "source_url": "docs/P3-01_EXTERNAL_IDENTIFIER.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Technical specification for external identifier handling in Lumivara ERP, covering identifier formats, validation, and uniqueness constraints."
+}

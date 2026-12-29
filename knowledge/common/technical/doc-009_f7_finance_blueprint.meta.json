@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-009_f7_finance_blueprint",
+  "title": "F7 Finance Implementation Blueprint",
+  "category": "Technical",
+  "document_type": "Implementation blueprint",
+  "source": "Repository docs",
+  "source_url": "docs/F7-FINANCE-IMPLEMENTATION-BLUEPRINT.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Implementation blueprint for F7 Native Accounting & GL. Covers COA per legal entity, double-entry journal validation, posted-journal immutability, reversal mechanisms, idempotency keys, period closing, trial balance, balance sheet, P&L, cash flow, and AP/AR."
+}

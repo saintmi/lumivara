@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-014_maintenance_trial",
+  "title": "P6 Controlled Maintenance Trial",
+  "category": "Technical",
+  "document_type": "Trial documentation",
+  "source": "Repository docs",
+  "source_url": "docs/P6-CONTROLLED-MAINTENANCE-TRIAL.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Documentation for P6 controlled equipment maintenance trial covering maintenance procedures, service orders, and equipment lifecycle management."
+}

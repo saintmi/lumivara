@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-025_release_manifest",
+  "title": "Release Manifest",
+  "category": "Administration",
+  "document_type": "Release manifest",
+  "source": "Repository docs",
+  "source_url": "docs/release/RELEASE_MANIFEST.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Release manifest documenting release contents, version information, changed files, and deployment artifacts."
+}

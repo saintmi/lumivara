@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-026_runtime_readiness_verification",
+  "title": "Runtime Readiness Verification 2026-12-27",
+  "category": "Reports",
+  "document_type": "Verification report",
+  "source": "Repository reports",
+  "source_url": "reports/RUNTIME_READINESS_VERIFICATION_2026-12-27.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-27",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "Verification report for runtime readiness covering authentication, authorization, MFA, database connectivity, and application health checks as of 2026-12-27."
+}

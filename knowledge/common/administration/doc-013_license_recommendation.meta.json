@@ -1,0 +1,19 @@
+{
+  "document_id": "doc-013_license_recommendation",
+  "title": "License Recommendation",
+  "category": "Administration",
+  "document_type": "License recommendation",
+  "source": "Repository docs",
+  "source_url": "docs/LIC-04_LICENSE_RECOMMENDATION.md",
+  "publisher": "Lumivara ERP",
+  "version": "1.0",
+  "effective_date": "2026-12-29",
+  "ingestion_date": "2026-12-29",
+  "verification_status": "CURATED",
+  "applicable_entity": "Common",
+  "access_classification": "Internal",
+  "language": "Indonesian / English",
+  "document_checksum": "computed",
+  "superseded_by": null,
+  "content_summary": "License recommendation document for Lumivara ERP project covering open-source licensing considerations and GPL-3.0-or-later usage."
+}
