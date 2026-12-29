@@ -19,14 +19,14 @@ def main() -> None:
     assert vercel_entrypoint.is_file(), "Vercel Python entrypoint is missing"
 
     migrations = sorted((ROOT / "db" / "migrations").glob("*.sql"))
-    assert len(migrations) == 14, f"Expected 14 ordered migrations, found {len(migrations)}"
+    assert len(migrations) == 16, f"Expected 16 ordered migrations, found {len(migrations)}"
     for index, path in enumerate(migrations, start=1):
         assert re.match(rf"^{index:04d}_[a-z0-9_]+\.sql$", path.name), (
             f"Migration sequence is not contiguous: {path.name}"
         )
 
     tests = sorted((ROOT / "db" / "tests").glob("*.sql"))
-    assert len(tests) == 12, f"Expected 12 database acceptance tests, found {len(tests)}"
+    assert len(tests) == 14, f"Expected 14 database acceptance tests, found {len(tests)}"
 
     python_files = list((ROOT / "api").rglob("*.py")) + list((ROOT / "scripts").rglob("*.py"))
     for path in python_files:
