@@ -250,3 +250,8 @@ RLS is enabled and forced on 48/50 tables with 98 policies. `core.divisions` is 
 - No native finance or tax tables/routes exist; F7/F8 remain not started.
 
 The three legacy Odoo integration tables are empty. Current `api/workflows.py` has no Odoo outbox enqueue/delivery call site, and neither Vercel Production project has Odoo webhook endpoint/secret variables configured. Keep Odoo code/tables classified as legacy compatibility only; do not activate a second ERP runtime.
+
+
+## Legal entity mapping note — 2026-12-29
+
+Owner-confirmed: `supplier_alkes` and `cadas` represent two separate legal entities. Existing APIs and source tables currently scope operations by `division_id`; they do not yet implement legal-entity master data, Finance/Accounting routes or Tax routes. Do not treat `division_id` as a tax/legal registration. Future financial and tax APIs must derive `legal_entity_id` from the persisted source's division mapping, reject client-supplied mismatches, and enforce per-entity isolation in SQL/RLS, reports, exports, attachments and RAG. No production finance/tax API is claimed by this inventory. See [ADR-001](ADR-001-LEGAL-ENTITY-ACCOUNTING-BOUNDARY.md).

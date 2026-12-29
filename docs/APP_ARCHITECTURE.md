@@ -100,3 +100,8 @@ Lumivara is designed as a repeatable product, not a one-off customer fork. The a
 
 ### 8.5 Cost and commercial truth
 Serverless can reduce fixed infrastructure cost by removing always-on compute, but does not guarantee zero or lower total cost for every workload. Measure request volume, function duration, database compute/storage/egress, backup, email, domain, support and optional AI usage. Verify current Vercel and Neon terms before quoting. Do not promise unlimited free hosting or production-grade backup/SLA on a free plan without evidence.
+
+
+## Legal-entity boundary (owner-confirmed 2026-12-29)
+
+Supplier Alkes and CADAS are two separate legal entities. Existing `core.divisions` rows remain operational/security scopes, not legal-identity records. A controlled one-to-one division-to-legal-entity mapping must resolve the entity server-side for every finance/tax source. Maintain separate statutory books, COA, periods, journal sequences, AP/AR, cash/bank, fixed assets, inventory valuation, tax profile and statutory reports. Cross-entity posting and default consolidation are prohibited. Intercompany activity requires reciprocal independently approved and reconciled entries. Actual registered names and tax identifiers must be verified during onboarding; never infer them from division labels. See [ADR-001](ADR-001-LEGAL-ENTITY-ACCOUNTING-BOUNDARY.md).

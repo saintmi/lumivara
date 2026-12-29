@@ -202,3 +202,8 @@ If the laptop working tree is dirty, preserve it; do not reset, stash, rebase or
 - No second accounting/tax ledger or model-generated accounting record.
 - No production reliance on unverified model output or unverified secondary sources.
 - No new Neon project/branch, no MariaDB/Frappe/ERPNext runtime, and no automatic paid API usage.
+
+
+## Legal-entity tax isolation — owner-confirmed 2026-12-29
+
+Supplier Alkes and CADAS are two separate legal entities. Every tax profile, registration, effective-dated tax rule application, tax document, withholding/collection record, return, export run and tax-to-GL reconciliation must be bound to exactly one verified `legal_entity_id`. Tax identity is not inferred from operational `division_id` or division name. Each entity requires its own verified registration facts, tax status and document sequences. Cross-entity tax records, combined statutory filing, shared tax numbers or consolidated tax exports are prohibited unless a separately verified legal basis and explicit owner decision are documented. Tax calculations remain deterministic and date-effective; AI cannot calculate statutory values or submit filings. See [ADR-001](ADR-001-LEGAL-ENTITY-ACCOUNTING-BOUNDARY.md).
