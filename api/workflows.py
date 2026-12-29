@@ -4119,9 +4119,10 @@ class KnowledgePublishRequest(StrictModel):
 @router.patch("/knowledge/{document_id}/status")
 def knowledge_publish(division: str, document_id: UUID, request: KnowledgePublishRequest,
                       claims: dict[str, Any] = VERIFIED_CLAIMS) -> dict[str, Any]:
-    user,dsn,role=_context(division,claims,division)
-    if user["role"] not in {"owner","division_admin"}:
-        raise HTTPException(status_code=403,detail="Owner or division administrator required")
+    user = current_user(division, claims)
+    if user["role"] not in {"owner", "division_admin"}:
+        raise HTTPException(status_code=403, detail="Owner or division administrator required")
+    dsn, role, _ = _division_connection(division)
     try:
         with psycopg.connect(dsn,row_factory=dict_row,connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
