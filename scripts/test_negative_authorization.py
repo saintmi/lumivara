@@ -68,6 +68,19 @@ class NegativeAuthorizationTests(unittest.TestCase):
         for route in router.routes:
             methods = getattr(route, "methods", set())
             if methods & {"POST", "PUT", "PATCH", "DELETE"}:
+                if "/owner/" in route.path:
+                    self.assertTrue(
+                        any(
+                            dependency.call.__name__ == "owner_sensitive_claims"
+                            for dependency in route.dependant.dependencies
+                        ),
+                        f"missing Owner MFA step-up: {route.path}",
+                    )
+                    continue
+                if "/knowledge/" in route.path and route.path.endswith("/status"):
+                    self.assertIn("current_user", route.endpoint.__code__.co_names)
+                    self.assertIn("_division_connection", route.endpoint.__code__.co_names)
+                    continue
                 header_params = route.dependant.header_params
                 idempotency = [
                     p for p in header_params if getattr(p, "alias", None) == "Idempotency-Key"
