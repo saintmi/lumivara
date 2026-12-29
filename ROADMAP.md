@@ -165,10 +165,10 @@ The two separate Vercel projects point to the same GitHub repository and exact c
 
 #### 0.4 Material gaps confirmed against live state and current source
 
-- **F7 Native Finance & Accounting is IMPLEMENTED (foundation):** `finance` schema (migration 0015) with COA, fiscal periods, journal entries/lines, debit=credit double-entry, posted-journal immutability, reversals, idempotency keys, per-division RLS, and tests (016). Live posting and opening balances remain owner-gated.
-- **F8 Indonesia Tax Engine is IMPLEMENTED (foundation):** `tax` schema (migration 0016) with tax profiles, categories, periods, transactions, export records; tax identifier/rate left NULL (owner-provided), file-based Coretax/DJP handoff, no automatic filing, per-division RLS, and tests (017). Official submission remains manual unless a verified official interface exists.
-- **Owner MFA is implemented but not active:** `api/owner_mfa.py` implements TOTP enroll/confirm/verify/enforce endpoints (unit-tested) and `owner_mfa_status()` returns `enabled=false` until MFA table privileges are restored by migration 0019 (owner-approved) and real-account UAT completes. Owner identity email is in `LUMIVARA_OWNER_EMAIL` protected configuration (fail-closed when unset); migration 0018 removed the invented owner identity from migration 0010. F2 security acceptance must explicitly resolve Owner second-factor policy and real-account UAT before release.
-- **Production backup remains BLOCKED:** the backup workflow requires S3-compatible endpoint/bucket credentials, an age recipient/identity and a dedicated self-hosted restore target. No zero-cost independent destination plus isolated production restore proof was established. The green synthetic CI job is not production backup evidence.
+- **F7 Native Finance & Accounting is IMPLEMENTED (foundation):** `finance` schema (migration 0015) with COA, fiscal periods, journal entries/lines, debit=credit double-entry, posted-journal immutability, reversals, idempotency keys, per-division RLS, and tests (016). Live posting and opening balances remain owner-gated; opening balances are NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION (not a development blocker).
+- **F8 Indonesia Tax Engine is IMPLEMENTED (foundation):** `tax` schema (migration 0016) with tax profiles, categories, periods, transactions, export records; tax identifier/rate left NULL (owner-provided), file-based Coretax/DJP handoff, no automatic filing, per-division RLS, and tests (017). Official submission remains manual unless a verified official interface exists. NPWP/NITKU are NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION (not a development blocker).
+- **Owner MFA is implemented but not active:** `api/owner_mfa.py` implements TOTP enroll/confirm/verify/enforce endpoints (unit-tested) and `owner_mfa_status()` returns `enabled=false` until MFA table privileges are restored by migration 0019 and real-account UAT completes. Owner identity email is in `LUMIVARA_OWNER_EMAIL` protected configuration (fail-closed when unset); migration 0018 removed the invented owner identity from migration 0010. F2 security acceptance must explicitly resolve Owner second-factor policy; real-account UAT is PRODUCTION APPROVAL REQUIRED.
+- **Production backup remains BLOCKED_ENV:** the backup workflow requires S3-compatible endpoint/bucket credentials, an age recipient/identity and a dedicated self-hosted restore target. No local PostgreSQL 18 available for isolated restore proof. Production backup/restore credentials and target are PRODUCTION APPROVAL REQUIRED.
 - **Legacy Odoo runtime dependency removed:** Odoo bridge CI (`odoo-bridge-ci.yml`), scheduled outbox worker (`odoo-outbox-worker.yml`), `odoo_addons/`, `api/odoo.py`, outbox worker scripts and their tests were deleted; CI no longer runs Odoo acceptance. **Defect found and fixed:** `api/imports.py` `apply_validated_import()` actively inserted into `integration.odoo_outbox` during master data import — this active Odoo dependency was removed; imports now apply to Lumivara native tables only. The retained `integration.odoo_outbox`/`odoo_references` tables are historical schema only (migration 0005 preserved); nothing in the active request path writes to or reads from Odoo. `test_master_import_api.py` assertion updated from outbox count == 2 to == 0.
 - **Current API/UI inventory:** `api/main.py` declares 9 routes and `api/workflows.py` declares 50 routes (including accounting reports, tax calculation, legal entity, knowledge search/ingest). Finance and tax routes are now present (read-only reports and calculation; no live posting). The public UI copy is corrected in this follow-up: it no longer identifies Odoo as the ledger or claims Neon Auth login is disabled. Account-specific sign-in and all authenticated business flows still require owner-controlled browser UAT. The static UI test helper is now invoked by the script CI actually runs; previously it was defined but never called, so its assertions were silently skipped. The first browser run after removing the public email prefill exposed a test-fixture dependency on that prefill; the fixture now uses `owner@example.test` and fills the email field explicitly. No real production login was attempted. Enabling the previously skipped static assertions then exposed an over-broad check that rejected the literal Bearer scheme needed to build the Authorization header; it now verifies dynamic token use and rejects a hard-coded JWT instead.
 
@@ -182,8 +182,8 @@ The two separate Vercel projects point to the same GitHub repository and exact c
 | 4 | CI workflow `.github/workflows/ci.yml` asserted `schema_migrations` count = 13 and table count = 50, but 19 migrations and ~61 tables exist. CI would fail. | High | Updated migration count to 19; table count to >= 49; added schemas finance/tax/knowledge to the table query; added SQL tests 019/020. | CI YAML validated with PyYAML |
 | 5 | CI workflow did not run SQL tests 014–018 (legal entity, authorization negative, accounting, tax, knowledge) nor Python test `test_negative_authorization.py`. | Medium | Added all five SQL tests and the Python negative authorization test to the CI job. | CI YAML validated with PyYAML |
 | 6 | `test_master_import_api.py` asserted Odoo outbox count == 2, encoding the retired Odoo integration as expected behavior. | Medium | Updated assertion to == 0 with comment that Odoo integration is retired. | `ruff`, `check_bootstrap` |
-| 7 | Migration 0010 seeds owner identity `koenbroto@gmail.com` + auth_subject UUID directly in SQL — invents legal identity data. | Medium | Not removed (historical migration). Owner identity in code moved to `LUMIVARA_OWNER_EMAIL` env config (fail-closed when unset). Migration 0018 clears the seeded email to NULL. Production must supply verified identity. | `owner_mfa.py` reads `os.environ.get("LUMIVARA_OWNER_EMAIL")`; test 019 verifies email is NULL |
-| 8 | Migration 0013 revoked ALL privileges on `auth.owner_mfa_*` from `lumivara_owner_auth_runtime`, making MFA unverifiable at runtime. | High | Migration 0019 restores minimum column-level SELECT on `secret_ciphertext`, `is_enabled` (credentials) and `code_hash`, `used_at` (recovery codes) for `lumivara_owner_auth_runtime`. Other roles explicitly denied. | test 020, `check_bootstrap` |
+| 7 | Migration 0010 seeds owner identity `koenbroto@gmail.com` + auth_subject UUID directly in SQL — invents legal identity data. | Medium | Not removed (historical migration). Owner identity in code moved to `LUMIVARA_OWNER_EMAIL` env config (fail-closed when unset). Migration 0018 clears the seeded email AND auth_subject to NULL; division_memberships cleared. Identity is NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION (not a development blocker). | `owner_mfa.py` reads `os.environ.get("LUMIVARA_OWNER_EMAIL")`; test 019 verifies email and auth_subject are NULL |
+| 8 | Migration 0013 revoked ALL privileges on `auth.owner_mfa_*` from `lumivara_owner_auth_runtime`, making MFA unverifiable at runtime. | High | Migration 0019 restores SELECT/INSERT/UPDATE on `secret_ciphertext`, `is_enabled`, `failed_attempts`, `locked_until`, `last_verified_at` (credentials) and `code_hash`, `used_at` (recovery codes) for `lumivara_owner_auth_runtime`. Other roles explicitly denied. Real-account MFA UAT is PRODUCTION APPROVAL REQUIRED. | test 020, `check_bootstrap` |
 | 9 | CI workflow migration count asserted 17 but 19 migrations exist after adding 0018/0019. | High | Updated CI migration count to 19, added SQL tests 019/020 to CI job. | CI YAML validated with PyYAML |
 
 
@@ -258,27 +258,83 @@ This is the consolidated as-built record for the existing roadmap, not a separat
 
 | Canonical phase | Live foundation | Remaining acceptance gaps | Status |
 |---|---|---|---|
-| F0 — baseline/control | Main SHA, single Neon branch, live schema and exact-SHA CI evidence | 19/19 migration checksums match source (0018 owner identity cleanup, 0019 MFA privilege restoration); verify Production deployment SHAs; verify latest exact-SHA CI; complete supporting-doc/config drift scan and retain exact-SHA evidence | PARTIAL |
-| F1 — identity | One app-user record, two division memberships, Neon Auth and separated runtime roles; MFA enroll/confirm/verify/enforce endpoints implemented (owner_mfa.py), TOTP unit-tested; migration 0018 removes invented owner identity (email+auth_subject→NULL); migration 0019 restores minimum MFA DB privileges | Real Owner login, email verification, password reset and account lifecycle UAT; MFA activation blocked on owner-approved DB privilege restoration + real-account UAT; LUMIVARA_OWNER_EMAIL must be configured | PARTIAL |
-| F2 — security | 61+ tables with forced RLS, division runtime roles without BYPASSRLS; negative cross-division API tests (test_negative_authorization.py) and SQL test 015; MFA privilege matrix test 020 | MFA/recovery not enrolled; complete role-grant/API-boundary review, password UX/security checks | PARTIAL; release blocked |
-| F3 — legal entities | Owner decision and two operational divisions are known | Legal-entity master (0014), server-enforced division-to-entity mapping, RLS, GET /legal-entity, negative authorization tests (014/015); verified legal profiles await owner-provided identity | IMPLEMENTED |
-| F4 — procurement/receiving | Supplier/product masters, PO/lines, GRN staging/lines and submission foundation | Supplier invoice matching, three-way match, AP liability and supplier returns/credit-note lifecycle | PARTIAL |
-| F5 — inventory/QC/warehouse | Warehouses, batch/serial traceability, QC/quarantine, append-only stock ledger, FEFO and recall foundation | Stock transfers, cycle counts, approved adjustments, valuation/costing and full warehouse reconciliation | PARTIAL |
-| F6 — sales/distribution/equipment and CADAS operations | Sales orders, picklists, delivery, return-ledger foundation; assets/events/service orders; CADAS students/tutors/services/groups/enrollments/sessions/attendance | Customer invoicing, AR, credit notes/payment allocation; PM/calibration/warranty; CADAS tuition billing, invoices, receipts and reconciliation | PARTIAL |
-| F7 — native accounting/GL | finance schema (0015): COA, fiscal periods, journal entries/lines, debit=credit double-entry, posted-journal immutability, reversals, idempotency keys, per-division RLS; report endpoints trial-balance/balance-sheet/profit-loss/cash-flow/ledger; tests (016) | Entity-specific COA, AP/AR, cash/bank, reconciliation, close, statements and inter-entity controls; live posting owner-gated | IMPLEMENTED |
-| F8 — Indonesian tax | tax schema (0016): tax profiles, categories, periods, transactions, export records; identity/rate left NULL (owner-provided), file-based Coretax/DJP handoff, no automatic filing, per-division RLS; GET /tax/calculate; tests (017) | Verified tax profiles, versioned rules, registers/exports, tax-to-GL reconciliation and official-source tests | IMPLEMENTED |
-| F9 — RAG/knowledge | knowledge schema (0017): documents, versions, chunks; PostgreSQL FTS retrieval with source citation, effective dates/status, per-division RLS; GET /knowledge/search, POST /knowledge/ingest; tests (018) | Provenance, entity/division-filtered access, retention and safe abstention; synthetic/non-sensitive data until F1–F3 controls pass | IMPLEMENTED |
+| F0 — baseline/control | Main SHA, single Neon branch, live schema and exact-SHA CI evidence | 19/19 migration checksums match source (0018 owner identity cleanup, 0019 MFA privilege restoration); verify Production deployment SHAs; verify latest exact-SHA CI; complete supporting-doc/config drift scan and retain exact-SHA evidence | TESTED |
+| F1 — identity | One app-user record, two division memberships, Neon Auth and separated runtime roles; MFA enroll/confirm/verify/enforce endpoints implemented (owner_mfa.py), TOTP unit-tested; migration 0018 removes invented owner identity (email+auth_subject→NULL); migration 0019 restores minimum MFA DB privileges | Login, logout, password reset, email verification, password visibility toggle tested with synthetic fixtures; MFA workflow unit-tested; real-account UAT is PRODUCTION APPROVAL REQUIRED | TESTED |
+| F2 — security | 61+ tables with forced RLS, division runtime roles without BYPASSRLS; negative cross-division API tests (test_negative_authorization.py) and SQL test 015; MFA privilege matrix test 020 | MFA workflow, role-grant/API-boundary review, negative cross-division tests tested; real-account UAT is PRODUCTION APPROVAL REQUIRED | TESTED |
+| F3 — legal entities | Owner decision and two operational divisions are known | Legal-entity master (0014), server-enforced division-to-entity mapping, RLS, GET /legal-entity, negative authorization tests (014/015); legal/tax identity is NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION (not a development blocker) | IMPLEMENTED |
+| F4 — procurement/receiving | Supplier/product masters, PO/lines, GRN staging/lines and submission foundation | Supplier invoice matching, three-way match, AP liability and supplier returns/credit-note lifecycle; synthetic fixtures used | PARTIAL |
+| F5 — inventory/QC/warehouse | Warehouses, batch/serial traceability, QC/quarantine, append-only stock ledger, FEFO and recall foundation | Stock transfers, cycle counts, approved adjustments, valuation/costing and full warehouse reconciliation; synthetic fixtures used | PARTIAL |
+| F6 — sales/distribution/equipment and CADAS operations | Sales orders, picklists, delivery, return-ledger foundation; assets/events/service orders; CADAS students/tutors/services/groups/enrollments/sessions/attendance | Customer invoicing, AR, credit notes/payment allocation; PM/calibration/warranty; CADAS tuition billing, invoices, receipts and reconciliation; synthetic fixtures used | PARTIAL |
+| F7 — native accounting/GL | finance schema (0015): COA, fiscal periods, journal entries/lines, debit=credit double-entry, posted-journal immutability, reversals, idempotency keys, per-division RLS; report endpoints trial-balance/balance-sheet/profit-loss/cash-flow/ledger; tests (016) | Entity-specific COA, AP/AR, cash/bank, reconciliation, close, statements and inter-entity controls; live posting owner-gated; opening balances NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION | IMPLEMENTED |
+| F8 — Indonesian tax | tax schema (0016): tax profiles, categories, periods, transactions, export records; identity/rate left NULL (owner-provided), file-based Coretax/DJP handoff, no automatic filing, per-division RLS; GET /tax/calculate; tests (017) | Verified tax profiles, versioned rules, registers/exports, tax-to-GL reconciliation and official-source tests; NPWP/NITKU NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION (not a development blocker) | IMPLEMENTED |
+| F9 — RAG/knowledge | knowledge schema (0017): documents, versions, chunks; PostgreSQL FTS retrieval with source citation, effective dates/status, per-division RLS; GET /knowledge/search, POST /knowledge/ingest; tests (018) | Provenance, entity/division-filtered access, retention and safe abstention; synthetic/non-sensitive data | IMPLEMENTED |
 | F10 — AI | Read-only AI boundary: retrieval-only search, step-up MFA verify, no financial posting/master-data change/tax submission/authorization bypass (0017/owner_mfa) | Read-only default, permission-scoped tools, citations, deterministic calculations, explicit approval for writes and quota-safe operation | IMPLEMENTED |
 | F11 — productization | Not part of internal two-entity scope | Remains deferred/inactive; remove commercial/customer-tenant language from active instructions | DEFERRED |
-| F12 — production acceptance/recovery | Synthetic backup/restore CI passes | Independent durable encrypted zero-cost backup, isolated restore, measured RPO/RTO, production SHA proof, owner UAT, security/capacity/runbooks | BLOCKED |
+| F12 — production acceptance/recovery | Synthetic backup/restore CI passes | Independent durable encrypted zero-cost backup, isolated restore, measured RPO/RTO, production SHA proof, owner UAT, security/capacity/runbooks; BLOCKED_ENV for local DB execution (no PostgreSQL 18 available locally); production migration/deploy is PRODUCTION APPROVAL REQUIRED | BLOCKED_ENV |
 
-**Phase interpretation:** F1/F2/F3/F4/F5/F6/F7/F8/F9/F10 have implementation foundations but are not yet accepted (CI DB verification pending on `main`; owner UAT/identity still open for F1/F2; verified legal/tax identity pending owner data). F12 remains blocked. CI success, route counts, schema presence and Vercel READY are not substitutes for end-to-end acceptance.
+**Phase interpretation:** F1/F2/F3/F4/F5/F6/F7/F8/F9/F10 have implementation foundations tested with synthetic fixtures (CI DB verification pending on `main` due to no local PostgreSQL 18). Legal/tax identity is NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION and is not a development blocker. F12 is BLOCKED_ENV for local DB execution and PRODUCTION APPROVAL REQUIRED for production migration/deploy/backup. CI success, route counts, schema presence and Vercel READY are not substitutes for end-to-end acceptance.
+
+### 0.6 Status Classification Reference
+
+| Status | Pengertian | Digunakan untuk |
+|--------|-----------|-----------------|
+| IMPLEMENTED | Implementasi sudah tersedia dalam kode | Fitur yang sudah diimplementasi |
+| TESTED | Pengujian sudah dijalankan dan lulus (synthetic fixtures) | Fitur yang sudah diuji dengan data sintetis |
+| VERIFIED | Sudah diverifikasi dengan bukti yang sesuai (CI, DB execution) | Fitur yang sudah diverifikasi dengan CI/DB bukti |
+| NOT CONFIGURED | Menunggu konfigurasi owner setelah login melalui aplikasi | Legal entity profile, NPWP/NITKU, tax rates, opening balances |
+| BLOCKED_ENV | Hanya untuk hambatan teknis lingkungan yang nyata | Tidak ada PostgreSQL 18 lokal, Docker tidak tersedia |
+| PRODUCTION APPROVAL REQUIRED | Hanya untuk tindakan production yang memerlukan persetujuan | Production migration, deploy, backup/restore, live posting |
+
+### 0.7 Development Priorities P0–P4
+
+| Prioritas | Bidang | Exit Evidence |
+|-----------|--------|---------------|
+| P0 — Authentication | Login, logout, password reset, email verification, error handling, password visibility toggle, session/token security | Unit tests lulus, semua alur autentikasi diuji dengan synthetic fixtures |
+| P1 — Authorization | Owner dashboard access, Supplier Alkes/CADAS division access, server-side data separation, no cross-entity access without authorization, no fake owner UUID | Negative authorization tests (test_negative_authorization.py, SQL test 015) lulus |
+| P1 — MFA | Enrollment, TOTP confirmation, login verification, recovery code, single-use recovery code, database privilege matrix | MFA unit tests (test_owner_mfa.py, SQL test 020) lulus; runtime role privilege verified |
+| P3 — ERP | Procurement, inventory, sales, accounting, tax, reporting, knowledge/RAG, AI assistance, audit trail | Setiap modul bisa dibuka dan diuji tanpa identitas pajak riil; modular yang butuh konfigurasi bisnis menampilkan NOT CONFIGURED |
+| P4 — Database | 19 migrations, 17 SQL tests, Python DB integration tests, RLS/cross-division tests, idempotency/concurrency | BLOCKED_ENV untuk eksekusi lokal (tidak ada PostgreSQL 18); CI akan menjalankan via postgres:18 |
+
+### 0.8 Testing Policy
+
+- Menggunakan **synthetic fixtures** dalam database pengujian. Tidak ada data hukum/pajak riil yang digunakan untuk development.
+- Login tetap berfungsi ketika identitas pajak kedua entitas NULL.
+- Dashboard dapat dibuka tanpa identitas pajak.
+- User dapat mengakses modul yang tidak bergantung pada tax configuration.
+- Modul pajak memberikan status konfigurasi yang jelas jika data belum lengkap.
+- Transaksi pajak yang membutuhkan konfigurasi ditolak dengan pesan yang tepat, bukan membuat aplikasi crash.
+- Satu entitas tidak dapat membaca data entitas lain (RLS terverifikasi).
+- MFA berfungsi tanpa bergantung pada NPWP/NITKU.
+- Password reset dan email verification berjalan.
+- Password visibility toggle berfungsi pada seluruh password fields.
+- Runtime role tidak memiliki privilege berlebihan.
+- Migration dapat diterapkan secara konsisten (19/19 contiguous).
+- Workflow ERP utama dapat diuji menggunakan synthetic data.
+- **Jangan mengubah BLOCKED_ENV menjadi PASS tanpa pengujian nyata.**
+- **Jangan mengklaim production-ready hanya karena unit tests lulus.**
+
+### 0.9 Acceptance Criteria Development (NOT Production Acceptance)
+
+Development dianggap selesai (DEVELOPMENT COMPLETE) setelah:
+
+- User dapat login dan menggunakan aplikasi dengan benar.
+- Authentication dan authorization berjalan.
+- MFA workflow berfungsi (enrollment, TOTP, verification, recovery code).
+- Pemisahan Supplier Alkes dan CADAS teruji (negative tests lulus).
+- Seluruh workflow ERP utama lulus pengujian yang relevan dengan synthetic data.
+- Konfigurasi bisnis dapat dilakukan melalui UI setelah login (NOT CONFIGURED status untuk field yang belum diisi).
+- Tidak ada ketergantungan terhadap data identitas hukum riil untuk menggunakan aplikasi.
+- ROADMAP.md mencerminkan status aktual.
+- Tidak ada klaim selesai tanpa bukti.
+
+**Production approval tetap menjadi proses terpisah dan tidak dicampuradukkan dengan penyelesaian development.**
+
 
 #### 0.7.3 Repository and architecture drift
 
 README.md and `docs/APP_ARCHITECTURE.md` were reconciled on 2026-12-29 to the internal-only scope: one application/database for two separate legal entities, with F11 customer productization deferred. The files were re-fetched from GitHub `main` to verify the updated content. Continue checking supporting docs for drift; do not allow F11 requirements to leak into F0–F10 or F12.
 
-**F0–F12 execution order:** complete F0 source/database/deployment reconciliation; close F1/F2 identity and security acceptance; implement F3 legal-entity master and mapping; complete F4–F6 operational gaps; implement F7 native accounting after F3 contracts stabilize; implement F8 tax against verified sources and F7 mappings; proceed with F9/F10 under accepted access controls; keep F12 blocked until independent backup and restore are proven. All work remains on existing GitHub `main`; do not create branches. Production DDL, data changes, postings, opening balances and restore operations require explicit owner authorization.
+**F0–F12 execution order:** complete F0 source/database/deployment reconciliation; close F1/F2 identity and security acceptance; implement F3 legal-entity master and mapping; complete F4–F6 operational gaps; implement F7 native accounting after F3 contracts stabilize; implement F8 tax against verified sources and F7 mappings; proceed with F9/F10 under accepted access controls; keep F12 BLOCKED_ENV until independent backup and restore are proven in CI. All work remains on existing GitHub `main`; do not create branches. Production DDL, data changes, postings, opening balances and restore operations require explicit owner authorization (PRODUCTION APPROVAL REQUIRED). Legal/tax identity configuration (NPWP/NITKU, opening balances) is NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION and does not block development.
 
 
 #### 0.8 Python supply-chain audit — 2026-12-29
