@@ -18,7 +18,7 @@ from api.owner_mfa import owner_mfa_claims, owner_sensitive_claims
 
 router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
 VERIFIED_CLAIMS = Depends(verified_claims)
-OWNER_MFA_CLAIMS = Depends(owner_sensitive_claims)
+OWNER_MFA_CLAIMS = Depends(owner_mfa_claims)
 
 
 class StrictModel(BaseModel):
