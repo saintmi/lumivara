@@ -306,9 +306,11 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
                    locked_until=CASE WHEN %s THEN now()+(%s*interval '1 second') ELSE locked_until END,
                    updated_at=now() WHERE user_id=%s""",
                 (attempts, attempts >= MFA_LOCK_THRESHOLD, MFA_LOCK_SECONDS, user["id"]))
-            raise HTTPException(status_code=400, detail="Invalid TOTP or recovery code")
-        conn.execute("UPDATE auth.owner_mfa_credentials SET failed_attempts=0,locked_until=NULL,last_verified_at=now(),updated_at=now() WHERE user_id=%s",
-                     (user["id"],))
+        else:
+            conn.execute("UPDATE auth.owner_mfa_credentials SET failed_attempts=0,locked_until=NULL,last_verified_at=now(),updated_at=now() WHERE user_id=%s",
+                         (user["id"],))
+    if not valid:
+        raise HTTPException(status_code=400, detail="Invalid TOTP or recovery code")
     return {"owner": OWNER_EMAIL, "verified": True, "method": method,
             "step_up_token": _issue_step_up(claims["sub"]), "expires_in": STEP_UP_SECONDS}
 
