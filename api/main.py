@@ -665,6 +665,6 @@ def owner_mfa_verify_route(
 @app.post("/v1/owner/mfa/enforce")
 def owner_mfa_enforce_route(
     request: MFAEnforceRequest,
-    claims: Annotated[dict[str, Any], Depends(owner_mfa_claims)],
+    claims: Annotated[dict[str, Any], Depends(owner_sensitive_claims)],
 ) -> dict[str, Any]:
     return mfa_enforce(claims, request.enabled)
