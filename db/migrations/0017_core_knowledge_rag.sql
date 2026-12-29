@@ -71,7 +71,7 @@ BEGIN
         d.effective_date, c.content,
         ts_headline('simple', c.content, plainto_tsquery('simple', q),
                     'MaxFragments=1, MinWords=20, MaxWords=40') AS snippet,
-        ts_rank_cd(c.tsv, plainto_tsquery('simple', q)) AS rank
+        ts_rank_cd(c.tsv, plainto_tsquery('simple', q))::double precision AS rank
     FROM knowledge.document_chunks c
     JOIN knowledge.documents d ON d.id = c.document_id AND d.current_version_no = c.version_no
     WHERE d.division_id = (SELECT id FROM core.divisions WHERE code = p_division)
