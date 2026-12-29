@@ -22,8 +22,11 @@ SET LOCAL ROLE lumivara_supplier_alkes_runtime;
 DO $$
 DECLARE n integer;
 BEGIN
-  SELECT count(*) INTO n FROM cadas.students;
-  IF n <> 0 THEN RAISE EXCEPTION 'alkes role can see % cadas student rows', n; END IF;
+  BEGIN
+    SELECT count(*) INTO n FROM cadas.students;
+    RAISE EXCEPTION 'alkes role cross-division SELECT unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   SELECT count(*) INTO n FROM alkes.suppliers;
   IF n <> 1 THEN RAISE EXCEPTION 'alkes role must see exactly one supplier row'; END IF;
   BEGIN
@@ -40,8 +43,11 @@ SET LOCAL ROLE lumivara_cadas_runtime;
 DO $$
 DECLARE n integer;
 BEGIN
-  SELECT count(*) INTO n FROM alkes.suppliers;
-  IF n <> 0 THEN RAISE EXCEPTION 'cadas role can see % alkes supplier rows', n; END IF;
+  BEGIN
+    SELECT count(*) INTO n FROM alkes.suppliers;
+    RAISE EXCEPTION 'cadas role cross-division SELECT unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   SELECT count(*) INTO n FROM cadas.students;
   IF n <> 1 THEN RAISE EXCEPTION 'cadas role must see exactly one student row'; END IF;
   BEGIN
