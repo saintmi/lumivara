@@ -18,7 +18,7 @@ from api.main import app
 
 
 class ReadyzIntegrationTests(unittest.TestCase):
-    def test_readyz_checks_all_three_database_connections(self):
+    def test_readyz_checks_all_four_database_connections(self):
         dsn = os.environ.get("LUMIVARA_TEST_DATABASE_URL")
         if dsn:
             with patch.dict(
