@@ -4236,18 +4236,41 @@ class KnowledgePublishRequest(StrictModel):
 
 
 @router.patch("/knowledge/{document_id}/status")
-def knowledge_publish(division: str, document_id: UUID, request: KnowledgePublishRequest,
-                      claims: dict[str, Any] = VERIFIED_CLAIMS) -> dict[str, Any]:
+def knowledge_publish(
+    division: str,
+    document_id: UUID,
+    request: KnowledgePublishRequest,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
     user = current_user(division, claims)
     if user["role"] not in {"owner", "division_admin"}:
-        raise HTTPException(status_code=403, detail="Owner or division administrator required")
+        raise HTTPException(
+            status_code=403,
+            detail="Owner or division administrator required",
+        )
     dsn, role, _ = _division_connection(division)
     try:
-        with psycopg.connect(dsn,row_factory=dict_row,connect_timeout=5) as conn:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
-            row=conn.execute("""UPDATE knowledge.documents SET status=%s,updated_at=now()
-                WHERE id=%s AND division_id=(SELECT id FROM core.divisions WHERE code=%s)
-                RETURNING id,title,status,current_version_no""",(request.status,document_id,division)).fetchone()
-    except psycopg.Error as exc: raise HTTPException(status_code=503,detail="Knowledge publication failed") from exc
-    if row is None: raise HTTPException(status_code=404,detail="Knowledge document not found")
-    return {"division":division,"document":{**row,"id":str(row["id"])},"updated_by":user["subject"]}
+            row = conn.execute(
+                """
+                UPDATE knowledge.documents
+                SET status=%s,updated_at=now()
+                WHERE id=%s
+                  AND division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                RETURNING id,title,status,current_version_no
+                """,
+                (request.status, document_id, division),
+            ).fetchone()
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Knowledge publication failed",
+        ) from exc
+    if row is None:
+        raise HTTPException(status_code=404, detail="Knowledge document not found")
+    return {
+        "division": division,
+        "document": {**row, "id": str(row["id"])},
+        "updated_by": user["subject"],
+    }
