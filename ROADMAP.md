@@ -294,6 +294,39 @@ This is the consolidated as-built record for the existing roadmap, not a separat
 
 **Phase interpretation:** F0/F1/F2 tested locally with synthetic fixtures (CI DB verification pending on `main` due to no local PostgreSQL 18). F3/F4/F5/F6/F7/F8/F9/F10 IMPLEMENTED at code level (migrations, API routes, RLS policies verified); DB acceptance BLOCKED_ENV locally, will run in CI via postgres:18 service container. F10 AI is read-only at code level but has NO Gemini model provider integration — model availability verification required before any provider integration. Legal/tax identity is NOT CONFIGURED — POST-LOGIN BUSINESS CONFIGURATION and is not a development blocker. F12 is BLOCKED_ENV for local DB execution and PRODUCTION APPROVAL REQUIRED for production migration/deploy/backup. CI success, route counts, schema presence and Vercel READY are not substitutes for end-to-end acceptance.
 
+#### 0.5 Actual Local Test Evidence (commit 6618cd6)
+
+| Test File | Tests | Result | Environment |
+|-----------|-------|--------|-------------|
+| test_neon_auth_jwt.py | 3 | OK | Local |
+| test_owner_mfa.py | 10 | OK | Local (TOTP RFC 6238, clock skew, backup codes) |
+| test_catalog_api.py | 28 resources | PASS | Local (server-side allowlist) |
+| test_api_http.py | 19 | OK | Local |
+| test_guard_unit.py | 16 | OK | Local |
+| test_workflow_api.py | 50 routes | PASS | Local (mutation idempotency + `_write_context`) |
+| test_negative_authorization.py | 9 | OK | Local (cross-division rejection) |
+| test_frontend_static.py | 2 forms | PASS | Local (auth forms, guided transactions) |
+| check_bootstrap.py | 19 migrations, 17 SQL tests, 30 Python files | PASS | Local |
+| ruff check | all files | PASS | Local |
+| ruff format --check | 29 files | PASS | Local |
+
+**BLOCKED_ENV (require PostgreSQL 18 via CI):**
+
+| Test File | Tests | Reason |
+|-----------|-------|--------|
+| test_master_import_api.py | — | Needs DATABASE_URL_ALKES |
+| test_sales_order_api.py | — | Needs DATABASE_URL_ALKES |
+| test_picklist_delivery_returns_api.py | — | Needs DATABASE_URL_ALKES |
+| test_equipment_api.py | — | Needs DATABASE_URL_ALKES |
+| test_cadas_read_api.py | — | Needs DATABASE_URL_ALKES |
+| test_owner_inspect_isolation.py | — | Needs DATABASE_URL_ALKES |
+| test_idempotency_concurrency.py | — | Needs DATABASE_URL_ALKES |
+| test_runtime_privileges.py | — | Needs DATABASE_URL_ALKES |
+| test_api_db_http.py | — | Needs DATABASE_URL_ALKES |
+| test_readyz.py | — | Needs DATABASE_URL_ALKES |
+| SQL tests 001-020 | 17 | Need PostgreSQL 18 (CI: postgres:18 service) |
+
+
 ### 0.6 Status Classification Reference
 
 | Status | Pengertian | Digunakan untuk |
