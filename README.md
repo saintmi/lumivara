@@ -43,7 +43,7 @@ F11 customer productization is **DEFERRED/INACTIVE** and is not part of the curr
 
 ## Current acceptance status
 
-The repository contains migrations 0001–0017 and CI coverage for PostgreSQL 18, division RLS, role boundaries, procurement/GRN evidence, inventory/QC/recall/FEFO, CADAS tutoring operations, workflow APIs and idempotency. These foundations do not mean the corresponding phases are accepted.
+The repository contains migrations 0001–0019 and CI coverage for PostgreSQL 18, division RLS, role boundaries, procurement/GRN evidence, inventory/QC/recall/FEFO, CADAS tutoring operations, workflow APIs and idempotency. These foundations do not mean the corresponding phases are accepted.
 
 CI success and Vercel READY do not prove live authentication, end-to-end production workflows, native accounting, tax correctness, independent backup/restore or free-tier capacity. Those remain explicit roadmap gates. See [ROADMAP.md](ROADMAP.md) for exact-SHA evidence and current blockers.
 
