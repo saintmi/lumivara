@@ -1,22 +1,22 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 from cryptography.fernet import Fernet
-from unittest.mock import patch
 
 from api.index import app
 from api.owner_mfa import (
     OWNER_AUTH_ROLE,
     _backup_codes,
-    _hash_backup_code,
     _fernet,
+    _hash_backup_code,
     _issue_step_up,
     _secret_ciphertext_to_b32,
-    _verify_step_up,
     _totp_generate_code,
     _totp_generate_secret,
     _totp_verify,
+    _verify_step_up,
     mfa_confirm,
     mfa_enforce,
     mfa_enroll,
