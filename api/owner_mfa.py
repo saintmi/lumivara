@@ -227,6 +227,8 @@ def owner_sensitive_claims(
 
 def owner_mfa_status(claims: dict[str, Any]) -> dict[str, Any]:
     _require_owner_identity_configured()
+    with _owner_auth_connection() as conn:
+        _owner_user(conn, claims)
     row = _mfa_row(claims)
     enabled = bool(row and row["enabled"])
     enforced = bool(row and row["enforcement_enabled"])
