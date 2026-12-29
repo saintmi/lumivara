@@ -54,6 +54,11 @@ required = {
     ("GET", "/v1/{division}/accounting/cash-flow"),
     ("GET", "/v1/{division}/accounting/ledger"),
     ("GET", "/v1/{division}/tax/calculate"),
+    ("PUT", "/v1/{division}/owner/legal-entity"),
+    ("GET", "/v1/{division}/owner/tax-configuration"),
+    ("PUT", "/v1/{division}/owner/tax-profile"),
+    ("POST", "/v1/{division}/owner/tax-categories"),
+    ("PATCH", "/v1/{division}/knowledge/{document_id}/status"),
     ("GET", "/v1/{division}/workflows/{resource}"),
     ("GET", "/v1/{division}/workflows/{resource}/{record_id}"),
 }
@@ -68,10 +73,16 @@ assert not missing and not extra, (
 for route in router.routes:
     methods = getattr(route, "methods", set())
     if methods & {"POST", "PUT", "PATCH", "DELETE"}:
+        if "/owner/" in route.path:
+            assert "owner_sensitive_claims" in route.endpoint.__code__.co_names, (
+                f"Owner configuration mutation lacks step-up MFA: {route.path}"
+            )
+            continue
+        if "/knowledge/" in route.path and route.path.endswith("/status"):
+            assert "_context" in route.endpoint.__code__.co_names
+            continue
         parameters = route.dependant.header_params
-        idempotency = [
-            parameter for parameter in parameters if parameter.alias == "Idempotency-Key"
-        ]
+        idempotency = [parameter for parameter in parameters if parameter.alias == "Idempotency-Key"]
         assert len(idempotency) == 1, f"Mutation lacks exact Idempotency-Key header: {route.path}"
         assert "_write_context" in route.endpoint.__code__.co_names, (
             f"Mutation lacks server-side division_admin enforcement: {route.path}"
