@@ -74,9 +74,10 @@ for route in router.routes:
     methods = getattr(route, "methods", set())
     if methods & {"POST", "PUT", "PATCH", "DELETE"}:
         if "/owner/" in route.path:
-            assert "owner_sensitive_claims" in route.endpoint.__code__.co_names, (
-                f"Owner configuration mutation lacks step-up MFA: {route.path}"
-            )
+            assert any(
+                dependency.call.__name__ == "owner_sensitive_claims"
+                for dependency in route.dependant.dependencies
+            ), f"Owner configuration mutation lacks step-up MFA: {route.path}"
             continue
         if "/knowledge/" in route.path and route.path.endswith("/status"):
             assert "_context" in route.endpoint.__code__.co_names
