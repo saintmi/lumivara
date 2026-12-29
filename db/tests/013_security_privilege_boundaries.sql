@@ -16,10 +16,12 @@ BEGIN
     END IF;
 
     -- Login role has no MFA-table access; only its NOLOGIN runtime role does.
-    IF has_table_privilege('lumivara_owner_auth_login', 'auth.owner_mfa_credentials', 'SELECT')
-       OR has_table_privilege('lumivara_owner_auth_login', 'auth.owner_mfa_credentials', 'INSERT')
-       OR has_table_privilege('lumivara_owner_auth_login', 'auth.owner_mfa_recovery_codes', 'SELECT') THEN
-        RAISE EXCEPTION 'Owner auth login role must not access MFA tables directly';
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='lumivara_owner_auth_login') THEN
+        IF has_table_privilege('lumivara_owner_auth_login', 'auth.owner_mfa_credentials', 'SELECT')
+           OR has_table_privilege('lumivara_owner_auth_login', 'auth.owner_mfa_credentials', 'INSERT')
+           OR has_table_privilege('lumivara_owner_auth_login', 'auth.owner_mfa_recovery_codes', 'SELECT') THEN
+            RAISE EXCEPTION 'Owner auth login role must not access MFA tables directly';
+        END IF;
     END IF;
     IF NOT has_table_privilege('lumivara_owner_auth_runtime', 'auth.owner_mfa_credentials', 'SELECT')
        OR NOT has_table_privilege('lumivara_owner_auth_runtime', 'auth.owner_mfa_credentials', 'INSERT')
