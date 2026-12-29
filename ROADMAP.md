@@ -350,7 +350,10 @@ Every wave is delivered by serial commits directly to the existing GitHub `main`
 
 ---
 
-## 1. Executive direction
+## 1. Executive direction — HISTORICAL BASELINE, READ WITH ACTIVE DECISIONS
+
+> **Supersession notice:** Sections 1–6 preserve the original ERPNext/Frappe/Odoo-era discovery and delivery history. They are not current architecture or execution authority where they conflict with the binding owner decisions, `LATEST EXECUTION PLAN`, `ACTIVE DELIVERY ADDENDUM`, and the active architecture decision near the top of this file. In particular, do not execute the old Frappe/ERPNext runtime, Odoo-ledger, paid/always-on service, or P0–P7 phase instructions. Retain compatible business requirements and historical evidence only.
+
 
 Lumivara is a standalone application and replaces the former ERPNext/Frappe runtime. ERPNext, Frappe and MariaDB are legacy reference material only; they are not runtime, CI, staging or production dependencies. The operational database is Neon PostgreSQL 18. The application is deployed independently, with Vercel as the frontend/API hosting target and GitHub `main` as the source/migration/test authority.
 
@@ -528,7 +531,10 @@ Indonesia accounting/tax strategy: use Odoo for accounting, Indonesian localizat
 - Integrations need idempotency, retry/error queues, reconciliation and audit logs.
 - Data migration needs mapping, deduplication, opening-balance reconciliation and rollback rehearsal.
 
-## 6. Unified delivery phases
+## 6. Historical unified delivery phases P0–P7 — SUPERSEDED; DO NOT EXECUTE
+
+> The P0–P7 plan below is retained solely as historical project evidence. Its phase IDs, ERPNext/Odoo dependencies, and acceptance sequence are superseded by the canonical F0–F12 phases and Wave 0–8 mapping in `LATEST EXECUTION PLAN` at the top of this document.
+
 
 The phase names below are authoritative. Supporting documents must use these phase IDs only. A feature may have dependencies in an earlier phase, but its acceptance owner is the phase shown here.
 
@@ -4238,7 +4244,10 @@ Validation performed against committed GitHub contents:
 
 ---
 
-# Active delivery plan v2 — strict-free serverless architecture
+# SUPERSEDED HISTORICAL PLAN v2 — strict-free serverless architecture (DO NOT EXECUTE AS THE CURRENT PHASE MAP)
+
+> This earlier F0–F9 plan is retained for audit traceability. Its phase numbering and sequence are superseded by the canonical F0–F12 / Wave 0–8 plan at the top of this document. Reuse only non-conflicting architecture constraints; do not use its phase mapping or next-execution list as the current plan.
+
 
 **Plan baseline:** 2026-12-29  
 **Repository baseline audited:** main at 00dc8677928705c701ed2f711435902677867589 before this roadmap update.  
@@ -4722,7 +4731,7 @@ Parallel work must not cause simultaneous writes to the same file or conflicting
 - [ ] Preserve audit history and do not drop any production table/column without an approved migration and rollback plan.
 
 ### O.5 Owner inputs needed only where a policy decision is genuinely missing
-- Accounting entity scope and legal entity names/NPWP profiles.
+- Legal-entity count and boundary are RESOLVED: Supplier Alkes and CADAS are two distinct legal entities. Still required before production finance/tax activation: verified registered legal names, NPWP/NITKU/NIB and other applicable registration facts, tax profiles, accounting policy and owner-approved COA. Do not ask the owner to decide the entity count again.
 - Accounting policy: fiscal year, currency, chart-of-accounts conventions, inventory valuation method and depreciation policy.
 - Tax policy: applicable transaction categories and approved official export templates.
 - Zero-cost backup destination with sufficient privacy, encryption, retention and restore capability; if none exists, owner must decide whether to accept a documented recovery limitation or revise the free-cost constraint.
@@ -4747,7 +4756,10 @@ Do not block unrelated implementation while these decisions are pending. Build p
 
 ---
 
-# ACTIVE PRODUCT ROADMAP v3 — SERVERLESS AI-READY COMMERCIAL ERP
+# SUPERSEDED HISTORICAL PRODUCT ROADMAP v3 — COMMERCIAL ERP (NOT CURRENT SCOPE)
+
+> **Superseded by the binding internal-only owner decision at the top of this document.** This section is retained as historical design exploration only. Customer onboarding, customer-isolated deployments, multi-customer/multi-tenant SaaS, commercial licensing and customer productization are not current requirements. F11 remains DEFERRED/INACTIVE. Do not execute this section unless the owner explicitly changes the product scope.
+
 Last updated: 2026-12-29
 Status: **AUTHORITATIVE PRODUCT DIRECTION; implementation and all release gates remain OPEN unless evidence is recorded below.**
 This section supersedes conflicting historical product, finance, hosting, tax, and post-MVP statements elsewhere in this file. Historical sections are retained for audit history and must not be treated as current implementation instructions.
