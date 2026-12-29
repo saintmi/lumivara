@@ -1,29 +1,32 @@
+\set ON_ERROR_STOP on
 DO $$
-DECLARE
-    owner_id uuid;
-    owner_memberships integer;
+DECLARE owner_memberships integer; mfa_rows integer;
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM pg_roles
-        WHERE rolname = 'lumivara_owner_auth_runtime'
-          AND rolcanlogin = false
+        WHERE rolname = 'lumivara_owner_auth_runtime' AND rolcanlogin = false
     ) THEN
         RAISE EXCEPTION 'Owner authentication runtime role must exist and be NOLOGIN';
     END IF;
 
-    SELECT id INTO owner_id FROM core.app_users
-    WHERE auth_subject = '91c47fd6-e15e-442e-9b34-9dc364e5066c'
-      AND lower(email) = 'koenbroto@gmail.com'
-      AND is_active;
-    IF owner_id IS NULL THEN
-        RAISE EXCEPTION 'Provisioned Owner identity is missing';
+    -- No owner subject, email, or membership is fabricated by migrations.
+    SELECT count(*) INTO owner_memberships
+    FROM core.division_memberships WHERE role_code = 'owner';
+    IF owner_memberships <> 0 THEN
+        RAISE EXCEPTION 'Clean database must not contain fabricated Owner memberships';
     END IF;
 
-    SELECT count(*) INTO owner_memberships
-    FROM core.division_memberships
-    WHERE user_id = owner_id AND role_code = 'owner';
-    IF owner_memberships <> 2 THEN
-        RAISE EXCEPTION 'Owner must have exactly two division memberships';
+    IF to_regclass('auth.owner_mfa_credentials') IS NULL
+       OR to_regclass('auth.owner_mfa_recovery_codes') IS NULL THEN
+        RAISE EXCEPTION 'Owner MFA tables are missing';
+    END IF;
+    SELECT count(*) INTO mfa_rows FROM auth.owner_mfa_credentials;
+    IF mfa_rows <> 0 THEN
+        RAISE EXCEPTION 'Clean database must not contain fabricated MFA credentials';
+    END IF;
+    IF NOT (SELECT relrowsecurity AND relforcerowsecurity
+            FROM pg_class WHERE oid='auth.owner_mfa_credentials'::regclass) THEN
+        RAISE EXCEPTION 'Owner MFA credentials must enforce RLS';
     END IF;
 END
 $$;
