@@ -81,7 +81,7 @@ BEFORE UPDATE ON finance.journal_entries
 FOR EACH ROW EXECUTE FUNCTION finance.prevent_posted_mutation();
 
 CREATE OR REPLACE FUNCTION finance.prevent_posted_line_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE j_status text; target_id uuid;
 BEGIN
     target_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.journal_entry_id ELSE NEW.journal_entry_id END;
@@ -92,7 +92,7 @@ BEGIN
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER trg_journal_lines_immutable
 BEFORE INSERT OR UPDATE OR DELETE ON finance.journal_lines
 FOR EACH ROW EXECUTE FUNCTION finance.prevent_posted_line_mutation();
