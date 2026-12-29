@@ -115,13 +115,13 @@ Each phase/subphase must record:
 >
 > **Free-tier feasibility is a gate, not an assumption:** Vercel and Neon free allowances, limits, service terms, region, quotas, cold starts, execution duration, connection limits and production suitability must be measured and rechecked. Do not describe the platform as production-ready merely because a deployment is READY. If a required security, availability, backup, retention or compliance control cannot be achieved at zero cost, mark it BLOCKED and present the owner with the exact trade-off; do not silently upgrade or substitute a paid provider.
 >
-> **Backup exception:** durable independent encrypted backup is mandatory, but a genuinely suitable zero-cost external destination is not yet verified. GitHub Actions artifacts and a manual Neon snapshot are not accepted as the sole durable backup strategy. Phase F9 remains BLOCKED until a zero-cost destination and restore target are proven, or the owner explicitly revises the free-cost constraint.
+> **Backup exception:** durable independent encrypted backup is mandatory, but a genuinely suitable zero-cost external destination is not yet verified. GitHub Actions artifacts and a manual Neon snapshot are not accepted as the sole durable backup strategy. Phase F12 remains BLOCKED until a zero-cost destination and restore target are proven, or the owner explicitly revises the free-cost constraint.
 >
 > **CADAS boundary:** the Lumivara cadas schema is the tutoring-operations/administration domain (students, tutors, services, class groups, enrollment, sessions, attendance and operational finance references). Academic content, assessment, student learning progress and the CADAS learning engine remain in saintmi/cadas-cara-cerdas; they are not to be rebuilt or merged into Lumivara. FRTS remains an independent application. Cross-product integration is API/event-contract only, with explicit data minimization and no direct cross-schema writes.
 >
 > **Branch rule:** GitHub main only and exactly one branch main in the designated operational Neon project. Never create/use feature, test, preview, wave, recovery or temporary branches. Parallel execution means independent tasks coordinated and committed serially to the existing main, not parallel writes to the same file.
 >
-> The older sections in this document that designate Odoo as the official ledger, describe Frappe/ERPNext runtime, require Odoo W4 acceptance, or describe paid/unknown infrastructure are retained as historical audit evidence only. They are not active implementation instructions. The phase plan in **“Active delivery plan v2 — strict-free serverless architecture”** below is the current execution order and supersedes earlier phase descriptions where they conflict.
+> The older sections in this document that designate Odoo as the official ledger, describe Frappe/ERPNext runtime, require Odoo W4 acceptance, or describe paid/unknown infrastructure are retained as historical audit evidence only. They are not active implementation instructions. The canonical execution order is the **LATEST EXECUTION PLAN — OWNER'S FINALIZATION DESIGN** at the top of this document, using Wave 0–8 and F0–F12. The historical v2 and v3 plans below are superseded and must not be used to direct implementation.
 
 ---
 
@@ -215,10 +215,10 @@ The earlier app CI failures on commits `91fac` and `c8c6d7b` were investigated f
 This is the consolidated as-built record for the existing roadmap, not a separate roadmap or a new execution plan. It supersedes earlier 0.7 wording where it conflicts. Source inspection: GitHub `saintmi/lumivara` branch `main`, audited HEAD `45239e4564d2639f984901257fafb9e1441083e9`; live Neon read-only inspection on project `silent-tree-90780174`, branch `br-sparkling-cell-bipuumhs`, database `lumivara`. Queries were SELECT/catalog-only; no production schema/data/role/branch changes were made.
 
 **Repository and delivery evidence**
-- The audited source HEAD was `45239e4564d2639f984901257fafb9e1441083e9`. App CI #891 (run 52483724826), synthetic backup/restore #36 (run 52483724866), and legacy Odoo compatibility #45 (run 52483724852) completed SUCCESS on that SHA.
+- Historical audited source HEAD: `45239e4564d2639f984901257fafb9e1441083e9`. Those CI results are historical evidence only, not current-main acceptance. Current documentation integration is at `8124f51ea60aa5abd0cdcd3f8f0bd8cab912298c`; App CI #897 and Odoo compatibility #51 were still running at the last check, backup/restore #42 was SUCCESS, Vercel ERP was SUCCESS and Vercel API was PENDING. Recheck exact-SHA results before marking F0 accepted.
 - The two Vercel commit-status contexts were successful at that checkpoint, but this did not establish that current Production deployments serve that exact SHA. Production deployment-to-SHA mapping and authenticated browser UAT remain unverified.
 - Neon has exactly one operational branch, `main` (`br-sparkling-cell-bipuumhs`), which is default/primary and READY. PostgreSQL is 18.7 in `aws-ap-southeast-1`; database logical size was 37,568,512 bytes.
-- The migration ledger has 13 applied versions, `0001_core_foundation` through `0013_security_privilege_boundaries`, with populated SHA-256 checksum values. Recomputing and matching every checksum against the exact migration files on GitHub `main` remains an F0 task; populated ledger checksums alone do not prove source parity.
+- The migration ledger has 13 applied versions, `0001_core_foundation` through `0013_security_privilege_boundaries`, with populated `checksum_sha256` values. Source-to-ledger parity has not yet been recomputed against all 13 exact migration files on GitHub `main`; this remains an explicit F0 task.
 
 | Schema | Tables | Verified live contents |
 |---|---:|---|
@@ -261,7 +261,7 @@ This is the consolidated as-built record for the existing roadmap, not a separat
 
 #### 0.7.3 Repository and architecture drift
 
-The README and `docs/APP_ARCHITECTURE.md` were previously found to contain commercial/productization, per-customer deployment and customer lifecycle language. These conflict with the binding internal-only scope for exactly two legal entities. Re-audit and reconcile supporting documentation as F0 work; do not allow F11 requirements to leak into F0–F10 or F12.
+README.md and `docs/APP_ARCHITECTURE.md` were reconciled on 2026-12-29 to the internal-only scope: one application/database for two separate legal entities, with F11 customer productization deferred. The files were re-fetched from GitHub `main` to verify the updated content. Continue checking supporting docs for drift; do not allow F11 requirements to leak into F0–F10 or F12.
 
 **F0–F12 execution order:** complete F0 source/database/deployment reconciliation; close F1/F2 identity and security acceptance; implement F3 legal-entity master and mapping; complete F4–F6 operational gaps; implement F7 native accounting after F3 contracts stabilize; implement F8 tax against verified sources and F7 mappings; proceed with F9/F10 under accepted access controls; keep F12 blocked until independent backup and restore are proven. All work remains on existing GitHub `main`; do not create branches. Production DDL, data changes, postings, opening balances and restore operations require explicit owner authorization.
 
