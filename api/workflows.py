@@ -19,6 +19,7 @@ from api.owner_mfa import owner_mfa_claims, owner_sensitive_claims
 router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
 VERIFIED_CLAIMS = Depends(verified_claims)
 OWNER_MFA_CLAIMS = Depends(owner_mfa_claims)
+OWNER_SENSITIVE_CLAIMS = Depends(owner_sensitive_claims)
 
 
 class StrictModel(BaseModel):
@@ -305,74 +306,192 @@ class TaxCategoryCreate(StrictModel):
 
 
 @router.put("/owner/legal-entity")
-def update_legal_entity(division: str, request: LegalEntityUpdate,
-                        claims: dict[str, Any] = Depends(owner_sensitive_claims)) -> dict[str, Any]:
+def update_legal_entity(
+    division: str,
+    request: LegalEntityUpdate,
+    claims: dict[str, Any] = OWNER_SENSITIVE_CLAIMS,
+) -> dict[str, Any]:
     dsn, role, _ = _division_connection(division)
     if request.legal_name is None and request.tax_identifier is None:
-        raise HTTPException(status_code=422, detail="At least one legal-entity field is required")
+        raise HTTPException(
+            status_code=422,
+            detail="At least one legal-entity field is required",
+        )
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
             row = conn.execute(
-                """UPDATE core.legal_entities le
-                   SET legal_name=CASE WHEN %s THEN %s ELSE le.legal_name END,
-                       tax_identifier=CASE WHEN %s THEN %s ELSE le.tax_identifier END,updated_at=now()
-                   FROM core.divisions d WHERE le.division_id=d.id AND d.code=%s AND le.is_active
-                   RETURNING le.id,le.legal_name,le.tax_identifier,le.is_active""",
-                (request.legal_name is not None,request.legal_name,request.tax_identifier is not None,
-                 request.tax_identifier,division)).fetchone()
+                """
+                UPDATE core.legal_entities le
+                SET legal_name=CASE WHEN %s THEN %s ELSE le.legal_name END,
+                    tax_identifier=CASE WHEN %s THEN %s ELSE le.tax_identifier END,
+                    updated_at=now()
+                FROM core.divisions d
+                WHERE le.division_id=d.id AND d.code=%s AND le.is_active
+                RETURNING le.id,le.legal_name,le.tax_identifier,le.is_active
+                """,
+                (
+                    request.legal_name is not None,
+                    request.legal_name,
+                    request.tax_identifier is not None,
+                    request.tax_identifier,
+                    division,
+                ),
+            ).fetchone()
     except psycopg.Error as exc:
-        raise HTTPException(status_code=503, detail="Legal-entity configuration failed") from exc
-    if row is None: raise HTTPException(status_code=404, detail="Legal entity mapping not found")
-    return {"division":division,"legal_entity":{**row,"id":str(row["id"])},"updated_by":claims["sub"]}
+        raise HTTPException(
+            status_code=503,
+            detail="Legal-entity configuration failed",
+        ) from exc
+    if row is None:
+        raise HTTPException(status_code=404, detail="Legal entity mapping not found")
+    return {
+        "division": division,
+        "legal_entity": {**row, "id": str(row["id"])},
+        "updated_by": claims["sub"],
+    }
 
 
 @router.get("/owner/tax-configuration")
-def get_tax_configuration(division: str, claims: dict[str, Any] = Depends(owner_mfa_claims)) -> dict[str, Any]:
-    dsn,role,_=_division_connection(division)
+def get_tax_configuration(
+    division: str,
+    claims: dict[str, Any] = OWNER_MFA_CLAIMS,
+) -> dict[str, Any]:
+    dsn, role, _ = _division_connection(division)
     try:
-        with psycopg.connect(dsn,row_factory=dict_row,connect_timeout=5) as conn:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
-            profile=conn.execute("SELECT id,tax_id,tax_name,effective_from,effective_thru,is_active FROM tax.tax_profiles WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) ORDER BY created_at DESC LIMIT 1",(division,)).fetchone()
-            categories=conn.execute("SELECT id,code,name,type,rate,is_active FROM tax.tax_categories WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) ORDER BY code",(division,)).fetchall()
-    except psycopg.Error as exc: raise HTTPException(status_code=503,detail="Tax configuration lookup failed") from exc
-    return {"division":division,"configured":bool(profile and profile["tax_id"] and profile["tax_name"]),
-            "profile":({**profile,"id":str(profile["id"])} if profile else None),
-            "categories":[{**r,"id":str(r["id"]),"rate":str(r["rate"]) if r["rate"] is not None else None} for r in categories]}
+            profile = conn.execute(
+                """
+                SELECT id,tax_id,tax_name,effective_from,effective_thru,is_active
+                FROM tax.tax_profiles
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                ORDER BY created_at DESC
+                LIMIT 1
+                """,
+                (division,),
+            ).fetchone()
+            categories = conn.execute(
+                """
+                SELECT id,code,name,type,rate,is_active
+                FROM tax.tax_categories
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                ORDER BY code
+                """,
+                (division,),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Tax configuration lookup failed",
+        ) from exc
+    return {
+        "division": division,
+        "configured": bool(profile and profile["tax_id"] and profile["tax_name"]),
+        "profile": {**profile, "id": str(profile["id"])} if profile else None,
+        "categories": [
+            {
+                **row,
+                "id": str(row["id"]),
+                "rate": str(row["rate"]) if row["rate"] is not None else None,
+            }
+            for row in categories
+        ],
+    }
 
 
 @router.put("/owner/tax-profile")
-def update_tax_profile(division: str, request: TaxProfileUpdate,
-                       claims: dict[str, Any] = Depends(owner_sensitive_claims)) -> dict[str, Any]:
-    dsn,role,_=_division_connection(division)
+def update_tax_profile(
+    division: str,
+    request: TaxProfileUpdate,
+    claims: dict[str, Any] = OWNER_SENSITIVE_CLAIMS,
+) -> dict[str, Any]:
+    dsn, role, _ = _division_connection(division)
     try:
-        with psycopg.connect(dsn,row_factory=dict_row,connect_timeout=5) as conn:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
-            row=conn.execute("""INSERT INTO tax.tax_profiles(division_id,legal_entity_id,tax_id,tax_name,is_active)
-                SELECT d.id,le.id,%s,%s,%s FROM core.divisions d JOIN core.legal_entities le ON le.division_id=d.id
-                WHERE d.code=%s AND le.is_active ON CONFLICT(division_id) DO UPDATE SET
-                tax_id=EXCLUDED.tax_id,tax_name=EXCLUDED.tax_name,is_active=EXCLUDED.is_active,updated_at=now()
-                RETURNING id,tax_id,tax_name,is_active""",(request.tax_id,request.tax_name,request.is_active,division)).fetchone()
-    except psycopg.Error as exc: raise HTTPException(status_code=503,detail="Tax profile update failed") from exc
-    if row is None: raise HTTPException(status_code=404,detail="Legal entity mapping not found")
-    return {"division":division,"profile":{**row,"id":str(row["id"])},"updated_by":claims["sub"]}
+            row = conn.execute(
+                """
+                INSERT INTO tax.tax_profiles(
+                    division_id,legal_entity_id,tax_id,tax_name,is_active
+                )
+                SELECT d.id,le.id,%s,%s,%s
+                FROM core.divisions d
+                JOIN core.legal_entities le ON le.division_id=d.id
+                WHERE d.code=%s AND le.is_active
+                ON CONFLICT(division_id) DO UPDATE SET
+                    tax_id=EXCLUDED.tax_id,
+                    tax_name=EXCLUDED.tax_name,
+                    is_active=EXCLUDED.is_active,
+                    updated_at=now()
+                RETURNING id,tax_id,tax_name,is_active
+                """,
+                (request.tax_id, request.tax_name, request.is_active, division),
+            ).fetchone()
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Tax profile update failed",
+        ) from exc
+    if row is None:
+        raise HTTPException(status_code=404, detail="Legal entity mapping not found")
+    return {
+        "division": division,
+        "profile": {**row, "id": str(row["id"])},
+        "updated_by": claims["sub"],
+    }
 
 
-@router.post("/owner/tax-categories",status_code=201)
-def create_tax_category(division: str, request: TaxCategoryCreate,
-                        claims: dict[str, Any] = Depends(owner_sensitive_claims)) -> dict[str, Any]:
-    dsn,role,_=_division_connection(division)
+@router.post("/owner/tax-categories", status_code=201)
+def create_tax_category(
+    division: str,
+    request: TaxCategoryCreate,
+    claims: dict[str, Any] = OWNER_SENSITIVE_CLAIMS,
+) -> dict[str, Any]:
+    dsn, role, _ = _division_connection(division)
     try:
-        with psycopg.connect(dsn,row_factory=dict_row,connect_timeout=5) as conn:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
-            row=conn.execute("""INSERT INTO tax.tax_categories(division_id,legal_entity_id,code,name,type,rate)
-                SELECT d.id,le.id,%s,%s,%s,%s FROM core.divisions d JOIN core.legal_entities le ON le.division_id=d.id
-                WHERE d.code=%s AND le.is_active RETURNING id,code,name,type,rate,is_active""",
-                (request.code,request.name,request.type,request.rate,division)).fetchone()
-    except psycopg.errors.UniqueViolation as exc: raise HTTPException(status_code=409,detail="Tax category code already exists") from exc
-    except psycopg.Error as exc: raise HTTPException(status_code=503,detail="Tax category creation failed") from exc
-    if row is None: raise HTTPException(status_code=404,detail="Legal entity mapping not found")
-    return {"division":division,"category":{**row,"id":str(row["id"]),"rate":str(row["rate"]) if row["rate"] is not None else None},"created_by":claims["sub"]}
+            row = conn.execute(
+                """
+                INSERT INTO tax.tax_categories(
+                    division_id,legal_entity_id,code,name,type,rate
+                )
+                SELECT d.id,le.id,%s,%s,%s,%s
+                FROM core.divisions d
+                JOIN core.legal_entities le ON le.division_id=d.id
+                WHERE d.code=%s AND le.is_active
+                RETURNING id,code,name,type,rate,is_active
+                """,
+                (
+                    request.code,
+                    request.name,
+                    request.type,
+                    request.rate,
+                    division,
+                ),
+            ).fetchone()
+    except psycopg.errors.UniqueViolation as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="Tax category code already exists",
+        ) from exc
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Tax category creation failed",
+        ) from exc
+    if row is None:
+        raise HTTPException(status_code=404, detail="Legal entity mapping not found")
+    return {
+        "division": division,
+        "category": {
+            **row,
+            "id": str(row["id"]),
+            "rate": str(row["rate"]) if row["rate"] is not None else None,
+        },
+        "created_by": claims["sub"],
+    }
 
 
 @router.get("/knowledge/search")
