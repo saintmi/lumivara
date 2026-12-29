@@ -424,7 +424,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   $("tx-confirm").addEventListener("change",()=>{$("tx-submit").disabled=activeRole!=="division_admin"||!$("tx-confirm").checked;});
   wire("tx-refresh-lookups",refreshTransactionLookups);
   wire("tx-load",loadWorkflowRecords);wire("tx-submit",submitTransaction);wire("import-preview",previewImport);wire("import-apply",applyImport);wire("import-history",loadImportHistory);
-  wire("logout-button",async()=>{try{await neonRequest("/sign-out",{});}catch(error){}neonToken=null;ownerToken=null;divisionToken=null;activeDivision=null;activeRole=null;$("auth-overlay").hidden=false;showStep("login");$("logout-button").hidden=true;document.querySelectorAll('[data-page="owner"],[data-page="transactions"],[data-page="imports"]').forEach(x=>x.hidden=true);showPage("overview");setMessage("Anda telah keluar. Token sesi dibersihkan dari memori halaman.");});
+  wire("logout-button",async()=>{try{await neonRequest("/sign-out",{});}catch(error){}neonToken=null;ownerToken=null;divisionToken=null;activeDivision=null;activeRole=null;ownerStepUpToken=null;$("auth-overlay").hidden=false;showStep("login");$("logout-button").hidden=true;document.querySelectorAll('[data-page="owner"],[data-page="transactions"],[data-page="imports"]').forEach(x=>x.hidden=true);showPage("overview");setMessage("Anda telah keluar. Token sesi dibersihkan dari memori halaman.");});
   inspectResetLink();
   if(!new URLSearchParams(location.search).has("token"))restoreSession();
 })();
