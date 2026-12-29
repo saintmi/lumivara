@@ -251,6 +251,41 @@ def _save_idempotency(
     )
 
 
+@router.get("/legal-entity")
+def legal_entity(
+    division: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
+    user = current_user(division, claims)
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            row = conn.execute(
+                "SELECT id,division_id,division_code,legal_name,tax_identifier,is_active "
+                "FROM core.legal_entity_for_division(%s)",
+                (division,),
+            ).fetchone()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Legal entity lookup failed") from exc
+    if row is None:
+        raise HTTPException(
+            status_code=404, detail="No active legal entity is mapped to this division"
+        )
+    return {
+        "division": division,
+        "legal_entity": {
+            "id": str(row["id"]),
+            "division_id": str(row["division_id"]),
+            "division_code": row["division_code"],
+            "legal_name": row["legal_name"],
+            "tax_identifier": row["tax_identifier"],
+            "is_active": row["is_active"],
+        },
+        "resolved_by": user["subject"],
+    }
+
+
 @router.post("/purchase-orders", status_code=201)
 def create_purchase_order(
     division: str,

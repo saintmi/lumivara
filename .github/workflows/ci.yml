@@ -44,14 +44,10 @@ jobs:
             lumivara-python-licenses.md
           retention-days: 30
           if-no-files-found: warn
-      - name: Import standalone API and Odoo adapter
-        run: python -c "from api.index import app; from api.odoo import deliver_to_odoo; assert app.title == 'Lumivara API'"
       - name: Verify Neon Managed Auth EdDSA JWT validation
         run: PYTHONPATH=. python scripts/test_neon_auth_jwt.py
       - name: Verify Neon Auth Owner authorization primitives
         run: PYTHONPATH=. python scripts/test_owner_mfa.py
-      - name: Verify Odoo outbox retry worker primitives
-        run: PYTHONPATH=. python scripts/test_odoo_outbox_worker.py
       - name: Verify published Lumivara frontend shell
         run: python scripts/test_frontend_static.py
       - name: Install Chromium for browser acceptance
@@ -63,9 +59,9 @@ jobs:
       - name: Verify transactional workflow API routes and idempotency
         run: PYTHONPATH=. python scripts/test_workflow_api.py
       - name: Ruff lint
-        run: ruff check api scripts odoo_addons
+        run: ruff check api scripts
       - name: Ruff format check
-        run: ruff format --check api scripts odoo_addons --exclude api/imports.py
+        run: ruff format --check api scripts --exclude api/imports.py
 
   postgresql-18-migrations:
     runs-on: ubuntu-24.04

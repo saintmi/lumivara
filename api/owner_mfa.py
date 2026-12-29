@@ -9,8 +9,20 @@ from fastapi import Header, HTTPException
 from jwt import PyJWKClient
 from psycopg.rows import dict_row
 
-OWNER_EMAIL = "koenbroto@gmail.com"
+# Owner identity is read from protected deployment configuration. It is
+# intentionally NOT hard-coded in source. When the deployment secret is absent
+# the owner flow fails closed (503) instead of authenticating against a
+# source-embedded address.
+OWNER_EMAIL = os.environ.get("LUMIVARA_OWNER_EMAIL")
 OWNER_AUTH_ROLE = "lumivara_owner_auth_runtime"
+
+
+def _require_owner_identity_configured() -> None:
+    if not OWNER_EMAIL:
+        raise HTTPException(
+            status_code=503,
+            detail="Owner identity is not configured in deployment settings",
+        )
 
 
 def _owner_auth_connection() -> psycopg.Connection:
@@ -30,9 +42,13 @@ def _owner_auth_connection() -> psycopg.Connection:
 
 
 def _owner_user(conn: psycopg.Connection, claims: dict[str, Any]) -> dict[str, Any]:
+    _require_owner_identity_configured()
     email = str(claims.get("email", "")).lower()
     subject = claims.get("sub")
-    if email != OWNER_EMAIL or not isinstance(subject, str) or not subject:
+    if not isinstance(subject, str) or not subject:
+        raise HTTPException(status_code=403, detail="Token subject is missing")
+    if email != OWNER_EMAIL:
+        # Generic refusal: never reveal whether an account exists.
         raise HTTPException(status_code=403, detail="Owner identity required")
     row = conn.execute(
         """
@@ -87,7 +103,16 @@ def owner_mfa_claims(authorization: Annotated[str | None, Header()] = None) -> d
 
 
 def owner_mfa_status(claims: dict[str, Any]) -> dict[str, Any]:
-    """Compatibility endpoint used by the login UI to assert Owner membership."""
+    """Compatibility endpoint used by the login UI to assert Owner membership.
+
+    MFA enrollment/confirmation/verification is not active. Real-account Owner
+    MFA requires owner-controlled UAT and is tracked as OWNER ACTION REQUIRED.
+    """
+    _require_owner_identity_configured()
     with _owner_auth_connection() as conn:
         _owner_user(conn, claims)
-    return {"owner": OWNER_EMAIL, "enabled": False, "second_factor_required": False}
+    return {
+        "owner": OWNER_EMAIL,
+        "enabled": False,
+        "second_factor_required": False,
+    }
