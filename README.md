@@ -1,37 +1,51 @@
-# Lumivara — Modular Serverless Operations Platform
+# Lumivara — Internal Operations Platform
 
-**Authoritative roadmap:** [ROADMAP.md](ROADMAP.md)  
+**Authoritative roadmap:** [ROADMAP.md](ROADMAP.md) — the single source of truth  
 **Current product status:** NOT PRODUCTION-READY  
-**Runtime target:** Vercel serverless + existing Neon PostgreSQL 18 + GitHub main  
-**Cost constraint:** free services only; no paid runtime dependency without explicit owner decision.
+**Runtime target:** Vercel serverless + existing Neon PostgreSQL 18 + GitHub `main`  
+**Cost constraint:** zero recurring service/licence cost; no paid dependency without explicit owner decision.
 
-## Binding architecture
+## Binding product scope
 
-Lumivara is a standalone modular application for Supplier Alkes distribution operations and CADAS tutoring administration. It uses the existing Neon PostgreSQL 18 operational project and its single main branch. The current implementation baseline is a Python/FastAPI API and static HTML/JavaScript frontend published through Vercel.
+Lumivara is one internal application for the owner's two distinct legal entities: **Supplier Alkes** and **CADAS**. It is not a public SaaS or a commercial ERP currently onboarding unrelated customers. Do not implement customer self-service onboarding, customer tenants, per-customer deployments, commercial licensing or productization unless the owner explicitly changes this decision.
 
-- Hosting: Vercel serverless only; no VPS, persistent worker, or separately hosted application server.
-- Database: existing Neon PostgreSQL 18 project, exactly one main branch.
-- Source and migrations: GitHub main only.
-- Finance and accounting: native Lumivara double-entry ledger, to be built and independently accepted.
-- Tax: native deterministic, versioned tax rules and document preparation; Coretax submission is manual by default.
-- Odoo, ERPNext/Frappe and MariaDB: legacy/reference only, not runtime dependencies.
-- CADAS academic content and assessment remain in saintmi/cadas-cara-cerdas. Lumivara cadas is tutoring operations only.
+One application and one shared operational database serve both entities. Their legal, accounting and tax records must remain strictly separate inside that application. Operational divisions are not legal entities: F3 must create the legal-entity master and server-enforced division-to-entity mapping. Never infer registered legal names, tax identifiers or opening balances.
+
+## Binding runtime and infrastructure
+
+- Hosting: Vercel serverless; no VPS, persistent worker or separately hosted application server.
+- Database: existing Neon PostgreSQL 18 project `silent-tree-90780174`, database `lumivara`, sole operational branch `main` (`br-sparkling-cell-bipuumhs`).
+- Source, migrations and CI: GitHub `main` only. Never create branches or PRs.
+- Current implementation baseline: Python/FastAPI API and static HTML/JavaScript frontend.
+- Finance/accounting: Lumivara-native double-entry ledger, not yet implemented/accepted.
+- Tax: native deterministic, versioned Indonesian tax rules and document preparation; Coretax/DJP submission is manual by default.
+- Odoo, ERPNext/Frappe and MariaDB: legacy/reference only, not runtime dependencies or active ledgers.
+- CADAS academic content, assessment and learning engine remain in `saintmi/cadas-cara-cerdas`; Lumivara CADAS is tutoring operations/administration only.
 - FRTS remains independent.
 
-## Current database baseline
+Never create another GitHub or Neon branch or a second Neon project. No production migration, destructive DDL, opening-balance import, live accounting posting, tax submission or restore without explicit owner authorization.
 
-Project: lumivara-standalone (silent-tree-90780174)  
-Database: lumivara  
-PostgreSQL: 18  
-Authoritative branch: main (br-sparkling-cell-bipuumhs)
+## Canonical delivery phases
 
-Never create or use another GitHub or Neon branch. Do not create another Neon project to bypass quotas. No production migration, destructive DDL, opening-balance import, live accounting posting or restore without explicit owner authorization.
+| Wave | Phase | Scope |
+|---|---|---|
+| 0 | F0 | Baseline, source/CI/deployment/Neon reconciliation and documentation |
+| 1 | F1–F3 | Identity, security, legal-entity master and authorization mapping |
+| 2 | F4 | Procurement, receiving, inventory and warehouse |
+| 3 | F5 | Sales, distribution and equipment |
+| 4 | F6 | CADAS tutoring operations and operational billing |
+| 5 | F7 | Native accounting and general ledger |
+| 6 | F8 | Indonesian tax engine |
+| 7 | F9–F10 | Knowledge/RAG, reporting and controlled AI |
+| 8 | F12 | Production acceptance, backup and recovery |
 
-## Acceptance status
+F11 customer productization is **DEFERRED/INACTIVE** and is not part of the current internal scope. The roadmap records detailed dependencies, acceptance criteria and evidence.
 
-The repository contains migrations 0001–0013 and CI tests for PostgreSQL 18, division RLS, role boundaries, procurement/GRN evidence, inventory/QC/recall/FEFO, CADAS tutoring operations, workflow APIs and idempotency. The last recorded CI runs on the pre-roadmap-update main SHA are documented in ROADMAP.md.
+## Current acceptance status
 
-CI success and Vercel READY do not prove live authentication, end-to-end production workflows, native accounting, tax correctness, private-file storage, independent backup/restore or free-tier capacity. Those remain explicit roadmap gates.
+The repository contains migrations 0001–0013 and CI coverage for PostgreSQL 18, division RLS, role boundaries, procurement/GRN evidence, inventory/QC/recall/FEFO, CADAS tutoring operations, workflow APIs and idempotency. These foundations do not mean the corresponding phases are accepted.
+
+CI success and Vercel READY do not prove live authentication, end-to-end production workflows, native accounting, tax correctness, independent backup/restore or free-tier capacity. Those remain explicit roadmap gates. See [ROADMAP.md](ROADMAP.md) for exact-SHA evidence and current blockers.
 
 ## Product modules
 
@@ -40,21 +54,7 @@ CI success and Vercel READY do not prove live authentication, end-to-end product
 3. Supplier Alkes procurement and receiving.
 4. Inventory, QC, quarantine, FEFO, batch/serial traceability and recall.
 5. Sales, dispatch, returns and equipment lifecycle.
-6. Native finance: GL, AP, AR, cash/bank, reconciliation and financial statements.
+6. Native finance: separate entity ledgers, GL, AP, AR, cash/bank, reconciliation and financial statements.
 7. Indonesian tax rules, registers, exports and manual Coretax handoff.
-8. CADAS tutoring operations and optional minimal integration with CADAS-Cara-Cerdas.
+8. CADAS tutoring operations and minimal integration with CADAS-Cara-Cerdas.
 9. Recovery, observability, capacity and production acceptance.
-
-See ROADMAP.md for detailed phases, subphases, dependencies, status and exit criteria.
-## Commercial product direction — serverless-first and AI-ready
-
-Lumivara is being productized as a configurable ERP that can be deployed repeatedly for independent customers from one maintained codebase. The initial commercial target is a dedicated Vercel deployment and isolated Neon database/project per customer, subject to current provider terms, capacity, backup and cost validation. Shared multi-tenant SaaS is deferred.
-
-- Serverless is intended to reduce fixed always-on infrastructure, not to promise zero cost or unlimited free hosting.
-- Core ERP remains fully usable with AI disabled.
-- RAG is retrieval-first, source-grounded and tenant-scoped. PostgreSQL full-text search is baseline; pgvector is optional after compatibility verification.
-- AI providers and embeddings are optional, replaceable and customer-approved. No mandatory paid AI API.
-- AI is read-only by default and cannot autonomously post accounting, mutate stock, approve payments or submit tax.
-- Customer configuration, branding, module entitlements and deployment settings should not require a source-code fork.
-
-See [ACTIVE PRODUCT ROADMAP v3](ROADMAP.md#active-product-roadmap-v3--serverless-ai-ready-commercial-erp) and [Active Serverless Architecture](docs/APP_ARCHITECTURE.md).
