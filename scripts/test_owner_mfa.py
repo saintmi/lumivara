@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+
+from cryptography.fernet import Fernet
 from unittest.mock import patch
 
 from api.index import app
@@ -8,6 +10,10 @@ from api.owner_mfa import (
     OWNER_AUTH_ROLE,
     _backup_codes,
     _hash_backup_code,
+    _fernet,
+    _issue_step_up,
+    _secret_ciphertext_to_b32,
+    _verify_step_up,
     _totp_generate_code,
     _totp_generate_secret,
     _totp_verify,
@@ -93,6 +99,23 @@ class TotpTests(unittest.TestCase):
                 self.assertTrue(8 <= len(code) <= 16)
                 self.assertTrue(_hash_backup_code(code))
                 self.assertEqual(len(_hash_backup_code(code)), 64)
+
+    def test_secret_is_encrypted_and_step_up_token_is_subject_bound(self):
+        secret = _totp_generate_secret()
+        key = Fernet.generate_key().decode("ascii")
+        with patch.dict(
+            "os.environ",
+            {
+                "LUMIVARA_MFA_ENCRYPTION_KEY": key,
+                "LUMIVARA_MFA_BACKUP_PEPPER": "test-only-pepper",
+            },
+        ):
+            ciphertext = _fernet().encrypt(secret.encode("ascii"))
+            self.assertNotEqual(ciphertext, secret.encode("ascii"))
+            self.assertEqual(_secret_ciphertext_to_b32(ciphertext), secret)
+            token = _issue_step_up("owner-subject")
+            self.assertTrue(_verify_step_up(token, "owner-subject"))
+            self.assertFalse(_verify_step_up(token, "another-subject"))
 
     def test_mfa_functions_are_callable(self):
         self.assertTrue(callable(mfa_enroll))
