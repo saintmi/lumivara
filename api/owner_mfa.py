@@ -9,8 +9,8 @@ import time
 from typing import Annotated, Any
 
 import jwt
-from cryptography.fernet import Fernet, InvalidToken
 import psycopg
+from cryptography.fernet import Fernet, InvalidToken
 from fastapi import Header, HTTPException
 from jwt import PyJWKClient
 from psycopg.rows import dict_row
