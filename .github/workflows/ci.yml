@@ -88,6 +88,7 @@ jobs:
       DATABASE_URL_ALKES: postgresql://postgres:ci-only-password@127.0.0.1:5432/lumivara_test_ci
       DATABASE_URL_CADAS: postgresql://postgres:ci-only-password@127.0.0.1:5432/lumivara_test_ci
       DATABASE_URL_OWNER_READONLY: postgresql://postgres:ci-only-password@127.0.0.1:5432/lumivara_test_ci
+      DATABASE_URL_OWNER_AUTH: postgresql://postgres:ci-only-password@127.0.0.1:5432/lumivara_test_ci
       PYTHONPATH: .:scripts
     steps:
       - uses: actions/checkout@v4
@@ -117,7 +118,7 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 19
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 20
           table_count="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration','auth','finance','tax','knowledge') AND table_type='BASE TABLE';")"
           test "$table_count" -ge 49
       - name: Verify Owner membership and authorization role
@@ -142,6 +143,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/019_core_owner_identity_cleanup.sql
       - name: Verify MFA database privilege boundaries
         run: psql -v ON_ERROR_STOP=1 -f db/tests/020_core_mfa_privilege_restore.sql
+      - name: Verify composite entity integrity and MFA enforcement
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/021_entity_integrity_mfa_enforcement.sql
       - name: Verify clean start and division RLS isolation
         run: psql -v ON_ERROR_STOP=1 -f db/tests/001_core_foundation.sql
       - name: Verify Alkes procurement and non-posting GRN staging
