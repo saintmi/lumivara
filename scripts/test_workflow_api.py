@@ -46,6 +46,7 @@ required = {
     ("GET", "/v1/{division}/reports/attendance-by-session"),
     ("GET", "/v1/{division}/owner/inspect/catalog/{resource}"),
     ("GET", "/v1/{division}/legal-entity"),
+    ("GET", "/v1/{division}/knowledge/search"),
     ("GET", "/v1/{division}/workflows/{resource}"),
     ("GET", "/v1/{division}/workflows/{resource}/{record_id}"),
 }

@@ -286,6 +286,45 @@ def legal_entity(
     }
 
 
+@router.get("/knowledge/search")
+def knowledge_search(
+    division: str,
+    q: str,
+    limit: int = 10,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
+    current_user(division, claims)
+    if limit < 1 or limit > 50:
+        raise HTTPException(status_code=400, detail="Limit must be between 1 and 50")
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                "SELECT * FROM knowledge.search_documents(%s, %s, %s)", (division, q, limit)
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Knowledge search unavailable") from exc
+    return {
+        "division": division,
+        "query": q,
+        "read_only": True,
+        "results": [
+            {
+                "document_id": str(r["document_id"]),
+                "version_no": r["version_no"],
+                "chunk_no": r["chunk_no"],
+                "title": r["title"],
+                "source": r["source"],
+                "effective_date": r["effective_date"].isoformat() if r["effective_date"] else None,
+                "snippet": r["snippet"],
+                "rank": float(r["rank"]) if r["rank"] is not None else 0.0,
+            }
+            for r in rows
+        ],
+    }
+
+
 @router.post("/purchase-orders", status_code=201)
 def create_purchase_order(
     division: str,
