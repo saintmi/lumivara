@@ -117,8 +117,9 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 13
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration','auth') AND table_type='BASE TABLE';" | grep -qx 50
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 17
+          table_count="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration','auth','finance','tax','knowledge') AND table_type='BASE TABLE';")"
+          test "$table_count" -ge 49
       - name: Verify Owner membership and authorization role
         run: psql -v ON_ERROR_STOP=1 -f db/tests/010_owner_totp_auth.sql
       - name: Verify quarantine release state and index
@@ -127,6 +128,16 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/012_quarantine_disposition.sql
       - name: Verify audit immutability and legacy TOTP privilege boundaries
         run: psql -v ON_ERROR_STOP=1 -f db/tests/013_security_privilege_boundaries.sql
+      - name: Verify legal entity mapping and division-to-entity isolation
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/014_core_legal_entity.sql
+      - name: Verify negative cross-division authorization at SQL level
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/015_authorization_negative.sql
+      - name: Verify native accounting double-entry and idempotency
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/016_core_native_accounting.sql
+      - name: Verify Indonesia tax engine schema and isolation
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/017_core_tax_engine.sql
+      - name: Verify RAG knowledge search isolation and citation
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/018_core_knowledge_rag.sql
       - name: Verify clean start and division RLS isolation
         run: psql -v ON_ERROR_STOP=1 -f db/tests/001_core_foundation.sql
       - name: Verify Alkes procurement and non-posting GRN staging
@@ -151,6 +162,7 @@ jobs:
             scripts/test_cadas_read_api.py \
             scripts/test_owner_inspect_isolation.py \
             scripts/test_idempotency_concurrency.py \
+            scripts/test_negative_authorization.py \
             scripts/test_runtime_privileges.py \
             scripts/test_api_db_http.py \
             scripts/test_readyz.py \

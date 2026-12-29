@@ -813,45 +813,9 @@ def apply_validated_import(
     for row in rows:
         record_id = _upsert_master(conn, division_id, batch["target_entity"], row["payload"])
         if batch["target_entity"] in ("supplier", "customer"):
-            payload = row["payload"]
-            address = json.loads(
-                payload.get("address_json") or payload.get("billing_address_json") or "{}"
-            )
-            partner_payload = {
-                "code": payload["supplier_code"]
-                if batch["target_entity"] == "supplier"
-                else payload["customer_code"],
-                "name": payload["legal_name"],
-                "tax_identifier": payload.get("tax_identifier") or None,
-                "email": payload.get("email") or None,
-                "phone": payload.get("phone") or None,
-                "street": address.get("street") or address.get("address_line") or None,
-                "city": address.get("city") or None,
-            }
-            partner_bytes = _canonical(partner_payload)
-            event_type = (
-                "supplier.partner.upsert"
-                if batch["target_entity"] == "supplier"
-                else "customer.partner.upsert"
-            )
-            source_table = "suppliers" if batch["target_entity"] == "supplier" else "customers"
-            conn.execute(
-                """
-                INSERT INTO integration.odoo_outbox
-                 (division_id,idempotency_key,event_type,source_schema,source_table,source_id,payload,payload_sha256)
-                VALUES(%s,%s,%s,'alkes',%s,%s,%s::jsonb,%s)
-                ON CONFLICT(division_id,idempotency_key) DO NOTHING
-                """,
-                (
-                    division_id,
-                    f"master:{batch['target_entity']}:{partner_payload['code']}:{row['id']}",
-                    event_type,
-                    source_table,
-                    str(record_id),
-                    json.dumps(partner_payload),
-                    hashlib.sha256(partner_bytes).hexdigest(),
-                ),
-            )
+            # Master data is applied to Lumivara's native tables only.
+            # No Odoo outbox event is produced: Odoo integration is retired.
+            pass
         conn.execute(
             """
             UPDATE integration.master_import_rows

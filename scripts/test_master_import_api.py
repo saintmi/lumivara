@@ -107,8 +107,9 @@ def main() -> None:
             )
             assert (
                 conn.execute("SELECT count(*) FROM integration.odoo_outbox").fetchone()["count"]
-                == 2
+                == 0
             )
+            # Odoo integration is retired: no outbox events are produced by master data import.
             assert (
                 conn.execute("SELECT count(*) FROM alkes.inventory_ledger").fetchone()["count"] == 0
             )

@@ -124,6 +124,21 @@ def _hash_backup_code(code: str) -> str:
     return hashlib.sha256(("lumivara:mfa:backup:" + code).encode("utf-8")).hexdigest()
 
 
+def _secret_ciphertext_to_b32(secret_ciphertext: bytes | str | None) -> str:
+    """Convert the stored MFA secret column to a Base32 string for TOTP verification.
+
+    The auth.owner_mfa_credentials.secret_ciphertext column is bytea. When MFA is
+    activated by the owner, the stored value must be readable as a Base32-encoded
+    TOTP secret (RFC 6238). This helper decodes bytea to UTF-8 text; any
+    owner-defined encryption layer must be applied before this point.
+    """
+    if secret_ciphertext is None:
+        return ""
+    if isinstance(secret_ciphertext, bytes):
+        return secret_ciphertext.decode("utf-8")
+    return str(secret_ciphertext)
+
+
 def owner_mfa_claims(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
     """Validate the Neon Auth session and independently enforce provisioned Owner identity.
 
@@ -230,7 +245,7 @@ def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
         try:
             row = conn.execute(
                 """
-                SELECT secret_encrypted, is_enabled FROM auth.owner_mfa_credentials
+                SELECT secret_ciphertext, is_enabled FROM auth.owner_mfa_credentials
                 WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
                 ORDER BY created_at DESC LIMIT 1
                 """,
@@ -243,7 +258,7 @@ def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
             ) from exc
     if row is None or not row["is_enabled"]:
         raise HTTPException(status_code=409, detail="No active MFA enrollment to confirm")
-    if not _totp_verify(row["secret_encrypted"], totp_code):
+    if not _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code):
         raise HTTPException(status_code=400, detail="Invalid TOTP code")
     return {"owner": OWNER_EMAIL, "confirmed": True}
 
@@ -260,7 +275,7 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
         try:
             row = conn.execute(
                 """
-                SELECT secret_encrypted, is_enabled FROM auth.owner_mfa_credentials
+                SELECT secret_ciphertext, is_enabled FROM auth.owner_mfa_credentials
                 WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
                   AND is_enabled
                 ORDER BY created_at DESC LIMIT 1
@@ -274,7 +289,7 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
             ) from exc
     if row is None:
         raise HTTPException(status_code=403, detail="MFA is not active for this owner")
-    if _totp_verify(row["secret_encrypted"], totp_code):
+    if _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code):
         return {"owner": OWNER_EMAIL, "verified": True, "method": "totp"}
     # Try single-use backup code.
     try:
