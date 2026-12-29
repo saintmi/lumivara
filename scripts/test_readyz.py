@@ -1,7 +1,7 @@
 """PostgreSQL-backed /readyz tests.
 
 CI uses its isolated PostgreSQL 18 service. The same test can be run against
-real Neon credentials by supplying all three DATABASE_URL_* variables.
+real Neon credentials by supplying all four DATABASE_URL_* variables.
 LUMIVARA_TEST_MODE is only for the disposable CI superuser connection.
 """
 
@@ -27,6 +27,7 @@ class ReadyzIntegrationTests(unittest.TestCase):
                     "DATABASE_URL_ALKES": dsn,
                     "DATABASE_URL_CADAS": dsn,
                     "DATABASE_URL_OWNER_READONLY": dsn,
+                    "DATABASE_URL_OWNER_AUTH": dsn,
                     "LUMIVARA_TEST_MODE": "1",
                 },
             ):
@@ -36,6 +37,7 @@ class ReadyzIntegrationTests(unittest.TestCase):
                 "DATABASE_URL_ALKES",
                 "DATABASE_URL_CADAS",
                 "DATABASE_URL_OWNER_READONLY",
+                "DATABASE_URL_OWNER_AUTH",
             )
             missing = [name for name in required if not os.environ.get(name)]
             if missing:
