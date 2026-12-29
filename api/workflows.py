@@ -3535,3 +3535,489 @@ def get_workflow_record(
     if row is None:
         raise HTTPException(status_code=404, detail="Workflow record not found")
     return {"division": division, "resource": resource, "item": {**row, "id": str(row["id"])}}
+
+
+# ---------------------------------------------------------------------------
+# Native accounting reports (read-only). All aggregates are computed server-side
+# from finance.journal_lines/journal_entries and scoped to the caller's division
+# and legal entity via PostgreSQL RLS. No live posting is performed here.
+# ---------------------------------------------------------------------------
+
+
+class AccountingPeriod(StrictModel):
+    period_id: UUID | None = None
+
+
+def _period_end_date(conn: psycopg.Connection, division: str, period_id: UUID | None) -> date:
+    if period_id is not None:
+        row = conn.execute(
+            """
+            SELECT fp.end_date
+            FROM finance.fiscal_periods fp
+            WHERE fp.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+              AND fp.id=%s
+            """,
+            (division, str(period_id)),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Fiscal period not found")
+        return row["end_date"]
+    row = conn.execute(
+        """
+        SELECT COALESCE(max(je.entry_date), CURRENT_DATE) AS end_date
+        FROM finance.journal_entries je
+        WHERE je.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+        """,
+        (division,),
+    ).fetchone()
+    return row["end_date"]
+
+
+@router.get("/accounting/trial-balance")
+def accounting_trial_balance(
+    division: str,
+    period_id: UUID | None = None,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
+    current_user(division, claims)
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            end_date = _period_end_date(conn, division, period_id)
+            rows = conn.execute(
+                """
+                SELECT a.code, a.name, a.type, a.normal_side,
+                       COALESCE(sum(jl.debit), 0) AS total_debit,
+                       COALESCE(sum(jl.credit), 0) AS total_credit
+                FROM finance.accounts a
+                LEFT JOIN finance.journal_lines jl
+                  ON jl.division_id=a.division_id
+                 AND jl.account_id=a.id
+                LEFT JOIN finance.journal_entries je
+                  ON je.id=jl.journal_entry_id
+                 AND je.division_id=jl.division_id
+                 AND (je.status='posted')
+                 AND (je.entry_date<=%s)
+                WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND a.is_active
+                GROUP BY a.id, a.code, a.name, a.type, a.normal_side
+                ORDER BY a.code
+                """,
+                (end_date, division),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Trial balance query failed") from exc
+    total_debit = Decimal("0")
+    total_credit = Decimal("0")
+    items = []
+    for row in rows:
+        debit = row["total_debit"] or Decimal("0")
+        credit = row["total_credit"] or Decimal("0")
+        total_debit += debit
+        total_credit += credit
+        items.append(
+            {
+                "account_code": row["code"],
+                "account_name": row["name"],
+                "account_type": row["type"],
+                "normal_side": row["normal_side"],
+                "debit": str(debit),
+                "credit": str(credit),
+                "balance": str(debit - credit),
+            }
+        )
+    return {
+        "division": division,
+        "as_of": end_date.isoformat(),
+        "total_debit": str(total_debit),
+        "total_credit": str(total_credit),
+        "balanced": total_debit == total_credit,
+        "items": items,
+    }
+
+
+@router.get("/accounting/balance-sheet")
+def accounting_balance_sheet(
+    division: str,
+    period_id: UUID | None = None,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
+    current_user(division, claims)
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            end_date = _period_end_date(conn, division, period_id)
+            rows = conn.execute(
+                """
+                SELECT a.type,
+                       COALESCE(sum(jl.debit) - sum(jl.credit), 0) AS balance
+                FROM finance.accounts a
+                LEFT JOIN finance.journal_lines jl
+                  ON jl.division_id=a.division_id AND jl.account_id=a.id
+                LEFT JOIN finance.journal_entries je
+                  ON je.id=jl.journal_entry_id
+                 AND je.division_id=jl.division_id
+                 AND je.status='posted'
+                 AND je.entry_date<=%s
+                WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND a.is_active
+                  AND a.type IN ('asset','liability','equity')
+                GROUP BY a.type
+                ORDER BY a.type
+                """,
+                (end_date, division),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Balance sheet query failed") from exc
+    assets = liabilities = equity = Decimal("0")
+    by_type = {}
+    for row in rows:
+        bal = row["balance"] or Decimal("0")
+        by_type[row["type"]] = str(bal)
+        if row["type"] == "asset":
+            assets += bal
+        elif row["type"] == "liability":
+            liabilities += bal
+        elif row["type"] == "equity":
+            equity += bal
+    return {
+        "division": division,
+        "as_of": end_date.isoformat(),
+        "assets": str(assets),
+        "liabilities": str(liabilities),
+        "equity": str(equity),
+        "balanced": assets == liabilities + equity,
+        "by_type": by_type,
+    }
+
+
+@router.get("/accounting/profit-loss")
+def accounting_profit_loss(
+    division: str,
+    period_id: UUID | None = None,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
+    current_user(division, claims)
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            end_date = _period_end_date(conn, division, period_id)
+            rows = conn.execute(
+                """
+                SELECT a.type,
+                       COALESCE(sum(jl.credit) - sum(jl.debit), 0) AS amount
+                FROM finance.accounts a
+                LEFT JOIN finance.journal_lines jl
+                  ON jl.division_id=a.division_id AND jl.account_id=a.id
+                LEFT JOIN finance.journal_entries je
+                  ON je.id=jl.journal_entry_id
+                 AND je.division_id=jl.division_id
+                 AND je.status='posted'
+                 AND je.entry_date<=%s
+                WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND a.is_active
+                  AND a.type IN ('revenue','expense')
+                GROUP BY a.type
+                ORDER BY a.type
+                """,
+                (end_date, division),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Profit and loss query failed") from exc
+    revenue = expense = Decimal("0")
+    by_type = {}
+    for row in rows:
+        amt = row["amount"] or Decimal("0")
+        by_type[row["type"]] = str(amt)
+        if row["type"] == "revenue":
+            revenue += amt
+        elif row["type"] == "expense":
+            expense += amt
+    return {
+        "division": division,
+        "as_of": end_date.isoformat(),
+        "revenue": str(revenue),
+        "expense": str(expense),
+        "net_income": str(revenue - expense),
+        "by_type": by_type,
+    }
+
+
+@router.get("/accounting/cash-flow")
+def accounting_cash_flow(
+    division: str,
+    period_id: UUID | None = None,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
+    current_user(division, claims)
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            end_date = _period_end_date(conn, division, period_id)
+            rows = conn.execute(
+                """
+                SELECT a.code, a.name,
+                       COALESCE(sum(jl.debit) - sum(jl.credit), 0) AS net_change
+                FROM finance.accounts a
+                LEFT JOIN finance.journal_lines jl
+                  ON jl.division_id=a.division_id AND jl.account_id=a.id
+                LEFT JOIN finance.journal_entries je
+                  ON je.id=jl.journal_entry_id
+                 AND je.division_id=jl.division_id
+                 AND je.status='posted'
+                 AND je.entry_date<=%s
+                WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND a.is_active
+                  AND a.normal_side='debit'
+                  AND a.type='asset'
+                GROUP BY a.id, a.code, a.name
+                ORDER BY a.code
+                """,
+                (end_date, division),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Cash flow query failed") from exc
+    items = []
+    total = Decimal("0")
+    for row in rows:
+        change = row["net_change"] or Decimal("0")
+        total += change
+        items.append(
+            {
+                "account_code": row["code"],
+                "account_name": row["name"],
+                "net_change": str(change),
+            }
+        )
+    return {
+        "division": division,
+        "as_of": end_date.isoformat(),
+        "net_change": str(total),
+        "items": items,
+    }
+
+
+@router.get("/accounting/ledger")
+def accounting_ledger(
+    division: str,
+    account_id: UUID | None = None,
+    period_id: UUID | None = None,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
+    current_user(division, claims)
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            end_date = _period_end_date(conn, division, period_id)
+            params: list[Any] = [end_date, division]
+            account_filter = ""
+            if account_id is not None:
+                account_filter = " AND jl.account_id=%s"
+                params.append(str(account_id))
+            rows = conn.execute(
+                f"""
+                SELECT je.entry_date, je.journal_number, je.description,
+                       a.code AS account_code, a.name AS account_name,
+                       jl.debit, jl.credit, je.created_by_subject
+                FROM finance.journal_lines jl
+                JOIN finance.journal_entries je
+                  ON je.id=jl.journal_entry_id
+                 AND je.division_id=jl.division_id
+                 AND je.status='posted'
+                 AND je.entry_date<=%s
+                JOIN finance.accounts a
+                  ON a.id=jl.account_id
+                 AND a.division_id=jl.division_id
+                WHERE jl.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  {account_filter}
+                ORDER BY je.entry_date, je.created_at
+                """,
+                tuple(params),
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="General ledger query failed") from exc
+    items = []
+    running = Decimal("0")
+    for row in rows:
+        debit = row["debit"] or Decimal("0")
+        credit = row["credit"] or Decimal("0")
+        running += debit - credit
+        items.append(
+            {
+                "entry_date": row["entry_date"].isoformat() if row["entry_date"] else None,
+                "journal_number": row["journal_number"],
+                "description": row["description"],
+                "account_code": row["account_code"],
+                "account_name": row["account_name"],
+                "debit": str(debit),
+                "credit": str(credit),
+                "running_balance": str(running),
+                "created_by_subject": row["created_by_subject"],
+            }
+        )
+    return {
+        "division": division,
+        "as_of": end_date.isoformat(),
+        "items": items,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Indonesia tax calculation (read-only). Rate is read from tax.tax_categories
+# (owner-provided, never invented). Computes tax_amount = dpp * rate.
+# ---------------------------------------------------------------------------
+
+
+class TaxCalculateResponse(StrictModel):
+    tax_category_code: str
+    rate: str
+    dpp: str
+    tax_amount: str
+
+
+@router.get("/tax/calculate", response_model=TaxCalculateResponse)
+def tax_calculate(
+    division: str,
+    tax_category_code: str,
+    dpp: Decimal = 0,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
+    current_user(division, claims)
+    if dpp < 0:
+        raise HTTPException(status_code=422, detail="dpp must be non-negative")
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            row = conn.execute(
+                """
+                SELECT tc.code, tc.rate
+                FROM tax.tax_categories tc
+                WHERE tc.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND tc.code=%s
+                  AND tc.is_active
+                """,
+                (division, tax_category_code),
+            ).fetchone()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Tax category lookup failed") from exc
+    if row is None:
+        raise HTTPException(status_code=404, detail="Tax category not found")
+    if row["rate"] is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Tax rate is not configured for this category; owner must supply verified rate",
+        )
+    rate = row["rate"]
+    tax_amount = (dpp * rate) / Decimal("100")
+    return {
+        "tax_category_code": row["code"],
+        "rate": str(rate),
+        "dpp": str(dpp),
+        "tax_amount": str(tax_amount),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Knowledge ingestion (write). Creates a document, its first version, and
+# full-text search chunks. Read-only retrieval remains via /knowledge/search.
+# AI is read-only: ingestion is an administrative, human-authorized operation.
+# ---------------------------------------------------------------------------
+
+
+class KnowledgeIngestRequest(StrictModel):
+    title: str = Field(min_length=1, max_length=200)
+    source: str = Field(
+        min_length=1,
+        max_length=64,
+        pattern="^(SOP|kontrak|regulasi|dokumen_perusahaan|dokumen_operasional)$",
+    )
+    content: str = Field(min_length=1)
+    chunk_no: int = Field(default=1, ge=1)
+
+
+class KnowledgeIngestResponse(StrictModel):
+    document_id: str
+    version_no: int
+    chunk_no: int
+    status: str
+
+
+@router.post("/knowledge/ingest", response_model=KnowledgeIngestResponse)
+def knowledge_ingest(
+    division: str,
+    request: KnowledgeIngestRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+) -> dict[str, Any]:
+    user, dsn, role = _write_context(division, claims, division)
+    content_hash = hashlib.sha256(request.content.encode("utf-8")).hexdigest()
+    request_body = {
+        "title": request.title,
+        "source": request.source,
+        "content": request.content,
+        "chunk_no": request.chunk_no,
+    }
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            cached = _idempotency(conn, division, idempotency_key, "knowledge_ingest", request_body)
+            if isinstance(cached, dict):
+                return cached
+            row = conn.execute(
+                """
+                INSERT INTO knowledge.documents(division_id, legal_entity_id, title, source,
+                    content_hash, created_by_subject)
+                SELECT d.id, le.id, %s, %s, %s, %s
+                FROM core.divisions d
+                JOIN core.legal_entities le ON le.division_id=d.id
+                WHERE d.code=%s AND le.is_active
+                RETURNING id, division_id
+                """,
+                (
+                    request.title,
+                    request.source,
+                    content_hash,
+                    user["subject"],
+                    division,
+                ),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="No active legal entity mapped to this division",
+                )
+            document_id = row["id"]
+            conn.execute(
+                """
+                INSERT INTO knowledge.document_versions(division_id, document_id, version_no,
+                    content_text, content_hash, created_at)
+                VALUES (%s, %s, 1, %s, %s, now())
+                """,
+                (row["division_id"], document_id, request.content, content_hash),
+            )
+            conn.execute(
+                """
+                INSERT INTO knowledge.document_chunks(division_id, document_id, version_no,
+                    chunk_no, content)
+                VALUES (%s, %s, 1, %s, %s)
+                """,
+                (row["division_id"], document_id, request.chunk_no, request.content),
+            )
+            response = {
+                "document_id": str(document_id),
+                "version_no": 1,
+                "chunk_no": request.chunk_no,
+                "status": "draft",
+            }
+            _save_idempotency(
+                conn, division, idempotency_key, "knowledge_ingest", content_hash, response
+            )
+            return response
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Knowledge ingestion failed") from exc

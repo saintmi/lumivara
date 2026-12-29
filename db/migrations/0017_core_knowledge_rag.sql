@@ -7,6 +7,7 @@ CREATE TABLE knowledge.documents (
     division_id uuid NOT NULL REFERENCES core.divisions(id) ON DELETE RESTRICT,
     legal_entity_id uuid NOT NULL REFERENCES core.legal_entities(id) ON DELETE RESTRICT,
     title text NOT NULL,
+    current_version_no integer NOT NULL DEFAULT 1,
     source text NOT NULL CHECK(source IN ('SOP','kontrak','regulasi','dokumen_perusahaan','dokumen_operasional')),
     status text NOT NULL CHECK(status IN ('draft','active','superseded','retired')) DEFAULT 'draft',
     effective_date date NOT NULL DEFAULT CURRENT_DATE,
@@ -72,7 +73,7 @@ BEGIN
                     'MaxFragments=1, MinWords=20, MaxWords=40') AS snippet,
         ts_rank_cd(c.tsv, plainto_tsquery('simple', q)) AS rank
     FROM knowledge.document_chunks c
-    JOIN knowledge.documents d ON d.id = c.document_id AND d.version_no = c.version_no
+    JOIN knowledge.documents d ON d.id = c.document_id AND d.current_version_no = c.version_no
     WHERE d.division_id = (SELECT id FROM core.divisions WHERE code = p_division)
       AND d.status = 'active'
       AND d.effective_date <= CURRENT_DATE

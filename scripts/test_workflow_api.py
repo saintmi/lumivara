@@ -47,6 +47,13 @@ required = {
     ("GET", "/v1/{division}/owner/inspect/catalog/{resource}"),
     ("GET", "/v1/{division}/legal-entity"),
     ("GET", "/v1/{division}/knowledge/search"),
+    ("POST", "/v1/{division}/knowledge/ingest"),
+    ("GET", "/v1/{division}/accounting/trial-balance"),
+    ("GET", "/v1/{division}/accounting/balance-sheet"),
+    ("GET", "/v1/{division}/accounting/profit-loss"),
+    ("GET", "/v1/{division}/accounting/cash-flow"),
+    ("GET", "/v1/{division}/accounting/ledger"),
+    ("GET", "/v1/{division}/tax/calculate"),
     ("GET", "/v1/{division}/workflows/{resource}"),
     ("GET", "/v1/{division}/workflows/{resource}/{record_id}"),
 }

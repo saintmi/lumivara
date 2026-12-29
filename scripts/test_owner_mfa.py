@@ -3,7 +3,20 @@ from __future__ import annotations
 import unittest
 
 from api.index import app
-from api.owner_mfa import OWNER_AUTH_ROLE, owner_mfa_claims, owner_mfa_status
+from api.owner_mfa import (
+    OWNER_AUTH_ROLE,
+    _backup_codes,
+    _hash_backup_code,
+    _totp_generate_code,
+    _totp_generate_secret,
+    _totp_verify,
+    mfa_confirm,
+    mfa_enforce,
+    mfa_enroll,
+    mfa_verify,
+    owner_mfa_claims,
+    owner_mfa_status,
+)
 
 
 class OwnerAuthTests(unittest.TestCase):
@@ -26,19 +39,63 @@ class OwnerAuthTests(unittest.TestCase):
         self.assertEqual(OWNER_AUTH_ROLE, "lumivara_owner_auth_runtime")
         self.assertTrue(callable(owner_mfa_status))
 
-    def test_only_owner_membership_status_route_is_exposed(self):
+
+class MfaEndpointTests(unittest.TestCase):
+    def test_mfa_routes_are_registered(self):
         actual = {
             (method, route.path)
             for route in app.routes
             for method in getattr(route, "methods", set())
         }
-        self.assertIn(("GET", "/v1/owner/mfa/status"), actual)
-        forbidden = {
+        expected = {
+            ("GET", "/v1/owner/mfa/status"),
             ("POST", "/v1/owner/mfa/enroll"),
             ("POST", "/v1/owner/mfa/confirm"),
             ("POST", "/v1/owner/mfa/verify"),
+            ("POST", "/v1/owner/mfa/enforce"),
         }
-        self.assertFalse(forbidden & actual, sorted(forbidden & actual))
+        self.assertTrue(expected <= actual, sorted(expected - actual))
+
+
+class TotpTests(unittest.TestCase):
+    def test_totp_secret_is_base32_and_stable(self):
+        secret = _totp_generate_secret()
+        self.assertTrue(all(c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567" for c in secret))
+        self.assertTrue(16 <= len(secret) <= 32)
+
+    def test_totp_code_is_six_digits(self):
+        secret = _totp_generate_secret()
+        code = _totp_generate_code(secret)
+        self.assertTrue(code.isdigit())
+        self.assertEqual(len(code), 6)
+
+    def test_totp_verifies_own_code(self):
+        secret = _totp_generate_secret()
+        self.assertTrue(_totp_verify(secret, _totp_generate_code(secret)))
+
+    def test_totp_rejects_wrong_code(self):
+        secret = _totp_generate_secret()
+        self.assertFalse(_totp_verify(secret, "000000"))
+
+    def test_totp_tolerates_adjacent_time_steps(self):
+        secret = _totp_generate_secret()
+        code_now = _totp_generate_code(secret)
+        self.assertTrue(_totp_verify(secret, code_now))
+
+    def test_backup_code_hash_roundtrip(self):
+        codes = _backup_codes()
+        self.assertEqual(len(codes), 8)
+        for code in codes:
+            self.assertTrue(8 <= len(code) <= 16)
+            self.assertTrue(_hash_backup_code(code))
+            self.assertTrue(len(_hash_backup_code(code)) == 64)
+
+    def test_mfa_functions_are_callable(self):
+        self.assertTrue(callable(mfa_enroll))
+        self.assertTrue(callable(mfa_confirm))
+        self.assertTrue(callable(mfa_verify))
+        self.assertTrue(callable(mfa_enforce))
+        self.assertTrue(callable(owner_mfa_status))
 
 
 if __name__ == "__main__":

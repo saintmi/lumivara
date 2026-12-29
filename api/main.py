@@ -14,7 +14,14 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
 from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
-from api.owner_mfa import owner_mfa_status
+from api.owner_mfa import (
+    mfa_confirm,
+    mfa_enforce,
+    mfa_enroll,
+    mfa_verify,
+    owner_mfa_claims,
+    owner_mfa_status,
+)
 
 # Owner login is a verified Neon Auth session; no second-factor enrollment is required.
 
@@ -616,3 +623,46 @@ def owner_mfa_status_route(
     claims: Annotated[dict[str, Any], Depends(verified_claims)],
 ) -> dict[str, Any]:
     return owner_mfa_status(claims)
+
+
+class MFAConfirmRequest(BaseModel):
+    totp_code: str
+
+
+class MFAVerifyRequest(BaseModel):
+    totp_code: str
+
+
+class MFAEnforceRequest(BaseModel):
+    enabled: bool
+
+
+@app.post("/v1/owner/mfa/enroll")
+def owner_mfa_enroll_route(
+    claims: Annotated[dict[str, Any], Depends(owner_mfa_claims)],
+) -> dict[str, Any]:
+    return mfa_enroll(claims)
+
+
+@app.post("/v1/owner/mfa/confirm")
+def owner_mfa_confirm_route(
+    request: MFAConfirmRequest,
+    claims: Annotated[dict[str, Any], Depends(owner_mfa_claims)],
+) -> dict[str, Any]:
+    return mfa_confirm(claims, request.totp_code)
+
+
+@app.post("/v1/owner/mfa/verify")
+def owner_mfa_verify_route(
+    request: MFAVerifyRequest,
+    claims: Annotated[dict[str, Any], Depends(owner_mfa_claims)],
+) -> dict[str, Any]:
+    return mfa_verify(claims, request.totp_code)
+
+
+@app.post("/v1/owner/mfa/enforce")
+def owner_mfa_enforce_route(
+    request: MFAEnforceRequest,
+    claims: Annotated[dict[str, Any], Depends(owner_mfa_claims)],
+) -> dict[str, Any]:
+    return mfa_enforce(claims, request.enabled)
