@@ -20,8 +20,8 @@ from api.owner_mfa import (
     mfa_enroll,
     mfa_verify,
     owner_mfa_claims,
-    owner_sensitive_claims,
     owner_mfa_status,
+    owner_sensitive_claims,
 )
 
 # Owner login is a verified Neon Auth session; no second-factor enrollment is required.
