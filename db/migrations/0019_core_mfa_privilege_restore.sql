@@ -13,7 +13,7 @@ BEGIN;
 --
 -- Other runtime roles (lumivara_supplier_alkes_runtime,
 -- lumivara_cadas_runtime) are explicitly denied all access to these tables.
--- lumivara_owner_readonly may see is_enabled only (no secrets, no codes).
+-- lumivara_owner_readonly may see enabled only (no secrets, no codes).
 
 -- Explicitly deny all access from non-owner runtime roles.
 REVOKE ALL ON TABLE auth.owner_mfa_credentials
@@ -22,7 +22,7 @@ REVOKE ALL ON TABLE auth.owner_mfa_recovery_codes
     FROM lumivara_supplier_alkes_runtime, lumivara_cadas_runtime, lumivara_owner_readonly;
 
 -- Restore minimum privileges for the owner auth runtime role.
-GRANT SELECT (secret_ciphertext, is_enabled, failed_attempts, locked_until, last_verified_at)
+GRANT SELECT (secret_ciphertext, enabled, failed_attempts, locked_until, last_verified_at)
     ON TABLE auth.owner_mfa_credentials TO lumivara_owner_auth_runtime;
 GRANT INSERT (user_id, secret_ciphertext, enabled, failed_attempts, locked_until, last_verified_at)
     ON TABLE auth.owner_mfa_credentials TO lumivara_owner_auth_runtime;
@@ -38,7 +38,7 @@ GRANT UPDATE (used_at)
 
 -- Owner read-only role may see that MFA exists (enabled flag only) but not
 -- secrets or recovery codes.
-GRANT SELECT (is_enabled, last_verified_at)
+GRANT SELECT (enabled, last_verified_at)
     ON TABLE auth.owner_mfa_credentials TO lumivara_owner_readonly;
 
 INSERT INTO core.schema_migrations(version, checksum_sha256)

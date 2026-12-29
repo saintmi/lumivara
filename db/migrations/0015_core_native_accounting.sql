@@ -41,7 +41,7 @@ CREATE TABLE finance.journal_entries (
     entry_date date NOT NULL,
     period_id uuid REFERENCES finance.fiscal_periods(id) ON DELETE RESTRICT,
     description text,
-    status text NOT NULL DEFAULT 'posted' CHECK(status IN ('posted','reversed')),
+    status text NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','posted','reversed')),
     reversal_of uuid REFERENCES finance.journal_entries(id) ON DELETE RESTRICT,
     idempotency_key text NOT NULL,
     created_by_subject text NOT NULL,
@@ -81,18 +81,20 @@ BEFORE UPDATE ON finance.journal_entries
 FOR EACH ROW EXECUTE FUNCTION finance.prevent_posted_mutation();
 
 CREATE OR REPLACE FUNCTION finance.prevent_posted_line_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE j_status text;
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE j_status text; target_id uuid;
 BEGIN
-    SELECT status INTO j_status FROM finance.journal_entries WHERE id = NEW.journal_entry_id;
+    target_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.journal_entry_id ELSE NEW.journal_entry_id END;
+    SELECT status INTO j_status FROM finance.journal_entries WHERE id = target_id;
     IF j_status = 'posted' THEN
-        RAISE EXCEPTION 'Lines of posted journal entry % are immutable', NEW.journal_entry_id;
+        RAISE EXCEPTION 'Lines of posted journal entry % are immutable', target_id;
     END IF;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
 END;
-$$;
+$;
 CREATE TRIGGER trg_journal_lines_immutable
-BEFORE UPDATE OR DELETE ON finance.journal_lines
+BEFORE INSERT OR UPDATE OR DELETE ON finance.journal_lines
 FOR EACH ROW EXECUTE FUNCTION finance.prevent_posted_line_mutation();
 
 -- A posted journal entry must be balanced: total debit = total credit.
@@ -100,7 +102,7 @@ CREATE OR REPLACE FUNCTION finance.validate_posted_balance()
 RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE d numeric; c numeric;
 BEGIN
-    IF NEW.status = 'posted' AND (OLD.status IS DISTINCT FROM 'posted') THEN
+    IF NEW.status = 'posted' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'posted') THEN
         SELECT COALESCE(sum(debit), 0), COALESCE(sum(credit), 0)
         INTO d, c
         FROM finance.journal_lines
@@ -115,7 +117,7 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER trg_journal_entries_balance
-BEFORE UPDATE OF status ON finance.journal_entries
+BEFORE INSERT OR UPDATE OF status ON finance.journal_entries
 FOR EACH ROW EXECUTE FUNCTION finance.validate_posted_balance();
 
 -- Reversal: a reversed entry links to its source and may not reverse itself.

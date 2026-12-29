@@ -184,14 +184,14 @@ def owner_mfa_status(claims: dict[str, Any]) -> dict[str, Any]:
     try:
         row = conn.execute(
             """
-            SELECT is_enabled FROM auth.owner_mfa_credentials
+            SELECT enabled FROM auth.owner_mfa_credentials
             WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
             ORDER BY created_at DESC LIMIT 1
             """,
             (claims.get("sub"),),
         ).fetchone()
         if row is not None:
-            enrolled = bool(row["is_enabled"])
+            enrolled = bool(row["enabled"])
     except psycopg.Error:
         # MFA tables are not yet accessible (privileges revoked by migration 0013);
         # enrollment requires owner-approved migration to restore access.
@@ -245,7 +245,7 @@ def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
         try:
             row = conn.execute(
                 """
-                SELECT secret_ciphertext, is_enabled FROM auth.owner_mfa_credentials
+                SELECT secret_ciphertext, enabled FROM auth.owner_mfa_credentials
                 WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
                 ORDER BY created_at DESC LIMIT 1
                 """,
@@ -256,7 +256,7 @@ def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
                 status_code=503,
                 detail="MFA tables are not accessible; owner-approved migration required",
             ) from exc
-    if row is None or not row["is_enabled"]:
+    if row is None or not row["enabled"]:
         raise HTTPException(status_code=409, detail="No active MFA enrollment to confirm")
     if not _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code):
         raise HTTPException(status_code=400, detail="Invalid TOTP code")
@@ -275,9 +275,9 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
         try:
             row = conn.execute(
                 """
-                SELECT secret_ciphertext, is_enabled FROM auth.owner_mfa_credentials
+                SELECT secret_ciphertext, enabled FROM auth.owner_mfa_credentials
                 WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
-                  AND is_enabled
+                  AND enabled
                 ORDER BY created_at DESC LIMIT 1
                 """,
                 (claims.get("sub"),),
@@ -318,7 +318,7 @@ def mfa_enforce(claims: dict[str, Any], enabled: bool) -> dict[str, Any]:
         try:
             row = conn.execute(
                 """
-                SELECT is_enabled FROM auth.owner_mfa_credentials
+                SELECT enabled FROM auth.owner_mfa_credentials
                 WHERE user_id = (SELECT id FROM core.app_users WHERE auth_subject = %s)
                 ORDER BY created_at DESC LIMIT 1
                 """,
@@ -329,7 +329,7 @@ def mfa_enforce(claims: dict[str, Any], enabled: bool) -> dict[str, Any]:
                 status_code=503,
                 detail="MFA tables are not accessible; owner-approved migration required",
             ) from exc
-    if row is None or not row["is_enabled"]:
+    if row is None or not row["enabled"]:
         raise HTTPException(
             status_code=409, detail="MFA must be enrolled before enforcement can be toggled"
         )
