@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 from api.index import app
 from api.owner_mfa import (
@@ -38,6 +39,8 @@ class OwnerAuthTests(unittest.TestCase):
         self.assertTrue(callable(owner_mfa_claims))
         self.assertEqual(OWNER_AUTH_ROLE, "lumivara_owner_auth_runtime")
         self.assertTrue(callable(owner_mfa_status))
+        from api.owner_mfa import owner_sensitive_claims
+        self.assertTrue(callable(owner_sensitive_claims))
 
 
 class MfaEndpointTests(unittest.TestCase):
@@ -85,10 +88,11 @@ class TotpTests(unittest.TestCase):
     def test_backup_code_hash_roundtrip(self):
         codes = _backup_codes()
         self.assertEqual(len(codes), 8)
-        for code in codes:
-            self.assertTrue(8 <= len(code) <= 16)
-            self.assertTrue(_hash_backup_code(code))
-            self.assertTrue(len(_hash_backup_code(code)) == 64)
+        with patch.dict("os.environ", {"LUMIVARA_MFA_BACKUP_PEPPER": "test-only-pepper"}):
+            for code in codes:
+                self.assertTrue(8 <= len(code) <= 16)
+                self.assertTrue(_hash_backup_code(code))
+                self.assertEqual(len(_hash_backup_code(code)), 64)
 
     def test_mfa_functions_are_callable(self):
         self.assertTrue(callable(mfa_enroll))
