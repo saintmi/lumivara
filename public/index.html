@@ -237,7 +237,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
     if(node.matches?.('input[type="password"]'))addPasswordVisibility(node);
     installPasswordVisibility(node);
   }))).observe(document.body,{childList:true,subtree:true});
-  let neonToken=null,ownerToken=null,divisionToken=null,activeDivision=null,activeRole=null,pendingImportBatch=null;
+  let neonToken=null,ownerToken=null,divisionToken=null,activeDivision=null,activeRole=null,pendingImportBatch=null,ownerStepUpToken=null;
   const ownerResources={supplier_alkes:["suppliers","products","warehouses","inventory_batches","sales_orders","equipment_assets"],cadas:["students","tutors","services","class_groups","enrollments"]};
   const workflowResources={supplier_alkes:["purchase-orders","purchase-order-lines","grn-staging","grn-lines","inventory-batches","serial-units","qc-inspections","quarantine-events","inventory-ledger","inventory-balances","fefo-stock","recalls","recall-targets","sales-orders","sales-order-lines","picklists","picklist-lines","delivery-runs","delivery-run-orders","equipment-assets","equipment-events","equipment-service-orders","sales-document-intake","customers","customer-qualification"],cadas:["class-sessions","attendance","enrollments"]};
   const operations={
@@ -285,6 +285,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   async function apiRequest(path,token,method="GET",body){
     const headers={Authorization:"Bearer "+token,Accept:"application/json"};
     if(body!==undefined)headers["Content-Type"]="application/json";
+    if(ownerStepUpToken)headers["X-Lumivara-MFA"]=ownerStepUpToken;
     let requestFingerprint=null;
     if(method!=="GET"){
       requestFingerprint=method+"\\n"+path+"\\n"+JSON.stringify(body??null);
@@ -304,6 +305,59 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   function renderTable(target,items){target.replaceChildren();if(!items||!items.length){target.textContent="Belum ada data untuk ditampilkan.";return;}const columns=[...new Set(items.flatMap(row=>Object.keys(row)))].slice(0,16);const wrap=document.createElement("div");wrap.className="data-table-wrap";const table=document.createElement("table");table.className="data-table";const thead=document.createElement("thead"),head=document.createElement("tr");columns.forEach(key=>{const th=document.createElement("th");th.textContent=key;head.append(th);});thead.append(head);table.append(thead);const tbody=document.createElement("tbody");items.forEach(row=>{const tr=document.createElement("tr");columns.forEach(key=>{const td=document.createElement("td"),value=row[key];td.textContent=value===null||value===undefined?"—":typeof value==="object"?JSON.stringify(value):String(value);tr.append(td);});tbody.append(tr);});table.append(tbody);wrap.append(table);target.append(wrap);}
   function populateOwnerResources(){const d=$("owner-division").value,s=$("owner-resource");s.replaceChildren();ownerResources[d].forEach(r=>{const o=document.createElement("option");o.value=r;o.textContent=r;s.append(o);});}
   async function loadOwnerRecords(){const d=$("owner-division").value,r=$("owner-resource").value,data=await apiRequest("/v1/"+d+"/owner/inspect/catalog/"+encodeURIComponent(r)+"?limit=100",ownerToken);renderTable($("owner-table"),data.items);$("owner-count").textContent=data.items.length+" record dimuat · hanya-baca";}
+  async function loadOwnerConfiguration(){
+    const d=$("owner-division").value;
+    const [entity,tax]=await Promise.all([
+      apiRequest("/v1/"+d+"/legal-entity",ownerToken),
+      apiRequest("/v1/"+d+"/owner/tax-configuration",ownerToken)
+    ]);
+    $("owner-legal-name").value=entity.legal_entity.legal_name||"";
+    $("owner-tax-id").value=entity.legal_entity.tax_identifier||"";
+    $("owner-tax-name").value=tax.profile?.tax_name||"";
+    $("owner-config-result").textContent=JSON.stringify(tax,null,2);
+  }
+  async function saveOwnerConfiguration(){
+    const d=$("owner-division").value;
+    const legal={legal_name:$("owner-legal-name").value.trim()||null,tax_identifier:$("owner-tax-id").value.trim()||null};
+    const profile={tax_id:legal.tax_identifier,tax_name:$("owner-tax-name").value.trim()||null,is_active:true};
+    await apiRequest("/v1/"+d+"/owner/legal-entity",ownerToken,"PUT",legal);
+    const result=await apiRequest("/v1/"+d+"/owner/tax-profile",ownerToken,"PUT",profile);
+    $("owner-config-result").textContent=JSON.stringify(result,null,2);
+    await loadOwnerConfiguration();
+  }
+  async function addOwnerTaxCategory(){
+    const d=$("owner-division").value,raw=$("owner-tax-rate").value;
+    const body={code:$("owner-tax-code").value.trim(),name:$("owner-tax-category-name").value.trim(),
+      type:$("owner-tax-type").value,rate:raw===""?null:Number(raw)};
+    const result=await apiRequest("/v1/"+d+"/owner/tax-categories",ownerToken,"POST",body);
+    $("owner-config-result").textContent=JSON.stringify(result,null,2);
+    await loadOwnerConfiguration();
+  }
+  async function loadOwnerMfaStatus(){
+    const status=await apiRequest("/v1/owner/mfa/status",ownerToken);
+    $("owner-mfa-status").textContent="MFA "+(status.enabled?"aktif":"belum aktif")+" · enforcement "+(status.enforcement_enabled?"aktif":"nonaktif");
+    return status;
+  }
+  async function enrollOwnerMfa(){
+    const result=await apiRequest("/v1/owner/mfa/enroll",ownerToken,"POST",{});
+    $("owner-mfa-result").textContent="Secret: "+result.secret+"\nRecovery codes (simpan sekarang; tidak dapat ditampilkan ulang):\n"+result.backup_codes.join("\n")+"\n\nProvisioning URL: "+result.provisioning_url;
+  }
+  async function confirmOwnerMfa(){
+    const result=await apiRequest("/v1/owner/mfa/confirm",ownerToken,"POST",{totp_code:$("owner-mfa-code").value.trim()});
+    $("owner-mfa-result").textContent=JSON.stringify(result,null,2);
+    await loadOwnerMfaStatus();
+  }
+  async function verifyOwnerMfa(){
+    const result=await apiRequest("/v1/owner/mfa/verify",ownerToken,"POST",{totp_code:$("owner-mfa-code").value.trim()});
+    ownerStepUpToken=result.step_up_token;
+    $("owner-mfa-result").textContent="Verifikasi berhasil. Token step-up berlaku "+result.expires_in+" detik.";
+  }
+  async function toggleOwnerMfaEnforcement(){
+    const status=await loadOwnerMfaStatus();
+    const result=await apiRequest("/v1/owner/mfa/enforce",ownerToken,"POST",{enabled:!status.enforcement_enabled});
+    $("owner-mfa-result").textContent=JSON.stringify(result,null,2);
+    await loadOwnerMfaStatus();
+  }
   const lookupByField={supplier_id:"suppliers",product_id:"products",uom_id:"units",warehouse_id:"warehouses",purchase_order_id:"purchase-orders",purchase_order_line_id:"purchase-order-lines",grn_line_id:"grn-lines",batch_id:"inventory-batches",serial_unit_id:"serial-units",qc_inspection_id:"qc-inspections",event_id:"quarantine-events",recall_id:"recalls",target_id:"recall-targets",order_id:"sales-orders",sales_order_id:"sales-orders",sales_order_line_id:"sales-order-lines",picklist_id:"picklists",line_id:"picklist-lines",run_id:"delivery-runs",asset_id:"equipment-assets",service_order_id:"equipment-service-orders",student_id:"students",service_id:"services",class_group_id:"class_groups",session_id:"class-sessions",enrollment_id:"enrollments",sales_order_ids:"sales-orders",po_id:"purchase-orders",grn_id:"grn-staging"};
   const lookupLabels={suppliers:["legal_name","supplier_code"],products:["sku","name"],units:["code","name"],warehouses:["code","name"],"purchase-orders":["po_number"],"purchase-order-lines":["line_no","id"],"grn-staging":["grn_number"],"grn-lines":["supplier_batch_no","id"],"inventory-batches":["batch_number"],"serial-units":["serial_number"],"qc-inspections":["inspection_number"],"quarantine-events":["reason_code","id"],recalls:["recall_number"],"recall-targets":["customer_name","containment_state"],"sales-orders":["order_number"],"sales-order-lines":["line_no","id"],picklists:["picklist_number"],"picklist-lines":["id"],"delivery-runs":["run_number"],"equipment-assets":["asset_tag"],"equipment-service-orders":["service_number"],students:["student_code","full_name"],services:["service_code","name"],class_groups:["group_code","name"],"class-sessions":["session_code"],enrollments:["enrollment_code"]};
   const enumOptions={currency_code:["IDR","USD"],result:["accepted","quarantined","rejected"],source_type:["manufacturer","regulator","internal","customer"],containment_state:["pending","located","blocked","customer_notified","returned","resolved"],status:["draft","confirmed","allocated","dispatched","delivered","cancelled","active","paused","completed","in_progress","planned","in_transit","failed"],delivery_mode:["in_person","online","hybrid"],attendance_status:["present","absent","late","excused"],movement_type:["customer_return","supplier_return"],event_type:["received","allocated","sold","delivered","installed","commissioned","warranty_started","maintenance","calibration","repair","decommissioned","returned"],service_type:["preventive","corrective","calibration","installation"]};
@@ -346,7 +400,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   async function previewImport(){if(activeRole!=="division_admin")throw new Error("Import hanya diizinkan untuk division_admin.");const file=$("import-file").files[0];if(!file)throw new Error("Pilih file CSV terlebih dahulu.");const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));const data=await apiRequest("/v1/"+activeDivision+"/imports/preview",divisionToken,"POST",{target_entity:$("import-entity").value,source_filename:file.name,source_content_base64:btoa(binary)});pendingImportBatch=data.batch_id;$("import-apply").disabled=data.status!=="validated";$("import-status").textContent="Preview selesai · "+data.status+" · batch "+(data.batch_id||"");$("import-result").textContent=JSON.stringify(data,null,2);}
   async function applyImport(){if(!pendingImportBatch)throw new Error("Tidak ada batch tervalidasi.");const data=await apiRequest("/v1/"+activeDivision+"/imports/"+pendingImportBatch+"/apply",divisionToken,"POST",{});$("import-apply").disabled=true;$("import-status").textContent="Batch selesai diproses.";$("import-result").textContent=JSON.stringify(data,null,2);await loadImportHistory();}
   async function loadImportHistory(){const data=await apiRequest("/v1/"+activeDivision+"/imports?limit=50",divisionToken);renderTable($("import-history-list"),data.items);}
-  async function showOwnerDashboard(token,email){ownerToken=token;activeRole="owner";activeDivision=null;revealPrivateNav("owner");$("active-user").textContent=email;$("active-avatar").textContent="O";$("auth-overlay").hidden=true;populateOwnerResources();showPage("owner");await loadOwnerRecords();}
+  async function showOwnerDashboard(token,email){ownerToken=token;activeRole="owner";activeDivision=null;revealPrivateNav("owner");$("active-user").textContent=email;$("active-avatar").textContent="O";$("auth-overlay").hidden=true;populateOwnerResources();showPage("owner");await loadOwnerRecords();await loadOwnerConfiguration();await loadOwnerMfaStatus();}
   async function showDivisionWorkspace(token,division,role,email){divisionToken=token;activeDivision=division;activeRole=role;revealPrivateNav(role);$("active-user").textContent=email;$("active-avatar").textContent=division==="cadas"?"C":"A";$("auth-overlay").hidden=true;$("tx-division").value=division;$("tx-status").textContent=role==="division_admin"?"Akses transaksi tersedia setelah konfirmasi.":"Akses baca saja. Division admin diperlukan untuk perubahan.";$("tx-role-note").textContent=role==="division_admin"?"Division admin · dapat mengajukan perubahan setelah konfirmasi.":"Operator · hanya-baca.";showPage("transactions");await populateWorkflowResources();await loadWorkflowRecords();}
   async function routeAfterLogin(token,email){try{await apiRequest("/v1/owner/mfa/status",token);await showOwnerDashboard(token,email);return;}catch(error){if(!String(error.message).includes("403")&&!String(error.message).toLowerCase().includes("owner"))throw error;}for(const d of ["supplier_alkes","cadas"]){try{const me=await apiRequest("/v1/"+d+"/me",token);await showDivisionWorkspace(token,d,me.role,email);return;}catch(error){}}throw new Error("Akun belum memiliki keanggotaan Owner atau divisi Lumivara.");}
   async function login(){setMessage("Memverifikasi email dan password…");const email=$("auth-email").value.trim().toLowerCase(),password=$("auth-password").value;await neonRequest("/sign-in/email",{email,password});const session=await getNeonToken();await routeAfterLogin(session.token,email);}
@@ -361,6 +415,8 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   wire("auth-email-verify-resend",async()=>{const email=$("auth-email").value.trim().toLowerCase();await neonRequest("/email-otp/send-verification-otp",{email,type:"email-verification"});setMessage("Kode verifikasi baru dikirim. Gunakan kode terbaru.");});
   wire("auth-email-verify-cancel",()=>{showStep("login");setMessage("Kembali ke halaman login.");});
   wire("owner-load",loadOwnerRecords);
+  wire("owner-config-load",loadOwnerConfiguration);wire("owner-config-save",saveOwnerConfiguration);wire("owner-tax-category-add",addOwnerTaxCategory);
+  wire("owner-mfa-enroll",enrollOwnerMfa);wire("owner-mfa-confirm",confirmOwnerMfa);wire("owner-mfa-verify",verifyOwnerMfa);wire("owner-mfa-enforce",toggleOwnerMfaEnforcement);
   $("owner-division").addEventListener("change",()=>{populateOwnerResources();$("owner-table").replaceChildren();});
   $("tx-division").addEventListener("change",async()=>{activeDivision=$("tx-division").value;lookupCache.clear();await populateWorkflowResources();$("tx-list").replaceChildren();});
   $("tx-operation").addEventListener("change",()=>renderOperationForm().catch(error=>setMessage(error.message||"Gagal memuat formulir.",true)));
