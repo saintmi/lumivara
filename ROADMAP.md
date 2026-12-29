@@ -218,7 +218,7 @@ This is the consolidated as-built record for the existing roadmap, not a separat
 - Historical audited source HEAD: `45239e4564d2639f984901257fafb9e1441083e9`. Those CI results are historical evidence only, not current-main acceptance. Current documentation integration is at `8124f51ea60aa5abd0cdcd3f8f0bd8cab912298c`; App CI #897 and Odoo compatibility #51 were still running at the last check, backup/restore #42 was SUCCESS, Vercel ERP was SUCCESS and Vercel API was PENDING. Recheck exact-SHA results before marking F0 accepted.
 - The two Vercel commit-status contexts were successful at that checkpoint, but this did not establish that current Production deployments serve that exact SHA. Production deployment-to-SHA mapping and authenticated browser UAT remain unverified.
 - Neon has exactly one operational branch, `main` (`br-sparkling-cell-bipuumhs`), which is default/primary and READY. PostgreSQL is 18.7 in `aws-ap-southeast-1`; database logical size was 37,568,512 bytes.
-- The migration ledger has 13 applied versions, `0001_core_foundation` through `0013_security_privilege_boundaries`, with populated `checksum_sha256` values. Source-to-ledger parity has not yet been recomputed against all 13 exact migration files on GitHub `main`; this remains an explicit F0 task.
+- **Migration checksum parity VERIFIED:** all 13 migration files `db/migrations/0001_*.sql` through `0013_*.sql` were fetched from GitHub `main`; PostgreSQL 18 built-in `sha256(convert_to(source,'UTF8'))` was compared read-only with `core.schema_migrations.checksum_sha256`. All 13/13 values matched exactly. No migration was applied or modified.
 
 | Schema | Tables | Verified live contents |
 |---|---:|---|
@@ -243,7 +243,7 @@ This is the consolidated as-built record for the existing roadmap, not a separat
 
 | Canonical phase | Live foundation | Remaining acceptance gaps | Status |
 |---|---|---|---|
-| F0 — baseline/control | Main SHA, single Neon branch, live schema and exact-SHA CI evidence | Recompute 13 migration checksums against source; verify Production deployment SHAs; reconcile stale docs/config and retain exact-SHA evidence | PARTIAL |
+| F0 — baseline/control | Main SHA, single Neon branch, live schema and exact-SHA CI evidence | 13/13 migration checksums match source; verify Production deployment SHAs; verify latest exact-SHA CI; complete supporting-doc/config drift scan and retain exact-SHA evidence | PARTIAL |
 | F1 — identity | One app-user record, two division memberships, Neon Auth and separated runtime roles | Real Owner login, email verification, password reset and account lifecycle UAT | PARTIAL |
 | F2 — security | 48/50 tables with forced RLS, 98 policies, division runtime roles without BYPASSRLS | MFA/recovery not enrolled; complete role-grant/API-boundary review, password UX/security checks and negative cross-division tests | PARTIAL; release blocked |
 | F3 — legal entities | Owner decision and two operational divisions are known | Legal-entity master, verified legal profiles, server-enforced division-to-entity mapping and authorization tests | NOT STARTED |
