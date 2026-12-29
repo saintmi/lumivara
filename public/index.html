@@ -110,6 +110,36 @@ button:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
         <div class="panel-field"><label for="owner-division">Divisi</label><select id="owner-division"><option value="supplier_alkes">Supplier Alkes</option><option value="cadas">CADAS</option></select></div>
         <div class="panel-field"><label for="owner-resource">Data inspeksi</label><select id="owner-resource"></select></div>
       </div><div class="panel-actions"><button class="action-btn" id="owner-load">Muat data</button><span class="muted" id="owner-count">Belum ada data dimuat.</span></div><div id="owner-table"></div></div>
+      <div class="panel">
+        <h2>Legal entity &amp; konfigurasi pajak</h2>
+        <div class="panel-grid">
+          <div class="panel-field"><label for="owner-legal-name">Nama badan hukum terdaftar</label><input id="owner-legal-name" autocomplete="organization"></div>
+          <div class="panel-field"><label for="owner-tax-id">NPWP / NITKU</label><input id="owner-tax-id" autocomplete="off"></div>
+          <div class="panel-field"><label for="owner-tax-name">Nama wajib pajak</label><input id="owner-tax-name" autocomplete="organization"></div>
+        </div>
+        <div class="panel-actions"><button class="action-btn" id="owner-config-load" type="button">Muat konfigurasi</button><button class="action-btn" id="owner-config-save" type="button">Simpan legal entity &amp; profil pajak</button></div>
+        <h3>Kategori pajak</h3>
+        <div class="panel-grid">
+          <div class="panel-field"><label for="owner-tax-code">Kode</label><input id="owner-tax-code" placeholder="Isi kode resmi"></div>
+          <div class="panel-field"><label for="owner-tax-category-name">Nama</label><input id="owner-tax-category-name"></div>
+          <div class="panel-field"><label for="owner-tax-type">Jenis</label><select id="owner-tax-type"><option value="input">Input</option><option value="output">Output</option><option value="withholding">Withholding</option></select></div>
+          <div class="panel-field"><label for="owner-tax-rate">Tarif (%) — kosong jika belum diverifikasi</label><input id="owner-tax-rate" type="number" min="0" max="100" step="0.0001"></div>
+        </div>
+        <div class="panel-actions"><button class="action-btn" id="owner-tax-category-add" type="button">Tambah kategori pajak</button></div>
+        <pre id="owner-config-result" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      </div>
+      <div class="panel">
+        <h2>Owner multi-factor authentication</h2>
+        <p id="owner-mfa-status" class="muted">Status MFA belum dimuat.</p>
+        <div class="panel-grid"><div class="panel-field"><label for="owner-mfa-code">Kode TOTP / recovery code</label><input id="owner-mfa-code" autocomplete="one-time-code"></div></div>
+        <div class="panel-actions">
+          <button class="action-btn" id="owner-mfa-enroll" type="button">Mulai enrollment</button>
+          <button class="action-btn" id="owner-mfa-confirm" type="button">Konfirmasi TOTP</button>
+          <button class="action-btn" id="owner-mfa-verify" type="button">Verifikasi / step-up</button>
+          <button class="action-btn" id="owner-mfa-enforce" type="button">Aktifkan enforcement</button>
+        </div>
+        <pre id="owner-mfa-result" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      </div>
     </section>
     <section class="page" id="page-transactions">
       <div class="eyebrow">DIVISION OPERATIONS</div><div class="heading"><div><h1>Transaksi operasional</h1><p>Formulir terpandu, referensi dari katalog divisi, validasi server, dan idempotency key.</p></div></div>
