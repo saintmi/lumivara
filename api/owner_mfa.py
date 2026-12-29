@@ -55,7 +55,11 @@ def _issue_step_up(subject: str) -> str:
         raise HTTPException(status_code=503, detail="MFA step-up signing is not configured")
     secret = hashlib.sha256(("lumivara-step-up:" + key).encode("ascii")).hexdigest()
     now = int(time.time())
-    return jwt.encode({"sub": subject, "mfa": True, "iat": now, "exp": now + STEP_UP_SECONDS}, secret, algorithm="HS256")
+    return jwt.encode(
+        {"sub": subject, "mfa": True, "iat": now, "exp": now + STEP_UP_SECONDS},
+        secret,
+        algorithm="HS256",
+    )
 
 
 def _verify_step_up(token: str, subject: str) -> bool:
@@ -64,7 +68,9 @@ def _verify_step_up(token: str, subject: str) -> bool:
         return False
     secret = hashlib.sha256(("lumivara-step-up:" + key).encode("ascii")).hexdigest()
     try:
-        claims = jwt.decode(token, secret, algorithms=["HS256"], options={"require": ["sub", "iat", "exp"]})
+        claims = jwt.decode(
+            token, secret, algorithms=["HS256"], options={"require": ["sub", "iat", "exp"]}
+        )
         return claims.get("sub") == subject and claims.get("mfa") is True
     except jwt.PyJWTError:
         return False
@@ -159,17 +165,25 @@ def _hash_backup_code(code: str) -> str:
     pepper = os.environ.get("LUMIVARA_MFA_BACKUP_PEPPER")
     if not pepper:
         raise HTTPException(status_code=503, detail="MFA recovery-code hashing is not configured")
-    return hmac.new(pepper.encode("utf-8"), code.upper().encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.new(
+        pepper.encode("utf-8"), code.upper().encode("utf-8"), hashlib.sha256
+    ).hexdigest()
 
 
 def _secret_ciphertext_to_b32(secret_ciphertext: bytes | str | None) -> str:
     if secret_ciphertext is None:
         return ""
-    token = secret_ciphertext.encode("ascii") if isinstance(secret_ciphertext, str) else secret_ciphertext
+    token = (
+        secret_ciphertext.encode("ascii")
+        if isinstance(secret_ciphertext, str)
+        else secret_ciphertext
+    )
     try:
         return _fernet().decrypt(token).decode("ascii")
     except (InvalidToken, UnicodeDecodeError, ValueError) as exc:
-        raise HTTPException(status_code=503, detail="Stored MFA secret cannot be decrypted") from exc
+        raise HTTPException(
+            status_code=503, detail="Stored MFA secret cannot be decrypted"
+        ) from exc
 
 
 def owner_mfa_claims(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
@@ -209,7 +223,8 @@ def _mfa_row(claims: dict[str, Any]) -> dict[str, Any] | None:
         return conn.execute(
             """SELECT c.user_id,c.enabled,c.enforcement_enabled,c.failed_attempts,c.locked_until,c.secret_ciphertext
                FROM auth.owner_mfa_credentials c JOIN core.app_users u ON u.id=c.user_id
-               WHERE u.auth_subject=%s""", (claims["sub"],)
+               WHERE u.auth_subject=%s""",
+            (claims["sub"],),
         ).fetchone()
 
 
@@ -232,8 +247,13 @@ def owner_mfa_status(claims: dict[str, Any]) -> dict[str, Any]:
     row = _mfa_row(claims)
     enabled = bool(row and row["enabled"])
     enforced = bool(row and row["enforcement_enabled"])
-    return {"owner": OWNER_EMAIL, "enabled": enabled, "enforcement_enabled": enforced,
-            "second_factor_required": enabled and enforced, "enrollment_available": True}
+    return {
+        "owner": OWNER_EMAIL,
+        "enabled": enabled,
+        "enforcement_enabled": enforced,
+        "second_factor_required": enabled and enforced,
+        "enrollment_available": True,
+    }
 
 
 def mfa_enroll(claims: dict[str, Any]) -> dict[str, Any]:
@@ -244,8 +264,10 @@ def mfa_enroll(claims: dict[str, Any]) -> dict[str, Any]:
     hashes = [_hash_backup_code(code) for code in backup_codes]
     with _owner_auth_connection() as conn:
         user = _owner_user(conn, claims)
-        current = conn.execute("SELECT enabled FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
-                               (user["id"],)).fetchone()
+        current = conn.execute(
+            "SELECT enabled FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
+            (user["id"],),
+        ).fetchone()
         if current and current["enabled"]:
             raise HTTPException(status_code=409, detail="MFA is already enabled")
         conn.execute(
@@ -253,27 +275,41 @@ def mfa_enroll(claims: dict[str, Any]) -> dict[str, Any]:
                VALUES(%s,%s,false,false,0,NULL)
                ON CONFLICT(user_id) DO UPDATE SET secret_ciphertext=EXCLUDED.secret_ciphertext,
                  enabled=false,enforcement_enabled=false,failed_attempts=0,locked_until=NULL,updated_at=now()""",
-            (user["id"], ciphertext))
+            (user["id"], ciphertext),
+        )
         conn.execute("DELETE FROM auth.owner_mfa_recovery_codes WHERE user_id=%s", (user["id"],))
-        conn.executemany("INSERT INTO auth.owner_mfa_recovery_codes(user_id,code_hash) VALUES(%s,%s)",
-                         [(user["id"], value) for value in hashes])
-    return {"owner": OWNER_EMAIL, "secret": secret,
-            "provisioning_url": f"otpauth://totp/{MFA_ISSUER}:{OWNER_EMAIL}?secret={secret}&issuer={MFA_ISSUER}&digits=6&period=30",
-            "backup_codes": backup_codes, "activated": False,
-            "note": "Simpan recovery codes sekarang. Konfirmasi dengan kode TOTP untuk mengaktifkan MFA."}
+        conn.executemany(
+            "INSERT INTO auth.owner_mfa_recovery_codes(user_id,code_hash) VALUES(%s,%s)",
+            [(user["id"], value) for value in hashes],
+        )
+    return {
+        "owner": OWNER_EMAIL,
+        "secret": secret,
+        "provisioning_url": (
+            f"otpauth://totp/{MFA_ISSUER}:{OWNER_EMAIL}?secret={secret}"
+            f"&issuer={MFA_ISSUER}&digits=6&period=30"
+        ),
+        "backup_codes": backup_codes,
+        "activated": False,
+        "note": "Simpan recovery codes sekarang. Konfirmasi dengan kode TOTP untuk mengaktifkan MFA.",
+    }
 
 
 def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
     with _owner_auth_connection() as conn:
         user = _owner_user(conn, claims)
-        row = conn.execute("SELECT secret_ciphertext FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
-                           (user["id"],)).fetchone()
+        row = conn.execute(
+            "SELECT secret_ciphertext FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
+            (user["id"],),
+        ).fetchone()
         if row is None:
             raise HTTPException(status_code=409, detail="Enrollment has not been started")
         if not _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code):
             raise HTTPException(status_code=400, detail="Invalid TOTP code")
-        conn.execute("UPDATE auth.owner_mfa_credentials SET enabled=true,failed_attempts=0,locked_until=NULL,updated_at=now() WHERE user_id=%s",
-                     (user["id"],))
+        conn.execute(
+            "UPDATE auth.owner_mfa_credentials SET enabled=true,failed_attempts=0,locked_until=NULL,updated_at=now() WHERE user_id=%s",
+            (user["id"],),
+        )
     return {"owner": OWNER_EMAIL, "confirmed": True, "enabled": True}
 
 
@@ -282,7 +318,8 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
         user = _owner_user(conn, claims)
         row = conn.execute(
             "SELECT secret_ciphertext,enabled,failed_attempts,locked_until FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
-            (user["id"],)).fetchone()
+            (user["id"],),
+        ).fetchone()
         if row is None or not row["enabled"]:
             raise HTTPException(status_code=403, detail="MFA is not active for this owner")
         if row["locked_until"] and row["locked_until"].timestamp() > time.time():
@@ -296,7 +333,8 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
                    WHERE id=(SELECT id FROM auth.owner_mfa_recovery_codes
                      WHERE user_id=%s AND code_hash=%s AND used_at IS NULL
                      LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id""",
-                (user["id"], code_hash)).fetchone()
+                (user["id"], code_hash),
+            ).fetchone()
             valid = used is not None
             method = "backup_code"
         if not valid:
@@ -305,14 +343,22 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
                 """UPDATE auth.owner_mfa_credentials SET failed_attempts=%s,
                    locked_until=CASE WHEN %s THEN now()+(%s*interval '1 second') ELSE locked_until END,
                    updated_at=now() WHERE user_id=%s""",
-                (attempts, attempts >= MFA_LOCK_THRESHOLD, MFA_LOCK_SECONDS, user["id"]))
+                (attempts, attempts >= MFA_LOCK_THRESHOLD, MFA_LOCK_SECONDS, user["id"]),
+            )
         else:
-            conn.execute("UPDATE auth.owner_mfa_credentials SET failed_attempts=0,locked_until=NULL,last_verified_at=now(),updated_at=now() WHERE user_id=%s",
-                         (user["id"],))
+            conn.execute(
+                "UPDATE auth.owner_mfa_credentials SET failed_attempts=0,locked_until=NULL,last_verified_at=now(),updated_at=now() WHERE user_id=%s",
+                (user["id"],),
+            )
     if not valid:
         raise HTTPException(status_code=400, detail="Invalid TOTP or recovery code")
-    return {"owner": OWNER_EMAIL, "verified": True, "method": method,
-            "step_up_token": _issue_step_up(claims["sub"]), "expires_in": STEP_UP_SECONDS}
+    return {
+        "owner": OWNER_EMAIL,
+        "verified": True,
+        "method": method,
+        "step_up_token": _issue_step_up(claims["sub"]),
+        "expires_in": STEP_UP_SECONDS,
+    }
 
 
 def mfa_enforce(claims: dict[str, Any], enabled: bool) -> dict[str, Any]:
@@ -340,6 +386,8 @@ def mfa_enforce(claims: dict[str, Any], enabled: bool) -> dict[str, Any]:
         )
     with _owner_auth_connection() as conn:
         user = _owner_user(conn, claims)
-        conn.execute("UPDATE auth.owner_mfa_credentials SET enforcement_enabled=%s,updated_at=now() WHERE user_id=%s",
-                     (enabled, user["id"]))
+        conn.execute(
+            "UPDATE auth.owner_mfa_credentials SET enforcement_enabled=%s,updated_at=now() WHERE user_id=%s",
+            (enabled, user["id"]),
+        )
     return {"owner": OWNER_EMAIL, "enforcement_enabled": bool(enabled)}
