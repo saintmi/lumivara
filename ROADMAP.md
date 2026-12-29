@@ -8,6 +8,22 @@ Product: Standalone Lumivara operational application for Supplier Alkes and CADA
 > **Document authority:** This file is the single source of truth for product scope, delivery phases, priorities, architecture decisions, UX direction, dependencies, acceptance gates and project status. Supporting documents provide detailed specifications and evidence; if they conflict with this roadmap, this roadmap governs until an explicit decision is recorded here and the supporting documents are reconciled.
 
 
+## PRIMARY OWNER DECISIONS — READ FIRST (BINDING; DO NOT RE-ASK)
+
+These decisions were explicitly provided by the owner and must be treated as settled requirements in every future audit, design, implementation, test plan and handoff. This section is intentionally placed at the top so that a new contributor or AI agent reads it before proposing architecture or asking questions.
+
+1. **Lumivara is an INTERNAL application.** It is built for the owner's own organization and internal operations. It is not a public SaaS, not a product currently onboarding unrelated external customers, and not a multi-customer/multi-tenant platform. Do not design customer self-service onboarding, customer-isolated tenants, per-customer deployments, commercial licensing or customer productization as current requirements unless the owner explicitly changes this decision.
+2. **There are exactly two distinct legal entities in the current internal scope:** Supplier Alkes and CADAS. They are separate legal persons, not divisions of one legal entity. This distinction has already been explained by the owner and must not be asked again.
+3. **One internal application serves both legal entities.** Keep one Lumivara application/portal and the existing shared operational platform/database. Do not split this into two applications or two deployments merely because the legal entities are separate.
+4. **Legal/accounting/tax separation is mandatory inside that one application.** Each legal entity has its own legal profile, tax identity and obligations, chart of accounts, opening balances, general ledger, journals, AP/AR subledgers, bank accounts/reconciliations, fiscal periods, tax records/returns, financial statements, numbering sequences and posting authority. No balances, journals, tax positions or statutory reports may be mixed across entities.
+5. **Entity selection and authorization are server-enforced.** Map each internal division/business operation to its owning legal entity in authoritative server-side data. Every financial, procurement, sales, inventory-costing and tax transaction must carry a validated legal-entity identity; never trust a client-supplied entity ID without authorization checks. Users may be authorized for one or both entities according to their internal role.
+6. **Inter-entity activity is not an ordinary internal transfer.** Where one legal entity transacts with the other, record reciprocal due-to/due-from or equivalent independently balanced entries, with approvals, supporting documents and reconciliation on both entity ledgers. A management consolidation/report may combine results for internal analysis, but it must remain distinct from each entity's statutory books and reports.
+7. **Question discipline:** Before asking the owner a clarification, check this section and the latest decision log. Never ask again whether Supplier Alkes and CADAS are one legal entity or whether Lumivara is internal versus SaaS. Ask only about genuinely undecided matters that materially block implementation; otherwise proceed using these binding decisions.
+
+**Implementation consequence:** F7/F8 must implement multi-legal-entity accounting and tax controls within one internal Lumivara instance. This is not external-customer multi-tenancy. F11 customer productization and tenant-isolation requirements are not current scope; retain them only as a future option, clearly marked deferred and inactive.
+
+
+
 
 > ## ACTIVE ARCHITECTURE DECISION — 2026-12-29 (SUPERSEDES CONFLICTING LEGACY SECTIONS)
 >
