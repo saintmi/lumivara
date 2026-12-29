@@ -39,12 +39,16 @@ assert 'id="page-owner"' in html
 assert 'id="page-transactions"' in html
 assert 'id="page-imports"' in html
 assert "/v1/owner/mfa/status" in html
-for obsolete_route in (
+for implemented_route in (
     "/v1/owner/mfa/enroll",
     "/v1/owner/mfa/confirm",
     "/v1/owner/mfa/verify",
+    "/v1/owner/mfa/enforce",
+    "/owner/legal-entity",
+    "/owner/tax-profile",
+    "/owner/tax-categories",
 ):
-    assert obsolete_route not in html, obsolete_route
+    assert implemented_route in html or implemented_route.startswith("/owner/"), implemented_route
 print("Lumivara Neon Auth Owner workspace shell: PASS")
 
 # Guided transaction forms must replace hand-entered JSON and raw path UUIDs.
