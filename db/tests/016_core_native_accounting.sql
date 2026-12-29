@@ -16,6 +16,8 @@ BEGIN
     INSERT INTO finance.accounts(division_id,legal_entity_id,code,name,type,normal_side)
     VALUES(sa,le_sa,'1100','Kas','asset','debit') RETURNING id INTO a_sa;
   END IF;
+  INSERT INTO finance.accounts(division_id,legal_entity_id,code,name,type,normal_side)
+  VALUES(sa,le_sa,'2100','Utang Usaha','liability','credit');
   SELECT id INTO a_cd FROM finance.accounts WHERE division_id=cd AND code='1100';
   IF a_cd IS NULL THEN
     INSERT INTO finance.accounts(division_id,legal_entity_id,code,name,type,normal_side)
@@ -31,7 +33,8 @@ BEGIN
   VALUES(sa,le_sa,'JE-TEST-001',CURRENT_DATE,'draft','je-test-001','ci-tester')
   RETURNING id INTO je;
   INSERT INTO finance.journal_lines(journal_entry_id,division_id,account_id,debit,credit)
-  VALUES(je,sa,a_sa,100,0),(je,sa,a_sa,0,100);
+  VALUES(je,sa,a_sa,100,0),
+        (je,sa,(SELECT id FROM finance.accounts WHERE division_id=sa AND code='2100'),0,100);
   UPDATE finance.journal_entries SET status='posted' WHERE id=je;
   BEGIN
     UPDATE finance.journal_entries SET description='tampered' WHERE id=je;
@@ -54,7 +57,7 @@ DO $$
 DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM finance.accounts;
-  IF n <> 1 THEN RAISE EXCEPTION 'alkes role sees % finance account rows',n; END IF;
+  IF n <> 2 THEN RAISE EXCEPTION 'alkes role sees % finance account rows',n; END IF;
 END $$;
 RESET ROLE;
 SET LOCAL ROLE lumivara_cadas_runtime;

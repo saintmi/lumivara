@@ -100,14 +100,15 @@ FOR EACH ROW EXECUTE FUNCTION finance.prevent_posted_line_mutation();
 -- A posted journal entry must be balanced: total debit = total credit.
 CREATE OR REPLACE FUNCTION finance.validate_posted_balance()
 RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE d numeric; c numeric;
+DECLARE d numeric; c numeric; line_count integer;
 BEGIN
     IF NEW.status = 'posted' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'posted') THEN
         SELECT COALESCE(sum(debit), 0), COALESCE(sum(credit), 0)
         INTO d, c
         FROM finance.journal_lines
         WHERE journal_entry_id = NEW.id;
-        IF d <> c THEN
+        SELECT count(*) INTO line_count FROM finance.journal_lines WHERE journal_entry_id = NEW.id;
+        IF line_count < 2 OR d <> c THEN
             RAISE EXCEPTION
                 'Journal entry % is not balanced: total debit % != total credit %',
                 NEW.id, d, c;
