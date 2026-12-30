@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import unittest
-from io import BytesIO
 from urllib.request import Request
 
 from api.gemini_tax import (
@@ -83,8 +82,6 @@ class GeminiTaxTests(unittest.TestCase):
         self.assertEqual(body["generation_config"]["thinking_level"], "medium")
 
     def test_output_text_can_be_extracted_from_output_steps(self):
-        captured = {}
-
         def fake_opener(_request, timeout):
             return FakeResponse({
                 "output": [{"content": [{"type": "text", "text": "Extracted answer"}]}]
