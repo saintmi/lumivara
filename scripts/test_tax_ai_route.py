@@ -86,12 +86,10 @@ class TaxAIRouteTests(unittest.TestCase):
         connect.assert_not_called()
 
     def test_no_public_regulation_means_no_gemini_call(self):
-        with (
-            self._patch_identity_and_db([self.internal_sop])[0],
-            self._patch_identity_and_db([self.internal_sop])[1],
-            self._patch_identity_and_db([self.internal_sop])[2],
-            patch.object(main, "generate_grounded_tax_answer") as generate,
-        ):
+        patches = self._patch_identity_and_db([self.internal_sop])
+        with patches[0], patches[1], patches[2], patch.object(
+            main, "generate_grounded_tax_answer"
+        ) as generate:
             result = main.ask_tax_intelligence("supplier_alkes", self.request, self.claims)
         self.assertEqual(result["status"], "insufficient_evidence")
         generate.assert_not_called()
