@@ -75,9 +75,9 @@ class RAGIngestionTests(unittest.TestCase):
 
     def test_chunker_bounds_long_preamble_and_chunk_sizes(self):
         source = (
-            "# Long document title\\n\\n"
+            "# Long document title\n\n"
             + ("Long preamble text that should be chunked. " * 200)
-            + "\\n\\n## Section\\n\\n"
+            + "\n\n## Section\n\n"
             + ("Article content remains readable. " * 40)
         )
         chunks = chunk_text(source, max_chunk_size=220)
@@ -87,9 +87,9 @@ class RAGIngestionTests(unittest.TestCase):
 
     def test_chunker_retains_article_heading_in_each_chunk(self):
         source = (
-            "# Regulation\\n\\nPasal 1\\n\\n"
+            "# Regulation\n\nPasal 1\n\n"
             + ("Ketentuan ayat satu berlaku untuk wajib pajak. " * 8)
-            + "\\n\\nPasal 2\\n\\nAyat (1) ketentuan berikutnya."
+            + "\n\nPasal 2\n\nAyat (1) ketentuan berikutnya."
         )
         chunks = chunk_text(source, max_chunk_size=220)
         self.assertGreaterEqual(len(chunks), 2)
@@ -112,10 +112,10 @@ class RAGIngestionTests(unittest.TestCase):
         )
 
     def test_chunker_preserves_paragraph_content(self):
-        source = "Pasal 1\\n\\nAyat (1) berlaku.\\n\\nPasal 2\\n\\nAyat (2) berlaku."
+        source = "Pasal 1\n\nAyat (1) berlaku.\n\nPasal 2\n\nAyat (2) berlaku."
         chunks = chunk_text(source, max_chunk_size=200)
         self.assertGreaterEqual(len(chunks), 1)
-        combined = "\\n".join(chunks)
+        combined = "\n".join(chunks)
         self.assertIn("Pasal 1", combined)
         self.assertIn("Ayat (1) berlaku.", combined)
         self.assertIn("Pasal 2", combined)
