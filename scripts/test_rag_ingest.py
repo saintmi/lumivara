@@ -12,6 +12,7 @@ from rag_ingest import (
     resolve_source_path,
     stable_document_uuid,
     classify_source,
+    preflight_corpus,
 )
 
 
@@ -51,6 +52,13 @@ class RAGIngestionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_document_scope({"applicable_entity": "Common"}, None)
 
+    def test_repository_corpus_preflight_is_complete_for_both_divisions(self):
+        for division in ("supplier_alkes", "cadas"):
+            result = preflight_corpus(division)
+            self.assertEqual(result["errors"], [], msg=str(result["errors"]))
+            self.assertGreater(result["eligible_documents"], 0)
+            self.assertGreater(result["chunks"], result["eligible_documents"])
+            self.assertTrue(all(len(item["source_sha256"]) == 64 for item in result["manifest"]))
     def test_chunker_retains_article_heading_in_each_chunk(self):
         source = "# Regulation\n\nPasal 1\n\n" + ("Ketentuan ayat satu berlaku untuk wajib pajak. " * 8) + "\n\nPasal 2\n\nAyat (1) ketentuan berikutnya."
         chunks = chunk_text(source, max_chunk_size=220)
