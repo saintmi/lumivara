@@ -19,8 +19,55 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
-KNOWLEDGE_ROOT = Path(__file__).resolve().parent.parent / "knowledge"
+REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
+KNOWLEDGE_ROOT = REPOSITORY_ROOT / "knowledge"
 METADATA_PATTERN = "*.meta.json"
+ALLOWED_ROLES = {
+    "supplier_alkes": "lumivara_supplier_alkes_runtime",
+    "cadas": "lumivara_cadas_runtime",
+}
+
+
+def resolve_source_path(meta_path: Path, source_url: str) -> Path:
+    """Resolve repository-relative source paths safely from the repository root."""
+    if not isinstance(source_url, str) or not source_url.strip():
+        raise ValueError("metadata source_url must be a non-empty repository-relative path")
+    candidate = Path(source_url)
+    if candidate.is_absolute() or candidate.suffix.lower() in {".url"}:
+        raise ValueError(f"unsupported source_url path: {source_url}")
+    root = REPOSITORY_ROOT.resolve()
+    resolved = (root / candidate).resolve()
+    if not resolved.is_relative_to(root):
+        raise ValueError(f"source_url escapes repository root: {source_url}")
+    if not resolved.is_file():
+        raise FileNotFoundError(f"source file not found for {meta_path}: {resolved}")
+    return resolved
+
+
+def resolve_document_scope(metadata: dict[str, Any], division: str | None) -> str:
+    """Resolve entity scope without silently assigning common or unknown docs."""
+    if division not in ALLOWED_ROLES:
+        raise ValueError("division must explicitly be supplier_alkes or cadas")
+    scope = str(metadata.get("applicable_entity", "")).strip().casefold()
+    if scope in {"common", "both"}:
+        return division
+    aliases = {
+        "supplier alkes": "supplier_alkes",
+        "supplier_alkes": "supplier_alkes",
+        "cadas": "cadas",
+    }
+    entity = aliases.get(scope)
+    if entity is None:
+        raise ValueError(
+            f"document {metadata.get('document_id', '<unknown>')} has missing/unsupported "
+            f"applicable_entity: {metadata.get('applicable_entity')!r}"
+        )
+    if entity != division:
+        raise ValueError(
+            f"document {metadata.get('document_id', '<unknown>')} is scoped to {entity}, "
+            f"not requested division {division}"
+        )
+    return entity
 
 
 def compute_content_hash(text: str) -> str:
@@ -92,38 +139,25 @@ def ingest_documents(dsn: str, role: str, division: str | None = None) -> dict[s
 
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=10) as conn:
+            if role not in ALLOWED_ROLES.values():
+                raise ValueError("unsupported database role")
             conn.execute(f"SET ROLE {role}")
 
             for meta_path, metadata in documents:
                 doc_id = metadata["document_id"]
                 title = metadata["title"]
-                content_hash = metadata.get("document_checksum", "computed")
-
-                # Check if document already exists with same hash (idempotency)
-                existing = conn.execute(
-                    """
-                    SELECT document_checksum FROM knowledge.documents
-                    WHERE id = %s
-                    """,
-                    (doc_id,),
-                ).fetchone()
-
-                if existing and existing["document_checksum"] == content_hash:
-                    results["skipped"] += 1
-                    results["documents"].append(
-                        {
-                            "document_id": doc_id,
-                            "title": title,
-                            "status": "skipped (unchanged)",
-                        }
-                    )
-                    continue
-
-                # Build document content from metadata + source file
-                source_path = Path(meta_path.parent / Path(metadata["source_url"]))
-                content_text = ""
-                if source_path.exists():
+                try:
+                    target_division = resolve_document_scope(metadata, division)
+                    source_path = resolve_source_path(meta_path, metadata["source_url"])
                     content_text = source_path.read_text(encoding="utf-8")
+                    if not content_text.strip():
+                        raise ValueError(f"source file is empty: {source_path}")
+                except (KeyError, OSError, ValueError) as exc:
+                    results["errors"].append(
+                        {"document_id": doc_id, "title": title, "error": str(exc)}
+                    )
+                    results["skipped"] += 1
+                    continue
 
                 full_content = f"""# {title}
 
@@ -136,8 +170,28 @@ Effective Date: {metadata.get("effective_date", "N/A")}
 Verification: {metadata.get("verification_status", "N/A")}
 
 {content_text}"""
-
                 content_hash_actual = compute_content_hash(full_content)
+
+                # Compare the actual content hash, not the metadata placeholder "computed".
+                existing = conn.execute(
+                    """
+                    SELECT content_hash FROM knowledge.documents
+                    WHERE id = %s
+                    """,
+                    (doc_id,),
+                ).fetchone()
+
+                if existing and existing["content_hash"] == content_hash_actual:
+                    results["skipped"] += 1
+                    results["documents"].append(
+                        {
+                            "document_id": doc_id,
+                            "title": title,
+                            "status": "skipped (unchanged)",
+                        }
+                    )
+                    continue
+
                 chunks = chunk_text(full_content)
 
                 # Insert or update document
@@ -166,8 +220,8 @@ Verification: {metadata.get("verification_status", "N/A")}
                         """,
                         (
                             doc_id,
-                            division or "supplier_alkes",
-                            division or "supplier_alkes",
+                            target_division,
+                            target_division,
                             title,
                             metadata.get("source", "N/A"),
                             metadata.get("effective_date", date.today().isoformat()),
@@ -202,7 +256,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                         created_at = now()
                     """,
                     (
-                        division or "supplier_alkes",
+                        target_division,
                         doc_id,
                         full_content,
                         version_hash,
@@ -226,7 +280,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                             created_at = now()
                     """,
                         (
-                            division or "supplier_alkes",
+                            target_division,
                             doc_id,
                             chunk_no,
                             chunk_content,
@@ -325,8 +379,9 @@ def main() -> None:
     )
     parser.add_argument(
         "--division",
-        default="supplier_alkes",
-        help="Division code for scoping",
+        required=True,
+        choices=sorted(ALLOWED_ROLES),
+        help="Explicit division scope; common documents are ingested separately per division",
     )
     parser.add_argument(
         "--search",
