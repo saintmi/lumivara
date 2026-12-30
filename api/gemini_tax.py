@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any, Callable
+import re
+from collections.abc import Callable
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -65,13 +67,18 @@ def _extract_output_text(payload: dict[str, Any]) -> str:
     if isinstance(direct, str) and direct.strip():
         return direct.strip()
     parts: list[str] = []
-    for step in payload.get("output", []) if isinstance(payload.get("output"), list) else []:
+    steps = payload.get("steps", payload.get("output", []))
+    for step in steps if isinstance(steps, list) else []:
         if not isinstance(step, dict):
             continue
         content = step.get("content", [])
         if isinstance(content, list):
             for item in content:
-                if isinstance(item, dict) and item.get("type") == "text" and isinstance(item.get("text"), str):
+                if (
+                    isinstance(item, dict)
+                    and item.get("type") == "text"
+                    and isinstance(item.get("text"), str)
+                ):
                     parts.append(item["text"])
     return "\n".join(parts).strip()
 
@@ -95,6 +102,8 @@ def generate_grounded_tax_answer(
     body = {
         "model": GEMINI_MODEL_ID,
         "input": prompt,
+        "store": False,
+        "stream": False,
         "generation_config": {"thinking_level": thinking_level.lower()},
     }
     request = Request(
@@ -110,17 +119,30 @@ def generate_grounded_tax_answer(
         raise GeminiTaxError(f"Gemini API returned HTTP {exc.code}") from None
     except (URLError, TimeoutError, OSError) as exc:
         raise GeminiTaxError(f"Gemini API request failed: {type(exc).__name__}") from None
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError):
         raise GeminiTaxError("Gemini API returned an invalid response") from None
     if not isinstance(payload, dict):
         raise GeminiTaxError("Gemini API response has an unexpected shape")
+    if payload.get("status") not in (None, "completed"):
+        raise GeminiTaxError(
+            f"Gemini API did not complete the response: {payload.get('status')}"
+        )
     answer = _extract_output_text(payload)
     if not answer:
         raise GeminiTaxError("Gemini API returned no text answer")
+    citation_indices = {
+        int(match)
+        for match in re.findall(r"\\[EVIDENCE\\s+(\\d+)\\]", answer)
+    }
+    if not citation_indices or any(
+        index < 1 or index > len(evidence[:8]) for index in citation_indices
+    ):
+        raise GeminiTaxError("Gemini answer is missing valid evidence citations")
     return {
         "model": GEMINI_MODEL_ID,
         "thinking_level": thinking_level,
         "answer": answer,
+        "citation_indices": sorted(citation_indices),
         "response_id": payload.get("id"),
         "usage": payload.get("usage"),
         "status": payload.get("status"),
