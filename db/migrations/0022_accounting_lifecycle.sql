@@ -57,18 +57,31 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION finance.prevent_posted_line_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE j_status text; target_id uuid;
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE old_status text; new_status text;
 BEGIN
-  target_id := CASE WHEN TG_OP='DELETE' THEN OLD.journal_entry_id ELSE NEW.journal_entry_id END;
-  SELECT status INTO j_status FROM finance.journal_entries WHERE id=target_id;
-  IF j_status IN ('posted','reversed') THEN
-    RAISE EXCEPTION 'Lines of % journal entry % are immutable', j_status, target_id;
+  IF TG_OP='UPDATE' THEN
+    SELECT status INTO old_status FROM finance.journal_entries WHERE id=OLD.journal_entry_id;
+    SELECT status INTO new_status FROM finance.journal_entries WHERE id=NEW.journal_entry_id;
+    IF old_status IN ('posted','reversed') OR new_status IN ('posted','reversed') THEN
+      RAISE EXCEPTION 'Lines attached to posted or reversed journals are immutable';
+    END IF;
+    RETURN NEW;
+  ELSIF TG_OP='DELETE' THEN
+    SELECT status INTO old_status FROM finance.journal_entries WHERE id=OLD.journal_entry_id;
+    IF old_status IN ('posted','reversed') THEN
+      RAISE EXCEPTION 'Lines attached to posted or reversed journals are immutable';
+    END IF;
+    RETURN OLD;
+  ELSE
+    SELECT status INTO new_status FROM finance.journal_entries WHERE id=NEW.journal_entry_id;
+    IF new_status IN ('posted','reversed') THEN
+      RAISE EXCEPTION 'Lines attached to posted or reversed journals are immutable';
+    END IF;
+    RETURN NEW;
   END IF;
-  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
-  RETURN NEW;
 END;
-$$;
+$;
 
 -- Runtime roles can perform only the controlled draft/post/reversal lifecycle.
 -- RLS and composite FKs continue to bind every operation to one legal entity.
