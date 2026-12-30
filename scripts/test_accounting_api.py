@@ -1,7 +1,7 @@
 import inspect
+from test_rag_db_ingestion import run_if_configured
 
 from api.accounting import JournalLineInput, accounting_reconciliation, router
-from test_rag_db_ingestion import run_if_configured
 
 routes = {(method, route.path) for route in router.routes for method in (route.methods or set())}
 required = {
