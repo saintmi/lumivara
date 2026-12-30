@@ -81,17 +81,20 @@ class GeminiTaxTests(unittest.TestCase):
         body = json.loads(captured["request"].data.decode("utf-8"))
         self.assertEqual(body["model"], "gemini-3.8-flash")
         self.assertEqual(body["generation_config"]["thinking_level"], "medium")
+        self.assertFalse(body["store"])
+        self.assertFalse(body["stream"])
+        self.assertEqual(result["citation_indices"], [1])
 
     def test_output_text_can_be_extracted_from_output_steps(self):
         def fake_opener(_request, timeout):
             return FakeResponse({
-                "output": [{"content": [{"type": "text", "text": "Extracted answer"}]}]
+                "steps": [{"type": "model_output", "content": [{"type": "text", "text": "Extracted answer [EVIDENCE 1]"}]}]
             })
 
         result = generate_grounded_tax_answer(
             "Question", self.evidence, api_key="test-key", opener=fake_opener
         )
-        self.assertEqual(result["answer"], "Extracted answer")
+        self.assertEqual(result["answer"], "Extracted answer [EVIDENCE 1]")
 
 
 if __name__ == "__main__":
