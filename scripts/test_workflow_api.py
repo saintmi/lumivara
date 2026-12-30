@@ -117,19 +117,21 @@ for route in router.routes:
 assert router.prefix == "/v1/{division}"
 
 with (
-    patch("api.workflows.verified_claims", return_value={"sub": "owner-subject"}),
     patch("api.workflows.current_user", return_value={"role": "owner"}),
     patch("api.workflows.owner_sensitive_claims") as step_up,
 ):
-    sensitive_division_claims("cadas", "Bearer test-owner-token", "test-step-up-token")
+    sensitive_division_claims(
+        "cadas", {"sub": "owner-subject"}, "Bearer test-owner-token", "test-step-up-token"
+    )
     step_up.assert_called_once_with("Bearer test-owner-token", "test-step-up-token")
 
 with (
-    patch("api.workflows.verified_claims", return_value={"sub": "division-subject"}),
     patch("api.workflows.current_user", return_value={"role": "division_admin"}),
     patch("api.workflows.owner_sensitive_claims") as step_up,
 ):
-    sensitive_division_claims("supplier_alkes", "Bearer test-division-token", None)
+    sensitive_division_claims(
+        "supplier_alkes", {"sub": "division-subject"}, "Bearer test-division-token", None
+    )
     step_up.assert_not_called()
 
 for division in ("supplier_alkes", "cadas"):
