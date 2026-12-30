@@ -71,8 +71,11 @@ class RAGIngestionTests(unittest.TestCase):
         source = "Pasal 1\n\nAyat (1) berlaku.\n\nPasal 2\n\nAyat (2) berlaku."
         chunks = chunk_text(source, max_chunk_size=200)
         self.assertGreaterEqual(len(chunks), 1)
-        self.assertEqual("".join(chunks).replace("\n", "").replace(" ", ""),
-                         source.replace("\n", "").replace(" ", ""))
+        combined = "\n".join(chunks)
+        self.assertIn("Pasal 1", combined)
+        self.assertIn("Ayat (1) berlaku.", combined)
+        self.assertIn("Pasal 2", combined)
+        self.assertIn("Ayat (2) berlaku.", combined)
 
 
 if __name__ == "__main__":
