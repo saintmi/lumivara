@@ -15,6 +15,7 @@ import sys
 from datetime import date
 from pathlib import Path
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 import psycopg
 from psycopg.rows import dict_row
@@ -70,6 +71,24 @@ def resolve_document_scope(metadata: dict[str, Any], division: str | None) -> st
     return entity
 
 
+def stable_document_uuid(document_id: str, division: str) -> str:
+    """Create a stable, division-specific UUID for a metadata document key."""
+    if not document_id or not document_id.strip():
+        raise ValueError("document_id must be a non-empty string")
+    return str(uuid5(NAMESPACE_URL, f"urn:lumivara:knowledge:{division}:{document_id}"))
+
+def classify_source(metadata: dict[str, Any]) -> str:
+    """Map descriptive metadata to the database's constrained source vocabulary."""
+    values = " ".join(str(metadata.get(key, "")) for key in ("category", "document_type", "source")).casefold()
+    if any(term in values for term in ("peraturan", "regulasi", "undang-undang", "pmk", "pp ")):
+        return "regulasi"
+    if "sop" in values or "standard operating" in values:
+        return "SOP"
+    if "kontrak" in values or "contract" in values or "agreement" in values:
+        return "kontrak"
+    if "perusahaan" in values or "corporate" in values:
+        return "dokumen_perusahaan"
+    return "dokumen_operasional"
 def compute_content_hash(text: str) -> str:
     """Compute SHA-256 hash of document content."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -144,10 +163,13 @@ def ingest_documents(dsn: str, role: str, division: str | None = None) -> dict[s
             conn.execute(f"SET ROLE {role}")
 
             for meta_path, metadata in documents:
-                doc_id = metadata["document_id"]
-                title = metadata["title"]
+                doc_key = metadata.get("document_id")
+                title = metadata.get("title", str(doc_key or "Untitled document"))
                 try:
                     target_division = resolve_document_scope(metadata, division)
+                    if not isinstance(doc_key, str) or not doc_key.strip():
+                        raise ValueError("metadata document_id must be a non-empty string")
+                    doc_id = stable_document_uuid(doc_key, target_division)
                     source_path = resolve_source_path(meta_path, metadata["source_url"])
                     content_text = source_path.read_text(encoding="utf-8")
                     if not content_text.strip():
@@ -229,7 +251,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                             target_division,
                             title,
                             next_version,
-                            metadata.get("source", "N/A"),
+                            classify_source(metadata),
                             metadata.get("effective_date", date.today().isoformat()),
                             content_hash_actual,
                             "system",
@@ -336,6 +358,8 @@ def search_documents(
         raise ValueError("unsupported database role")
     if division not in ALLOWED_ROLES:
         raise ValueError("unsupported division")
+    if ALLOWED_ROLES[division] != role:
+        raise ValueError("database role does not match requested division")
     if limit < 1 or limit > 100:
         raise ValueError("limit must be between 1 and 100")
 
