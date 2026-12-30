@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-31 (RAG chunker remediation, Gemini API safety, expanded tax sources; CI #1105 pending)
+Last updated: 2026-12-31 (RAG disposable-DB ingestion, Gemini route hardening, tax source and scenario corpus expansion)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -6041,3 +6041,40 @@ At minimum, test:
 - No production database ingestion, production schema mutation, live Gemini request, or Vercel check/deployment was performed.
 
 **Current status:** ingestion source/scope preflight is implemented; bounded structural chunker and Gemini route are implemented but awaiting latest CI. RAG legal completeness, case/problem-solving corpus, 300-scenario golden benchmark and live Gemini acceptance remain **NOT FINAL-ACCEPTED**.
+## RAG / TAX INTELLIGENCE — EXECUTION PROGRESS (2026-12-31)
+
+### Implemented and verified
+
+- Ingestion source paths now resolve from repository root; missing/empty sources and path traversal fail closed. Entity scope is explicit; cross-entity documents are counted as scoped exclusions rather than ingestion errors.
+- Chunking now uses a bounded title/metadata prefix, preserves active article headings, chunks long preambles, and enforces the configured maximum chunk size. Preflight and DB ingestion use the same complete content builder and are asserted to produce identical chunk counts.
+- Full preflight over 31 metadata files: Supplier Alkes 31/31 eligible, 1,825 chunks, 1,026,309 source bytes; CADAS 25/31 eligible, 1,772 chunks, 999,673 source bytes. Six Supplier Alkes-only documents are intentionally excluded from CADAS.
+- Disposable PostgreSQL 18 integration test ingested all current corpus documents: Supplier Alkes 31 documents/1,825 chunks; CADAS 25 documents/1,772 chunks. Idempotent rerun created no duplicates, and full-text search returned results for both divisions. This is CI-only test data, not production ingestion.
+- RAG SQL search/isolation/citation tests passed in the PostgreSQL 18 migration job.
+- Gemini route is `POST /v1/{division}/tax/ask`. It requires per-request external-processing consent and synthetic/anonymized data declaration; only `regulasi` source rows are sent to Gemini; if no public regulation evidence is found, the route abstains without a model call. It returns only cited evidence.
+- Gemini adapter uses `gemini-3.8-flash`, Interactions API, `store=false`, `stream=false`, parses `output_text` and model-output steps, rejects incomplete responses and requires valid `[EVIDENCE n]` references. Historical tax periods are explicitly unsupported until temporal retrieval is implemented.
+- Offline test suites: 15 RAG/corpus tests and 8 Gemini adapter/route tests passed on the latest functional test run. The route tests cover consent, no-evidence abstention, and blocking internal SOP content from external model context.
+- Backup/restore smoke test for the latest code lineage passed on PostgreSQL 18 synthetic data.
+
+### Legal sources and scenario corpus
+
+- Tax source registry expanded to 22 entries, including UU KUP 6/1983, UU PPh 7/1983, UU PPN 8/1983, UU Pengadilan Pajak 14/2002, key amendment relationships, 2026 PMK/PER instruments, and selected MK/MA procedural decisions.
+- Added four official procedural/constitutional case references in `knowledge/tax/cases/case-index.jsonl`. These are not a substantive Tax Court precedent library.
+- Added 20 synthetic tax problem-solving scenario seeds in `knowledge/tax/cases/problem-solving-scenarios.jsonl`. All are marked draft, unreviewed, not production-eligible, and have no gold answer yet.
+- Existing tax-law seed chunks still contain only nine provisional chunks from PP 20/2026 and PMK 114/2025. Canonical official legal binaries with checksums: 0. Article-level consolidated amendment-complete tax chunks: 0.
+
+### Remaining blockers — do not mark final accepted
+
+1. Acquire and archive canonical official binaries for all core laws and relevant regulations; record checksums, capture dates, official source locators and amendment/repeal chains.
+2. Extract and verify every relevant Pasal/ayat/huruf/annex, effective date, transitional provision and amendment overlay. The 22-entry registry is not yet exhaustive and historical amendments are not all separately archived.
+3. Build substantive Tax Court/Mahkamah Agung precedent corpus, including routine and high-impact cases. The current four references are mostly procedural/constitutional.
+4. Turn the 20 scenario seeds into legally reviewed worked problem-solving records with verified citations, calculations, deadlines, risks and alternatives.
+5. Build and run the 300-scenario golden benchmark, measuring retrieval recall/ranking, citation entailment, temporal correctness, calculation accuracy, abstention, prompt injection and entity isolation.
+6. Run the live Gemini endpoint benchmark using an authorized `GEMINI_API_KEY` and synthetic/anonymized evidence. No live Gemini request has been made; no API key has been read, changed or logged.
+7. Complete the final CI run after the latest formatting-only adjustments. The prior functional run passed RAG ingestion, database isolation, and Gemini route tests; Ruff lint passed but Ruff format check still identified formatting-only changes, now corrected and awaiting rerun.
+
+### Current exact release boundary
+
+- The successful disposable DB ingestion does not authorize or imply production Neon ingestion. No production DDL/DML or RAG ingestion has been performed.
+- No Vercel inspection or deployment was performed, consistent with the explicit instruction not to check Vercel.
+- No live Gemini API call, external source download, legal advice release, or tax corpus publication has occurred.
+- **Current verdict: RAG ingestion/chunking and controlled Gemini route foundations are implemented; full Tax Intelligence remains NOT FINAL-ACCEPTED.**
