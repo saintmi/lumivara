@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-30 (session close: exact-main CI #1027 and synthetic backup #172 verified; production gates remain open)
+Last updated: 2026-12-30 (accounting lifecycle implementation committed; PostgreSQL 18 lifecycle CI PASS; full production acceptance remains blocked)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -5659,3 +5659,95 @@ The following are the only material open work packages from this verification; d
 5. Publish final acceptance only after all P0/P1, security, backup, operational and release gates pass.
 
 **Session boundary:** this session completed read-only verification and roadmap reconciliation. No production data, credentials, Vercel settings, deployment or backup state was changed. Source CI is PASS on the exact current roadmap SHA; production acceptance remains NOT ACCEPTED.
+
+
+---
+
+## SESSION CLOSE — ACCOUNTING P0 IMPLEMENTATION AND WAVES A–E STATUS (2026-12-30)
+
+This is the latest session-close record. It supersedes earlier statements that the journal lifecycle had no implementation. It does **not** supersede production safety gates or claim production acceptance.
+
+### 1. Source implementation committed to main
+
+- Latest repository HEAD at this record: `1eb74043a5aa485f97184dd2fa6bc1053b121273`.
+- No new branch was created. All source and test changes were committed directly to `main`.
+- Accounting lifecycle implementation commit: `4a1582cce9eab9b6980a629ece7a191c5dabe665`.
+- Follow-up source/test corrections include the final test-only commit `1eb74043a5aa485f97184dd2fa6bc1053b121273`.
+
+Implemented in source:
+- Added `api/accounting.py` and mounted its router from `api/index.py`.
+- Added authenticated/idempotent journal draft creation, journal posting, reversal and opening-balance draft endpoints.
+- Posting validates minimum two lines, positive and balanced totals, legal-entity/account foreign keys and an open fiscal period.
+- Reversal creates a reciprocal reversal journal, swaps debit/credit, records the original-to-reversal relationship and protects both posted and reversed journal lines from mutation.
+- Report queries include both the reversed original and its posted reversal so financial history remains visible and the pair nets to zero.
+- Added Owner step-up protected fiscal-period close/reopen endpoints; reopen requires a reason with minimum length.
+- Added a reconciliation endpoint for Trial Balance, Balance Sheet and P&L. Cash Flow remains `NOT_CONFIGURED` until Owner-approved cash/bank COA classification exists.
+- Added migration `0022_accounting_lifecycle.sql` and database lifecycle test `023_accounting_lifecycle.sql`.
+- Updated bootstrap and migration catalog checks to 22 migrations and 20 SQL acceptance tests.
+
+### 2. Exact-main test evidence
+
+**App CI # latest — run 52766916111**: https://github.com/saintmi/lumivara/actions/runs/52766916111
+
+- Exact SHA: `1eb74043a5aa485f97184dd2fa6bc1053b121273`.
+- PostgreSQL 18 migration/integration job: **PASS**. All 22 ordered migrations applied to a disposable PostgreSQL 18 database. Existing SQL acceptance suites, Owner preservation, legal-entity isolation, MFA privilege boundaries, accounting integrity, new accounting lifecycle test, workflow integration and idempotency checks all passed.
+- The package/static job was still **IN PROGRESS** at the time of this record. A previous exact-source run exposed one unused import in the new test script; it was removed in the latest commit. Do not mark the overall App CI workflow PASS until the latest package/static job completes successfully.
+- **Synthetic backup/restore # latest — run 52766915925**: **PASS** on the latest SHA. This remains a synthetic CI test, not external production backup or restore evidence.
+
+Accounting verdict:
+- **PASS — migration and SQL lifecycle acceptance in disposable PostgreSQL 18.**
+- **PASS — API route contract and request-line validation in CI.**
+- **PARTIAL — complete API behavior acceptance.** Live authenticated create/post/reverse/opening-balance/period-close/reopen journeys and end-to-end report fixture reconciliation have not been demonstrated against a deployed runtime.
+- Therefore, Accounting P0 is implemented and its SQL acceptance passes, but it is not yet production accepted.
+
+### 3. Wave B — Owner authentication and MFA
+
+- Read-only Vercel production environment-name inspection found the existing Owner TOTP encryption and MFA signing key names in both projects.
+- Missing names in the inspected production configuration include `LUMIVARA_OWNER_EMAIL` and the MFA recovery pepper names `LUMIVARA_MFA_BACKUP_PEPPER` / `OWNER_MFA_BACKUP_PEPPER`.
+- Secret values were not read, printed, replaced or created.
+- Real email provider delivery, password-reset/verification token lifecycle and real Owner MFA enrollment/recovery UAT remain **BLOCKED**.
+- Required next action: Owner/authorized operator must confirm the canonical Owner email configuration and supply/rotate recovery pepper through the approved secret manager, then complete real-account enrollment, step-up, recovery single-use, expiry, replay and lockout tests. No OTP, token or recovery code is to be shared in chat.
+
+### 4. Wave C — security and ERP end-to-end
+
+- Exact-main CI continues to pass the tested SQL isolation, authorization-negative, MFA privilege, Owner-preservation, workflow and division-scoped API suites.
+- The new accounting routes enforce division context, legal-entity foreign keys and idempotency; period close/reopen require Owner step-up.
+- Full live object-level authorization across every route/resource, cross-entity object-ID substitution against real sessions, and complete connected Supplier Alkes/CADAS journeys remain **PARTIAL / NOT LIVE-ACCEPTED**.
+- The Vercel runtime is not currently live, so browser acceptance against the new accounting implementation cannot be claimed.
+
+### 5. Wave D — backup and recovery
+
+- Synthetic PostgreSQL 18 backup/encrypt/decrypt/restore CI: **PASS**.
+- External storage destination, credentials, actual encrypted upload/read-back, checksum, retention/lifecycle policy, external object restore and measured RPO/RTO: **NOT VERIFIED**.
+- No external production backup or restore was triggered. A durable independent storage destination and Owner-approved retention duration are still required; do not invent retention rules for financial records.
+
+### 6. Wave E — Vercel and production acceptance
+
+- Latest observed Production deployments for `lumivara-api` and `lumivara-erp` remain **CANCELED**. Their latest observed deployment records still reference the earlier SHA `b8ef8d23c62ee20bdf1a785f7fcdeca8c8cad870`, not the current accounting source SHA.
+- Vercel deployment detail points to the Ignored Build Step documentation. The exact configured command and its evaluation are not exposed by the available read-only project response; the root cause therefore remains **UNVERIFIED**.
+- No Vercel project settings, aliases, environment variables or deployment state were changed. No forced deployment was attempted.
+- Production Neon was rechecked read-only: **13 migrations**, latest `0013_security_privilege_boundaries`. Migration 0022 and other pending migrations have **not** been applied to production.
+- No production DDL/DML, financial posting, migration, backup, restore or deployment was performed.
+- Production acceptance remains **NOT ACCEPTED**.
+
+### 7. Final status table
+
+| Wave | Latest verdict | Closure evidence | Remaining acceptance gate |
+|---|---|---|---|
+| A — Accounting P0 | **IMPLEMENTED / SQL CI PASS / API E2E PARTIAL** | Migration 0022, journal lifecycle APIs, SQL lifecycle/reversal tests, route contract and report reconciliation source. | Latest package/static CI completion; authenticated API behavior tests; live report reconciliation; authorized production migration. |
+| B — Owner MFA/email | **BLOCKED — REAL UAT** | Existing encryption/signing env names; source and SQL MFA suites pass. | Missing Owner email/recovery pepper configuration, real provider delivery and Owner UAT. |
+| C — Security/ERP E2E | **PARTIAL** | Existing route/workflow/SQL security suites pass. | Full route/object audit and live two-entity sessions against running deployment. |
+| D — Backup/recovery | **SYNTHETIC PASS / EXTERNAL NOT VERIFIED** | Latest synthetic backup/restore CI pass. | Approved storage, secrets, retention, external read-back, isolated restore and RPO/RTO. |
+| E — Vercel/production | **BLOCKED / NOT ACCEPTED** | Canceled deployment states and production Neon migration count rechecked. | Exact Ignored Build Step setting, reviewed deploy, migration authorization and post-deploy smoke/acceptance. |
+
+### 8. Next execution order
+
+1. Complete the latest package/static CI job on the current SHA and correct any remaining lint, formatting or test failures.
+2. Add authenticated API integration coverage for journal draft/create/post/reversal, opening balance, fiscal close/reopen, idempotency replay and concurrent posting; verify report outputs against known journal fixtures.
+3. Complete Owner secret configuration and live UAT through the authorized secret manager and real email provider.
+4. Complete the route/object-level security matrix and real Alkes/CADAS sessions after a reviewed runtime deployment is available.
+5. Select/authorize independent backup storage and retention, then run external backup/read-back and isolated restore.
+6. Inspect and correct the exact Vercel Ignored Build Step configuration only after settings access and change review. Obtain separate explicit approvals for production migration and deployment.
+7. Update this roadmap again only when the corresponding evidence exists. Never equate disposable CI success with production acceptance.
+
+**Session safety boundary:** all code changes are on `main`; production Neon and Vercel configuration were not mutated; no production financial transactions or external backup/restore were executed.
