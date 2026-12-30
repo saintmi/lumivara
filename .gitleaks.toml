@@ -1,0 +1,9 @@
+title = "Lumivara Gitleaks configuration"
+
+[allowlist]
+description = "These historical migrations and their acceptance test contain a known placeholder Owner identity inserted by migration 0010 and removed by migration 0018. They are not credentials; the narrow path allowlist prevents the generic-api-key detector from treating the opaque auth subject as a secret. Do not add other paths without security review."
+paths = [
+  '''db/migrations/0010_owner_totp_auth\.sql''',
+  '''db/migrations/0018_core_owner_identity_cleanup\.sql''',
+  '''db/tests/019_core_owner_identity_cleanup\.sql''',
+]
