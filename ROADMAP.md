@@ -5833,3 +5833,18 @@ This recheck uses live read-only Neon and Vercel metadata. It supersedes older e
 - Wave E: **BLOCKED** by Vercel production build-rate-limit and no READY deployment. A paid-plan or quota change is an Owner/account decision. Deployment was not retried repeatedly to avoid waste and misleading status.
 
 **Owner action required to unblock the remaining gates:** authorize the Vercel plan/quota remedy (or wait for quota reset if applicable), supply/configure the approved Owner email and backup pepper through the secret manager without sharing secret values in chat, and separately approve the production migration and release after the migration preflight. These are genuine external/account/security decisions, not repository tasks. Until then, do not mark Waves B–E complete and do not run migrations against production.
+
+## ACCOUNTING REPORT REGRESSION FIX — 2026-12-30
+
+A further source audit of `api/accounting.py` found two reporting correctness defects and fixed them on the existing `main` branch:
+
+1. **Draft leakage into Balance Sheet and P&L:** the report queries used a LEFT JOIN whose finalized-status predicate was in the JOIN condition, but the aggregate still summed the journal-line amounts even when the joined journal was a draft. Both aggregates now include line values only when the joined journal is finalized (`posted` or `reversed`).
+2. **Incorrect all-time report start date after reversal:** the default date window previously selected only `posted` journal dates. A reversed original could therefore be excluded from the report window even though its posted reversal remained included. The window now considers both `posted` and `reversed` entries.
+
+- API source commit: `dec818763b159e58a96ee6149dd77c27fcc1d815`
+- Regression-test commit: `b7dd8a35be8fa1b47705c1eccdeb46c9647dda21`
+- Added regression assertions to `scripts/test_accounting_api.py` for both finalized-row aggregation and the reversal-aware date window.
+- App CI #1051 (run 52783890468) and backup/restore CI #196 (run 52783890539) were observed **PENDING** immediately after push. This fix is not CI-accepted until both runs finish successfully on the exact head SHA.
+- No production data, schema, secrets, Vercel settings, or deployment were changed. No branch was created.
+
+**Release posture:** source-level report correction is committed; CI verification pending. Production migration and deployment remain separate gates. Vercel deployment is intentionally deferred while the account's build quota/rate limit recovers; do not claim a recovery or deploy until a fresh Vercel check confirms the quota is available.
