@@ -45,6 +45,13 @@ def resolve_source_path(meta_path: Path, source_url: str) -> Path:
     return resolved
 
 
+def is_other_entity_scope(metadata: dict[str, Any], division: str) -> bool:
+    scope = str(metadata.get("applicable_entity", "")).strip().casefold()
+    supplier_aliases = {"supplier alkes", "supplier_alkes"}
+    return (division == "supplier_alkes" and scope == "cadas") or (
+        division == "cadas" and scope in supplier_aliases
+    )
+
 def resolve_document_scope(metadata: dict[str, Any], division: str | None) -> str:
     """Resolve entity scope without silently assigning common or unknown docs."""
     if division not in ALLOWED_ROLES:
@@ -288,11 +295,7 @@ def preflight_corpus(division: str) -> dict[str, Any]:
             )
         except (KeyError, OSError, UnicodeDecodeError, ValueError) as exc:
             # Entity-specific documents for the other division are expected exclusions.
-            scope_value = str(metadata.get("applicable_entity", "")).strip().casefold()
-            other_entity = (division == "supplier_alkes" and scope_value == "cadas") or (
-                division == "cadas" and scope_value in {"supplier alkes", "supplier_alkes"}
-            )
-            if not other_entity:
+            if not is_other_entity_scope(metadata, division):
                 result["errors"].append(
                     {"document_key": doc_key, "metadata_path": str(meta_path), "error": str(exc)}
                 )
@@ -344,6 +347,16 @@ def ingest_documents(dsn: str, role: str, division: str | None = None) -> dict[s
                     if not content_text.strip():
                         raise ValueError(f"source file is empty: {source_path}")
                 except (KeyError, OSError, ValueError) as exc:
+                    if is_other_entity_scope(metadata, division):
+                        results["skipped"] += 1
+                        results["documents"].append(
+                            {
+                                "document_id": doc_id,
+                                "title": title,
+                                "status": "excluded (other legal entity)",
+                            }
+                        )
+                        continue
                     results["errors"].append(
                         {"document_id": doc_id, "title": title, "error": str(exc)}
                     )
