@@ -13,8 +13,8 @@ from jwt import PyJWKClient
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
-from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
 from api.gemini_tax import GeminiTaxError, generate_grounded_tax_answer
+from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
 from api.owner_mfa import (
     mfa_confirm,
     mfa_enforce,
@@ -624,6 +624,7 @@ def ask_tax_intelligence(
         "requested_by": user["subject"],
         "retrieval_basis": "current-date-only; historical tax-period resolution is not yet supported",
     }
+
 
 class ImportPreviewRequest(BaseModel):
     target_entity: str = Field(min_length=1, max_length=64)
