@@ -32,7 +32,7 @@ ALTER TABLE finance.fiscal_periods
       OR (reopened_at IS NOT NULL AND reopened_by_subject IS NOT NULL AND reopen_reason IS NOT NULL AND length(trim(reopen_reason)) >= 20));
 
 CREATE OR REPLACE FUNCTION finance.prevent_posted_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $body$
 BEGIN
   IF OLD.status='reversed' THEN
     RAISE EXCEPTION 'Reversed journal entry % is immutable', OLD.id;
@@ -54,7 +54,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$;
+$body$;
 
 CREATE OR REPLACE FUNCTION finance.prevent_posted_line_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $func$
