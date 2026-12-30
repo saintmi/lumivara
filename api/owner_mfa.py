@@ -277,7 +277,7 @@ def mfa_enroll(claims: dict[str, Any]) -> dict[str, Any]:
                  enabled=false,enforcement_enabled=false,failed_attempts=0,locked_until=NULL,updated_at=now()""",
             (user["id"], ciphertext),
         )
-        conn.execute("DELETE FROM auth.owner_mfa_recovery_codes WHERE user_id=%s", (user["id"],))
+        conn.execute("UPDATE auth.owner_mfa_recovery_codes SET used_at=COALESCE(used_at,now()) WHERE user_id=%s", (user["id"],))
         conn.executemany(
             "INSERT INTO auth.owner_mfa_recovery_codes(user_id,code_hash) VALUES(%s,%s)",
             [(user["id"], value) for value in hashes],
@@ -296,20 +296,33 @@ def mfa_enroll(claims: dict[str, Any]) -> dict[str, Any]:
 
 
 def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
+    valid = False
     with _owner_auth_connection() as conn:
         user = _owner_user(conn, claims)
         row = conn.execute(
-            "SELECT secret_ciphertext FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
+            "SELECT secret_ciphertext,failed_attempts,locked_until FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
             (user["id"],),
         ).fetchone()
         if row is None:
             raise HTTPException(status_code=409, detail="Enrollment has not been started")
-        if not _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code):
-            raise HTTPException(status_code=400, detail="Invalid TOTP code")
-        conn.execute(
-            "UPDATE auth.owner_mfa_credentials SET enabled=true,failed_attempts=0,locked_until=NULL,updated_at=now() WHERE user_id=%s",
-            (user["id"],),
-        )
+        if row["locked_until"] and row["locked_until"].timestamp() > time.time():
+            raise HTTPException(status_code=429, detail="MFA enrollment confirmation is temporarily locked")
+        valid = _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
+        if valid:
+            conn.execute(
+                "UPDATE auth.owner_mfa_credentials SET enabled=true,failed_attempts=0,locked_until=NULL,updated_at=now() WHERE user_id=%s",
+                (user["id"],),
+            )
+        else:
+            attempts = int(row["failed_attempts"]) + 1
+            conn.execute(
+                """UPDATE auth.owner_mfa_credentials SET failed_attempts=%s,
+                   locked_until=CASE WHEN %s THEN now()+(%s*interval '1 second') ELSE locked_until END,
+                   updated_at=now() WHERE user_id=%s""",
+                (attempts, attempts >= MFA_LOCK_THRESHOLD, MFA_LOCK_SECONDS, user["id"]),
+            )
+    if not valid:
+        raise HTTPException(status_code=400, detail="Invalid TOTP code")
     return {"owner": OWNER_EMAIL, "confirmed": True, "enabled": True}
 
 
