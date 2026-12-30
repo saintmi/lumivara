@@ -48,6 +48,14 @@ class RAGIngestionTests(unittest.TestCase):
             (root / "knowledge/tax/registry/source-registry.json").read_text(encoding="utf-8")
         )
         source_ids = {item["source_id"] for item in registry["sources"]}
+        indexed_chunks = [
+            json.loads(line)
+            for line in (root / "knowledge/tax/chunks/seed-official-chunks.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.strip()
+        ]
+        indexed_source_ids = {item["source_id"] for item in indexed_chunks}
         benchmark = [
             json.loads(line)
             for line in (root / "knowledge/tax/cases/retrieval-benchmark-300.jsonl")
@@ -62,6 +70,12 @@ class RAGIngestionTests(unittest.TestCase):
             self.assertTrue(item["question"].strip())
             self.assertTrue(item["expected_source_ids"])
             self.assertTrue(set(item["expected_source_ids"]).issubset(source_ids))
+            missing = set(item["expected_source_ids"]) - indexed_source_ids
+            self.assertEqual(set(item["missing_expected_source_ids"]), missing)
+            self.assertEqual(
+                item["retrieval_status"],
+                "blocked_missing_primary_source_chunks" if missing else "ready_for_retrieval_test",
+            )
             self.assertEqual(item["benchmark_type"], "retrieval_target_only")
             self.assertEqual(item["answer_gold_status"], "not_created")
             self.assertFalse(item["production_eligible"])
