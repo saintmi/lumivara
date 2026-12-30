@@ -1,7 +1,7 @@
+from api.accounting import JournalLineInput, router
 from api.index import app
-from api.accounting import JournalLineInput
 
-routes = {(method, route.path) for route in app.routes for method in (route.methods or set())}
+routes = {(method, route.path) for route in router.routes for method in (route.methods or set())}
 required = {
     ("POST", "/v1/{division}/accounting/journals"),
     ("POST", "/v1/{division}/accounting/journals/{journal_id}/post"),
@@ -13,7 +13,7 @@ required = {
 }
 missing = required - routes
 assert not missing, f"Missing accounting routes: {sorted(missing)}"
-for route in app.routes:
+for route in router.routes:
     if route.path in {path for _, path in required if _ == "POST"}:
         parameters = route.dependant.header_params
         assert any(p.alias == "Idempotency-Key" for p in parameters), (

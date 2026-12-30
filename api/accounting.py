@@ -10,7 +10,7 @@ from fastapi import APIRouter, Header, HTTPException
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from api.main import current_user, _division_connection
+from api.main import _division_connection, current_user
 from api.workflows import (
     OWNER_SENSITIVE_CLAIMS,
     VERIFIED_CLAIMS,
