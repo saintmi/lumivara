@@ -1,14 +1,14 @@
 # Lumivara Tax Knowledge Corpus
 
-Status date: 2026-12-26  
-Corpus stage: **Seed discovery + provisional article extraction**  
+Status date: 2026-12-31  
+Corpus stage: **Expanded official-source registry + provisional article extraction**  
 Production retrieval status: **NOT READY**
 
 This directory is the version-controlled knowledge corpus for the future local RAG pipeline. It is data-first: no NeonDB writes, schema changes, agent/API integration, or deployment are performed by this corpus package.
 
 ## Current contents
 
-- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags.
+- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags. Registry now contains 13 sources, including six newly identified 2026 instruments; the new instruments are catalogued but not yet extracted/chunked.
 - `chunks/seed-official-chunks.jsonl`: initial article-oriented seed chunks from official DJP regulation pages.
 - `manifests/`: reserved for immutable source checksums, extraction runs, and corpus snapshots.
 - `raw/`: reserved for legally distributable source binaries or Git LFS pointers; do not commit large binaries without size/licence review.
@@ -67,11 +67,24 @@ Every acquired source must eventually include:
 
 | Metric | Current |
 |---|---:|
-| Registry entries | 7 |
-| Official DJP landing pages reviewed | 7 |
+| Registry entries | 13 |
+| Official primary/landing sources reviewed | 13 (mixed source completeness; see per-record capture status) |
 | Seed chunks | 9 |
-| Verbatim chunks | 7 |
+| Verbatim/provisional visible-text chunks | 7 |
 | Provisional summary chunks | 2 |
 | Canonical source binaries archived and checksummed | 0 |
 | Complete amendment chains | 0 |
 | Production-ready chunks | 0 |
+
+## 2026-12-31 source-coverage expansion
+
+The registry was expanded after reviewing official DJP, JDIH Kementerian Keuangan, and JDIH BPK materials. Newly catalogued instruments include:
+
+- PMK 71/2026 — amendment to PMK 118/2024 for corrections, objections, reductions, cancellations and administrative sanctions; BPK metadata records it effective 2 October 2026.
+- PMK 28/2026 — preliminary refund procedures; BPK metadata records it effective 1 May 2026 and identifies repeal of the previous PMK 39/2018 chain.
+- PMK 1/2026 — fourth amendment to PMK 81/2024 (PSIAP/Coretax), effective 22 January 2026.
+- PMK 49/2026 — SPP-TDLN; official DJP-hosted PDF reviewed. Its Article 24 makes commencement depend on promulgation, so the effective date remains unverified in the captured text and must not be inferred from operational go-live.
+- PMK 44/2026 — tax representative/authorized proxy requirements; primary DJP text page reviewed, promulgation/effective-date validation pending.
+- PER-8/PJ/2026 — amendment to PER-10/PJ/2024 for tax payments, deposits and refunds under PSIAP; primary DJP page reviewed, effective-date validation pending.
+
+These entries are source-discovery progress only. They do not mean the full regulation binaries have been archived, checksummed, structurally extracted, article-mapped, or legally reviewed. The KUP, PPh, and PPN consolidated amendment chains remain incomplete. The registry must continue to include the base laws, each amendment instrument, transitional clauses, repeals, and the tax-period applicability graph.
