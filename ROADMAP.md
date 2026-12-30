@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-30 (accounting lifecycle implementation and PostgreSQL 18 CI PASS; app CI and synthetic backup CI PASS; production gates remain open)
+Last updated: 2026-12-31 (RAG/tax knowledge-base audit; final acceptance not yet passed)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -5853,3 +5853,110 @@ A further source audit of `api/accounting.py` found two reporting correctness de
 - No production data, schema, secrets, Vercel settings, or deployment were changed. No branch was created.
 
 **Release posture:** source-level App CI and synthetic PostgreSQL 18 backup/restore smoke are **PASS** on exact head SHA `e1bd28bfa280d7e487eceaaea9313c99484b9dd2`. Production migrations 0014–0022 remain unapplied (production currently has 13 migrations); synthetic CI migration success does not authorize or execute production DDL. External storage backup/read-back/retention/isolated restore, live Owner MFA/recovery UAT, and deployment remain separate gates. Vercel was intentionally not inspected or deployed per the owner's instruction to defer it.
+
+
+## RAG DOCS & TAX INTELLIGENCE — AUDIT BASELINE AND FINALIZATION PLAN (2026-12-31)
+
+**Scope:** RAG documents, ingestion/chunking, Indonesian tax-law source coverage, tax-case/problem-solving corpus, retrieval evaluation, and Gemini Flash answer-quality acceptance. This workstream is part of the existing Lumivara repository and this roadmap; use existing main only.
+
+### Current audit verdict
+
+**NOT ACCEPTED FOR FINAL / PRODUCTION TAX INTELLIGENCE.** The repository contains an initial knowledge/RAG foundation, but the evidence inspected does not establish comprehensive legal-source coverage, structurally correct chunking, a verified case library, or Gemini model answer-quality acceptance.
+
+| Area | Audited evidence / gap | Verdict |
+|---|---|---|
+| RAG question simulation | Existing SQL RAG tests exercise schema/search/isolation/superseded-document behavior. Existing rag_eval.py describes retrieval/citation/refusal/duplicate/prompt-injection evaluation, but no evidence was found that it is a comprehensive tax golden-set benchmark or executed against Gemini. | PARTIAL |
+| Chunking | knowledge/tax/chunks/seed-official-chunks.jsonl contains 9 seed chunks: 3 from PP 20/2026 and 6 from PMK 114/2025. Six are provisional visible-text excerpts, two are summaries, one is a provisional text capture. No canonical-source binary SHA-256 is recorded. knowledge/README.md describes a broader 33-document set as one chunk per document; that is not proof of article/paragraph/annex-aware chunking. | NOT ACCEPTED |
+| Tax-law coverage | Registry includes selected sources, but the amendment/repeal/effective-date chain is incomplete. The inspected registry notes incomplete amendment chains and outstanding review items, including PMK 168/2023 and consolidation of relevant KUP/PPh/PPN amendments. | NOT ACCEPTED |
+| Tax cases | No sufficiently evidenced, curated collection of official tax-court decisions, objections/appeals, audits, refunds, transfer-pricing and other complex cases was established by this audit. | NOT ACCEPTED |
+| Problem-solving | Architecture/specification exists, but a validated case-and-solution corpus with facts, issue, applicable law, calculations, alternatives, risk, procedure and outcome was not evidenced. | NOT ACCEPTED |
+| Gemini Flash integration | The source inspected did not establish an operational Gemini Flash integration or an executed model benchmark. Do not describe offline retrieval tests as Gemini simulation. Confirm exact provider model ID and availability before execution; do not silently assume a model called “Gemini 3.8 Flash” exists. | NOT VERIFIED |
+
+### Specific code-level findings to remediate
+
+1. **Ingestion source-path resolution:** scripts/rag_ingest.py builds a source path relative to the metadata directory using metadata["source_url"]. For root-relative repository paths such as docs/P3-05_COLLECTIONS_TAX.md, this may resolve beneath the metadata directory rather than repository root. Add deterministic root resolution, reject path traversal, and test that the ingested text matches the actual source file.
+2. **Legal-entity/division metadata:** ingestion accepts a division argument and defaults to supplier_alkes; it must not silently assign every document to that entity. Derive and validate applicable entity/division scope from authoritative metadata, distinguish common legal references from entity-private operational material, and fail closed on ambiguous or missing scope.
+3. **Structural chunking:** replace paragraph-only/character-boundary splitting with a parser that preserves document identity, hierarchy, Pasal, ayat, huruf, angka, annex/table relationships, definitions, exceptions, cross-references, and effective dates. Keep parent/child context and adjacent-chunk links so a retrieved provision does not lose its conditions.
+4. **Source provenance:** preserve official URL, issuing authority, regulation number/title, promulgation/effective dates, amendment/repeal relations, capture timestamp, source binary checksum, page/section locator, extraction method, verification status and version. Do not index provisional summaries as verbatim legal text.
+5. **Temporal/legal resolution:** implement explicit as-of and tax-period resolution, amendment overlays and repeal/supersession handling. Distinguish law applicable to transaction date, tax period, filing date and procedural deadline.
+6. **Gemini boundary:** add an explicit model adapter/configuration with exact provider model ID, version/config snapshot, prompt version, token/latency/cost telemetry, timeout/retry and safe fallback. Never log secrets or sensitive taxpayer data. A model response must be grounded in retrieved evidence and return traceable citations.
+
+### Required workstreams and acceptance gates
+
+**RAG-1 — Ingestion and corpus integrity**
+- Fix and regression-test repository-root source path resolution.
+- Inventory every source document and classify official primary law, official guidance, case/decision, professional interpretation, internal SOP, and synthetic test material.
+- Validate metadata, entity/division scope, duplicate identity, encoding, extraction completeness and source availability.
+- Generate reproducible ingestion manifests with source and chunk counts, checksums, skipped/error records and deterministic rerun/idempotency proof.
+- Gate: zero silent empty-source ingestion; every indexed chunk traces to a verified source and locator.
+
+**RAG-2 — Official tax regulation library**
+- Build a legal-source matrix covering the current applicable KUP, PPh, PPN/PPnBM, HPP, Cipta Kerja and relevant implementing PP, PMK, PER/SE DJP, plus relevant other rules (withholding, stamp duty, local taxes where in scope, tax administration and digital systems).
+- Verify the complete amendment, repeal, transitional and effective-date chain from official JDIH/DJP/Ministry sources. Include the authoritative consolidated text where available and retain amendment instruments.
+- Do not label a regulation latest/current until official publication and effective date have been verified.
+- Include article/paragraph-level mapping and cross-reference links; record unresolved legal-review items explicitly.
+- Gate: coverage matrix complete for the declared scope; every current rule has verified provenance, effective period and amendment status.
+
+**RAG-3 — Tax cases and precedents**
+- Curate official, citable decisions and public case materials, prioritizing tax court/Mahkamah Agung and official government sources. Include general and significant/complex cases where publicly accessible and relevant.
+- Capture anonymized facts, disputed issue, tax period, authority position, taxpayer position, decision reasoning, outcome, legal provisions and procedural posture.
+- Separate binding law from persuasive decisions, professional commentary and unverified anecdotes. Respect copyright, access restrictions and personal-data minimization.
+- Gate: each case has source citation, verification status and structured case fields; no AI-generated case is represented as real precedent.
+
+**RAG-4 — Tax problem-solving knowledge**
+- Build scenario/solution records for routine compliance, accounting-to-tax reconciliation, VAT invoices/input tax, PPh withholding, annual returns, fiscal corrections, donations/grants/foundations, related parties, tax audits, assessments, objections, appeals, refunds and penalties.
+- Every solution includes minimum facts, clarifying questions, issue tree, legal basis, calculation inputs/formula, worked example, alternatives, deadline/procedure, risk/uncertainty, documentation checklist and escalation condition.
+- Include Supplier Alkes and CADAS examples while preserving separate legal identity and access scope. Use synthetic/anonymized data unless explicitly authorized.
+- Gate: reviewed scenarios have reproducible calculations and citations; no blanket legal conclusion from incomplete facts.
+
+**RAG-5 — Retrieval and answer benchmark**
+- Create at least 300 golden scenarios across KUP/administration, PPh, PPN, entity/foundation/grants, fiscal reconciliation, audits/disputes/refunds, related-party transactions, complex cases, and adversarial/insufficient-information questions.
+- Evaluate retrieval separately from generation: Recall@k, MRR/nDCG where applicable, source/locator accuracy, temporal validity, citation entailment, calculation accuracy, abstention and entity isolation.
+- Include paraphrase, colloquial Indonesian, abbreviations, typo, multi-hop, conflicting/obsolete law, prompt injection and not-enough-facts cases.
+- Store gold answers with source passages, expected citations, calculation fixtures and reviewer status. Do not treat an LLM judge as sole legal correctness oracle.
+- Gate: publish per-category scorecards and failure examples; all critical legal/citation/entity-isolation tests pass; thresholds approved and versioned before final acceptance.
+
+**RAG-6 — Gemini Flash model acceptance**
+- Verify the exact requested Gemini model identifier. The phrase Gemini 3.8 Flash is not to be assumed as a valid public model identifier; confirm the actual model available in the authorized account/provider.
+- Run the full golden set through the actual configured Gemini endpoint only after approved credentials are available. Record exact model ID, run timestamp, prompt/config version, retrieval snapshot and output.
+- Test grounded answers, citations, calculation, temporal law, missing facts, refusal, prompt injection, cross-entity isolation, latency and token/cost usage.
+- Compare outputs against reviewed gold answers; retain failures and regression suite.
+- Gate: no claim of Gemini model acceptance until real endpoint execution and scorecard are available. Do not expose API keys or taxpayer secrets.
+
+**RAG-7 — Production readiness and governance**
+- Run CI/local/disposable database tests first. Verify chunk lifecycle, publication approval, supersession, rollback, retrieval permissions and division/legal-entity boundaries.
+- Production ingestion, production schema changes, external model credential changes and publication of tax-law corpus require the applicable Owner authorization and release process.
+- Gate: exact-main SHA, repeatable ingestion manifest, passing regression suite, documented source freshness policy, and Owner acceptance.
+
+### Required test questions (seed set; expand to 300)
+
+At minimum, test:
+- Which KUP provisions and implementing rules apply to a specified tax period after the latest amendments?
+- How do the current rules treat input VAT when the invoice is late, corrected or cancelled?
+- When is input VAT creditable and what supporting evidence is required?
+- How should PPh 21/23/26/4(2) withholding be determined for a described transaction, and what facts are still missing?
+- What are the tax consequences of grants/donations between a foundation and a related entity, including donor and recipient treatment?
+- How should a transfer of assets between Supplier Alkes and CADAS be classified, documented and taxed without mixing their legal ledgers?
+- How should a fiscal reconciliation treat a specific accounting expense and what provision supports the treatment?
+- What are the steps, deadlines and risks after an audit finding, tax assessment, objection, appeal or refund request?
+- Which rule applied on the transaction date versus the current date, and what transitional clause controls?
+- If the retrieved sources conflict or do not support a conclusion, can the model clearly abstain and request missing facts?
+
+### Execution order
+
+1. Fix ingestion path/scope and add regression tests.
+2. Reconcile document inventory and source provenance; repair canonical-source extraction and chunking.
+3. Complete official regulation/amendment matrix and temporal resolution.
+4. Build verified tax-case and problem-solving corpora.
+5. Implement 300-scenario golden benchmark and retrieval scorecard.
+6. Verify exact Gemini model ID and run actual endpoint benchmark when credentials/configuration are available.
+7. Run full regression/CI, publish evidence, and update this roadmap with exact SHA and measured results.
+
+### Safety and release boundaries
+
+- Existing main only; no branch creation.
+- No production Neon DDL/DML, production ingestion, legal/financial posting, secret mutation, Vercel inspection/deployment or paid-plan change as part of this roadmap update.
+- Never fabricate regulations, effective dates, case outcomes, tax IDs or tax rates. Clearly label unverified/provisional material and exclude it from authoritative answer context.
+- Tax advice must disclose uncertainty, ask for missing material facts, cite primary sources and recommend qualified professional review for high-impact or disputed matters.
+
+**Session verdict (2026-12-31):** RAG/tax knowledge base = **PARTIAL FOUNDATION / NOT FINAL-ACCEPTED**; structural chunking = **NOT ACCEPTED**; legal source completeness = **NOT ACCEPTED**; case/problem-solving corpus = **NOT VERIFIED**; Gemini Flash integration and real-model benchmark = **NOT VERIFIED**. The next execution must begin with RAG-1 ingestion remediation, then proceed through RAG-2 to RAG-7. This audit does not authorize production ingestion or claim live Gemini tests have run.
