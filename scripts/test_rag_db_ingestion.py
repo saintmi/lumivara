@@ -28,6 +28,7 @@ def run_if_configured() -> None:
         first = ingest_documents(dsn, role, division)
         assert first["errors"] == [], first["errors"]
         assert first["ingested"] == expected_documents, first
+        assert first["skipped"] == (0 if division == "supplier_alkes" else 6), first
         chunk_count = sum(
             item.get("chunks", 0)
             for item in first["documents"]
