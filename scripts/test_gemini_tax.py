@@ -66,8 +66,29 @@ class GeminiTaxTests(unittest.TestCase):
                 "Question",
                 self.evidence,
                 api_key="test",
-                thinking_level="MINIMAL",
+                thinking_level="INVALID",
             )
+
+    def test_minimal_thinking_level_is_supported(self):
+        def fake_opener(request: Request, timeout: float):
+            body = json.loads(request.data.decode("utf-8"))
+            self.assertEqual(body["generation_config"]["thinking_level"], "minimal")
+            return FakeResponse(
+                {
+                    "id": "synthetic-minimal-response",
+                    "status": "completed",
+                    "output_text": "Jawaban ringkas [EVIDENCE 1].",
+                }
+            )
+
+        result = generate_grounded_tax_answer(
+            "Apa isi Pasal 7?",
+            self.evidence,
+            api_key="test-key",
+            thinking_level="MINIMAL",
+            opener=fake_opener,
+        )
+        self.assertEqual(result["thinking_level"], "MINIMAL")
 
     def test_model_id_and_request_configuration(self):
         captured = {}
