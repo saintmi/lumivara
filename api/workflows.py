@@ -4241,36 +4241,70 @@ def knowledge_publish(
     document_id: UUID,
     request: KnowledgePublishRequest,
     claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    x_lumivara_mfa: str | None = Header(default=None, alias="X-Lumivara-MFA"),
 ) -> dict[str, Any]:
     user = current_user(division, claims)
     if user["role"] not in {"owner", "division_admin"}:
-        raise HTTPException(
-            status_code=403,
-            detail="Owner or division administrator required",
-        )
+        raise HTTPException(status_code=403, detail="Owner or division administrator required")
+    if user["role"] == "owner":
+        owner_sensitive_claims(authorization, x_lumivara_mfa)
     dsn, role, _ = _division_connection(division)
+    operation = "knowledge:status:update"
+    body = {"document_id": str(document_id), "status": request.status}
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
             row = conn.execute(
                 """
-                UPDATE knowledge.documents
-                SET status=%s,updated_at=now()
-                WHERE id=%s
-                  AND division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                SELECT id,title,status,current_version_no
+                FROM knowledge.documents
+                WHERE id=%s AND division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                FOR UPDATE
+                """,
+                (document_id, division),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Knowledge document not found")
+            allowed = {
+                "draft": {"active", "retired"},
+                "active": {"superseded", "retired"},
+                "superseded": {"retired"},
+                "retired": set(),
+            }
+            if request.status != row["status"] and request.status not in allowed[row["status"]]:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Invalid knowledge lifecycle transition: {row['status']} -> {request.status}",
+                )
+            if request.status == "active":
+                chunks = conn.execute(
+                    """SELECT count(*) FROM knowledge.document_chunks
+                       WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                         AND document_id=%s AND version_no=%s""",
+                    (division, document_id, row["current_version_no"]),
+                ).fetchone()[0]
+                if chunks < 1:
+                    raise HTTPException(status_code=409, detail="Cannot publish a document without indexed chunks")
+            updated = conn.execute(
+                """
+                UPDATE knowledge.documents SET status=%s,updated_at=now()
+                WHERE id=%s AND division_id=(SELECT id FROM core.divisions WHERE code=%s)
                 RETURNING id,title,status,current_version_no
                 """,
                 (request.status, document_id, division),
             ).fetchone()
+            response = {"division": division, "document": {**updated, "id": str(updated["id"])},
+                        "updated_by": user["subject"]}
+            _audit(conn, division, user["user_id"], "knowledge.status.updated",
+                   "knowledge.documents", str(document_id), idempotency_key)
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
     except psycopg.Error as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Knowledge publication failed",
-        ) from exc
-    if row is None:
-        raise HTTPException(status_code=404, detail="Knowledge document not found")
-    return {
-        "division": division,
-        "document": {**row, "id": str(row["id"])},
-        "updated_by": user["subject"],
-    }
+        raise HTTPException(status_code=503, detail="Knowledge publication failed") from exc
