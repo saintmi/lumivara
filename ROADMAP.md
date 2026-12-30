@@ -5556,3 +5556,8 @@ Production-target environment variable inventory was checked by name only (secre
 | Complete live two-entity security/business E2E | **PARTIAL** | Route/object-level access matrix and authenticated end-to-end journeys under both legal entities. |
 
 No production Neon DDL/DML, production backup/restore, Vercel environment mutation or deployment was performed. Production migration and deployment approvals remain separate.
+
+
+#### Vercel cancellation diagnostic refinement
+
+A direct `get_deployment` read for the latest canceled Production deployment on both projects returned the same Vercel `errorLink` pointing to the **Ignored Build Step** documentation. This is evidence that the cancellation is associated with Vercel's ignored-build-step path, rather than a recorded compile/runtime failure. Vercel returned no build events for either deployment, and the project read response did not expose the configured ignore command. The exact configured command and its evaluation remain **UNVERIFIED**. Do not change `commandForIgnoringBuildStep` or force a deployment without the separate release approval.
