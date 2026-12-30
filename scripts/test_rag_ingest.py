@@ -79,6 +79,7 @@ class RAGIngestionTests(unittest.TestCase):
             self.assertEqual(item["benchmark_type"], "retrieval_target_only")
             self.assertEqual(item["answer_gold_status"], "not_created")
             self.assertFalse(item["production_eligible"])
+
     def test_official_tax_registry_and_case_index_integrity(self):
         root = Path(__file__).resolve().parent.parent
         registry = json.loads(
