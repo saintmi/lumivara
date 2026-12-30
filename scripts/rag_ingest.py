@@ -184,6 +184,58 @@ def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
             chunks.append(current)
     return chunks or [normalized]
 
+def preflight_corpus(division: str) -> dict[str, Any]:
+    """Validate source availability, scope and deterministic chunking without DB writes."""
+    if division not in ALLOWED_ROLES:
+        raise ValueError("unsupported division")
+    documents = discover_documents()
+    result: dict[str, Any] = {
+        "division": division,
+        "metadata_documents": len(documents),
+        "eligible_documents": 0,
+        "source_bytes": 0,
+        "chunks": 0,
+        "errors": [],
+        "manifest": [],
+    }
+    for meta_path, metadata in documents:
+        doc_key = metadata.get("document_id", "unknown")
+        try:
+            scope = resolve_document_scope(metadata, division)
+            source_path = resolve_source_path(meta_path, metadata.get("source_url"))
+            source_bytes = source_path.read_bytes()
+            source_text = source_bytes.decode("utf-8")
+            if not source_text.strip():
+                raise ValueError("source file is empty")
+            title = metadata.get("title", str(doc_key))
+            full_content = (
+                f"# {title}\\n\\nCategory: {metadata.get('category', 'N/A')}\\n"
+                f"Type: {metadata.get('document_type', 'N/A')}\\n"
+                f"Entity: {metadata.get('applicable_entity', 'Common')}\\n\\n{source_text}"
+            )
+            chunks = chunk_text(full_content)
+            result["eligible_documents"] += 1
+            result["source_bytes"] += len(source_bytes)
+            result["chunks"] += len(chunks)
+            result["manifest"].append({
+                "document_key": doc_key,
+                "division": scope,
+                "source_path": str(source_path.relative_to(REPOSITORY_ROOT)),
+                "source_sha256": compute_content_hash(source_text),
+                "content_sha256": compute_content_hash(full_content),
+                "chunk_count": len(chunks),
+            })
+        except (KeyError, OSError, UnicodeDecodeError, ValueError) as exc:
+            # Entity-specific documents for the other division are expected exclusions.
+            scope_value = str(metadata.get("applicable_entity", "")).strip().casefold()
+            other_entity = (division == "supplier_alkes" and scope_value == "cadas") or (
+                division == "cadas" and scope_value in {"supplier alkes", "supplier_alkes"}
+            )
+            if not other_entity:
+                result["errors"].append({"document_key": doc_key, "metadata_path": str(meta_path), "error": str(exc)})
+    result["manifest"].sort(key=lambda item: item["document_key"])
+    return result
+
 def ingest_documents(dsn: str, role: str, division: str | None = None) -> dict[str, Any]:
     """Ingest all discovered documents into PostgreSQL full-text search.
 
