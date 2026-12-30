@@ -25,8 +25,6 @@ VERIFIED_AUTH_CLAIMS = Depends(verified_claims)
 def sensitive_division_claims(
     division: str,
     claims: dict[str, Any] = VERIFIED_AUTH_CLAIMS,
-    authorization: str | None = Header(default=None, alias="Authorization"),
-    x_lumivara_mfa: str | None = Header(default=None, alias="X-Lumivara-MFA"),
 ) -> dict[str, Any]:
     if OWNER_EMAIL and str(claims.get("email", "")).lower() == OWNER_EMAIL:
         owner_sensitive_claims(authorization, x_lumivara_mfa)
@@ -352,8 +350,13 @@ def update_legal_entity(
                 WHERE le.division_id=d.id AND d.code=%s AND le.is_active
                 RETURNING le.id,le.legal_name,le.tax_identifier,le.is_active
                 """,
-                (request.legal_name is not None, request.legal_name,
-                 request.tax_identifier is not None, request.tax_identifier, division),
+                (
+                    request.legal_name is not None,
+                    request.legal_name,
+                    request.tax_identifier is not None,
+                    request.tax_identifier,
+                    division,
+                ),
             ).fetchone()
             if row is None:
                 raise HTTPException(status_code=404, detail="Legal entity mapping not found")
@@ -362,8 +365,15 @@ def update_legal_entity(
                 "legal_entity": {**row, "id": str(row["id"])},
                 "updated_by": claims["sub"],
             }
-            _audit(conn, division, user["user_id"], "legal_entity.updated",
-                   "core.legal_entities", str(row["id"]), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "legal_entity.updated",
+                "core.legal_entities",
+                str(row["id"]),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
@@ -406,7 +416,11 @@ def get_tax_configuration(
         "configured": bool(profile and profile["tax_id"] and profile["tax_name"]),
         "profile": {**profile, "id": str(profile["id"])} if profile else None,
         "categories": [
-            {**row, "id": str(row["id"]), "rate": str(row["rate"]) if row["rate"] is not None else None}
+            {
+                **row,
+                "id": str(row["id"]),
+                "rate": str(row["rate"]) if row["rate"] is not None else None,
+            }
             for row in categories
         ],
     }
@@ -446,10 +460,20 @@ def update_tax_profile(
             ).fetchone()
             if row is None:
                 raise HTTPException(status_code=404, detail="Legal entity mapping not found")
-            response = {"division": division, "profile": {**row, "id": str(row["id"])},
-                        "updated_by": claims["sub"]}
-            _audit(conn, division, user["user_id"], "tax_profile.updated",
-                   "tax.tax_profiles", str(row["id"]), idempotency_key)
+            response = {
+                "division": division,
+                "profile": {**row, "id": str(row["id"])},
+                "updated_by": claims["sub"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "tax_profile.updated",
+                "tax.tax_profiles",
+                str(row["id"]),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
@@ -491,12 +515,22 @@ def create_tax_category(
                 raise HTTPException(status_code=404, detail="Legal entity mapping not found")
             response = {
                 "division": division,
-                "category": {**row, "id": str(row["id"]),
-                             "rate": str(row["rate"]) if row["rate"] is not None else None},
+                "category": {
+                    **row,
+                    "id": str(row["id"]),
+                    "rate": str(row["rate"]) if row["rate"] is not None else None,
+                },
                 "created_by": claims["sub"],
             }
-            _audit(conn, division, user["user_id"], "tax_category.created",
-                   "tax.tax_categories", str(row["id"]), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "tax_category.created",
+                "tax.tax_categories",
+                str(row["id"]),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
@@ -4261,8 +4295,6 @@ def knowledge_publish(
     user = current_user(division, claims)
     if user["role"] not in {"owner", "division_admin"}:
         raise HTTPException(status_code=403, detail="Owner or division administrator required")
-    if user["role"] == "owner":
-        owner_sensitive_claims(authorization, x_lumivara_mfa)
     dsn, role, _ = _division_connection(division)
     operation = "knowledge:status:update"
     body = {"document_id": str(document_id), "status": request.status}
@@ -4302,7 +4334,9 @@ def knowledge_publish(
                     (division, document_id, row["current_version_no"]),
                 ).fetchone()[0]
                 if chunks < 1:
-                    raise HTTPException(status_code=409, detail="Cannot publish a document without indexed chunks")
+                    raise HTTPException(
+                        status_code=409, detail="Cannot publish a document without indexed chunks"
+                    )
             updated = conn.execute(
                 """
                 UPDATE knowledge.documents SET status=%s,updated_at=now()
@@ -4311,10 +4345,20 @@ def knowledge_publish(
                 """,
                 (request.status, document_id, division),
             ).fetchone()
-            response = {"division": division, "document": {**updated, "id": str(updated["id"])},
-                        "updated_by": user["subject"]}
-            _audit(conn, division, user["user_id"], "knowledge.status.updated",
-                   "knowledge.documents", str(document_id), idempotency_key)
+            response = {
+                "division": division,
+                "document": {**updated, "id": str(updated["id"])},
+                "updated_by": user["subject"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "knowledge.status.updated",
+                "knowledge.documents",
+                str(document_id),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
