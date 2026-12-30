@@ -40,7 +40,9 @@ def _require_owner_identity_configured() -> None:
 
 
 def _fernet() -> Fernet:
-    key = os.environ.get("LUMIVARA_MFA_ENCRYPTION_KEY") or os.environ.get("OWNER_TOTP_ENCRYPTION_KEY")
+    key = os.environ.get("LUMIVARA_MFA_ENCRYPTION_KEY") or os.environ.get(
+        "OWNER_TOTP_ENCRYPTION_KEY"
+    )
     if not key:
         raise HTTPException(status_code=503, detail="MFA encryption is not configured")
     try:
@@ -50,7 +52,9 @@ def _fernet() -> Fernet:
 
 
 def _step_up_signing_key() -> str:
-    key = os.environ.get("LUMIVARA_MFA_STEPUP_SIGNING_KEY") or os.environ.get("OWNER_MFA_SIGNING_KEY")
+    key = os.environ.get("LUMIVARA_MFA_STEPUP_SIGNING_KEY") or os.environ.get(
+        "OWNER_MFA_SIGNING_KEY"
+    )
     if not key or len(key.encode("utf-8")) < 32:
         raise HTTPException(
             status_code=503,
@@ -167,7 +171,9 @@ def _backup_codes() -> list[str]:
 
 
 def _hash_backup_code(code: str) -> str:
-    pepper = os.environ.get("LUMIVARA_MFA_BACKUP_PEPPER") or os.environ.get("OWNER_MFA_BACKUP_PEPPER")
+    pepper = os.environ.get("LUMIVARA_MFA_BACKUP_PEPPER") or os.environ.get(
+        "OWNER_MFA_BACKUP_PEPPER"
+    )
     if not pepper:
         raise HTTPException(status_code=503, detail="MFA recovery-code hashing is not configured")
     return hmac.new(
