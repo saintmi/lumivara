@@ -15,6 +15,10 @@ BEGIN
     AND lower(email) = 'koenbroto@gmail.com'
   FOR UPDATE;
 
+  IF owner_id IS NULL THEN
+    RAISE EXCEPTION 'Refusing migration: canonical Owner koenbroto@gmail.com is missing';
+  END IF;
+
   IF owner_id IS NOT NULL THEN
     SELECT count(DISTINCT d.code)
       INTO owner_membership_count
