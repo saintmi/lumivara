@@ -9,8 +9,8 @@ from pathlib import Path
 
 from rag_ingest import (
     REPOSITORY_ROOT,
-    classify_source,
     chunk_text,
+    classify_source,
     preflight_corpus,
     resolve_document_scope,
     resolve_source_path,
