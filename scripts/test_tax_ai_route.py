@@ -103,7 +103,9 @@ class TaxAIRouteTests(unittest.TestCase):
 
     def test_law_year_is_not_mistaken_for_historical_tax_period(self):
         self.assertFalse(
-            main._mentions_historical_tax_period("Apa perubahan UU 7 Tahun 2021?", current_year=2026)
+            main._mentions_historical_tax_period(
+                "Apa perubahan UU 7 Tahun 2021?", current_year=2026
+            )
         )
         self.assertTrue(
             main._mentions_historical_tax_period(
