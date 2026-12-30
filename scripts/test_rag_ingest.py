@@ -93,7 +93,7 @@ class RAGIngestionTests(unittest.TestCase):
             .splitlines()
             if line.strip()
         ]
-        self.assertEqual(len(cases), 4)
+        self.assertGreaterEqual(len(cases), 5)
         for case in cases:
             self.assertIn(case["source_id"], source_ids)
             self.assertTrue(case["source_url"].startswith("https://"))
