@@ -236,6 +236,7 @@ def main() -> None:
             page.on("response", log_http_response)
             page.route("**/lumivara/auth/**", auth_mock)
             page.route("**/v1/**", api_mock)
+            page.route("**/healthz", lambda route: fulfill(route, {"status": "ok"}))
             base_url = f"http://127.0.0.1:{server.server_port}"
             page.goto(base_url + "/?token=browser-reset-token", wait_until="domcontentloaded")
             page.wait_for_selector("#auth-reset-step:not([hidden])")
