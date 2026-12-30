@@ -8,7 +8,7 @@ This directory is the version-controlled knowledge corpus for the future local R
 
 ## Current contents
 
-- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags. Registry now contains 13 sources, including six newly identified 2026 instruments; the new instruments are catalogued but not yet extracted/chunked.
+- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags. Registry now contains 16 sources, including core KUP/PPh/PPN statutes and nine additional 2026 instruments; most new sources are catalogued but not yet extracted/chunked.
 - `chunks/seed-official-chunks.jsonl`: initial article-oriented seed chunks from official DJP regulation pages.
 - `manifests/`: reserved for immutable source checksums, extraction runs, and corpus snapshots.
 - `raw/`: reserved for legally distributable source binaries or Git LFS pointers; do not commit large binaries without size/licence review.
@@ -67,8 +67,8 @@ Every acquired source must eventually include:
 
 | Metric | Current |
 |---|---:|
-| Registry entries | 13 |
-| Official primary/landing sources reviewed | 13 (mixed source completeness; see per-record capture status) |
+| Registry entries | 16 |
+| Official primary/landing sources reviewed | 16 (mixed source completeness; see per-record capture status) |
 | Seed chunks | 9 |
 | Verbatim/provisional visible-text chunks | 7 |
 | Provisional summary chunks | 2 |
@@ -78,7 +78,7 @@ Every acquired source must eventually include:
 
 ## 2026-12-31 source-coverage expansion
 
-The registry was expanded after reviewing official DJP, JDIH Kementerian Keuangan, and JDIH BPK materials. Newly catalogued instruments include:
+The registry was expanded after reviewing official DJP, JDIH Kementerian Keuangan, and JDIH BPK materials. It now explicitly includes the three core base acts — UU KUP 6/1983, UU PPh 7/1983, and UU PPN 8/1983 — with amendment chains recorded for KUP, PPh, and PPN. The amendment lists include UU 9/1994, UU 16/2000, UU 28/2007, UU 16/2009, UU 7/1991, UU 10/1994, UU 17/2000, UU 36/2008, UU 11/1994, UU 18/2000, UU 42/2009, UU 11/2020, UU 7/2021, Perpu 2/2022, and UU 6/2023 as applicable to each base act. These instruments are mapped as relationships but not all have separate archived source records yet. Newly catalogued 2026 instruments include:
 
 - PMK 71/2026 — amendment to PMK 118/2024 for corrections, objections, reductions, cancellations and administrative sanctions; BPK metadata records it effective 2 October 2026.
 - PMK 28/2026 — preliminary refund procedures; BPK metadata records it effective 1 May 2026 and identifies repeal of the previous PMK 39/2018 chain.
@@ -86,5 +86,6 @@ The registry was expanded after reviewing official DJP, JDIH Kementerian Keuanga
 - PMK 49/2026 — SPP-TDLN; official DJP-hosted PDF reviewed. Its Article 24 makes commencement depend on promulgation, so the effective date remains unverified in the captured text and must not be inferred from operational go-live.
 - PMK 44/2026 — tax representative/authorized proxy requirements; primary DJP text page reviewed, promulgation/effective-date validation pending.
 - PER-8/PJ/2026 — amendment to PER-10/PJ/2024 for tax payments, deposits and refunds under PSIAP; primary DJP page reviewed, effective-date validation pending.
+- PMK 5/2026 — narrowly scoped VAT-borne-by-government treatment for specified Sumatra disaster donations; not a general donation exemption.
 
 These entries are source-discovery progress only. They do not mean the full regulation binaries have been archived, checksummed, structurally extracted, article-mapped, or legally reviewed. The KUP, PPh, and PPN consolidated amendment chains remain incomplete. The registry must continue to include the base laws, each amendment instrument, transitional clauses, repeals, and the tax-period applicability graph.
