@@ -41,6 +41,7 @@ class RAGIngestionTests(unittest.TestCase):
                 "not_written_requires_primary_source_article_mapping",
             )
             self.assertTrue(set(scenario["target_source_ids"]).issubset(source_ids))
+
     def test_official_tax_registry_and_case_index_integrity(self):
         root = Path(__file__).resolve().parent.parent
         registry = json.loads(
