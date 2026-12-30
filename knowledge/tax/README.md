@@ -56,9 +56,9 @@ The 300 questions have expected source IDs and are explicitly marked `retrieval_
 
 ## Gemini 3.8 Flash
 
-The adapter uses model ID `gemini-3.8-flash` and the Gemini Interactions API, with `store=false`, `stream=false`, evidence-only prompting and citation-index validation. The route requires per-request consent and synthetic/anonymized data, filters external model context to public regulatory sources, and abstains when retrieval returns no public regulation evidence. Historical-period resolution is not implemented; the route must not be treated as capable of answering past-period law questions reliably.
+The adapter uses model ID `gemini-3.8-flash` and the Gemini Interactions API, with `store=false`, `stream=false`, evidence-only prompting and citation-index validation. The route requires per-request consent and synthetic/anonymized data, filters external model context to public regulatory sources, and abstains when retrieval returns no public regulation evidence. A deterministic guard now abstains on explicit historical tax-period years before knowledge retrieval/Gemini; full temporal law-version resolution is still not implemented, so historical-period questions remain unsupported.
 
-Eight offline adapter/route tests passed in the last completed functional test run. No live Gemini API request has yet been made. An opt-in three-call smoke script checks grounded deadline extraction, insufficient-evidence abstention and retrieved prompt-injection resistance. A manual workflow is available at `.github/workflows/gemini-tax-live-smoke.yml`; it requires the repository secret `GEMINI_API_KEY` and explicit `confirm_live=true`, and makes exactly three billable calls using synthetic-only evidence.
+Eleven offline adapter/route tests passed in App CI #1183. No live Gemini API request has yet been made. An opt-in three-call smoke script checks grounded deadline extraction, insufficient-evidence abstention and retrieved prompt-injection resistance. A manual workflow is available at `.github/workflows/gemini-tax-live-smoke.yml`; it requires the repository secret `GEMINI_API_KEY` and explicit `confirm_live=true`, and makes up to three billable calls using synthetic-only evidence.
 
 ## Data integrity and legal-review rules
 
@@ -82,3 +82,10 @@ Eight offline adapter/route tests passed in the last completed functional test r
 8. Complete production access-control review and obtain explicit Owner authorization before any production ingestion or migration.
 
 **Current verdict: foundational chunking, disposable-DB ingestion, lexical retrieval and Gemini route tests are implemented; Tax Intelligence is NOT final-accepted and NOT production-ready.**
+
+## RAG entity-integrity migration and latest CI
+
+- Migration `0023_knowledge_legal_entity_integrity.sql` adds composite foreign keys tying each RAG document to the legal entity of its division, and tying every version/chunk to the same division as its parent document. It fails closed if pre-existing mismatches are found.
+- `db/tests/024_knowledge_legal_entity_integrity.sql` verifies invalid cross-entity documents, versions and chunks are rejected. PostgreSQL 18 CI applied all 23 migrations and this negative test passed.
+- App CI #1183 passed on commit `f8267f403c0b18f96752caecacfc2def159f6fcd`: package/bootstrap, browser acceptance, 16 RAG/corpus tests, 11 Gemini adapter/route tests, Ruff lint and Ruff format. Backup/restore smoke #328 was still pending at the time of this note.
+- No production migration, NeonDB ingestion, Gemini live request or Vercel inspection/deployment was performed.
