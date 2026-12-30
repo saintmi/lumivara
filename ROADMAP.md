@@ -1,46 +1,62 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-29 (P0/P1 remediation implemented and PostgreSQL 18 CI verified)
+Last updated: 2026-12-30 (P0/P1 source remediation and PostgreSQL 18 CI verified; production migration review pending)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
 
-## LATEST REMEDIATION EXECUTION — P0/P1 (2026-12-29)
+## LATEST REMEDIATION EXECUTION — P0/P1 (2026-12-30)
 
-**Target:** saintmi/lumivara / existing main only. Exact verified HEAD: 4639de6c0fbdb43dcaddda789be11bef5d208fd0.
+**Target:** `saintmi/lumivara` / existing `main` only. Source remediation snapshot: `57fe7282389e75af0b24e7284ef36e0533f67f9b`.
 
-**CI acceptance:** app CI #956 passed on the exact HEAD, including the PostgreSQL 18 migration job and package/static job:
-- https://github.com/saintmi/lumivara/actions/runs/52598792707
-- PostgreSQL 18 accepted all 20 ordered migrations against an empty disposable database.
-- All SQL acceptance tests passed, including accounting double-entry, tax schema/isolation, RAG search/citation, Owner identity cleanup, MFA privilege boundaries, composite entity integrity and the PostgreSQL-backed workflow integration suite.
-- Browser Owner/division flows, catalog API allowlist, workflow API route/idempotency checks, Ruff lint and Ruff format check passed.
-- CI evidence is synthetic/test-database evidence only; it does not authorize or prove production deployment/migration.
+**CI acceptance:** latest complete CI on that source snapshot passed:
+- App CI: https://github.com/saintmi/lumivara/actions/runs/52652807969
+- Synthetic backup/restore smoke test: https://github.com/saintmi/lumivara/actions/runs/52652808029
+- PostgreSQL 18 applied all 21 ordered migrations to an empty disposable database.
+- All 19 SQL acceptance tests and PostgreSQL-backed workflow integration tests passed, including the new journal-line legal-entity composite-FK test.
+- Browser Owner/division flows, workflow route/idempotency checks, Ruff lint and Ruff format check passed.
+- These are CI/test-database results only. They do not authorize or prove production deployment, production migration or real-world Owner MFA UAT.
 
 ### Completed source changes
 
 | Area | Implemented on main | Acceptance status |
 |---|---|---|
-| Accounting P0 | Added composite FKs for division/legal-entity consistency across accounts, fiscal periods, journals, journal lines, tax references, and knowledge documents/versions/chunks. Journal posting remains draft-first, balanced, and immutable after posting. | **CI TESTED — PASS** |
-| MFA P1 | Persists encrypted TOTP secret; HMAC-hashes recovery codes; consumes recovery codes atomically once; records failed attempts and lockout; issues short-lived subject-bound step-up tokens; applies step-up dependency to Owner legal/tax mutations and enforcement changes. Owner UI now exposes enrollment, confirmation, verification, enforcement and recovery-code display. | **CI TESTED — PASS; PRODUCTION CONFIG NOT SET** |
-| Tax/legal P1 | Added Owner API/UI for legal-entity identity, tax profile and tax category configuration. No registered legal name, NPWP/NITKU, tax identifier or rate is fabricated or seeded. | **CI TESTED — PASS; OWNER DATA NOT CONFIGURED** |
-| RAG P1 | Added division-scoped document status lifecycle endpoint for draft/active/superseded/retired publication; fixed the search function's rank return type and RAG acceptance test. | **CI TESTED — PASS** |
-| Readiness | /readyz now checks finance, tax, knowledge and the Owner-auth runtime database/schema in addition to operational schemas. It checks schema/runtime availability, not whether legal/tax profile data has been filled in; missing legal/tax data therefore does not block unrelated login/dashboard functions. | **CI TESTED — PASS** |
+| Accounting P0 | Migration 0021 adds `legal_entity_id` to journal lines, backfills from journal headers, and enforces composite FKs for journal-to-period, reversal-to-journal, journal-line-to-journal and journal-line-to-account across division and legal entity. The migration fails closed if existing journal lines are orphaned or reference accounts from a different legal entity. | **CI TESTED — PASS** |
+| MFA P1 | TOTP secrets are persisted encrypted with Fernet; recovery codes are HMAC-hashed and consumed atomically once; failed confirmation/verification attempts are persisted with lockout. Encryption, recovery-code HMAC and step-up JWT signing use separate secrets. Owner step-up enforcement covers sensitive Owner reads and writes, including legal/tax configuration, Owner inspection, and division-scoped workflow access. | **CI TESTED — PASS; PRODUCTION SECRETS/UAT PENDING** |
+| Tax/legal P1 | Owner UI and API now support legal-entity name/tax identifier, tax profile and tax-category configuration. Mutations require Owner step-up, idempotency and audit events. No legal names, NPWP/NITKU, tax IDs or statutory rates are fabricated. | **CI TESTED — PASS; OWNER DATA PENDING** |
+| RAG P1 | Added an audited, idempotent, division-scoped document lifecycle endpoint. Draft documents can be activated only after indexed chunks exist; active documents can be superseded or retired; retired documents cannot be reactivated. Owner publication requires step-up MFA. | **CI TESTED — PASS** |
+| Readiness | `/readyz` now checks required finance, tax, knowledge and Owner-auth relations and SELECT privileges in addition to schema/runtime and RLS checks. It checks infrastructure availability, not the presence of legal/tax profile values; missing legal/tax configuration does not block login or unrelated dashboard functions. | **CI TESTED — PASS** |
 
-### Required owner configuration before live MFA/tax use
+### Required Owner configuration before live use
 
-- Generate and securely store LUMIVARA_MFA_ENCRYPTION_KEY as a valid Fernet key and an independent high-entropy LUMIVARA_MFA_BACKUP_PEPPER in the production secret manager. They are intentionally blank in .env.example; never commit real values.
-- Verify the production DATABASE_URL_OWNER_AUTH maps to the dedicated Owner-auth runtime role and that LUMIVARA_OWNER_EMAIL is configured correctly.
-- Complete Owner MFA enrollment and a real authenticator/recovery-code UAT after secrets are configured. Until then, MFA is implemented and CI-tested but **not production-enforced or UAT-accepted**.
-- Enter actual legal-entity and tax-profile facts through the Owner UI. Keep any missing fields explicitly unconfigured; do not invent statutory data or rates.
+- Set `LUMIVARA_MFA_ENCRYPTION_KEY` to a valid Fernet key, `LUMIVARA_MFA_STEPUP_SIGNING_KEY` to an independent high-entropy key of at least 32 bytes, and `LUMIVARA_MFA_BACKUP_PEPPER` to a separate high-entropy secret. Keep all three in the production secret manager; never commit real values.
+- Verify `DATABASE_URL_OWNER_AUTH` uses the dedicated least-privilege Owner-auth runtime role and that the configured Owner email matches the intended Owner identity.
+- Complete live Owner MFA enrollment and test authenticator TOTP, recovery-code single use, lockout, step-up expiry and sensitive-route enforcement after production secrets are set.
+- Enter actual legal-entity and tax-profile facts through the Owner UI. Leave unverified values unset; do not invent tax IDs, rates or effective dates.
 
-### Production boundary and remaining gates
+### Production migration plan — REVIEW REQUIRED; NOT AUTHORIZED
 
-- NeonDB was kept read-only throughout this remediation. No Neon migration, DDL, data write, role/privilege mutation or production posting was performed.
-- No production deployment was performed.
-- Migration 0020 and all pending migrations are proven on disposable PostgreSQL 18 CI only. A separate migration plan/review and explicit owner authorization are required before any production application.
-- The P0/P1 source/CI remediation is complete, but F7/F8 and overall product phases remain **NOT ACCEPTED** until real legal/tax configuration, Owner MFA UAT, accounting/tax functional journeys, backup/restore and the roadmap's remaining production acceptance gates are evidenced.
-- No new branch was created. All repository changes were committed serially to the existing main.
+**NeonDB remains read-only.** No Neon DDL, migration, data write, role/privilege change, live posting or deployment was performed during this remediation.
 
+Before any production migration, review and approve this sequence:
+
+1. Reconfirm the target project, the sole production branch `main`, PostgreSQL 18 version, current migration catalog and absence of unexpected branches or drift. Do not target the POC project.
+2. Take a fresh production backup and verify that it can be decrypted and restored to an isolated PostgreSQL 18 test target. The CI backup/restore workflow is synthetic and is not a production backup or restore rehearsal.
+3. Run read-only preflight checks for existing journal-line orphans, division/legal-entity mismatches, migration catalog/checksum drift, required role membership, RLS/FORCE RLS and grants. Stop if any journal line references an account whose division or legal entity differs from its journal header; reconcile data before applying migration 0021.
+4. Review the exact ordered pending migration set and its checksums. Apply only through the approved migration runner, in order, after explicit Owner approval. Do not run a partial or manually edited subset.
+5. Run post-migration checks for the complete 21-migration catalog, all composite constraints, role privileges, RLS isolation, readiness and application smoke tests. Record the exact production migration result and backup/restore evidence.
+6. Keep legal/tax values and real accounting postings out of the migration. Configure those separately through the authenticated UI after the database migration is accepted.
+
+**Gate:** all 21 migrations and the SQL/integration tests are CI-tested on disposable PostgreSQL 18. Production migration still requires review of this plan and explicit Owner authorization. No production deployment is included in this authorization.
+
+### Remaining acceptance gates
+
+- P0/P1 source and disposable PostgreSQL 18 CI remediation: **COMPLETE / CI TESTED**.
+- Production migration: **REVIEW REQUIRED / NOT AUTHORIZED**.
+- Production Owner MFA: **NOT CONFIGURED / UAT PENDING**.
+- Legal entity and tax data: **OWNER CONFIGURATION PENDING**.
+- Full production finance/tax journeys, production backup/restore rehearsal, deployment and overall product phases: **NOT ACCEPTED** until separately evidenced.
+- No new branch was created. All source changes were committed serially to the existing `main`.
 
 > **Document authority:** This file is the single source of truth for product scope, delivery phases, priorities, architecture decisions, UX direction, dependencies, acceptance gates and project status. Supporting documents provide detailed specifications and evidence; if they conflict with this roadmap, this roadmap governs until an explicit decision is recorded here and the supporting documents are reconciled.
 
