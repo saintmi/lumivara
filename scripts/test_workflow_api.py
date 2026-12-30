@@ -113,7 +113,8 @@ for route in router.routes:
                 for dependency in route.dependant.dependencies
             ), "Knowledge lifecycle mutation must enforce Owner MFA step-up"
             idempotency = [
-                parameter for parameter in route.dependant.header_params
+                parameter
+                for parameter in route.dependant.header_params
                 if parameter.alias == "Idempotency-Key"
             ]
             assert len(idempotency) == 1, "Knowledge lifecycle mutation requires idempotency"
