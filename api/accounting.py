@@ -403,7 +403,7 @@ def close_fiscal_period(
                 FROM finance.journal_entries je
                 JOIN finance.journal_lines jl ON jl.division_id=je.division_id AND jl.journal_entry_id=je.id
                 WHERE je.division_id=(SELECT id FROM core.divisions WHERE code=%s)
-                  AND je.period_id=%s AND je.status='posted'
+                  AND je.period_id=%s AND je.status IN ('posted','reversed')
                 """,
                 (division, period_id),
             ).fetchone()
@@ -507,7 +507,7 @@ def accounting_reconciliation(
                 FROM finance.journal_entries je
                 JOIN finance.journal_lines jl ON jl.division_id=je.division_id AND jl.journal_entry_id=je.id
                 WHERE je.division_id=(SELECT id FROM core.divisions WHERE code=%s)
-                  AND je.status='posted' AND je.entry_date<=%s
+                  AND je.status IN ('posted','reversed') AND je.entry_date<=%s
                 """,
                 (division, end_date),
             ).fetchone()
@@ -519,7 +519,7 @@ def accounting_reconciliation(
                 FROM finance.accounts a
                 LEFT JOIN finance.journal_lines jl ON jl.division_id=a.division_id AND jl.account_id=a.id
                 LEFT JOIN finance.journal_entries je ON je.id=jl.journal_entry_id
-                  AND je.division_id=jl.division_id AND je.status='posted' AND je.entry_date<=%s
+                  AND je.division_id=jl.division_id AND je.status IN ('posted','reversed') AND je.entry_date<=%s
                 WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND a.is_active AND a.type IN ('asset','liability','equity')
                 GROUP BY a.type
@@ -534,7 +534,7 @@ def accounting_reconciliation(
                 FROM finance.accounts a
                 LEFT JOIN finance.journal_lines jl ON jl.division_id=a.division_id AND jl.account_id=a.id
                 LEFT JOIN finance.journal_entries je ON je.id=jl.journal_entry_id
-                  AND je.division_id=jl.division_id AND je.status='posted'
+                  AND je.division_id=jl.division_id AND je.status IN ('posted','reversed')
                   AND je.entry_date BETWEEN %s AND %s
                 WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND a.is_active AND a.type IN ('revenue','expense')

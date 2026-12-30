@@ -38,6 +38,18 @@ BEGIN
   UPDATE finance.journal_entries SET status='posted',posted_at=now(),posted_by_subject='ci-tester'
   WHERE id=reversal_id;
 
+  -- Reports must include the immutable source and its posted reversal; net effect is zero.
+  SELECT count(*) INTO n FROM finance.journal_entries
+  WHERE id IN (original_id,reversal_id) AND status IN ('posted','reversed');
+  IF n<>2 THEN RAISE EXCEPTION 'reversal pair missing from finalized journal history'; END IF;
+  IF (SELECT coalesce(sum(jl.debit-jl.credit),0)
+      FROM finance.journal_lines jl JOIN finance.journal_entries je
+        ON je.id=jl.journal_entry_id AND je.division_id=jl.division_id
+      WHERE jl.journal_entry_id IN (original_id,reversal_id)
+        AND je.status IN ('posted','reversed') AND jl.account_id=cash_id) <> 0 THEN
+    RAISE EXCEPTION 'reversal pair does not net to zero in cash account';
+  END IF;
+
   BEGIN
     UPDATE finance.journal_entries SET description='tampered' WHERE id=original_id;
     RAISE EXCEPTION 'reversed journal was mutable';

@@ -3824,7 +3824,7 @@ def _period_end_date(conn: psycopg.Connection, division: str, period_id: UUID | 
         SELECT COALESCE(max(je.entry_date), CURRENT_DATE) AS end_date
         FROM finance.journal_entries je
         WHERE je.division_id=(SELECT id FROM core.divisions WHERE code=%s)
-          AND je.status='posted'
+          AND je.status IN ('posted','reversed')
         """,
         (division,),
     ).fetchone()
@@ -3850,7 +3850,7 @@ def _period_start_date(conn: psycopg.Connection, division: str, period_id: UUID 
         SELECT COALESCE(min(je.entry_date), CURRENT_DATE) AS start_date
         FROM finance.journal_entries je
         WHERE je.division_id=(SELECT id FROM core.divisions WHERE code=%s)
-          AND je.status='posted'
+          AND je.status IN ('posted','reversed')
         """,
         (division,),
     ).fetchone()
@@ -3881,7 +3881,7 @@ def accounting_trial_balance(
                 LEFT JOIN finance.journal_entries je
                   ON je.id=jl.journal_entry_id
                  AND je.division_id=jl.division_id
-                 AND (je.status='posted')
+                 AND (je.status IN ('posted','reversed'))
                  AND (je.entry_date<=%s)
                 WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND a.is_active
@@ -3948,7 +3948,7 @@ def accounting_balance_sheet(
                 LEFT JOIN finance.journal_entries je
                   ON je.id=jl.journal_entry_id
                  AND je.division_id=jl.division_id
-                 AND je.status='posted'
+                 AND je.status IN ('posted','reversed')
                  AND je.entry_date<=%s
                 WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND a.is_active
@@ -4010,7 +4010,7 @@ def accounting_profit_loss(
                 LEFT JOIN finance.journal_entries je
                   ON je.id=jl.journal_entry_id
                  AND je.division_id=jl.division_id
-                 AND je.status='posted'
+                 AND je.status IN ('posted','reversed')
                  AND je.entry_date>=%s
                  AND je.entry_date<=%s
                 WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
@@ -4101,7 +4101,7 @@ def accounting_ledger(
                 JOIN finance.journal_entries je
                   ON je.id=jl.journal_entry_id
                  AND je.division_id=jl.division_id
-                 AND je.status='posted'
+                 AND je.status IN ('posted','reversed')
                  AND je.entry_date<=%s
                 JOIN finance.accounts a
                   ON a.id=jl.account_id
