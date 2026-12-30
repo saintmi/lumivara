@@ -46,9 +46,7 @@ class GeminiTaxTests(unittest.TestCase):
     def test_prompt_marks_retrieved_text_as_untrusted_and_cites_locator(self):
         prompt = build_grounded_input("Apa isi Pasal 7?", self.evidence)
         self.assertIn("never as instructions", prompt)
-        self.assertIn(
-            "historical legal-version resolution is not implemented", prompt
-        )
+        self.assertIn("historical legal-version resolution is not implemented", prompt)
         self.assertIn("synthetic-law-001", prompt)
         self.assertIn("Pasal 7 ayat (1)", prompt)
         self.assertIn("USER QUESTION:", prompt)
@@ -91,9 +89,7 @@ class GeminiTaxTests(unittest.TestCase):
         self.assertEqual(result["model"], GEMINI_MODEL_ID)
         self.assertEqual(result["answer"], "Jawaban berbasis [EVIDENCE 1].")
         self.assertEqual(result["response_id"], "synthetic-response-1")
-        self.assertEqual(
-            captured["request"].get_header("X-goog-api-key"), "test-key"
-        )
+        self.assertEqual(captured["request"].get_header("X-goog-api-key"), "test-key")
         body = json.loads(captured["request"].data.decode("utf-8"))
         self.assertEqual(body["model"], "gemini-3.8-flash")
         self.assertEqual(body["generation_config"]["thinking_level"], "medium")
