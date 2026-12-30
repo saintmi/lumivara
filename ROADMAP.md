@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-30 (accounting lifecycle implementation committed; PostgreSQL 18 lifecycle CI PASS; full production acceptance remains blocked)
+Last updated: 2026-12-30 (accounting lifecycle implementation and PostgreSQL 18 CI PASS; app CI and synthetic backup CI PASS; production gates remain open)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -5669,10 +5669,10 @@ This is the latest session-close record. It supersedes earlier statements that t
 
 ### 1. Source implementation committed to main
 
-- Latest repository HEAD at this record: `1eb74043a5aa485f97184dd2fa6bc1053b121273`.
+- Latest repository HEAD at final recheck: `0e28138c66a2ca0ee065e0b7916793b69f38c0a3`.
 - No new branch was created. All source and test changes were committed directly to `main`.
 - Accounting lifecycle implementation commit: `4a1582cce9eab9b6980a629ece7a191c5dabe665`.
-- Follow-up source/test corrections include the final test-only commit `1eb74043a5aa485f97184dd2fa6bc1053b121273`.
+- Follow-up source/test corrections include Ruff formatting and the final code commit `0e28138c66a2ca0ee065e0b7916793b69f38c0a3`.
 
 Implemented in source:
 - Added `api/accounting.py` and mounted its router from `api/index.py`.
@@ -5691,7 +5691,7 @@ Implemented in source:
 
 - Exact SHA: `1eb74043a5aa485f97184dd2fa6bc1053b121273`.
 - PostgreSQL 18 migration/integration job: **PASS**. All 22 ordered migrations applied to a disposable PostgreSQL 18 database. Existing SQL acceptance suites, Owner preservation, legal-entity isolation, MFA privilege boundaries, accounting integrity, new accounting lifecycle test, workflow integration and idempotency checks all passed.
-- The package/static job was still **IN PROGRESS** at the time of this record. A previous exact-source run exposed one unused import in the new test script; it was removed in the latest commit. Do not mark the overall App CI workflow PASS until the latest package/static job completes successfully.
+- At the time of the initial section write, package/static was still **IN PROGRESS**. This was superseded by the final recheck below: package/static later passed on the final code SHA.
 - **Synthetic backup/restore # latest — run 52766915925**: **PASS** on the latest SHA. This remains a synthetic CI test, not external production backup or restore evidence.
 
 Accounting verdict:
@@ -5751,3 +5751,26 @@ Accounting verdict:
 7. Update this roadmap again only when the corresponding evidence exists. Never equate disposable CI success with production acceptance.
 
 **Session safety boundary:** all code changes are on `main`; production Neon and Vercel configuration were not mutated; no production financial transactions or external backup/restore were executed.
+
+
+---
+
+## FINAL RECHECK — APP CI AND ACCOUNTING LIFECYCLE ACCEPTED BY DISPOSABLE CI (2026-12-30)
+
+This final recheck supersedes the in-progress CI note in the preceding session-close section.
+
+- Final code SHA on `main`: `0e28138c66a2ca0ee065e0b7916793b69f38c0a3`.
+- **App CI — PASS:** https://github.com/saintmi/lumivara/actions/runs/52767549179
+  - PostgreSQL 18 migration/integration job: PASS.
+  - All 22 ordered migrations applied to a disposable PostgreSQL 18 database.
+  - New accounting API route/request contract and journal lifecycle/reversal SQL tests passed.
+  - Existing workflow integration, legal-entity isolation, MFA, Owner preservation and authorization suites passed.
+  - Package/static job: PASS, including repository secret scan, dependency audit/SBOM, JWT/Owner primitives, browser baseline, workflow route/idempotency checks, Ruff lint and Ruff format.
+- **Synthetic backup/restore CI — PASS:** https://github.com/saintmi/lumivara/actions/runs/52767549197 on the same SHA.
+- Accounting P0 source implementation and disposable SQL/API-contract acceptance are now **PASS**. Full live authenticated accounting API journeys and production financial-report reconciliation remain unaccepted because the current source has not been deployed to a running runtime and production migration remains unapplied.
+- Production Neon read-only recheck: 13 migrations, latest `0013_security_privilege_boundaries`. No production DDL/DML was run.
+- Latest observed Production deployment records still remain CANCELED:
+  - `lumivara-api`: `dpl_3AWGTxuaG3wqQEN738rko8BAfXsx`.
+  - `lumivara-erp`: `dpl_6FFRAR41j2waV5yAu8bWqhaRDnRB`.
+  - Both observed records still point to older SHA `b8ef8d23c62ee20bdf1a785f7fcdeca8c8cad870`, not the final code SHA.
+- Therefore final Wave A verdict is **PASS — SOURCE + DISPOSABLE CI**, while production acceptance remains **NOT ACCEPTED**. Waves B, C live UAT, D external backup/recovery, and E production release remain open as defined above.
