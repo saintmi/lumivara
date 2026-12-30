@@ -65,9 +65,7 @@ class RAGIngestionTests(unittest.TestCase):
         metadata = {"document_id": "alkes-test", "applicable_entity": "Supplier Alkes"}
         with self.assertRaises(ValueError):
             resolve_document_scope(metadata, "cadas")
-        self.assertEqual(
-            resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes"
-        )
+        self.assertEqual(resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes")
 
     def test_missing_entity_scope_fails_closed(self):
         with self.assertRaises(ValueError):
@@ -84,9 +82,7 @@ class RAGIngestionTests(unittest.TestCase):
             self.assertGreater(result["eligible_documents"], 0)
             self.assertGreater(result["chunks"], result["eligible_documents"])
             self.assertLess(result["chunks"], result["source_bytes"] // 100)
-            self.assertTrue(
-                all(len(item["source_sha256"]) == 64 for item in result["manifest"])
-            )
+            self.assertTrue(all(len(item["source_sha256"]) == 64 for item in result["manifest"]))
             print(
                 f"RAG preflight {division}: "
                 f"{result['eligible_documents']}/{result['metadata_documents']} documents, "
@@ -123,9 +119,7 @@ class RAGIngestionTests(unittest.TestCase):
         self.assertNotEqual(first, stable_document_uuid("doc-019", "cadas"))
 
     def test_source_classification_matches_database_constraint(self):
-        self.assertEqual(
-            classify_source({"document_type": "Tax regulation"}), "regulasi"
-        )
+        self.assertEqual(classify_source({"document_type": "Tax regulation"}), "regulasi")
         self.assertEqual(
             classify_source({"document_type": "Technical specification"}),
             "dokumen_operasional",
