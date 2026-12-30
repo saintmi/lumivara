@@ -5330,10 +5330,10 @@ Target inspected: Neon project `silent-tree-90780174`, sole branch `br-sparkling
 | W1 Database & accounting | Migrations 0020–0021 and composite legal-entity integrity source exist; earlier disposable PostgreSQL 18 tests passed on older source. | **PARTIAL / PRODUCTION BLOCKED** — production has only migrations 0001–0013 and no finance schema; complete accounting API E2E is still required. |
 | W2 Identity & MFA | Backend source implements TOTP enrollment/confirmation/verification/enforcement, encrypted secrets, recovery-code HMAC and step-up controls; unit tests exist. | **SOURCE IMPLEMENTED / PRODUCTION UAT NOT ACCEPTED** — migration 0018 now fails closed if canonical Owner is absent; Owner MFA database test has been aligned to require the canonical active Owner with both memberships. Current-HEAD CI rerun is pending. |
 | W3 Authorization & isolation | JWT and membership checks, RLS/security migrations and SQL tests exist. | **PARTIAL** — rerun full negative cross-entity/API/RLS/privilege suite against current HEAD; verify every sensitive route uses required guard. |
-| W4 Backup & recovery | Synthetic backup/restore CI #156 passed on older SHA; private Blob store creation was requested. | **PARTIAL / NOT ACTIVE** — no verified Blob read-back, project/worker credential connection, production backup, or isolated restore rehearsal. |
+| W4 Backup & recovery | Synthetic backup/restore CI #156 passed on older SHA; private Blob store creation was requested. | **NOT VERIFIED / NOT ACTIVE** — workflow #163 has an overall success conclusion, but its `Install age encryption utility` step was cancelled and the dump/encrypt/decrypt/restore step was skipped. No successful synthetic restore evidence from this run; no verified Blob read-back, worker connection, production backup or isolated restore rehearsal. |
 | W5 ERP operations | Existing migrations/tests cover procurement, inventory, QC/recall/FEFO, distribution, equipment and master-data import. | **PARTIAL** — rerun on current HEAD and complete connected business journeys, including accounting consequences and cross-entity rejection. |
 | W6 API/frontend/UX | Backend and frontend source plus browser/API tests exist; password visibility is implemented for password inputs in source. | **PARTIAL** — current-HEAD browser E2E and live email verification/password reset/Owner workflows remain unverified. |
-| W7 CI/security/quality | Previous CI included PostgreSQL 18, API/browser tests, secret scan, dependency audit/SBOM, Ruff. | **REMEDIATION COMMITTED / CURRENT-HEAD CI PENDING** — removed synthetic replacement-Owner fixture and obsolete deletion-negative test; replaced with idempotency/preservation assertions. Run the full workflow on the new exact HEAD. |
+| W7 CI/security/quality | Previous CI included PostgreSQL 18, API/browser tests, secret scan, dependency audit/SBOM, Ruff. | **APP CI #1018 PASS on current roadmap HEAD** — all PostgreSQL 18 and package/static steps passed, including Owner preservation/idempotency, MFA privileges, composite legal-entity integrity, RLS, accounting and operational SQL suites. Backup/restore is tracked separately and remains NOT VERIFIED. |
 | W8 Vercel/release | Projects and environment-variable names were previously inspected; deployment is paused/not authorized. Blob store creation was requested without project connection. | **PARTIAL / RELEASE BLOCKED** — validate required secret configuration without exposing values; verify Blob store metadata; keep deployment disabled pending explicit approval. |
 
 ### Parallel execution model — eight workstreams
@@ -5389,3 +5389,43 @@ Run the following workstreams in parallel where file ownership and dependencies 
 - Read-back verification confirmed all three updated files are present on `main`, migration 0018 contains the missing-Owner fail-closed guard, and CI no longer contains the synthetic replacement fixture or old deletion-negative assertion.
 - GitHub Actions push-run lookup for `002c953f48cd2f7d2793b17854ca104b8c1b8091` returned no run at the time of this update. Therefore the remediation is **COMMITTED / NOT YET CI-VERIFIED**. Do not mark W7 PASS until the full PostgreSQL 18 and package/static jobs pass on this exact SHA.
 - Production impact: none. No NeonDB production mutation, Vercel configuration change, backup operation or deployment was performed. Overall verdict remains **NOT ACCEPTED FOR PRODUCTION**.
+
+### Latest verification and finalization marathon — 2026-12-30
+
+**Verified source HEAD:** `5b9cf3966f8cb24c262f2fa06cacb2c32876090a` on `main`. Branch search returned only `main`.
+
+#### Current CI evidence
+
+- **App CI #1018 — PASS** (`https://github.com/saintmi/lumivara/actions/runs/52733094760`). PostgreSQL 18 migration job: all 36 steps succeeded, including ordered migrations, Owner membership/authorization, legal entity mapping, cross-division negative authorization, accounting double-entry/idempotency, tax isolation, RAG isolation, Owner identity cleanup, MFA privilege boundaries, composite entity integrity, finance journal integrity, RLS, Alkes procurement/GRN, CADAS enrollment/attendance, inventory/QC/recall/FEFO, distribution/equipment/Odoo handoff, master-data import and workflow integration. The new canonical Owner migration idempotency/preservation test passed. Package/static job: all 21 steps succeeded, including secret-history scan, dependency audit/SBOM, Neon Auth checks, browser flows, catalog/workflow API checks, Ruff lint and format.
+- **Backup/restore workflow #163 — NOT VERIFIED despite run conclusion `success`** (`https://github.com/saintmi/lumivara/actions/runs/52733094752`). Job step evidence shows `Install age encryption utility` = `cancelled` and `Dump, encrypt, decrypt and restore synthetic PostgreSQL 18 data` = `skipped`. It must not be counted as a successful restore. Previous run #162 was cancelled. Diagnose the workflow/step condition or cancellation and produce a fresh run in which the actual dump → encrypt → decrypt → restore step is `success`.
+- App browser logs include a `403 Forbidden` console resource message while the browser E2E step reported PASS. Trace the exact request/resource and classify whether expected negative-path behavior or a genuine asset/auth issue; add assertion or suppression only if evidence proves it is expected.
+- Current App CI proves migration and disposable PostgreSQL SQL/API/browser suites, not production configuration, live Owner MFA UAT, real email provider delivery, or production database migration acceptance.
+
+#### Updated marathon sequence and exit gates
+
+**Wave A — Close current evidence gaps (P0, first priority)**
+1. W4: inspect the backup workflow definition and run conditions; ensure install of `age` and backup/restore script are required steps, not silently skipped. Make skipped/cancelled critical steps fail the workflow rather than allowing a green conclusion. Execute a fresh run and verify encrypted artifact integrity, decrypt, isolated PostgreSQL 18 restore, schema/migration catalog, row counts, constraints and Owner invariants.
+2. W6/W7: trace the browser 403 in App CI #1018, determine the URL/request and whether it is expected. Add a targeted test for the intended behavior and rerun browser checks.
+3. W2: inspect current Owner MFA configuration by metadata/presence only (never reveal values); verify encryption key, signing key and recovery pepper format/availability; complete live UAT for enrollment, confirm, verify, enforce, step-up, single-use recovery, replay, expiry, lockout and session invalidation. Also test actual password reset and email verification delivery/resend/expiry/throttling.
+
+**Wave B — Accounting and financial integrity (P0)**
+4. Complete authenticated API E2E for journal draft, balanced posting, idempotency, immutable posted journal, reversal, opening balances, fiscal close/reopen and reconciliation of trial balance, ledger, P&L, balance sheet and cash flow. Investigate `NOT_CONFIGURED` cash flow path and connect report calculations to real tested transaction fixtures. Enforce composite division/legal_entity integrity on every parent/child relationship.
+5. Test all financial flows separately for Supplier Alkes and CADAS. Prove that cross-entity journal lines, COA, period, tax, opening balance, reports and account access are rejected. Do not perform real production posting.
+
+**Wave C — Identity, security and operational E2E (P0)**
+6. Run API route authorization inventory and full negative tests for both entities: wrong entity token, forged division/entity IDs, cross-entity object IDs, inactive membership, role escalation, missing MFA step-up and audit tampering. Confirm RLS and runtime grants with least privilege.
+7. Complete end-to-end operational chains: Alkes procurement → GRN evidence → QC/quarantine → inventory ledger → FEFO → sales/distribution → recall; CADAS class → enrollment → attendance → billing/accounting. Validate idempotency, concurrency, audit trail and accounting consequences.
+8. Fix remaining P0/P1 findings and rerun full PostgreSQL 18, API, browser, security, lint, SBOM and dependency checks on the final exact SHA.
+
+**Wave D — Recovery, release readiness and controlled production gate**
+9. Verify Vercel Blob store metadata and access; build/verify separate backup worker with encrypt-before-upload, checksum/manifest, retention, restore drill and credential isolation. Keep production app disconnected unless separately approved.
+10. Verify Vercel project configuration and deployment SHA without changing production variables. Prepare migration order/checksums, backup proof, rollback plan, post-migration queries and release manifest.
+11. Final acceptance review: zero open P0/P1, all current-HEAD CI gates PASS, actual isolated restore PASS, Owner/MFA UAT PASS, accounting and two-entity E2E PASS, security/isolation PASS, configuration verified. Only then request separate explicit authorization for production migration and separate explicit authorization for deployment.
+
+#### Current release decision
+
+- **Source/CI:** App CI #1018 PASS on the current roadmap HEAD.
+- **Backup/restore:** NOT VERIFIED; green workflow conclusion is invalid as restore evidence because the actual restore step was skipped.
+- **Production DB:** unchanged; previous read-only baseline showed production migration catalog at 0013, with 0014–0021 pending. Recheck before any future production operation.
+- **Deployment:** not authorized and not performed.
+- **Overall:** **NOT ACCEPTED FOR PRODUCTION** until all Wave A–D gates pass and explicit Owner authorizations are obtained.
