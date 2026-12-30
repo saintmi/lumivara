@@ -141,10 +141,10 @@ knowledge/
 
 ## 8.4 INGESTION STATUS — EVIDENCE QUALIFICATION
 
-The table below is a historical inventory assertion, not a current database ingestion receipt. The repository does not contain a complete, reproducible ingestion manifest proving that all 33 metadata records were read from their source files, transformed into chunks, and committed to the current database index.
+The table below is a historical inventory assertion, not a current database ingestion receipt. The repository does not contain a complete, reproducible ingestion manifest proving that all 31 discovered metadata records were read from their source files, transformed into chunks, and committed to the current database index.
 
-- Metadata records catalogued: 33.
-- Documents with canonical source references: must be validated by the ingestion preflight.
+- Metadata files discovered by the current recursive preflight: 31.
+- Supplier Alkes scope preflight: 31/31 metadata documents eligible; CADAS: 25/31 eligible, with six Supplier Alkes-only documents excluded by scope and no source/scope errors.
 - Documents actually indexed in a target database: NOT VERIFIED by this repository inventory.
 - Actual chunk count per document: NOT VERIFIED; do not assume one chunk per document or claim successful ingestion without a run manifest.
 - Tax corpus production-ready chunks: 0, per `knowledge/tax/README.md` and the seed manifest.
