@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Unit tests for safe, entity-aware RAG ingestion."""
+
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+from rag_ingest import (
+    REPOSITORY_ROOT,
+    chunk_text,
+    resolve_document_scope,
+    resolve_source_path,
+)
+
+
+class RAGIngestionTests(unittest.TestCase):
+    def test_repository_relative_source_resolves_from_repo_root(self):
+        meta = REPOSITORY_ROOT / "knowledge/tax/doc-019_collections_tax.meta.json"
+        source = resolve_source_path(meta, "docs/P3-05_COLLECTIONS_TAX.md")
+        self.assertEqual(source, (REPOSITORY_ROOT / "docs/P3-05_COLLECTIONS_TAX.md").resolve())
+        self.assertTrue(source.read_text(encoding="utf-8").strip())
+
+    def test_source_path_traversal_is_rejected(self):
+        meta = REPOSITORY_ROOT / "knowledge/tax/example.meta.json"
+        with self.assertRaises(ValueError):
+            resolve_source_path(meta, "../../outside.txt")
+
+    def test_missing_source_is_not_silently_ingested(self):
+        meta = REPOSITORY_ROOT / "knowledge/tax/example.meta.json"
+        with self.assertRaises(FileNotFoundError):
+            resolve_source_path(meta, "docs/__missing_rag_source__.md")
+
+    def test_common_document_is_explicitly_scoped_per_division(self):
+        metadata = {"document_id": "common-test", "applicable_entity": "Common"}
+        self.assertEqual(resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes")
+        self.assertEqual(resolve_document_scope(metadata, "cadas"), "cadas")
+
+    def test_entity_specific_document_cannot_be_ingested_into_other_division(self):
+        metadata = {"document_id": "alkes-test", "applicable_entity": "Supplier Alkes"}
+        with self.assertRaises(ValueError):
+            resolve_document_scope(metadata, "cadas")
+        self.assertEqual(resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes")
+
+    def test_missing_entity_scope_fails_closed(self):
+        with self.assertRaises(ValueError):
+            resolve_document_scope({"document_id": "unknown"}, "supplier_alkes")
+
+    def test_division_must_be_explicit(self):
+        with self.assertRaises(ValueError):
+            resolve_document_scope({"applicable_entity": "Common"}, None)
+
+    def test_chunker_preserves_paragraph_content(self):
+        source = "Pasal 1\n\nAyat (1) berlaku.\n\nPasal 2\n\nAyat (2) berlaku."
+        chunks = chunk_text(source, max_chunk_size=30)
+        self.assertGreaterEqual(len(chunks), 2)
+        self.assertEqual("".join(chunks).replace("\n", "").replace(" ", ""),
+                         source.replace("\n", "").replace(" ", ""))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
