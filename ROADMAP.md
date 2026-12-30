@@ -5770,7 +5770,7 @@ This final recheck supersedes the in-progress CI note in the preceding session-c
 - Accounting P0 source implementation and disposable SQL/API-contract acceptance are now **PASS**. Full live authenticated accounting API journeys and production financial-report reconciliation remain unaccepted because the current source has not been deployed to a running runtime and production migration remains unapplied.
 - Production Neon read-only recheck: 13 migrations, latest `0013_security_privilege_boundaries`. No production DDL/DML was run.
 - Latest observed Production deployment records still remain CANCELED:
-  - `lumivara-api`: `dpl_3AWGTxuaG3wqQEN738rko8BAfXsx`.
-  - `lumivara-erp`: `dpl_6FFRAR41j2waV5yAu8bWqhaRDnRB`.
+  - `lumivara-api`: latest observed deployment `dpl_4Aqpkn6psHxJLKExCzqpFBkqjPc6`, CANCELED, source SHA `762e42131e4b11a429b057a97b32456d046cf728` (roadmap-only commit).
+  - `lumivara-erp`: latest observed deployment `dpl_6FFRAR41j2waV5yAu8bWqhaRDnRB`, CANCELED, source SHA `b8ef8d23c62ee20bdf1a785f7fcdeca8c8cad870`.
   - Both observed records still point to older SHA `b8ef8d23c62ee20bdf1a785f7fcdeca8c8cad870`, not the final code SHA.
 - Therefore final Wave A verdict is **PASS — SOURCE + DISPOSABLE CI**, while production acceptance remains **NOT ACCEPTED**. Waves B, C live UAT, D external backup/recovery, and E production release remain open as defined above.
