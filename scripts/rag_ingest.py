@@ -209,9 +209,9 @@ def preflight_corpus(division: str) -> dict[str, Any]:
                 raise ValueError("source file is empty")
             title = metadata.get("title", str(doc_key))
             full_content = (
-                f"# {title}\\n\\nCategory: {metadata.get('category', 'N/A')}\\n"
-                f"Type: {metadata.get('document_type', 'N/A')}\\n"
-                f"Entity: {metadata.get('applicable_entity', 'Common')}\\n\\n{source_text}"
+                f"# {title}\n\nCategory: {metadata.get('category', 'N/A')}\n"
+                f"Type: {metadata.get('document_type', 'N/A')}\n"
+                f"Entity: {metadata.get('applicable_entity', 'Common')}\n\n{source_text}"
             )
             chunks = chunk_text(full_content)
             result["eligible_documents"] += 1
