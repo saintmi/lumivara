@@ -73,7 +73,8 @@ def _period(conn, division: str, period_id: UUID, lock: bool = False):
         FROM finance.fiscal_periods fp
         WHERE fp.division_id=(SELECT id FROM core.divisions WHERE code=%s)
           AND fp.id=%s
-        """ + suffix,
+        """
+        + suffix,
         (division, str(period_id)),
     ).fetchone()
     if row is None:
@@ -98,7 +99,9 @@ def _insert_journal(
     if period["is_closed"]:
         raise HTTPException(status_code=409, detail="Fiscal period is closed")
     if not period["start_date"] <= entry_date <= period["end_date"]:
-        raise HTTPException(status_code=422, detail="Journal date is outside the selected fiscal period")
+        raise HTTPException(
+            status_code=422, detail="Journal date is outside the selected fiscal period"
+        )
     division_id = conn.execute(
         "SELECT id FROM core.divisions WHERE code=%s", (division,)
     ).fetchone()["id"]
@@ -112,8 +115,16 @@ def _insert_journal(
         RETURNING id,journal_number,entry_date,status,entry_kind
         """,
         (
-            division_id, legal_entity_id, journal_number, entry_date, period_id,
-            description, idempotency_key, subject, entry_kind, reversal_of,
+            division_id,
+            legal_entity_id,
+            journal_number,
+            entry_date,
+            period_id,
+            description,
+            idempotency_key,
+            subject,
+            entry_kind,
+            reversal_of,
         ),
     ).fetchone()
     for line in lines:
@@ -124,8 +135,13 @@ def _insert_journal(
             VALUES (%s,%s,%s,%s,%s,%s,%s)
             """,
             (
-                journal["id"], division_id, legal_entity_id, line.account_id,
-                line.debit, line.credit, line.description,
+                journal["id"],
+                division_id,
+                legal_entity_id,
+                line.account_id,
+                line.debit,
+                line.credit,
+                line.description,
             ),
         )
     return journal
@@ -148,20 +164,38 @@ def create_journal(
             if isinstance(digest, dict):
                 return digest
             journal = _insert_journal(
-                conn, division, user["subject"], request.journal_number, request.entry_date,
-                request.period_id, request.description, request.lines, idempotency_key,
+                conn,
+                division,
+                user["subject"],
+                request.journal_number,
+                request.entry_date,
+                request.period_id,
+                request.description,
+                request.lines,
+                idempotency_key,
             )
             response = {"division": division, "journal": {**journal, "id": str(journal["id"])}}
-            _audit(conn, division, user["user_id"], "accounting.journal.draft_created",
-                   "finance.journal_entries", str(journal["id"]), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "accounting.journal.draft_created",
+                "finance.journal_entries",
+                str(journal["id"]),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
         raise
     except psycopg.errors.UniqueViolation as exc:
-        raise HTTPException(status_code=409, detail="Journal number, idempotency key or account line already exists") from exc
+        raise HTTPException(
+            status_code=409, detail="Journal number, idempotency key or account line already exists"
+        ) from exc
     except psycopg.Error as exc:
-        raise HTTPException(status_code=422, detail="Journal draft rejected by accounting constraints") from exc
+        raise HTTPException(
+            status_code=422, detail="Journal draft rejected by accounting constraints"
+        ) from exc
 
 
 @router.post("/accounting/opening-balances", status_code=201)
@@ -182,21 +216,42 @@ def create_opening_balance(
                 return digest
             period = _period(conn, division, request.period_id, lock=True)
             journal = _insert_journal(
-                conn, division, user["subject"], request.journal_number,
-                period["start_date"], request.period_id, request.description,
-                request.lines, idempotency_key, entry_kind="opening_balance",
+                conn,
+                division,
+                user["subject"],
+                request.journal_number,
+                period["start_date"],
+                request.period_id,
+                request.description,
+                request.lines,
+                idempotency_key,
+                entry_kind="opening_balance",
             )
-            response = {"division": division, "opening_balance": {**journal, "id": str(journal["id"])}}
-            _audit(conn, division, user["user_id"], "accounting.opening_balance.draft_created",
-                   "finance.journal_entries", str(journal["id"]), idempotency_key)
+            response = {
+                "division": division,
+                "opening_balance": {**journal, "id": str(journal["id"])},
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "accounting.opening_balance.draft_created",
+                "finance.journal_entries",
+                str(journal["id"]),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
         raise
     except psycopg.errors.UniqueViolation as exc:
-        raise HTTPException(status_code=409, detail="An opening balance already exists for this fiscal period") from exc
+        raise HTTPException(
+            status_code=409, detail="An opening balance already exists for this fiscal period"
+        ) from exc
     except psycopg.Error as exc:
-        raise HTTPException(status_code=422, detail="Opening balance draft rejected by accounting constraints") from exc
+        raise HTTPException(
+            status_code=422, detail="Opening balance draft rejected by accounting constraints"
+        ) from exc
 
 
 @router.post("/accounting/journals/{journal_id}/post")
@@ -239,11 +294,22 @@ def post_journal(
                 """,
                 (division, journal_id),
             ).fetchone()
-            if totals["line_count"] < 2 or totals["debit"] <= 0 or totals["debit"] != totals["credit"]:
-                raise HTTPException(status_code=422, detail="Journal must have at least two balanced lines")
+            if (
+                totals["line_count"] < 2
+                or totals["debit"] <= 0
+                or totals["debit"] != totals["credit"]
+            ):
+                raise HTTPException(
+                    status_code=422, detail="Journal must have at least two balanced lines"
+                )
             period = _period(conn, division, row["period_id"], lock=True)
-            if period["is_closed"] or not period["start_date"] <= row["entry_date"] <= period["end_date"]:
-                raise HTTPException(status_code=409, detail="Journal fiscal period is closed or invalid")
+            if (
+                period["is_closed"]
+                or not period["start_date"] <= row["entry_date"] <= period["end_date"]
+            ):
+                raise HTTPException(
+                    status_code=409, detail="Journal fiscal period is closed or invalid"
+                )
             posted = conn.execute(
                 """
                 UPDATE finance.journal_entries
@@ -254,14 +320,23 @@ def post_journal(
                 (user["subject"], journal_id, division),
             ).fetchone()
             response = {"division": division, "journal": {**posted, "id": str(posted["id"])}}
-            _audit(conn, division, user["user_id"], "accounting.journal.posted",
-                   "finance.journal_entries", str(journal_id), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "accounting.journal.posted",
+                "finance.journal_entries",
+                str(journal_id),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
         raise
     except psycopg.Error as exc:
-        raise HTTPException(status_code=409, detail="Journal posting rejected by database constraints") from exc
+        raise HTTPException(
+            status_code=409, detail="Journal posting rejected by database constraints"
+        ) from exc
 
 
 @router.post("/accounting/journals/{journal_id}/reverse")
@@ -296,9 +371,13 @@ def reverse_journal(
                 raise HTTPException(status_code=409, detail="Only posted journals can be reversed")
             period = _period(conn, division, source["period_id"], lock=True)
             if period["is_closed"]:
-                raise HTTPException(status_code=409, detail="Cannot reverse a journal in a closed period")
+                raise HTTPException(
+                    status_code=409, detail="Cannot reverse a journal in a closed period"
+                )
             if not period["start_date"] <= request.reversal_date <= period["end_date"]:
-                raise HTTPException(status_code=422, detail="Reversal date is outside the fiscal period")
+                raise HTTPException(
+                    status_code=422, detail="Reversal date is outside the fiscal period"
+                )
             source_lines = conn.execute(
                 """
                 SELECT account_id,debit,credit,description
@@ -320,8 +399,17 @@ def reverse_journal(
                         'draft',%s,%s,'general',%s)
                 RETURNING id,journal_number,entry_date,status
                 """,
-                (division, source["legal_entity_id"], request.reversal_number, request.reversal_date,
-                 source["period_id"], request.description, idempotency_key, user["subject"], journal_id),
+                (
+                    division,
+                    source["legal_entity_id"],
+                    request.reversal_number,
+                    request.reversal_date,
+                    source["period_id"],
+                    request.description,
+                    idempotency_key,
+                    user["subject"],
+                    journal_id,
+                ),
             ).fetchone()
             for line in source_lines:
                 conn.execute(
@@ -330,8 +418,15 @@ def reverse_journal(
                       (journal_entry_id,division_id,legal_entity_id,account_id,debit,credit,description)
                     VALUES (%s,(SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,%s,%s)
                     """,
-                    (reversal["id"], division, source["legal_entity_id"], line["account_id"],
-                     line["credit"], line["debit"], line["description"]),
+                    (
+                        reversal["id"],
+                        division,
+                        source["legal_entity_id"],
+                        line["account_id"],
+                        line["credit"],
+                        line["debit"],
+                        line["description"],
+                    ),
                 )
             conn.execute(
                 """
@@ -355,16 +450,28 @@ def reverse_journal(
                 "original_journal_id": str(journal_id),
                 "reversal": {**posted, "id": str(posted["id"])},
             }
-            _audit(conn, division, user["user_id"], "accounting.journal.reversed",
-                   "finance.journal_entries", str(journal_id), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "accounting.journal.reversed",
+                "finance.journal_entries",
+                str(journal_id),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
         raise
     except psycopg.errors.UniqueViolation as exc:
-        raise HTTPException(status_code=409, detail="Journal has already been reversed or reversal number is duplicated") from exc
+        raise HTTPException(
+            status_code=409,
+            detail="Journal has already been reversed or reversal number is duplicated",
+        ) from exc
     except psycopg.Error as exc:
-        raise HTTPException(status_code=409, detail="Journal reversal rejected by accounting constraints") from exc
+        raise HTTPException(
+            status_code=409, detail="Journal reversal rejected by accounting constraints"
+        ) from exc
 
 
 @router.post("/accounting/periods/{period_id}/close")
@@ -376,7 +483,9 @@ def close_fiscal_period(
 ) -> dict[str, Any]:
     user = current_user(division, claims)
     if user["role"] != "owner":
-        raise HTTPException(status_code=403, detail="Owner step-up is required to close a fiscal period")
+        raise HTTPException(
+            status_code=403, detail="Owner step-up is required to close a fiscal period"
+        )
     dsn, role, _ = _division_connection(division)
     operation = "accounting:period:close"
     body = {"period_id": str(period_id)}
@@ -408,9 +517,13 @@ def close_fiscal_period(
                 (division, period_id),
             ).fetchone()
             if drafts:
-                raise HTTPException(status_code=409, detail="Fiscal period has unposted journal drafts")
+                raise HTTPException(
+                    status_code=409, detail="Fiscal period has unposted journal drafts"
+                )
             if totals["debit"] != totals["credit"]:
-                raise HTTPException(status_code=409, detail="Fiscal period trial balance is not balanced")
+                raise HTTPException(
+                    status_code=409, detail="Fiscal period trial balance is not balanced"
+                )
             updated = conn.execute(
                 """
                 UPDATE finance.fiscal_periods
@@ -421,8 +534,15 @@ def close_fiscal_period(
                 (user["subject"], period_id, division),
             ).fetchone()
             response = {"division": division, "period": {**updated, "id": str(updated["id"])}}
-            _audit(conn, division, user["user_id"], "accounting.period.closed",
-                   "finance.fiscal_periods", str(period_id), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "accounting.period.closed",
+                "finance.fiscal_periods",
+                str(period_id),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
@@ -441,7 +561,9 @@ def reopen_fiscal_period(
 ) -> dict[str, Any]:
     user = current_user(division, claims)
     if user["role"] != "owner":
-        raise HTTPException(status_code=403, detail="Owner step-up is required to reopen a fiscal period")
+        raise HTTPException(
+            status_code=403, detail="Owner step-up is required to reopen a fiscal period"
+        )
     dsn, role, _ = _division_connection(division)
     operation = "accounting:period:reopen"
     body = {"period_id": str(period_id), **request.model_dump(mode="json")}
@@ -453,7 +575,9 @@ def reopen_fiscal_period(
                 return digest
             period = _period(conn, division, period_id, lock=True)
             if not period["is_closed"]:
-                raise HTTPException(status_code=409, detail="Only a closed fiscal period can be reopened")
+                raise HTTPException(
+                    status_code=409, detail="Only a closed fiscal period can be reopened"
+                )
             updated = conn.execute(
                 """
                 UPDATE finance.fiscal_periods
@@ -465,8 +589,15 @@ def reopen_fiscal_period(
                 (user["subject"], request.reason.strip(), period_id, division),
             ).fetchone()
             response = {"division": division, "period": {**updated, "id": str(updated["id"])}}
-            _audit(conn, division, user["user_id"], "accounting.period.reopened",
-                   "finance.fiscal_periods", str(period_id), idempotency_key)
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "accounting.period.reopened",
+                "finance.fiscal_periods",
+                str(period_id),
+                idempotency_key,
+            )
             _save_idempotency(conn, division, idempotency_key, operation, digest, response)
             return response
     except HTTPException:
@@ -545,7 +676,9 @@ def accounting_reconciliation(
     except HTTPException:
         raise
     except psycopg.Error as exc:
-        raise HTTPException(status_code=503, detail="Accounting reconciliation query failed") from exc
+        raise HTTPException(
+            status_code=503, detail="Accounting reconciliation query failed"
+        ) from exc
     balances = {row["type"]: row["balance"] for row in bs}
     pnl = {row["type"]: row["amount"] for row in pl}
     assets = balances.get("asset", Decimal("0"))
@@ -573,5 +706,8 @@ def accounting_reconciliation(
             "expense": str(pnl.get("expense", Decimal("0"))),
             "net_income": str(net_income),
         },
-        "cash_flow": {"status": "NOT_CONFIGURED", "reason": "Owner-approved cash/bank COA classification is required"},
+        "cash_flow": {
+            "status": "NOT_CONFIGURED",
+            "reason": "Owner-approved cash/bank COA classification is required",
+        },
     }
