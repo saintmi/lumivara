@@ -48,8 +48,8 @@ BEGIN
   ) VALUES(sa,le_sa,'JE-TEST-PL',CURRENT_DATE,'draft','je-test-pl','ci-tester')
   RETURNING id INTO je_pl;
   INSERT INTO finance.journal_lines(
-    journal_entry_id,division_id,account_id,debit,credit
-  ) VALUES(je_pl,sa,a_exp,50,0),(je_pl,sa,a_rev,0,50);
+    journal_entry_id,division_id,legal_entity_id,account_id,debit,credit
+  ) VALUES(je_pl,sa,le_sa,a_exp,50,0),(je_pl,sa,le_sa,a_rev,0,50);
   UPDATE finance.journal_entries SET status='posted' WHERE id=je_pl;
 
   INSERT INTO finance.journal_entries(
@@ -57,8 +57,8 @@ BEGIN
   ) VALUES(sa,le_sa,'JE-TEST-DRAFT',CURRENT_DATE,'draft','je-test-draft','ci-tester')
   RETURNING id INTO je_draft;
   INSERT INTO finance.journal_lines(
-    journal_entry_id,division_id,account_id,debit,credit
-  ) VALUES(je_draft,sa,a_sa,900,0),(je_draft,sa,
+    journal_entry_id,division_id,legal_entity_id,account_id,debit,credit
+  ) VALUES(je_draft,sa,le_sa,a_sa,900,0),(je_draft,sa,le_sa,
     (SELECT id FROM finance.accounts WHERE division_id=sa AND code='2100'),0,900);
 
   -- Posted-report aggregates must exclude draft lines, even though their parent
