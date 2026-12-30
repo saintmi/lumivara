@@ -8,7 +8,7 @@ This directory is the version-controlled knowledge corpus for the future local R
 
 ## Current contents
 
-- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags. Registry now contains 16 sources, including core KUP/PPh/PPN statutes and nine additional 2026 instruments; most new sources are catalogued but not yet extracted/chunked.
+- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags. Registry now contains 16 sources, including core KUP/PPh/PPN statutes and seven additional 2026 instruments; most new sources are catalogued but not yet extracted/chunked.
 - `chunks/seed-official-chunks.jsonl`: initial article-oriented seed chunks from official DJP regulation pages.
 - `manifests/`: reserved for immutable source checksums, extraction runs, and corpus snapshots.
 - `raw/`: reserved for legally distributable source binaries or Git LFS pointers; do not commit large binaries without size/licence review.
