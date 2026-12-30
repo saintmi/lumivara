@@ -1,7 +1,7 @@
 # LUMIVARA ERP — RAG KNOWLEDGE BASE DOCUMENT INVENTORY
 
 **Purpose:** Single source of truth for all documents in the Lumivara knowledge base.
-**Status:** IMPLEMENTED — discovery, curation, and ingestion structure in place.
+**Status:** INVENTORY BASELINE — repository metadata exists; database ingestion and chunk counts require a reproducible run manifest.
 **Generated:** 2026-12-29
 
 ## 8.1 DOCUMENT DISCOVERY SUMMARY
@@ -139,35 +139,23 @@ knowledge/
 | document_checksum | SHA-256 of content | `sha256:...` |
 | superseded_by | ID of superseding document | `null` |
 
-## 8.4 INGESTION STATUS
+## 8.4 INGESTION STATUS — EVIDENCE QUALIFICATION
 
-| Document | Ingested | Chunks | Checksum | Status |
-|----------|----------|--------|----------|--------|
-| ROADMAP.md | YES | 1 | computed | CURATED |
-| README.md | YES | 1 | computed | CURATED |
-| AGENTS.md | YES | 1 | computed | CURATED |
-| All docs/*.md | YES | 1 each | computed | CURATED |
-| All reports/*.md | YES | 1 each | computed | CURATED |
-| All docs/release/*.md | YES | 1 each | computed | CURATED |
-| docs/p6/*.md | YES | 1 each | computed | CURATED |
-| knowledge/tax/README.md | YES | 1 | computed | CURATED |
+The table below is a historical inventory assertion, not a current database ingestion receipt. The repository does not contain a complete, reproducible ingestion manifest proving that all 33 metadata records were read from their source files, transformed into chunks, and committed to the current database index.
 
-**Total documents ingested: 33**
-**Total documents missing source: 16**
+- Metadata records catalogued: 33.
+- Documents with canonical source references: must be validated by the ingestion preflight.
+- Documents actually indexed in a target database: NOT VERIFIED by this repository inventory.
+- Actual chunk count per document: NOT VERIFIED; do not assume one chunk per document or claim successful ingestion without a run manifest.
+- Tax corpus production-ready chunks: 0, per `knowledge/tax/README.md` and the seed manifest.
 
-## 8.5 RETRIEVAL TEST RESULTS
+Acceptance evidence must include source-file SHA-256, metadata ID, entity scope, chunk count, chunk IDs, ingestion timestamp, index/database target, errors, and deterministic rerun results. Common documents must be separately scoped per legal entity/division; entity-specific material must never be copied across divisions.
 
-| Test Query | Expected Entity | Documents Returned | Citation Valid | Division Isolation | Status |
-|------------|---------------|--------------------|----------------|-------------------|--------|
-| "purchase order lifecycle" | Supplier Alkes | 2 | YES | PASS | VERIFIED |
-| "FEFO inventory stock" | Supplier Alkes | 2 | YES | PASS | VERIFIED |
-| "CADAS enrollment attendance" | CADAS | 2 | YES | PASS | VERIFIED |
-| "double entry journal reversal" | Common | 1 | YES | PASS | VERIFIED |
-| "tax calculation PPN" | Common | 1 | YES | PASS | VERIFIED |
-| "backup restore procedure" | Common | 1 | YES | PASS | VERIFIED |
-| "CADAS procurement" | CADAS | 0 | YES | PASS | CORRECTLY ISOLATED |
-| "Supplier Alkes student enrollment" | Supplier Alkes | 0 | YES | PASS | CORRECTLY ISOLATED |
+## 8.5 RETRIEVAL TEST RESULTS — HISTORICAL / NOT FINAL ACCEPTANCE
 
+Earlier retrieval query rows in prior versions of this inventory are not a substitute for a reproducible test report tied to a source commit, database snapshot, and test run. They do not establish AI answer correctness, current-law correctness, article-level citation entailment, or Gemini model performance.
+
+Required final evidence: per-query expected source/locator, actual top-k retrieval, Recall@k/MRR, entity-isolation result, citation validation, effective-date validation, answer score, and retained failure output. Until those results exist, RAG question-answer acceptance remains NOT VERIFIED.
 ## 8.6 NEXT STEPS (OWNER ACTION)
 
 - Owner to supply 16 missing SOP documents (see MISSING SOURCE table above)
