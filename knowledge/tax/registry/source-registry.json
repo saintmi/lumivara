@@ -233,12 +233,18 @@
         "sanksi"
       ],
       "legal_status": "base_act; consolidated_amendment_chain_pending",
-      "status_note": "The DJP page reviewed contains the base statute. It must not be treated as the current consolidated KUP law without collecting and applying all amendments, including UU 7/2021 and UU 6/2023 and any later relevant changes.",
+      "status_note": "JDIH BPK records this base act as in force and lists the amendment chain through UU 6/2023, including UU 7/2021, Perpu 2/2022, UU 11/2020, UU 16/2009, UU 28/2007, UU 16/2000 and UU 9/1994. Consolidated text and article-by-article delta mapping remain pending.",
       "relationships": [
         {
           "type": "amended_by",
           "documents": [
-            "UU 7 Tahun 2021",
+            "UU 9 Tahun 1994",
+            "UU 16 Tahun 2000",
+            "UU 28 Tahun 2007",
+            "UU 16 Tahun 2009",
+            "UU 11 Tahun 2020",
+            "UU 7 Tahun 2021 (HPP)",
+            "Perpu 2 Tahun 2022",
             "UU 6 Tahun 2023"
           ]
         }
@@ -433,6 +439,81 @@
       ],
       "capture_status": "official_DJP_primary_page_reviewed; canonical_binary_not_archived",
       "extraction_status": "not_yet_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-UU-7-1983-PPh",
+      "title": "Undang-Undang Nomor 7 Tahun 1983 tentang Pajak Penghasilan",
+      "document_type": "UU",
+      "number": "7",
+      "year": 1983,
+      "issuer": "Pemerintah Republik Indonesia",
+      "published_date": "1983-12-31",
+      "effective_date": "1984-01-01",
+      "official_url": "https://peraturan.bpk.go.id/Details/46988/uu-no-7-tahun-1983",
+      "topics": [
+        "PPh",
+        "PPh_badan",
+        "PPh_orang_pribadi",
+        "pemotongan_pemungutan",
+        "koreksi_fiskal"
+      ],
+      "legal_status": "active_base_act_amended; consolidated_current_text_not_archived",
+      "status_note": "JDIH BPK records this base act as in force and lists amendments through UU 6/2023, Perpu 2/2022, UU 7/2021, UU 11/2020, UU 36/2008, UU 17/2000, UU 10/1994 and UU 7/1991. The current consolidated text and article-by-article delta map are not yet archived or verified.",
+      "relationships": [
+        {
+          "type": "amended_by",
+          "documents": [
+            "UU 7 Tahun 1991",
+            "UU 10 Tahun 1994",
+            "UU 17 Tahun 2000",
+            "UU 36 Tahun 2008",
+            "UU 11 Tahun 2020",
+            "UU 7 Tahun 2021 (HPP)",
+            "Perpu 2 Tahun 2022",
+            "UU 6 Tahun 2023"
+          ]
+        }
+      ],
+      "capture_status": "official_BPK_metadata_and_amendment_list_reviewed; canonical_binary_not_archived",
+      "extraction_status": "not_yet_extracted_or_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-UU-8-1983-PPN",
+      "title": "Undang-Undang Nomor 8 Tahun 1983 tentang Pajak Pertambahan Nilai Barang dan Jasa dan Pajak Penjualan atas Barang Mewah",
+      "document_type": "UU",
+      "number": "8",
+      "year": 1983,
+      "issuer": "Pemerintah Republik Indonesia",
+      "published_date": "1983-12-31",
+      "effective_date": "1984-07-01",
+      "official_url": "https://peraturan.bpk.go.id/Details/46990/uu-no-8-tahun-1983",
+      "topics": [
+        "PPN",
+        "PPnBM",
+        "faktur_pajak",
+        "pajak_masukan",
+        "pajak_keluaran"
+      ],
+      "legal_status": "active_base_act_amended; consolidated_current_text_not_archived",
+      "status_note": "JDIH BPK records this base act as in force and lists amendments through UU 6/2023, Perpu 2/2022, UU 7/2021, UU 11/2020, UU 42/2009, UU 18/2000 and UU 11/1994. The current consolidated text and article-by-article delta map are not yet archived or verified.",
+      "relationships": [
+        {
+          "type": "amended_by",
+          "documents": [
+            "UU 11 Tahun 1994",
+            "UU 18 Tahun 2000",
+            "UU 42 Tahun 2009",
+            "UU 11 Tahun 2020",
+            "UU 7 Tahun 2021 (HPP)",
+            "Perpu 2 Tahun 2022",
+            "UU 6 Tahun 2023"
+          ]
+        }
+      ],
+      "capture_status": "official_BPK_metadata_and_amendment_list_reviewed; canonical_binary_not_archived",
+      "extraction_status": "not_yet_extracted_or_chunked",
       "review_required": true
     }
   ],
