@@ -1,0 +1,37 @@
+name: Lumivara Gemini live smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_live:
+        description: Approve exactly three billable Gemini requests using synthetic evidence
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lumivara-gemini-live-smoke
+  cancel-in-progress: false
+
+jobs:
+  live-smoke:
+    if: inputs.confirm_live == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run three synthetic-only Gemini checks
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/gemini_tax_live_smoke.py --confirm-live
