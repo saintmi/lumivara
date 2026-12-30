@@ -120,7 +120,7 @@ def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
     if not normalized:
         return []
     heading_re = re.compile(
-        r"^(?:#{1,6}\\s+|Pasal\\s+\\d+[A-Za-z]?\\b|BAB\\s+[IVXLCDM]+\\b|BAGIAN\\s+[IVXLCDM]+\\b|LAMPIRAN\\b)",
+        r"^(?:#{1,6}\s+|Pasal\s+\d+[A-Za-z]?\b|BAB\s+[IVXLCDM]+\b|BAGIAN\s+[IVXLCDM]+\b|LAMPIRAN\b)",
         re.IGNORECASE,
     )
     preamble: list[str] = []
@@ -139,14 +139,14 @@ def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
             body.append(line)
     if heading or body:
         sections.append((heading, body))
-    prefix = "\\n".join(preamble).strip()
+    prefix = "\n".join(preamble).strip()
     chunks: list[str] = []
     for section_heading, lines in sections:
-        context = "\\n\\n".join(part for part in (prefix, section_heading) if part)
-        paragraphs = [p.strip() for p in re.split(r"\\n\\s*\\n", "\\n".join(lines)) if p.strip()]
+        context = "\n\n".join(part for part in (prefix, section_heading) if part)
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", "\n".join(lines)) if p.strip()]
         current = context
         for paragraph in paragraphs:
-            candidate = f"{current}\\n\\n{paragraph}" if current else paragraph
+            candidate = f"{current}\n\n{paragraph}" if current else paragraph
             if len(candidate) <= max_chunk_size:
                 current = candidate
                 continue
@@ -157,23 +157,23 @@ def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
                 room = max_chunk_size - len(context) - 2 if context else max_chunk_size
                 room = max(1, room)
                 if len(remaining) <= room:
-                    current = f"{context}\\n\\n{remaining}" if context else remaining
+                    current = f"{context}\n\n{remaining}" if context else remaining
                     break
                 split_at = remaining.rfind(" ", 0, room + 1)
                 if split_at <= 0:
                     split_at = room
                 piece, remaining = remaining[:split_at].strip(), remaining[split_at:].strip()
-                chunks.append(f"{context}\\n\\n{piece}" if context else piece)
+                chunks.append(f"{context}\n\n{piece}" if context else piece)
                 current = context
         if current and current != context:
             chunks.append(current)
         elif context and not paragraphs:
             chunks.append(context)
     if not sections:
-        paragraphs = [p.strip() for p in re.split(r"\\n\\s*\\n", normalized) if p.strip()]
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", normalized) if p.strip()]
         current = ""
         for paragraph in paragraphs:
-            candidate = f"{current}\\n\\n{paragraph}" if current else paragraph
+            candidate = f"{current}\n\n{paragraph}" if current else paragraph
             if len(candidate) <= max_chunk_size:
                 current = candidate
             else:
