@@ -42,6 +42,29 @@ class RAGIngestionTests(unittest.TestCase):
             )
             self.assertTrue(set(scenario["target_source_ids"]).issubset(source_ids))
 
+    def test_300_question_retrieval_benchmark_integrity(self):
+        root = Path(__file__).resolve().parent.parent
+        registry = json.loads(
+            (root / "knowledge/tax/registry/source-registry.json").read_text(encoding="utf-8")
+        )
+        source_ids = {item["source_id"] for item in registry["sources"]}
+        benchmark = [
+            json.loads(line)
+            for line in (root / "knowledge/tax/cases/retrieval-benchmark-300.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.strip()
+        ]
+        self.assertEqual(len(benchmark), 300)
+        self.assertEqual(len({item["benchmark_id"] for item in benchmark}), 300)
+        self.assertEqual(len({item["scenario_id"] for item in benchmark}), 20)
+        for item in benchmark:
+            self.assertTrue(item["question"].strip())
+            self.assertTrue(item["expected_source_ids"])
+            self.assertTrue(set(item["expected_source_ids"]).issubset(source_ids))
+            self.assertEqual(item["benchmark_type"], "retrieval_target_only")
+            self.assertEqual(item["answer_gold_status"], "not_created")
+            self.assertFalse(item["production_eligible"])
     def test_official_tax_registry_and_case_index_integrity(self):
         root = Path(__file__).resolve().parent.parent
         registry = json.loads(
