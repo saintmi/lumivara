@@ -108,6 +108,7 @@ class TotpTests(unittest.TestCase):
             "os.environ",
             {
                 "LUMIVARA_MFA_ENCRYPTION_KEY": key,
+                "LUMIVARA_MFA_STEPUP_SIGNING_KEY": "test-only-step-up-signing-key-at-least-32",
                 "LUMIVARA_MFA_BACKUP_PEPPER": "test-only-pepper",
             },
         ):
