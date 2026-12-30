@@ -13,6 +13,7 @@ from api.owner_mfa import (
     _hash_backup_code,
     _issue_step_up,
     _secret_ciphertext_to_b32,
+    _step_up_signing_key,
     _totp_generate_code,
     _totp_generate_secret,
     _totp_verify,
@@ -100,6 +101,24 @@ class TotpTests(unittest.TestCase):
                 self.assertTrue(8 <= len(code) <= 16)
                 self.assertTrue(_hash_backup_code(code))
                 self.assertEqual(len(_hash_backup_code(code)), 64)
+
+    def test_deployed_owner_mfa_secret_aliases_are_supported(self):
+        key = Fernet.generate_key().decode("ascii")
+        with patch.dict(
+            "os.environ",
+            {
+                "OWNER_TOTP_ENCRYPTION_KEY": key,
+                "OWNER_MFA_SIGNING_KEY": "test-only-step-up-signing-key-at-least-32",
+                "OWNER_MFA_BACKUP_PEPPER": "test-only-pepper",
+            },
+            clear=True,
+        ):
+            self.assertIsInstance(_fernet(), Fernet)
+            self.assertEqual(
+                _step_up_signing_key(),
+                "test-only-step-up-signing-key-at-least-32",
+            )
+            self.assertEqual(len(_hash_backup_code("TESTCODE")), 64)
 
     def test_secret_is_encrypted_and_step_up_token_is_subject_bound(self):
         secret = _totp_generate_secret()
