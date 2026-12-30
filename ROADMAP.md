@@ -5429,3 +5429,81 @@ Run the following workstreams in parallel where file ownership and dependencies 
 - **Production DB:** unchanged; previous read-only baseline showed production migration catalog at 0013, with 0014–0021 pending. Recheck before any future production operation.
 - **Deployment:** not authorized and not performed.
 - **Overall:** **NOT ACCEPTED FOR PRODUCTION** until all Wave A–D gates pass and explicit Owner authorizations are obtained.
+
+
+### One-session finalization execution update — 2026-12-30 (latest verified evidence)
+
+**Latest implementation SHA before this roadmap update:** `b3c08baa58b1790e53d4f677219bca2c6a4364d6` on `main`. No branch was created.
+
+#### Changes committed directly to main
+
+- `518f79fb6e30a7c91d8b11b7d8fedab52dafd4c4` — `.github/workflows/backup-restore-ci.yml`: disabled cancel-in-progress for the backup smoke workflow; made age installation and dump/encrypt/decrypt/restore explicit success-dependent steps; added a final always-run gate requiring both critical step outcomes to equal success; added SHA-256 comparison and restored row/payload assertions.
+- `948c1ddba113b9fc77fa68a4bd094cd6c4ae53b0` — `scripts/test_frontend_browser.py`: log exact HTTP status, method and URL for non-success browser responses.
+- `713de107598d93fe71fdadd1d19c43227c6c8412` — `scripts/test_frontend_browser.py`: explicitly mock `/healthz`, removing a test-harness 404.
+- `b3c08baa58b1790e53d4f677219bca2c6a4364d6` — `.github/workflows/backup.yml`: restore drill now downloads and validates the SHA-256 sidecar and manifest (object key, digest, PostgreSQL major and backup format) before decrypting/restoring.
+
+#### Exact-SHA CI evidence
+
+- **App CI #1023 — PASS**: https://github.com/saintmi/lumivara/actions/runs/52742139854
+  - Exact SHA: `b3c08baa58b1790e53d4f677219bca2c6a4364d6`.
+  - PostgreSQL 18 migration job: all 36 steps succeeded, including 21 ordered migrations, Owner preservation/idempotency, entity mapping and negative isolation, accounting double-entry/idempotency, MFA privilege boundaries, composite entity integrity, RLS, Alkes procurement/GRN, CADAS enrollment/attendance, inventory/QC/recall/FEFO, distribution/equipment, master-data integration and workflow API integration.
+  - Package/static job: all steps succeeded, including bootstrap, secret-history scan, dependency audit/SBOM, Neon Auth JWT/Owner primitives, frontend static checks, Chromium browser E2E, catalog allowlist, 55 workflow routes with idempotency checks, Ruff lint and format.
+  - Browser trace after the healthz fix: no `/healthz` 404 remains. Observed 403s are from the expected mocked negative cases `GET /v1/owner/mfa/status` for non-Owner identity and `GET /v1/supplier_alkes/me` for an unauthorized membership. The 503 is the intentionally simulated first recall PATCH response for retry/idempotency. 401 `get-session` responses are unauthenticated-session setup cases. Browser E2E passed. These are not evidence of a live production 403 defect.
+- **Backup/restore smoke #168 — PASS**: https://github.com/saintmi/lumivara/actions/runs/52742139852
+  - Exact SHA: `b3c08baa58b1790e53d4f677219bca2c6a4364d6`.
+  - `Install age encryption utility`, `Dump, encrypt, decrypt and restore synthetic PostgreSQL 18 data`, and `Require all critical backup and restore steps to have succeeded` all completed successfully.
+  - Synthetic test verifies encrypted/decrypted dump byte equality and SHA-256 equality, successful PostgreSQL 18 restore into an isolated CI database, two restored rows and expected payload values.
+  - This is synthetic CI evidence only, not a production backup, production restore rehearsal, or validation of the external backup worker/storage/retention.
+
+#### Wave A — evidence gaps and blockers
+
+- **Browser 403:** traced and classified as expected negative-path mocks. The unrelated `/healthz` test harness 404 was fixed; exact-SHA browser E2E now passes without it.
+- **Backup CI:** the prior false-green #163 is superseded by actual passing #166, #167 and #168 runs. The critical-step gate is now explicit and `cancel-in-progress: false`.
+- **Owner MFA UAT: BLOCKED / NOT ACCEPTED.** Vercel production environment metadata for `lumivara-api` and `lumivara-erp` shows encryption/signing variable names, but the API project does not expose a configured `LUMIVARA_OWNER_EMAIL` or `LUMIVARA_MFA_BACKUP_PEPPER` / `OWNER_MFA_BACKUP_PEPPER` entry. Secret values are write-only and were not retrieved or exposed. Required live enrollment, confirm, verify, enforce, recovery single-use, lockout, expiry, replay and step-up UAT has not been performed.
+- **Password reset/email verification: PARTIAL / MOCKED ONLY.** Browser E2E verifies client callback/OTP handling against mocked auth responses. It does not prove real email delivery, real token issuance/expiry, provider resend throttling or live account recovery. Owner must perform real-account UAT after required configuration is corrected.
+
+#### Wave B — Accounting finalization: P0 OPEN
+
+- Database schema/migrations and SQL integrity tests for native accounting and legal-entity composite constraints pass on disposable PostgreSQL 18.
+- Current API implementation exposes read-only accounting reports: trial balance, ledger, P&L, balance sheet and cash flow. No authenticated API implementation for journal draft/create/post/reversal, opening-balance import or fiscal close/reopen was found in the current API route inventory.
+- Cash-flow endpoint deliberately returns `NOT_CONFIGURED` until cash/bank COA classification is explicitly configured and verified.
+- Therefore balanced posting/reversal, idempotent journal API lifecycle, opening balance, fiscal close/reopen and end-to-end financial report reconciliation are **NOT ACCEPTED**. Do not infer full Accounting completion from database SQL tests or read-only reports.
+- Production read-only Neon baseline remains PostgreSQL 18.7, migration catalog count 13 (latest `0013_security_privilege_boundaries`); schemas `finance`, `tax` and `knowledge` are absent. Production was not changed.
+
+#### Wave C — Security and operational ERP: PARTIAL
+
+- Exact-SHA CI passed the available SQL authorization/RLS/entity-isolation tests, runtime privilege tests, owner inspection isolation, negative authorization, concurrency/idempotency, operational API checks and 55 workflow route/idempotency checks.
+- PostgreSQL-backed integration tests cover procurement/GRN staging, inventory/QC/recall/FEFO, distribution/equipment, CADAS class/enrollment/session/attendance, and master-data integration.
+- These suites do not yet prove complete real-account connected business journeys or every API route's object-level authorization under live two-entity sessions. Complete route-by-route security audit and connected business E2E remain open.
+- Accounting write workflows remain a hard dependency for accepting end-to-end accounting consequences of ERP and CADAS journeys.
+
+#### Wave D — Recovery and release readiness: PARTIAL / BLOCKED
+
+- A separate encrypted backup workflow exists at `.github/workflows/backup.yml`. It uses PostgreSQL custom dump, age encryption, S3-compatible storage, encrypted object read-back SHA-256 verification and manifest metadata. Restore drill is gated to a self-hosted `lumivara-secure-restore` runner and separate isolated target.
+- The restore drill now validates downloaded checksum and manifest before decrypting. It has **not** been executed against the actual external storage because required backup secrets, storage endpoint/bucket, key material and isolated restore runner/target have not been verified in an authorized execution.
+- Retention/lifecycle enforcement and deletion evidence remain unverified; no retention policy is accepted from source presence alone.
+- Vercel projects `lumivara-api` and `lumivara-erp` were read-only inspected. Their latest deployments for the current source push were `CANCELED`; both project records report `live: false`. No current production deployment of the accepted SHA is proven. No environment variables were modified and no deployment was performed.
+- Release manifest, migration order/checksums and rollback plan remain documentation/preflight items; production migration and deployment remain separate approvals.
+
+#### Wave E — Production acceptance: NOT AUTHORIZED
+
+- No production Neon DDL/DML, migration, financial posting, production backup, restore, Vercel environment mutation or deployment was performed.
+- Production preflight must be repeated before any authorized action. The last read-only baseline showed PostgreSQL 18.7 and only migrations 0001–0013; 0014–0021 are not present in the production migration catalog. Do not run them until the complete migration review, fresh verified production backup, canonical Owner and both membership checks, integrity preflight and explicit migration authorization are complete.
+- Deployment requires a separate explicit approval after production migration and post-migration verification.
+
+#### Final matrix
+
+| Area | Current verdict | Evidence / remaining gate |
+|---|---|---|
+| Database migrations and integrity | **CI PASS** | 21 ordered migrations and SQL integrity suite on disposable PostgreSQL 18; production remains at 0013. |
+| Owner/MFA | **PARTIAL / BLOCKED** | Source/DB tests pass; Owner email and recovery pepper configuration plus live Owner UAT remain open. |
+| Accounting | **P0 OPEN** | Read-only reports and SQL integrity exist; journal write lifecycle, opening balances, fiscal close/reopen and full reconciliation remain unimplemented/unaccepted. |
+| Legal entity isolation | **CI PASS / LIVE E2E PENDING** | SQL negative isolation and composite constraints pass; complete live two-entity journeys remain open. |
+| ERP operations | **CI PARTIAL PASS** | Existing module SQL/API suites pass; full connected journeys and accounting consequences remain open. |
+| Backup/restore | **SYNTHETIC CI PASS / PRODUCTION BLOCKED** | #168 exact-SHA round trip passes; external worker, retention, durable storage and isolated production restore remain unverified. |
+| Frontend | **CI PASS / LIVE AUTH PENDING** | Browser E2E and password visibility checks pass; actual provider email/reset UAT pending. |
+| Security | **CI PARTIAL PASS** | Available JWT/RBAC/RLS/grant/negative/concurrency suites pass; full route-by-route and live session audit remains open. |
+| Vercel/release | **BLOCKED** | Latest deployments canceled; project `live: false`; release SHA/configuration acceptance not proven. |
+| Production acceptance | **NOT ACCEPTED / NOT AUTHORIZED** | No production mutation or deployment. |
+
+**Overall verdict: NOT ACCEPTED FOR PRODUCTION.** The synthetic backup and current-HEAD application CI are now evidenced PASS, but P0 Accounting write workflows, live Owner MFA/authentication UAT, actual backup-worker/retention/restore evidence, complete security/business E2E, and Vercel release acceptance remain open. Do not mark Waves A–D or Wave E complete until each remaining gate is closed with evidence.
