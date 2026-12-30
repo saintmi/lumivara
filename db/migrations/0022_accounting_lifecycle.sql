@@ -57,7 +57,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION finance.prevent_posted_line_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $func$
 DECLARE old_status text; new_status text;
 BEGIN
   IF TG_OP='UPDATE' THEN
