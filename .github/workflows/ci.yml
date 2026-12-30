@@ -120,8 +120,16 @@ jobs:
           test -n "$(find db/migrations -maxdepth 1 -type f -name '*.sql' -print -quit)"
           set -euo pipefail
           for migration in $(find db/migrations -maxdepth 1 -type f -name '*.sql' -print | sort); do
-            psql -v ON_ERROR_STOP=1 -f "$migration"
             version="$(basename "$migration" .sql)"
+            if [ "$version" = "0018_core_owner_identity_cleanup" ]; then
+              # CI-only replacement Owner fixture proves the cleanup cannot
+              # delete the only active Owner. It is removed after migration.
+              psql -v ON_ERROR_STOP=1 -c "INSERT INTO core.app_users(auth_subject,email,display_name,is_active) VALUES ('ci-owner-replacement','ci-owner-replacement@example.invalid','CI replacement Owner',true); INSERT INTO core.division_memberships(user_id,division_id,role_code) SELECT u.id,d.id,'owner' FROM core.app_users u CROSS JOIN core.divisions d WHERE u.auth_subject='ci-owner-replacement' AND d.code IN ('supplier_alkes','cadas');"
+            fi
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+            if [ "$version" = "0018_core_owner_identity_cleanup" ]; then
+              psql -v ON_ERROR_STOP=1 -c "DELETE FROM core.division_memberships WHERE user_id=(SELECT id FROM core.app_users WHERE auth_subject='ci-owner-replacement'); DELETE FROM core.app_users WHERE auth_subject='ci-owner-replacement';"
+            fi
             checksum="$(sha256sum "$migration" | awk '{print $1}')"
             psql -v ON_ERROR_STOP=1 -c "UPDATE core.schema_migrations SET checksum_sha256 = '$checksum' WHERE version = '$version';"
           done
