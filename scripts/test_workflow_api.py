@@ -3,7 +3,13 @@ from unittest.mock import patch
 from fastapi import HTTPException
 
 from api.index import app
-from api.workflows import WORKFLOW_READS, _context, _write_context, router, sensitive_division_claims
+from api.workflows import (
+    WORKFLOW_READS,
+    _context,
+    _write_context,
+    router,
+    sensitive_division_claims,
+ )
 
 required = {
     ("POST", "/v1/{division}/purchase-orders"),
