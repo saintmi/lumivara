@@ -14,6 +14,7 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
 from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
+from api.gemini_tax import GeminiTaxError, generate_grounded_tax_answer
 from api.owner_mfa import (
     mfa_confirm,
     mfa_enforce,
@@ -546,6 +547,83 @@ def list_catalog(
         "requested_by": user["subject"],
     }
 
+
+class TaxQuestionRequest(BaseModel):
+    question: str = Field(min_length=5, max_length=4000)
+    allow_external_processing: bool = False
+    data_is_synthetic_or_anonymized: bool = False
+    retrieval_limit: int = Field(default=6, ge=1, le=8)
+
+
+@app.post("/v1/{division}/tax/ask")
+def ask_tax_intelligence(
+    division: str,
+    request: TaxQuestionRequest,
+    claims: Annotated[dict[str, Any], Depends(verified_claims)],
+) -> dict[str, Any]:
+    """Read-only, explicitly consented Gemini answer grounded in division RAG evidence."""
+    user = current_user(division, claims)
+    if not request.allow_external_processing or not request.data_is_synthetic_or_anonymized:
+        raise HTTPException(
+            status_code=422,
+            detail="External AI requires per-request consent and synthetic/anonymized data only",
+        )
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                "SELECT * FROM knowledge.search_documents(%s, %s, %s)",
+                (division, request.question, request.retrieval_limit),
+            ).fetchall()
+    except psycopg.Error as exc:
+        logger.warning("Tax RAG retrieval failed for division=%s", division)
+        raise HTTPException(status_code=503, detail="Tax knowledge retrieval failed") from exc
+    if not rows:
+        return {
+            "status": "insufficient_evidence",
+            "division": division,
+            "answer": "Dokumen RAG yang terverifikasi belum mendukung jawaban. Pertanyaan tidak diteruskan ke model.",
+            "citations": [],
+            "requested_by": user["subject"],
+        }
+    evidence = [
+        {
+            "document_id": str(row["document_id"]),
+            "title": row["title"],
+            "version_no": row["version_no"],
+            "chunk_no": row["chunk_no"],
+            "source": row["source"],
+            "effective_date": row["effective_date"].isoformat() if row["effective_date"] else None,
+            "content": row["content"],
+        }
+        for row in rows
+    ]
+    try:
+        generated = generate_grounded_tax_answer(request.question, evidence)
+    except GeminiTaxError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+    return {
+        "status": "answer_generated",
+        "division": division,
+        "model": generated["model"],
+        "thinking_level": generated["thinking_level"],
+        "answer": generated["answer"],
+        "citations": [
+            {
+                "document_id": item["document_id"],
+                "title": item["title"],
+                "version_no": item["version_no"],
+                "chunk_no": item["chunk_no"],
+                "effective_date": item["effective_date"],
+            }
+            for item in evidence
+        ],
+        "response_id": generated["response_id"],
+        "usage": generated["usage"],
+        "requested_by": user["subject"],
+        "retrieval_basis": "current-date-only; historical tax-period resolution is not yet supported",
+    }
 
 class ImportPreviewRequest(BaseModel):
     target_entity: str = Field(min_length=1, max_length=64)
