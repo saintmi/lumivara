@@ -95,8 +95,11 @@ for route in router.routes:
         if "/knowledge/" in route.path and route.path.endswith("/status"):
             assert {
                 "current_user", "_division_connection", "_idempotency", "_audit",
-                "owner_sensitive_claims",
             } <= set(route.endpoint.__code__.co_names)
+            assert any(
+                dependency.call.__name__ == "sensitive_division_claims"
+                for dependency in route.dependant.dependencies
+            ), "Knowledge lifecycle mutation must enforce Owner MFA step-up"
             idempotency = [
                 parameter for parameter in route.dependant.header_params
                 if parameter.alias == "Idempotency-Key"
