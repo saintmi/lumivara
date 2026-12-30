@@ -49,30 +49,35 @@ def _fernet() -> Fernet:
         raise HTTPException(status_code=503, detail="MFA encryption key is invalid") from exc
 
 
+def _step_up_signing_key() -> str:
+    key = os.environ.get("LUMIVARA_MFA_STEPUP_SIGNING_KEY")
+    if not key or len(key.encode("utf-8")) < 32:
+        raise HTTPException(
+            status_code=503,
+            detail="MFA step-up signing key is missing or too short",
+        )
+    return key
+
+
 def _issue_step_up(subject: str) -> str:
-    key = os.environ.get("LUMIVARA_MFA_ENCRYPTION_KEY")
-    if not key:
-        raise HTTPException(status_code=503, detail="MFA step-up signing is not configured")
-    secret = hashlib.sha256(("lumivara-step-up:" + key).encode("ascii")).hexdigest()
     now = int(time.time())
     return jwt.encode(
         {"sub": subject, "mfa": True, "iat": now, "exp": now + STEP_UP_SECONDS},
-        secret,
+        _step_up_signing_key(),
         algorithm="HS256",
     )
 
 
 def _verify_step_up(token: str, subject: str) -> bool:
-    key = os.environ.get("LUMIVARA_MFA_ENCRYPTION_KEY")
-    if not key:
-        return False
-    secret = hashlib.sha256(("lumivara-step-up:" + key).encode("ascii")).hexdigest()
     try:
         claims = jwt.decode(
-            token, secret, algorithms=["HS256"], options={"require": ["sub", "iat", "exp"]}
+            token,
+            _step_up_signing_key(),
+            algorithms=["HS256"],
+            options={"require": ["sub", "iat", "exp"]},
         )
         return claims.get("sub") == subject and claims.get("mfa") is True
-    except jwt.PyJWTError:
+    except (jwt.PyJWTError, HTTPException):
         return False
 
 
