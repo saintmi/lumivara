@@ -3908,9 +3908,7 @@ def accounting_trial_balance(
                 "normal_side": row["normal_side"],
                 "debit": str(debit),
                 "credit": str(credit),
-                "balance": str(
-                    debit - credit if row["normal_side"] == "debit" else credit - debit
-                ),
+                "balance": str(debit - credit if row["normal_side"] == "debit" else credit - debit),
             }
         )
     return {
