@@ -327,8 +327,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                 chunks = chunk_text(full_content)
 
                 # Insert or update document with a monotonic version number.
-                try:
-                    conn.execute(
+                conn.execute(
                         """
                         INSERT INTO knowledge.documents
                         (id, division_id, legal_entity_id, title, current_version_no,
@@ -362,13 +361,6 @@ Verification: {metadata.get("verification_status", "N/A")}
                             "system",
                         ),
                     )
-                except psycopg.Error as exc:
-                    # Division/legal entity may not exist yet; record error
-                    results["errors"].append(
-                        {"document_id": doc_id, "title": title, "error": str(exc)}
-                    )
-                    results["skipped"] += 1
-                    continue
 
                 # Insert document version
                 version_hash = compute_content_hash(full_content)
