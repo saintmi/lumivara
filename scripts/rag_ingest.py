@@ -77,10 +77,24 @@ def stable_document_uuid(document_id: str, division: str) -> str:
         raise ValueError("document_id must be a non-empty string")
     return str(uuid5(NAMESPACE_URL, f"urn:lumivara:knowledge:{division}:{document_id}"))
 
+
 def classify_source(metadata: dict[str, Any]) -> str:
     """Map descriptive metadata to the database's constrained source vocabulary."""
-    values = " ".join(str(metadata.get(key, "")) for key in ("category", "document_type", "source")).casefold()
-    if any(term in values for term in ("peraturan", "regulasi", "regulation", "tax law", "undang-undang", "pmk", "pp ")):
+    values = " ".join(
+        str(metadata.get(key, "")) for key in ("category", "document_type", "source")
+    ).casefold()
+    if any(
+        term in values
+        for term in (
+            "peraturan",
+            "regulasi",
+            "regulation",
+            "tax law",
+            "undang-undang",
+            "pmk",
+            "pp ",
+        )
+    ):
         return "regulasi"
     if "sop" in values or "standard operating" in values:
         return "SOP"
@@ -89,6 +103,8 @@ def classify_source(metadata: dict[str, Any]) -> str:
     if "perusahaan" in values or "corporate" in values:
         return "dokumen_perusahaan"
     return "dokumen_operasional"
+
+
 def compute_content_hash(text: str) -> str:
     """Compute SHA-256 hash of document content."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -226,6 +242,7 @@ def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
             chunks.append(current)
     return chunks or [normalized[:max_chunk_size]]
 
+
 def preflight_corpus(division: str) -> dict[str, Any]:
     """Validate source availability, scope and deterministic chunking without DB writes."""
     if division not in ALLOWED_ROLES:
@@ -259,14 +276,16 @@ def preflight_corpus(division: str) -> dict[str, Any]:
             result["eligible_documents"] += 1
             result["source_bytes"] += len(source_bytes)
             result["chunks"] += len(chunks)
-            result["manifest"].append({
-                "document_key": doc_key,
-                "division": scope,
-                "source_path": str(source_path.relative_to(REPOSITORY_ROOT)),
-                "source_sha256": hashlib.sha256(source_bytes).hexdigest(),
-                "content_sha256": compute_content_hash(full_content),
-                "chunk_count": len(chunks),
-            })
+            result["manifest"].append(
+                {
+                    "document_key": doc_key,
+                    "division": scope,
+                    "source_path": str(source_path.relative_to(REPOSITORY_ROOT)),
+                    "source_sha256": hashlib.sha256(source_bytes).hexdigest(),
+                    "content_sha256": compute_content_hash(full_content),
+                    "chunk_count": len(chunks),
+                }
+            )
         except (KeyError, OSError, UnicodeDecodeError, ValueError) as exc:
             # Entity-specific documents for the other division are expected exclusions.
             scope_value = str(metadata.get("applicable_entity", "")).strip().casefold()
@@ -274,9 +293,12 @@ def preflight_corpus(division: str) -> dict[str, Any]:
                 division == "cadas" and scope_value in {"supplier alkes", "supplier_alkes"}
             )
             if not other_entity:
-                result["errors"].append({"document_key": doc_key, "metadata_path": str(meta_path), "error": str(exc)})
+                result["errors"].append(
+                    {"document_key": doc_key, "metadata_path": str(meta_path), "error": str(exc)}
+                )
     result["manifest"].sort(key=lambda item: item["document_key"])
     return result
+
 
 def ingest_documents(dsn: str, role: str, division: str | None = None) -> dict[str, Any]:
     """Ingest all discovered documents into PostgreSQL full-text search.
@@ -361,17 +383,13 @@ Verification: {metadata.get("verification_status", "N/A")}
                     )
                     continue
 
-                next_version = (
-                    int(existing["current_version_no"]) + 1
-                    if existing
-                    else 1
-                )
+                next_version = int(existing["current_version_no"]) + 1 if existing else 1
                 chunks = chunk_text(full_content)
 
                 # Insert or update document with a monotonic version number.
                 conn.execute(
-                        """
-                        INSERT INTO knowledge.documents
+                    """
+                    INSERT INTO knowledge.documents
                         (id, division_id, legal_entity_id, title, current_version_no,
                          source, status, effective_date, content_hash, created_by_subject,
                          created_at, updated_at)
@@ -390,9 +408,9 @@ Verification: {metadata.get("verification_status", "N/A")}
                             effective_date = EXCLUDED.effective_date,
                             content_hash = EXCLUDED.content_hash,
                             updated_at = now()
-                        """,
-                        (
-                            doc_id,
+                    """,
+                    (
+                        doc_id,
                             target_division,
                             target_division,
                             title,
@@ -400,9 +418,9 @@ Verification: {metadata.get("verification_status", "N/A")}
                             classify_source(metadata),
                             metadata.get("effective_date", date.today().isoformat()),
                             content_hash_actual,
-                            "system",
-                        ),
-                    )
+                        "system",
+                    ),
+                )
 
                 # Insert document version
                 version_hash = compute_content_hash(full_content)
