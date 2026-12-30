@@ -8,7 +8,7 @@ This directory is the version-controlled knowledge corpus for the future local R
 
 ## Current contents
 
-- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags. Registry now contains 22 sources, including core KUP/PPh/PPN statutes and seven additional 2026 instruments; most new sources are catalogued but not yet extracted/chunked.
+- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags. Registry now contains 25 sources, including core KUP/PPh/PPN statutes and seven additional 2026 instruments; most new sources are catalogued but not yet extracted/chunked.
 - `chunks/seed-official-chunks.jsonl`: initial article-oriented seed chunks from official DJP regulation pages.
 - `manifests/`: reserved for immutable source checksums, extraction runs, and corpus snapshots.
 - `raw/`: reserved for legally distributable source binaries or Git LFS pointers; do not commit large binaries without size/licence review.
@@ -109,3 +109,26 @@ These entries are source-discovery progress only. They do not mean the full regu
 - Current tax-law seed chunks remain limited to 9 provisional chunks from PP 20/2026 and PMK 114/2025. Canonical legal binaries archived and checksummed: 0. Article-level consolidated/amendment-complete tax-law chunks: 0.
 - Do not claim full legal coverage, substantive case-law coverage, completed problem-solving knowledge, or production tax intelligence until source binaries, article-level chunks, legal review, and answer benchmarks are complete.
 - Opt-in live Gemini smoke: `GEMINI_API_KEY=... python scripts/gemini_tax_live_smoke.py --confirm-live`. It performs three billable requests using synthetic-only evidence (grounded answer, insufficient evidence, and retrieved prompt injection). It has not been executed; `--confirm-live` is required to prevent accidental spend.
+
+## Audit findings — authoritative text and benchmark readiness (2026-12-31)
+
+### Consolidated law version warning
+
+- The DJP publication page for its official *Susunan Dalam Satu Naskah* currently describes KUP, PPh, and PPN texts last amended by UU 11/2020. It is therefore stale for current-period legal retrieval after UU 7/2021, Perpu 2/2022, and UU 6/2023; do not label it a current consolidated law text.
+- A DDTC-published 2024 *Susunan Dalam Satu Naskah* based on UU 6/2023 was discovered as a useful secondary cross-check. It is not an official primary legal source and cannot replace the original UU/Perpu texts or article-by-article amendment mapping.
+- The official BPK record for UU 6/2023 confirms that the law was promulgated on 31 March 2023 and that it amends the tax statutes. The registry entry must retain the BPK metadata locator as an additional official locator; the canonical binary has not yet been acquired and checksummed.
+
+### Newly discovered 2026 instruments
+
+- PMK 8/2026: changes the rules for tax-related data and information provision under PMK 228/PMK.03/2017; official JDIH metadata reviewed, binary/chunks pending.
+- PMK 55/2026: regulates tax consultants and other taxpayer representatives, repealing PMK 111/PMK.03/2014 and PMK 175/PMK.01/2022; official JDIH metadata reviewed, binary/chunks pending. Map its interaction with PMK 44/2026 before using it for representation advice.
+- PER-12/PJ/2026: changes PER-11/PJ/2025 for PPh, PPN, PPnBM and stamp-duty reporting under Coretax; effective 1 October 2026. The official DJP text was reviewed; its complete attachment and checksum still need archival and article/rule extraction.
+- Periodic KMK currency rates and interest rates (for example the current weekly rate/FX decisions) must be stored as date-effective time-series data with validity windows, not as timeless legal chunks. The tax answer service must retrieve the rate for the transaction/payment period.
+
+### 300-question retrieval target benchmark
+
+- `cases/retrieval-benchmark-300.jsonl` now contains 300 distinct Indonesian retrieval questions across 20 synthetic scenario families, with expected source IDs.
+- This is a retrieval-target benchmark only. It has no gold legal answers, has not been legally reviewed, and is not an accuracy score or production acceptance.
+- Audit found only 9 provisional tax-law chunks from two source IDs in the seed corpus. Of the 12 distinct source IDs required by the 300 questions, only one (`ID-TAX-PMK-114-2025`) currently has indexed chunks. Consequently **all 300 questions are marked `blocked_missing_primary_source_chunks`**; zero are ready for an honest retrieval recall test.
+- The new test `test_300_question_retrieval_benchmark_integrity` checks question uniqueness, scenario coverage, expected-source existence and explicit blocked/ready status against indexed sources. It does not falsely treat the generated question list as a successful retrieval benchmark.
+- The broader operational knowledge ingestion totals (31 Supplier Alkes documents/1,825+ chunks and 25 CADAS documents/1,772+ chunks in disposable CI) are separate from the tax-law corpus and must not be counted as legal source coverage.
