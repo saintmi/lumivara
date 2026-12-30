@@ -8,7 +8,7 @@ This directory is the version-controlled knowledge corpus for the future local R
 
 ## Current contents
 
-- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags. Registry now contains 16 sources, including core KUP/PPh/PPN statutes and seven additional 2026 instruments; most new sources are catalogued but not yet extracted/chunked.
+- `registry/source-registry.json`: official source inventory, legal relationships, capture state, and review flags. Registry now contains 22 sources, including core KUP/PPh/PPN statutes and seven additional 2026 instruments; most new sources are catalogued but not yet extracted/chunked.
 - `chunks/seed-official-chunks.jsonl`: initial article-oriented seed chunks from official DJP regulation pages.
 - `manifests/`: reserved for immutable source checksums, extraction runs, and corpus snapshots.
 - `raw/`: reserved for legally distributable source binaries or Git LFS pointers; do not commit large binaries without size/licence review.
@@ -67,8 +67,8 @@ Every acquired source must eventually include:
 
 | Metric | Current |
 |---|---:|
-| Registry entries | 16 |
-| Official primary/landing sources reviewed | 16 (mixed source completeness; see per-record capture status) |
+| Registry entries | 22 |
+| Official primary/landing/case-law sources reviewed | 22 (mixed source completeness; see per-record capture status) |
 | Seed chunks | 9 |
 | Verbatim/provisional visible-text chunks | 7 |
 | Provisional summary chunks | 2 |
@@ -76,6 +76,16 @@ Every acquired source must eventually include:
 | Complete amendment chains | 0 |
 | Production-ready chunks | 0 |
 
+## 2026-12-31 tax dispute and precedent sources
+
+The registry also now includes UU 14/2002 on the Tax Court, MK decisions 26/PUU-XXI/2023 and 33/PUU-XXII/2024, the official MA compilation of SEMA 2/2019 tax-dispute formulation, the MA announcement about SK Panitera 1467A/2025 for electronic PK filing, and the MA 2025 annual report statistics. These are different source classes and must not be treated as equivalent:
+
+- UU 14/2002 is binding legislation, but selected provisions have been conditionally interpreted by MK decisions 6/PUU-XIV/2016, 10/PUU-XVIII/2020 and 26/PUU-XXI/2023.
+- MK decision 26/PUU-XXI/2023 sets 31 December 2026 as the latest staged-transfer deadline for Tax Court organizational, administrative and financial supervision to the Supreme Court. Because the deadline is reached on this registry date, the actual implementation status must be checked with official MA/Ministry sources; do not infer that the transfer is complete.
+- MK decision 33/PUU-XXII/2024 is recorded as rejecting a petition challenging UU 14/2002; obtain the signed decision and identify the exact provisions before using it as a precedent.
+- The MA compilation of SEMA 2/2019 records a chamber formulation about tax assessments after a final criminal tax judgment. Archive the original SEMA and the full cited case record before relying on the summary.
+- SK Panitera 1467A/2025 is currently represented by an official MA announcement; the signed SK binary remains pending.
+- MA annual report statistics are aggregate context for case-library prioritization, not legal authority and not a substitute for individual tax-court decisions.
 ## 2026-12-31 source-coverage expansion
 
 The registry was expanded after reviewing official DJP, JDIH Kementerian Keuangan, and JDIH BPK materials. It now explicitly includes the three core base acts — UU KUP 6/1983, UU PPh 7/1983, and UU PPN 8/1983 — with amendment chains recorded for KUP, PPh, and PPN. The amendment lists include UU 9/1994, UU 16/2000, UU 28/2007, UU 16/2009, UU 7/1991, UU 10/1994, UU 17/2000, UU 36/2008, UU 11/1994, UU 18/2000, UU 42/2009, UU 11/2020, UU 7/2021, Perpu 2/2022, and UU 6/2023 as applicable to each base act. These instruments are mapped as relationships but not all have separate archived source records yet. Newly catalogued 2026 instruments include:
