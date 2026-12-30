@@ -19,6 +19,28 @@ from rag_ingest import (
 
 
 class RAGIngestionTests(unittest.TestCase):
+    def test_problem_solving_scenarios_are_synthetic_and_not_production_eligible(self):
+        root = Path(__file__).resolve().parent.parent
+        registry = json.loads(
+            (root / "knowledge/tax/registry/source-registry.json").read_text(encoding="utf-8")
+        )
+        source_ids = {item["source_id"] for item in registry["sources"]}
+        scenarios = [
+            json.loads(line)
+            for line in (root / "knowledge/tax/cases/problem-solving-scenarios.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.strip()
+        ]
+        self.assertEqual(len(scenarios), 20)
+        for scenario in scenarios:
+            self.assertFalse(scenario["is_real_case"])
+            self.assertFalse(scenario["production_eligible"])
+            self.assertEqual(
+                scenario["gold_answer_status"],
+                "not_written_requires_primary_source_article_mapping",
+            )
+            self.assertTrue(set(scenario["target_source_ids"]).issubset(source_ids))
     def test_official_tax_registry_and_case_index_integrity(self):
         root = Path(__file__).resolve().parent.parent
         registry = json.loads(
