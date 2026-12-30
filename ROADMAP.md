@@ -7,7 +7,7 @@ Product: Standalone Lumivara operational application for Supplier Alkes and CADA
 
 ## LATEST REMEDIATION EXECUTION — P0/P1 (2026-12-30)
 
-**Target:** `saintmi/lumivara` / existing `main` only. Latest source-tested SHA: `07f150e1f3573377eb2d8627ac312afe2617afc7`. The roadmap-only follow-up commit is `2d8ddb5f2bf0c90c9779e8cffe5381f462396ad6`.
+**Target:** `saintmi/lumivara` / existing `main` only. Latest source-tested SHA: `07f150e1f3573377eb2d8627ac312afe2617afc7`. Latest roadmap update commit: `de2e84afc14b0f80966b5155c1f947e455d0faa6`.
 
 **CI acceptance on the exact source-tested SHA:**
 - App CI #1011: https://github.com/saintmi/lumivara/actions/runs/52679839863 — **PASS**
