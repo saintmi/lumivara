@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-31 (RAG ingestion remediation, official tax-source expansion, Gemini adapter; CI/live-model acceptance pending)
+Last updated: 2026-12-31 (RAG chunker remediation, Gemini API safety, expanded tax sources; CI #1105 pending)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -6006,3 +6006,38 @@ At minimum, test:
 7. Do not ingest into production Neon or claim final acceptance until Owner authorization, complete source verification and all acceptance gates are satisfied.
 
 **Current verdict:** ingestion remediation and Gemini adapter implementation are in progress; source-discovery coverage improved from 7 to 13 registry entries. RAG production acceptance, complete current-law corpus, verified case/problem-solving library, 300-case benchmark and live Gemini model acceptance remain **NOT PASSED**.
+## RAG / TAX INTELLIGENCE — LATEST AUDIT EVIDENCE (2026-12-31)
+
+### Corpus preflight evidence and chunker correction
+
+- The first two-division preflight run discovered 31 metadata files. All 31 were eligible for Supplier Alkes; 25/31 were eligible for CADAS. The remaining six were excluded as Supplier Alkes-specific scope; there were no missing-source or invalid-scope errors.
+- That run reported 1,021,601 source bytes / 49,415 chunks for Supplier Alkes and 994,965 bytes / 48,563 chunks for CADAS. These counts were rejected as pathological micro-chunking, not accepted as a good result.
+- Root cause: the chunker repeated an unbounded preamble as context for every section, so a long preamble could produce tiny character-sized chunks. The chunker was rewritten to retain only a bounded title/metadata prefix, treat the remaining preamble as chunkable content, preserve active article headings, and enforce max chunk length.
+- Added regression assertions that chunk lengths do not exceed the configured bound and that total chunk count stays below 1% of source bytes (source_bytes // 100). Latest rerun is pending; do not publish the new chunk count until CI completes.
+- The source checksum in preflight now hashes raw source bytes, not decoded text. Retrieval SQL in the ingestion helper now excludes stale document-version chunks.
+- `knowledge/README.md` now records 31 discovered metadata files and the actual division preflight eligibility, rather than the earlier unsupported count of 33.
+
+### Gemini model adapter and API route
+
+- Added the authenticated `POST /v1/{division}/tax/ask` route. It requires explicit per-request external-processing consent and a declaration that the question/data are synthetic or anonymized. It retrieves evidence through the division-scoped PostgreSQL RAG function; if no evidence is found, it abstains and does not call Gemini.
+- The route returns only citations referenced by the model answer. It explicitly reports that retrieval currently resolves documents effective today only; historical tax-period version resolution remains unsupported and the model prompt is instructed to abstain on historical-period questions.
+- The Gemini adapter now uses `gemini-3.8-flash` through the Interactions API, sets `store=false` and `stream=false`, parses `output_text`/`steps[].model_output`, rejects incomplete responses, and rejects answers without valid `[EVIDENCE n]` references.
+- Offline tests use mocked responses only. No live model call has been made and no API key has been read, logged, or changed.
+
+### Official legal-source registry expansion
+
+- `knowledge/tax/registry/source-registry.json` now contains 16 records.
+- Added base PPh Law 7/1983 and PPN Law 8/1983, with their BPK-listed amendment relationships. KUP Law 6/1983 amendment relationships were also expanded to include UU 9/1994, UU 16/2000, UU 28/2007, UU 16/2009, UU 11/2020, UU 7/2021, Perpu 2/2022 and UU 6/2023 as applicable.
+- Added 2026 instruments PMK 71, PMK 28, PMK 1, PMK 49, PMK 44, PER-8/PJ and PMK 5. PMK 5 is explicitly classified as a narrow Sumatra disaster donation VAT incentive, not a general donation exemption.
+- Official BPK metadata records PMK 71/2026 effective 2 October 2026, PMK 28/2026 effective 1 May 2026, PMK 1/2026 effective 22 January 2026, PMK 44/2026 effective 6 July 2026 and PMK 5/2026 effective 19 February 2026. PMK 49/2026 and PER-8/PJ/2026 effective-date/source-binary verification remain open.
+- These are registry additions only. The canonical binaries/checksums remain 0; complete article-level amendment mapping and production-ready legal chunks remain 0. The registry does not yet contain every historical amendment as a separate archived source record.
+
+### CI status for latest exact main SHA
+
+- Latest exact main SHA: `d27b3189469d0738e317ba47212d54561f366256`.
+- App CI #1105: [pending](https://github.com/saintmi/lumivara/actions/runs/52797209641).
+- Backup/restore smoke for the same SHA: [PASS](https://github.com/saintmi/lumivara/actions/runs/52797209685).
+- Earlier App CI on SHA `3a65bd0...` passed PostgreSQL 18/RAG SQL checks and both new offline test scripts (12 RAG tests and 5 Gemini adapter tests), but Ruff lint failed with four fixable issues. Those issues were corrected afterward; the latest clean Ruff/format result is pending.
+- No production database ingestion, production schema mutation, live Gemini request, or Vercel check/deployment was performed.
+
+**Current status:** ingestion source/scope preflight is implemented; bounded structural chunker and Gemini route are implemented but awaiting latest CI. RAG legal completeness, case/problem-solving corpus, 300-scenario golden benchmark and live Gemini acceptance remain **NOT FINAL-ACCEPTED**.
