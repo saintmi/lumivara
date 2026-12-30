@@ -57,8 +57,7 @@ def build_grounded_input(question: str, evidence: list[dict[str, Any]]) -> str:
         "If no source supports a conclusion, abstain rather than guessing. "
         "Do not calculate a tax amount unless all required inputs and the applicable rule are present.\n\n"
         f"USER QUESTION:\n{question.strip()}\n\n"
-        "RETRIEVED EVIDENCE:\n"
-        + "\n\n".join(blocks)
+        "RETRIEVED EVIDENCE:\n" + "\n\n".join(blocks)
     )
 
 
@@ -124,16 +123,11 @@ def generate_grounded_tax_answer(
     if not isinstance(payload, dict):
         raise GeminiTaxError("Gemini API response has an unexpected shape")
     if payload.get("status") not in (None, "completed"):
-        raise GeminiTaxError(
-            f"Gemini API did not complete the response: {payload.get('status')}"
-        )
+        raise GeminiTaxError(f"Gemini API did not complete the response: {payload.get('status')}")
     answer = _extract_output_text(payload)
     if not answer:
         raise GeminiTaxError("Gemini API returned no text answer")
-    citation_indices = {
-        int(match)
-        for match in re.findall(r"\[EVIDENCE\s+(\d+)\]", answer)
-    }
+    citation_indices = {int(match) for match in re.findall(r"\[EVIDENCE\s+(\d+)\]", answer)}
     if not citation_indices or any(
         index < 1 or index > len(evidence[:8]) for index in citation_indices
     ):
