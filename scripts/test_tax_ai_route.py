@@ -85,6 +85,32 @@ class TaxAIRouteTests(unittest.TestCase):
         self.assertEqual(raised.exception.status_code, 422)
         connect.assert_not_called()
 
+    def test_historical_tax_period_abstains_before_retrieval_and_gemini(self):
+        request = main.TaxQuestionRequest(
+            question="Bagaimana PPh Badan untuk Tahun Pajak 2025?",
+            allow_external_processing=True,
+            data_is_synthetic_or_anonymized=True,
+        )
+        with (
+            patch.object(main, "current_user", return_value={"subject": "synthetic-test-user"}),
+            patch.object(main.psycopg, "connect") as connect,
+            patch.object(main, "generate_grounded_tax_answer") as generate,
+        ):
+            result = main.ask_tax_intelligence("supplier_alkes", request, self.claims)
+        self.assertEqual(result["status"], "unsupported_historical_period")
+        connect.assert_not_called()
+        generate.assert_not_called()
+
+    def test_law_year_is_not_mistaken_for_historical_tax_period(self):
+        self.assertFalse(
+            main._mentions_historical_tax_period("Apa perubahan UU 7 Tahun 2021?", current_year=2026)
+        )
+        self.assertTrue(
+            main._mentions_historical_tax_period(
+                "Hitung PPh untuk Masa Pajak Desember 2025?", current_year=2026
+            )
+        )
+
     def test_no_public_regulation_means_no_gemini_call(self):
         patches = self._patch_identity_and_db([self.internal_sop])
         with (
