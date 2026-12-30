@@ -814,6 +814,38 @@
       "capture_status": "official_DJP_full_text_page_reviewed; attachment_checksum_pending",
       "extraction_status": "not_yet_chunked",
       "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-MA-2239-K-PID-SUS-2012",
+      "title": "Putusan Mahkamah Agung Nomor 2239 K/PID.SUS/2012 — perkara tindak pidana perpajakan Asian Agri Group",
+      "document_type": "putusan_MA",
+      "number": "2239 K/PID.SUS/2012",
+      "year": 2012,
+      "issuer": "Mahkamah Agung Republik Indonesia",
+      "decision_date": "2012-12-18",
+      "official_url": "https://kepaniteraan.mahkamahagung.go.id/images/peraturan/putusan_asianagri.pdf",
+      "topics": [
+        "PPh_badan",
+        "SPT_tidak_benar",
+        "tindak_pidana_perpajakan",
+        "pertanggungjawaban_pidana",
+        "self_assessment"
+      ],
+      "legal_status": "final_supreme_court_criminal_decision; historical_case_law",
+      "status_note": "Putusan kasasi final pada perkara pidana tertentu, berkaitan dengan penyampaian SPT yang tidak benar/tidak lengkap untuk periode historis. Hukum materiil dan fakta perkara harus dibaca menurut periode 2002-2005 dan UU KUP yang berlaku saat itu. Bukan pedoman tarif atau prosedur pajak masa kini; jangan generalisasi amar/pertimbangan ke sengketa administrasi biasa.",
+      "relationships": [
+        {
+          "type": "applies_historical_law",
+          "document": "UU KUP sebagaimana berlaku pada masa pajak 2002-2005; UU 6/1983 jo. UU 16/2000"
+        },
+        {
+          "type": "case_subject",
+          "document": "Asian Agri Group / Suwir Laut"
+        }
+      ],
+      "capture_status": "official_MA_full_text_PDF_locator_verified; binary_not_archived; checksum_pending",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
     }
   ],
   "excluded_from_current_law_retrieval": [
