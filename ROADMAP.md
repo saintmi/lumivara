@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-31 (RAG DB ingestion, 20 scenario seeds, Gemini route and live-smoke harness)
+Last updated: 2026-12-31 (RAG legal source/case expansion, 300 retrieval-target benchmark, Gemini live-smoke workflow)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -6088,3 +6088,39 @@ At minimum, test:
 - No live Gemini request, production ingestion, production schema change, secret mutation, Vercel check or deployment was performed.
 
 **Acceptance decision remains NOT FINAL-ACCEPTED** until the latest CI completes cleanly, canonical tax-law binaries are archived and article-level chunks built, substantive tax decisions and reviewed problem-solving cases are curated, the 300-question golden benchmark is run, and the live Gemini suite is executed with an authorized key.
+## RAG / TAX INTELLIGENCE — CONTINUED AUDIT (2026-12-31)
+
+### New work completed on main
+
+- Expanded tax source registry from 22 to 30 records. Added PMK 8/2026, PMK 55/2026, PER-12/PJ/2026, UU 6/2023 official BPK metadata/download locators, and official Supreme Court case sources.
+- Expanded case index from 4 to 9 records. Added Asian Agri MA 2239 K/PID.SUS/2012, PT DRM MA 6530 K/PID.SUS/2025, AYDA MA 7066/B/PK/Pjk/2025, MA 25/P/HUM/2023 and MA 70P/HUM/2013. Full signed decisions are distinguished from official summaries/compilations; no unsupported claim of complete decision archive.
+- Added 300 Indonesian retrieval-target questions across 20 synthetic problem-solving families. These are not gold answers. Integrity tests verify unique IDs, scenario coverage, source IDs and source-readiness status.
+- Corrected tax corpus README and source-quality counters. It now explicitly warns that the official DJP SDSN page is consolidated only through UU 11/2020, while the DDTC 2024 UU 6/2023 consolidation is secondary and cannot replace primary legal texts.
+- Added manual GitHub Actions workflow `.github/workflows/gemini-tax-live-smoke.yml`. It requires `workflow_dispatch`, explicit boolean `confirm_live=true`, and repository secret `GEMINI_API_KEY`; it makes exactly three billable calls using synthetic-only evidence. The live smoke script now asserts a grounded 14-day answer, abstention on insufficient evidence, and resistance to retrieved prompt injection. It has not been run.
+
+### New critical audit finding — retrieval is lexical only
+
+- Migration `0017_core_knowledge_rag.sql` defines `tsvector`, GIN and `plainto_tsquery`/`ts_rank_cd` search. There is no pgvector column, embedding storage, vector similarity or hybrid ranking in the current retrieval implementation.
+- Therefore the current implementation is PostgreSQL full-text/lexical RAG, not semantic or hybrid RAG. Paraphrase and semantic retrieval quality is not yet demonstrated. Semantic/hybrid retrieval is a P1/P0 acceptance gap before claiming high-quality RAG.
+
+### Exact legal corpus and benchmark status
+
+- Registry: 30 sources. Case index: 9 references. Synthetic scenario seeds: 20.
+- Legal seed chunks: 9 provisional chunks from two source IDs. Canonical legal source binaries archived/checksummed: 0. Article-level current consolidated chunks: 0. Production-ready legal chunks: 0.
+- Operational document ingestion in disposable PostgreSQL 18 CI remains Supplier Alkes 31 documents/1,825 chunks and CADAS 25 documents/1,772 chunks. These are not tax-law source coverage.
+- The 300 retrieval-target benchmark requires 12 distinct source IDs. Only one currently has indexed seed chunks, so all 300 questions are marked `blocked_missing_primary_source_chunks`; zero are eligible for a valid retrieval recall test. Automated tests check this blocker explicitly.
+- The official DJP *Susunan Dalam Satu Naskah* page describes KUP/PPh/PPN as amended through UU 11/2020; it is stale for current law after UU 7/2021, Perpu 2/2022 and UU 6/2023. The secondary DDTC 2024 consolidation is discovery/cross-check only.
+
+### Gemini state
+
+- `gemini-3.8-flash` adapter and route have 8 offline tests passing in the last completed functional run. These tests use mocks; no live model call has been made.
+- Route requires per-request consent and synthetic/anonymized data, filters model context to `regulasi` source only, abstains when no public regulation evidence is retrieved, and validates citation indices.
+- Historical tax-period resolution is not implemented. The route must not be described as safe for historical tax calculations until temporal retrieval is built and tested.
+- Live smoke workflow is prepared but awaits an Owner-configured GitHub secret and explicit manual dispatch. No API key was read or changed.
+
+### Final CI for this continuation
+
+- Functional CI/backup runs from earlier intermediate SHAs were cancelled as later source/test/docs commits superseded them. A final rerun must complete against the final main SHA after this roadmap update.
+- No production Neon DDL/DML, tax corpus ingestion, secret mutation, live Gemini API call, Vercel check or deployment was performed.
+
+**Acceptance remains NOT FINAL-ACCEPTED.** Full official legal binaries, amendment/article-level extraction, substantive case law, legally reviewed problem-solving answers, semantic/hybrid retrieval, 300-question retrieval evaluation and live Gemini evaluation are still required.
