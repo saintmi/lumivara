@@ -7,15 +7,16 @@ Product: Standalone Lumivara operational application for Supplier Alkes and CADA
 
 ## LATEST REMEDIATION EXECUTION — P0/P1 (2026-12-30)
 
-**Target:** `saintmi/lumivara` / existing `main` only. Source remediation snapshot: `57fe7282389e75af0b24e7284ef36e0533f67f9b`.
+**Target:** `saintmi/lumivara` / existing `main` only. Latest source-tested SHA: `07f150e1f3573377eb2d8627ac312afe2617afc7`. The roadmap-only follow-up commit is `2d8ddb5f2bf0c90c9779e8cffe5381f462396ad6`.
 
-**CI acceptance:** latest complete CI on that source snapshot passed:
-- App CI: https://github.com/saintmi/lumivara/actions/runs/52652807969
-- Synthetic backup/restore smoke test: https://github.com/saintmi/lumivara/actions/runs/52652808029
+**CI acceptance on the exact source-tested SHA:**
+- App CI #1011: https://github.com/saintmi/lumivara/actions/runs/52679839863 — **PASS**
+- Synthetic backup/restore #156: https://github.com/saintmi/lumivara/actions/runs/52679839910 — **PASS**
 - PostgreSQL 18 applied all 21 ordered migrations to an empty disposable database.
-- All 19 SQL acceptance tests and PostgreSQL-backed workflow integration tests passed, including the new journal-line legal-entity composite-FK test.
-- Browser Owner/division flows, workflow route/idempotency checks, Ruff lint and Ruff format check passed.
-- These are CI/test-database results only. They do not authorize or prove production deployment, production migration or real-world Owner MFA UAT.
+- SQL acceptance tests and PostgreSQL-backed workflow integration tests passed, including finance legal-entity composite-FK checks.
+- Owner cleanup guard passed both replacement-Owner and last-Owner-preservation scenarios.
+- Browser Owner/division flows, workflow route/idempotency checks, secret scanning, dependency audit/SBOM, Ruff lint and Ruff format check passed.
+- These are CI/test-database results only. They do not authorize or prove production deployment, production migration, production backup/restore or real-world Owner MFA UAT.
 
 ### Completed source changes
 
@@ -42,7 +43,7 @@ Before any production migration, review and approve this sequence:
 
 1. Reconfirm the target project, the sole production branch `main`, PostgreSQL 18 version, current migration catalog and absence of unexpected branches or drift. Do not target the POC project.
 2. Take a fresh production backup and verify that it can be decrypted and restored to an isolated PostgreSQL 18 test target. The CI backup/restore workflow is synthetic and is not a production backup or restore rehearsal.
-3. Run read-only preflight checks for existing journal-line orphans, division/legal-entity mismatches, migration catalog/checksum drift, required role membership, RLS/FORCE RLS and grants. Stop if any journal line references an account whose division or legal entity differs from its journal header; reconcile data before applying migration 0021.
+3. Provision and verify a real active replacement Owner with Owner membership in both Supplier Alkes and CADAS before starting the migration sequence; migration 0018 now fails closed without it. Then run read-only preflight checks for existing journal-line orphans, division/legal-entity mismatches, migration catalog/checksum drift, required role membership, RLS/FORCE RLS and grants. Stop if any journal line references an account whose division or legal entity differs from its journal header; reconcile data before applying migration 0021.
 4. Review the exact ordered pending migration set and its checksums. Apply only through the approved migration runner, in order, after explicit Owner approval. Do not run a partial or manually edited subset.
 5. Run post-migration checks for the complete 21-migration catalog, all composite constraints, role privileges, RLS isolation, readiness and application smoke tests. Record the exact production migration result and backup/restore evidence.
 6. Keep legal/tax values and real accounting postings out of the migration. Configure those separately through the authenticated UI after the database migration is accepted.
