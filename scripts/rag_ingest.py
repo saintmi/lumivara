@@ -211,8 +211,12 @@ def ingest_documents(dsn: str, role: str, division: str | None = None) -> dict[s
                 raise ValueError("unsupported database role")
             conn.execute(f"SET ROLE {role}")
 
+            if division not in ALLOWED_ROLES or ALLOWED_ROLES[division] != role:
+                raise ValueError("database role does not match requested division")
+
             for meta_path, metadata in documents:
                 doc_key = metadata.get("document_id")
+                doc_id = str(doc_key or "unknown")
                 title = metadata.get("title", str(doc_key or "Untitled document"))
                 try:
                     target_division = resolve_document_scope(metadata, division)
