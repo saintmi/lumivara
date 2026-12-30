@@ -111,9 +111,7 @@ class TaxAIRouteTests(unittest.TestCase):
             patches[0],
             patches[1],
             patches[2],
-            patch.object(
-                main, "generate_grounded_tax_answer", return_value=generated
-            ) as generate,
+            patch.object(main, "generate_grounded_tax_answer", return_value=generated) as generate,
         ):
             result = main.ask_tax_intelligence("supplier_alkes", self.request, self.claims)
         evidence = generate.call_args.args[1]
