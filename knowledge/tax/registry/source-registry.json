@@ -545,6 +545,173 @@
       "capture_status": "official_BPK_metadata_reviewed; canonical_binary_not_archived",
       "extraction_status": "not_yet_chunked",
       "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-UU-14-2002-PP",
+      "title": "Undang-Undang Nomor 14 Tahun 2002 tentang Pengadilan Pajak",
+      "document_type": "UU",
+      "number": "14",
+      "year": 2002,
+      "issuer": "Pemerintah Republik Indonesia",
+      "published_date": "2002-04-12",
+      "effective_date": "2002-04-12",
+      "official_url": "https://peraturan.bpk.go.id/Details/44449/uu-no-14-tahun-2002",
+      "topics": [
+        "sengketa_pajak",
+        "keberatan",
+        "banding",
+        "gugatan",
+        "peninjauan_kembali",
+        "pengadilan_pajak"
+      ],
+      "legal_status": "active_base_act_with_constitutional_interpretations",
+      "status_note": "JDIH BPK records UU 14/2002 in force and lists constitutional decisions 6/PUU-XIV/2016, 10/PUU-XVIII/2020 and 26/PUU-XXI/2023 affecting selected provisions. The implementation deadline in MK 26/PUU-XXI/2023 (31 December 2026) is reached on this registry date; verify actual organizational/administrative/financial transfer status from official MA and Ministry sources before answering.",
+      "relationships": [
+        {
+          "type": "interpreted_by",
+          "documents": [
+            "Putusan MK 6/PUU-XIV/2016",
+            "Putusan MK 10/PUU-XVIII/2020",
+            "Putusan MK 26/PUU-XXI/2023",
+            "Putusan MK 33/PUU-XXII/2024"
+          ]
+        }
+      ],
+      "capture_status": "official_BPK_metadata_and_reviewed_decision_index; canonical_binary_not_archived",
+      "extraction_status": "not_yet_extracted_or_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-MK-26-PUU-XXI-2023",
+      "title": "Putusan Mahkamah Konstitusi Nomor 26/PUU-XXI/2023 tentang Pembinaan Organisasi, Administrasi, dan Keuangan Pengadilan Pajak",
+      "document_type": "putusan_MK",
+      "number": "26/PUU-XXI",
+      "year": 2023,
+      "issuer": "Mahkamah Konstitusi Republik Indonesia",
+      "decision_date": "2023-05-25",
+      "official_url": "https://www.mkri.id/perkara/persidangan/putusan?search=26%2FPUU-XXI%2F2023",
+      "topics": [
+        "Pengadilan_Pajak",
+        "Pasal_5_ayat_2_UU14_2002",
+        "one_roof_system",
+        "MA"
+      ],
+      "legal_status": "final_decision_conditional_interpretation; implementation_deadline_2026-12-31",
+      "status_note": "The Court conditionally invalidated the phrase Departemen Keuangan in Article 5(2) UU 14/2002 unless interpreted as Mahkamah Agung, with staged implementation no later than 31 December 2026. The actual implementation status as of the deadline must be verified; do not assume completion.",
+      "relationships": [
+        {
+          "type": "interprets",
+          "document": "Pasal 5 ayat (2) UU 14 Tahun 2002"
+        }
+      ],
+      "capture_status": "official_MK_decision_index_and_summary_reviewed; signed_decision_binary_not_archived",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-MK-33-PUU-XXII-2024",
+      "title": "Putusan Mahkamah Konstitusi Nomor 33/PUU-XXII/2024 tentang Pengujian UU Pengadilan Pajak",
+      "document_type": "putusan_MK",
+      "number": "33/PUU-XXII",
+      "year": 2024,
+      "issuer": "Mahkamah Konstitusi Republik Indonesia",
+      "decision_date": "2024-07-15",
+      "official_url": "https://www.mkri.id/perkara/persidangan/putusan?search=33%2FPUU-XXII%2F2024",
+      "topics": [
+        "Pengadilan_Pajak",
+        "uji_materiil",
+        "sengketa_pajak"
+      ],
+      "legal_status": "petition_rejected_per_official_MK_index",
+      "status_note": "Official MK index records rejection of the petition challenging UU 14/2002. Acquire the signed decision and identify the precise provisions/grounds before using as a precedent; a rejected petition is not a blanket validation of every provision.",
+      "relationships": [
+        {
+          "type": "reviewed",
+          "document": "UU 14 Tahun 2002"
+        }
+      ],
+      "capture_status": "official_MK_case_index_reviewed; signed_decision_binary_not_archived",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-MA-SEMA-2-2019-TAX",
+      "title": "Rumusan Kamar Tata Usaha Negara dalam SEMA Nomor 2 Tahun 2019 tentang Penerbitan Ketetapan Pajak Setelah Putusan Pidana Perpajakan (sebagaimana dikompilasi MA 2025)",
+      "document_type": "SEMA_and_MA_compilation",
+      "number": "2",
+      "year": 2019,
+      "issuer": "Mahkamah Agung Republik Indonesia",
+      "official_url": "https://kepaniteraan.mahkamahagung.go.id/images/artikel/Buku_Kompilasi_Rapat_Pleno_edisi_11_2025.pdf#page=257",
+      "topics": [
+        "sengketa_pajak",
+        "ketetapan_pajak",
+        "putusan_pidana_pajak",
+        "KUP"
+      ],
+      "legal_status": "official_MA_compilation_reviewed; original_SEMA_binary_pending",
+      "status_note": "The 2025 official MA compilation records the chamber formulation that a tax assessment may still be issued where tax obligations remain after a final criminal tax judgment; the principles litis finiri oportet and ultimum remedium are not absolute in that context. Archive the original SEMA and full case references before treating this as a complete precedent.",
+      "relationships": [
+        {
+          "type": "interprets",
+          "document": "SEMA 2 Tahun 2019"
+        }
+      ],
+      "capture_status": "official_MA_compilation_reviewed; original_source_binary_not_archived",
+      "extraction_status": "summary_not_article_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-MA-SK-1467A-2025",
+      "title": "SK Panitera Mahkamah Agung Nomor 1467A/PAN/HK2.7/SK/XII/2025 tentang Petunjuk Administrasi Upaya Hukum Peninjauan Kembali Putusan Pengadilan Pajak melalui e-Tax Court",
+      "document_type": "administrative_guidance_MA",
+      "number": "1467A/PAN/HK2.7/SK/XII",
+      "year": 2025,
+      "issuer": "Panitera Mahkamah Agung Republik Indonesia",
+      "decision_date": "2025-12-01",
+      "official_url": "https://kepaniteraan.mahkamahagung.go.id/id/registry-news/2701-permohonan-pk-pajak-ma-dapat-menerima-berkas-elektronik-bundel-a-dari-e-tax-court",
+      "topics": [
+        "peninjauan_kembali",
+        "e_Tax_Court",
+        "administrasi_sengketa_pajak",
+        "berkas_elektronik"
+      ],
+      "legal_status": "official_MA_announcement_reviewed; signed_SK_binary_pending",
+      "status_note": "MA announcement dated 18 December 2025 explains transitional electronic bundle filing for PK tax decisions under SK 1467A dated 1 December 2025. The announcement is not a substitute for the signed SK; archive and extract the operative instrument.",
+      "relationships": [
+        {
+          "type": "implements",
+          "document": "administrasi PK putusan Pengadilan Pajak melalui e-Tax Court"
+        }
+      ],
+      "capture_status": "official_MA_announcement_reviewed; signed_SK_binary_not_archived",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-MA-ANNUAL-REPORT-2025",
+      "title": "Laporan Tahunan Mahkamah Agung Republik Indonesia Tahun 2025 — Statistik Perkara Pengadilan Pajak",
+      "document_type": "official_case_statistics",
+      "year": 2025,
+      "issuer": "Mahkamah Agung Republik Indonesia",
+      "official_url": "https://kepaniteraan.mahkamahagung.go.id/images/laporan_tahunan/FA_LAPTAH_2025.pdf#page=96",
+      "topics": [
+        "statistik_sengketa_pajak",
+        "prioritas_korpus_kasus",
+        "banding",
+        "gugatan",
+        "peninjauan_kembali"
+      ],
+      "legal_status": "official_aggregate_statistics_not_precedent",
+      "status_note": "The report records 15,333 tax-court decisions in 2025 and 7,500 PK submissions received by MA. These aggregate statistics can guide case-library coverage priorities but must never be used as legal authority or substituted for individual decisions.",
+      "relationships": [
+        {
+          "type": "statistical_context_for",
+          "document": "korpus kasus sengketa pajak"
+        }
+      ],
+      "capture_status": "official_MA_annual_report_reviewed; PDF_checksum_pending",
+      "extraction_status": "aggregate_statistics_not_case_chunks",
+      "review_required": true
     }
   ],
   "excluded_from_current_law_retrieval": [
