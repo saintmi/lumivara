@@ -223,7 +223,17 @@ def main() -> None:
                 if message.type == "error":
                     print("BROWSER CONSOLE ERROR:", message.text)
 
+            def log_http_response(response) -> None:
+                if response.status >= 400:
+                    print(
+                        "BROWSER HTTP RESPONSE:",
+                        response.status,
+                        response.request.method,
+                        response.url,
+                    )
+
             page.on("console", log_console)
+            page.on("response", log_http_response)
             page.route("**/lumivara/auth/**", auth_mock)
             page.route("**/v1/**", api_mock)
             base_url = f"http://127.0.0.1:{server.server_port}"
