@@ -221,7 +221,7 @@ def preflight_corpus(division: str) -> dict[str, Any]:
                 "document_key": doc_key,
                 "division": scope,
                 "source_path": str(source_path.relative_to(REPOSITORY_ROOT)),
-                "source_sha256": compute_content_hash(source_text),
+                "source_sha256": hashlib.sha256(source_bytes).hexdigest(),
                 "content_sha256": compute_content_hash(full_content),
                 "chunk_count": len(chunks),
             })
@@ -472,7 +472,7 @@ def search_documents(
                             'MaxFragments=1, MinWords=20, MaxWords=40') AS snippet,
                 ts_rank_cd(c.tsv, plainto_tsquery('simple', %s)) AS rank
             FROM knowledge.document_chunks c
-            JOIN knowledge.documents d ON d.id = c.document_id
+            JOIN knowledge.documents d ON d.id = c.document_id AND d.current_version_no = c.version_no
             WHERE d.division_id = (SELECT id FROM core.divisions WHERE code = %s)
               AND d.status = 'active'
               AND d.effective_date <= CURRENT_DATE
