@@ -712,6 +712,104 @@
       "capture_status": "official_MA_annual_report_reviewed; PDF_checksum_pending",
       "extraction_status": "aggregate_statistics_not_case_chunks",
       "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-PMK-8-2026",
+      "title": "Peraturan Menteri Keuangan Nomor 8 Tahun 2026 tentang Perubahan atas PMK 228/PMK.03/2017 mengenai rincian jenis data dan informasi serta tata cara penyampaian data dan informasi perpajakan",
+      "document_type": "PMK",
+      "number": "8",
+      "year": 2026,
+      "issuer": "Kementerian Keuangan Republik Indonesia",
+      "published_date": "2026-02-27",
+      "effective_date": "2026-02-27",
+      "official_url": "https://www.jdih.kemenkeu.go.id/dok/pmk-8-tahun-2026/overview",
+      "topics": [
+        "KUP",
+        "data_perpajakan",
+        "pertukaran_data",
+        "kerahasiaan_data",
+        "pelaporan"
+      ],
+      "legal_status": "active_per_official_JDIH_metadata",
+      "status_note": "Mengubah PMK 228/PMK.03/2017. Relevan untuk kontrol data perpajakan, permintaan/penyampaian informasi, dan tata kelola data. Ambil naskah resmi dan petakan pasal/lampiran sebelum retrieval.",
+      "relationships": [
+        {
+          "type": "amends",
+          "document": "PMK 228/PMK.03/2017"
+        }
+      ],
+      "capture_status": "official_JDIH_metadata_reviewed; canonical_binary_not_archived",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-PMK-55-2026",
+      "title": "Peraturan Menteri Keuangan Nomor 55 Tahun 2026 tentang Konsultan Pajak dan Pihak Lain yang Bertindak sebagai Kuasa Wajib Pajak",
+      "document_type": "PMK",
+      "number": "55",
+      "year": 2026,
+      "issuer": "Kementerian Keuangan Republik Indonesia",
+      "published_date": "2026-08-24",
+      "effective_date": "2026-08-24",
+      "official_url": "https://jdih.kemenkeu.go.id/dok/pmk-55-tahun-2026",
+      "topics": [
+        "KUP",
+        "kuasa_wajib_pajak",
+        "konsultan_pajak",
+        "representasi",
+        "sengketa_pajak"
+      ],
+      "legal_status": "active_per_official_JDIH_metadata",
+      "status_note": "PMK 55/2026 mencabut PMK 111/PMK.03/2014 dan PMK 175/PMK.01/2022. Produk terkait PMK 44/2026; hubungan dan pembagian ruang lingkup harus dipetakan dari naskah lengkap.",
+      "relationships": [
+        {
+          "type": "repeals",
+          "documents": [
+            "PMK 111/PMK.03/2014",
+            "PMK 175/PMK.01/2022"
+          ]
+        },
+        {
+          "type": "related_to",
+          "document": "PMK 44 Tahun 2026"
+        }
+      ],
+      "capture_status": "official_JDIH_metadata_reviewed; canonical_binary_not_archived",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-PER-12-PJ-2026",
+      "title": "Peraturan Direktur Jenderal Pajak Nomor PER-12/PJ/2026 tentang Perubahan atas PER-11/PJ/2025 mengenai Ketentuan Pelaporan PPh, PPN, PPnBM, dan Bea Meterai dalam rangka PSIAP",
+      "document_type": "PER-DJP",
+      "number": "PER-12/PJ/2026",
+      "year": 2026,
+      "issuer": "Direktorat Jenderal Pajak",
+      "published_date": "2026-09-28",
+      "effective_date": "2026-10-01",
+      "official_url": "https://pajak.go.id/id/peraturan/yNdK4DJlB8-per-12-pj-2026",
+      "topics": [
+        "PPh21",
+        "PPh26",
+        "PPh_unifikasi",
+        "PPN",
+        "PPnBM",
+        "bea_meterai",
+        "Coretax",
+        "pembetulan_SPT",
+        "bukti_potong"
+      ],
+      "legal_status": "active_per_official_DJP_text; effective_2026-10-01",
+      "status_note": "Mengubah PER-11/PJ/2025. Cakupan termasuk pembetulan SPT Masa PPh 21/26, PPh Unifikasi, SPT Masa PPN, SPT Tahunan OP/Badan, dan pengaturan BUPOT. Naskah dan lampiran harus diekstrak utuh; jangan mengganti naskah primer dengan materi sosialisasi.",
+      "relationships": [
+        {
+          "type": "amends",
+          "document": "PER-11/PJ/2025"
+        }
+      ],
+      "capture_status": "official_DJP_full_text_page_reviewed; attachment_checksum_pending",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
     }
   ],
   "excluded_from_current_law_retrieval": [
