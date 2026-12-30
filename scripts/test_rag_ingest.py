@@ -7,11 +7,11 @@ import unittest
 
 from rag_ingest import (
     REPOSITORY_ROOT,
+    classify_source,
     chunk_text,
+    preflight_corpus,
     resolve_document_scope,
     resolve_source_path,
-    classify_source,
-    preflight_corpus,
     stable_document_uuid,
 )
 
@@ -20,7 +20,8 @@ class RAGIngestionTests(unittest.TestCase):
     def test_repository_relative_source_resolves_from_repo_root(self):
         meta = REPOSITORY_ROOT / "knowledge/tax/doc-019_collections_tax.meta.json"
         source = resolve_source_path(meta, "docs/P3-05_COLLECTIONS_TAX.md")
-        self.assertEqual(source, (REPOSITORY_ROOT / "docs/P3-05_COLLECTIONS_TAX.md").resolve())
+        expected = (REPOSITORY_ROOT / "docs/P3-05_COLLECTIONS_TAX.md").resolve()
+        self.assertEqual(source, expected)
         self.assertTrue(source.read_text(encoding="utf-8").strip())
 
     def test_source_path_traversal_is_rejected(self):
@@ -35,14 +36,18 @@ class RAGIngestionTests(unittest.TestCase):
 
     def test_common_document_is_explicitly_scoped_per_division(self):
         metadata = {"document_id": "common-test", "applicable_entity": "Common"}
-        self.assertEqual(resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes")
+        self.assertEqual(
+            resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes"
+        )
         self.assertEqual(resolve_document_scope(metadata, "cadas"), "cadas")
 
     def test_entity_specific_document_cannot_be_ingested_into_other_division(self):
         metadata = {"document_id": "alkes-test", "applicable_entity": "Supplier Alkes"}
         with self.assertRaises(ValueError):
             resolve_document_scope(metadata, "cadas")
-        self.assertEqual(resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes")
+        self.assertEqual(
+            resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes"
+        )
 
     def test_missing_entity_scope_fails_closed(self):
         with self.assertRaises(ValueError):
@@ -59,20 +64,33 @@ class RAGIngestionTests(unittest.TestCase):
             self.assertGreater(result["eligible_documents"], 0)
             self.assertGreater(result["chunks"], result["eligible_documents"])
             self.assertLess(result["chunks"], result["source_bytes"] // 100)
-            self.assertTrue(all(len(item["source_sha256"]) == 64 for item in result["manifest"]))
+            self.assertTrue(
+                all(len(item["source_sha256"]) == 64 for item in result["manifest"])
+            )
             print(
                 f"RAG preflight {division}: "
                 f"{result['eligible_documents']}/{result['metadata_documents']} documents, "
                 f"{result['chunks']} chunks, {result['source_bytes']} source bytes"
             )
+
     def test_chunker_bounds_long_preamble_and_chunk_sizes(self):
-        source = "# Long document title\\n\\n" + ("Long preamble text that should be chunked. " * 200) + "\\n\\n## Section\\n\\n" + ("Article content remains readable. " * 40)
+        source = (
+            "# Long document title\\n\\n"
+            + ("Long preamble text that should be chunked. " * 200)
+            + "\\n\\n## Section\\n\\n"
+            + ("Article content remains readable. " * 40)
+        )
         chunks = chunk_text(source, max_chunk_size=220)
         self.assertGreater(len(chunks), 1)
         self.assertTrue(all(len(chunk) <= 220 for chunk in chunks))
         self.assertTrue(all("# Long document title" in chunk for chunk in chunks))
+
     def test_chunker_retains_article_heading_in_each_chunk(self):
-        source = "# Regulation\n\nPasal 1\n\n" + ("Ketentuan ayat satu berlaku untuk wajib pajak. " * 8) + "\n\nPasal 2\n\nAyat (1) ketentuan berikutnya."
+        source = (
+            "# Regulation\\n\\nPasal 1\\n\\n"
+            + ("Ketentuan ayat satu berlaku untuk wajib pajak. " * 8)
+            + "\\n\\nPasal 2\\n\\nAyat (1) ketentuan berikutnya."
+        )
         chunks = chunk_text(source, max_chunk_size=220)
         self.assertGreaterEqual(len(chunks), 2)
         self.assertTrue(all("# Regulation" in chunk for chunk in chunks))
@@ -85,13 +103,19 @@ class RAGIngestionTests(unittest.TestCase):
         self.assertNotEqual(first, stable_document_uuid("doc-019", "cadas"))
 
     def test_source_classification_matches_database_constraint(self):
-        self.assertEqual(classify_source({"document_type": "Tax regulation"}), "regulasi")
-        self.assertEqual(classify_source({"document_type": "Technical specification"}), "dokumen_operasional")
+        self.assertEqual(
+            classify_source({"document_type": "Tax regulation"}), "regulasi"
+        )
+        self.assertEqual(
+            classify_source({"document_type": "Technical specification"}),
+            "dokumen_operasional",
+        )
+
     def test_chunker_preserves_paragraph_content(self):
-        source = "Pasal 1\n\nAyat (1) berlaku.\n\nPasal 2\n\nAyat (2) berlaku."
+        source = "Pasal 1\\n\\nAyat (1) berlaku.\\n\\nPasal 2\\n\\nAyat (2) berlaku."
         chunks = chunk_text(source, max_chunk_size=200)
         self.assertGreaterEqual(len(chunks), 1)
-        combined = "\n".join(chunks)
+        combined = "\\n".join(chunks)
         self.assertIn("Pasal 1", combined)
         self.assertIn("Ayat (1) berlaku.", combined)
         self.assertIn("Pasal 2", combined)
