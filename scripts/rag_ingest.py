@@ -175,7 +175,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                 # Compare the actual content hash, not the metadata placeholder "computed".
                 existing = conn.execute(
                     """
-                    SELECT content_hash FROM knowledge.documents
+                    SELECT content_hash, current_version_no FROM knowledge.documents
                     WHERE id = %s
                     """,
                     (doc_id,),
@@ -192,9 +192,14 @@ Verification: {metadata.get("verification_status", "N/A")}
                     )
                     continue
 
+                next_version = (
+                    int(existing["current_version_no"]) + 1
+                    if existing
+                    else 1
+                )
                 chunks = chunk_text(full_content)
 
-                # Insert or update document
+                # Insert or update document with a monotonic version number.
                 try:
                     conn.execute(
                         """
@@ -208,11 +213,11 @@ Verification: {metadata.get("verification_status", "N/A")}
                             (SELECT id FROM core.legal_entities WHERE division_id =
                              (SELECT id FROM core.divisions WHERE code = %s)
                              LIMIT 1),
-                            %s, 1, %s, 'active', %s, %s, %s, now(), now()
+                            %s, %s, %s, 'active', %s, %s, %s, now(), now()
                         )
                         ON CONFLICT (id) DO UPDATE SET
                             title = EXCLUDED.title,
-                            current_version_no = knowledge.documents.current_version_no + 1,
+                            current_version_no = EXCLUDED.current_version_no,
                             source = EXCLUDED.source,
                             effective_date = EXCLUDED.effective_date,
                             content_hash = EXCLUDED.content_hash,
@@ -223,6 +228,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                             target_division,
                             target_division,
                             title,
+                            next_version,
                             metadata.get("source", "N/A"),
                             metadata.get("effective_date", date.today().isoformat()),
                             content_hash_actual,
@@ -247,7 +253,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                     VALUES (
                         gen_random_uuid(),
                         (SELECT id FROM core.divisions WHERE code = %s),
-                        %s, 1, %s, %s, %s, now()
+                        %s, %s, %s, %s, %s, now()
                     )
                     ON CONFLICT (document_id, version_no) DO UPDATE SET
                         content_text = EXCLUDED.content_text,
@@ -258,6 +264,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                     (
                         target_division,
                         doc_id,
+                        next_version,
                         full_content,
                         version_hash,
                         metadata.get("effective_date", date.today().isoformat()),
@@ -273,7 +280,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                         VALUES (
                             gen_random_uuid(),
                             (SELECT id FROM core.divisions WHERE code = %s),
-                            %s, 1, %s, %s, now()
+                            %s, %s, %s, %s, now()
                         )
                         ON CONFLICT (document_id, version_no, chunk_no) DO UPDATE SET
                             content = EXCLUDED.content,
@@ -282,6 +289,7 @@ Verification: {metadata.get("verification_status", "N/A")}
                         (
                             target_division,
                             doc_id,
+                            next_version,
                             chunk_no,
                             chunk_content,
                         ),
@@ -323,6 +331,13 @@ def search_documents(
         List of search results with citations.
     """
     results: list[dict[str, Any]] = []
+
+    if role not in ALLOWED_ROLES.values():
+        raise ValueError("unsupported database role")
+    if division not in ALLOWED_ROLES:
+        raise ValueError("unsupported division")
+    if limit < 1 or limit > 100:
+        raise ValueError("limit must be between 1 and 100")
 
     with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=10) as conn:
         conn.execute(f"SET ROLE {role}")
