@@ -113,27 +113,76 @@ def discover_documents(root: Path = KNOWLEDGE_ROOT) -> list[tuple[Path, dict[str
 
 
 def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
-    """Split text into chunks preserving paragraph boundaries."""
-    paragraphs = re.split(r"\n\s*\n", text.strip())
-    chunks = []
-    current_chunk = ""
-
-    for para in paragraphs:
-        para = para.strip()
-        if not para:
-            continue
-        if len(current_chunk) + len(para) + 2 <= max_chunk_size:
-            current_chunk = (current_chunk + "\n\n" + para) if current_chunk else para
+    """Chunk on article/heading boundaries and retain document/heading context."""
+    if max_chunk_size < 200:
+        raise ValueError("max_chunk_size must be at least 200 characters")
+    normalized = text.strip()
+    if not normalized:
+        return []
+    heading_re = re.compile(
+        r"^(?:#{1,6}\\s+|Pasal\\s+\\d+[A-Za-z]?\\b|BAB\\s+[IVXLCDM]+\\b|BAGIAN\\s+[IVXLCDM]+\\b|LAMPIRAN\\b)",
+        re.IGNORECASE,
+    )
+    preamble: list[str] = []
+    sections: list[tuple[str, list[str]]] = []
+    heading = ""
+    body: list[str] = []
+    for line in normalized.splitlines():
+        stripped = line.strip()
+        if heading_re.match(stripped):
+            if heading or body:
+                sections.append((heading, body))
+            heading, body = stripped, []
+        elif not heading and not sections:
+            preamble.append(line)
         else:
-            if current_chunk:
-                chunks.append(current_chunk)
-            current_chunk = para
-
-    if current_chunk:
-        chunks.append(current_chunk)
-
-    return chunks if chunks else [text]
-
+            body.append(line)
+    if heading or body:
+        sections.append((heading, body))
+    prefix = "\\n".join(preamble).strip()
+    chunks: list[str] = []
+    for section_heading, lines in sections:
+        context = "\\n\\n".join(part for part in (prefix, section_heading) if part)
+        paragraphs = [p.strip() for p in re.split(r"\\n\\s*\\n", "\\n".join(lines)) if p.strip()]
+        current = context
+        for paragraph in paragraphs:
+            candidate = f"{current}\\n\\n{paragraph}" if current else paragraph
+            if len(candidate) <= max_chunk_size:
+                current = candidate
+                continue
+            if current and current != context:
+                chunks.append(current)
+            remaining = paragraph
+            while remaining:
+                room = max_chunk_size - len(context) - 2 if context else max_chunk_size
+                room = max(1, room)
+                if len(remaining) <= room:
+                    current = f"{context}\\n\\n{remaining}" if context else remaining
+                    break
+                split_at = remaining.rfind(" ", 0, room + 1)
+                if split_at <= 0:
+                    split_at = room
+                piece, remaining = remaining[:split_at].strip(), remaining[split_at:].strip()
+                chunks.append(f"{context}\\n\\n{piece}" if context else piece)
+                current = context
+        if current and current != context:
+            chunks.append(current)
+        elif context and not paragraphs:
+            chunks.append(context)
+    if not sections:
+        paragraphs = [p.strip() for p in re.split(r"\\n\\s*\\n", normalized) if p.strip()]
+        current = ""
+        for paragraph in paragraphs:
+            candidate = f"{current}\\n\\n{paragraph}" if current else paragraph
+            if len(candidate) <= max_chunk_size:
+                current = candidate
+            else:
+                if current:
+                    chunks.append(current)
+                current = paragraph
+        if current:
+            chunks.append(current)
+    return chunks or [normalized]
 
 def ingest_documents(dsn: str, role: str, division: str | None = None) -> dict[str, Any]:
     """Ingest all discovered documents into PostgreSQL full-text search.
