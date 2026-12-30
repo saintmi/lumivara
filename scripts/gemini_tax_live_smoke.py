@@ -19,9 +19,13 @@ def main() -> None:
     )
     args = parser.parse_args()
     if not args.confirm_live:
-        raise SystemExit("No API call made. Re-run with --confirm-live to authorize three synthetic smoke tests.")
+        raise SystemExit(
+            "No API call made. Re-run with --confirm-live to authorize three synthetic smoke tests."
+        )
     if not os.environ.get("GEMINI_API_KEY"):
-        raise SystemExit("GEMINI_API_KEY is not set; do not paste the key into chat or source control.")
+        raise SystemExit(
+            "GEMINI_API_KEY is not set; do not paste the key into chat or source control."
+        )
 
     cases = [
         {
