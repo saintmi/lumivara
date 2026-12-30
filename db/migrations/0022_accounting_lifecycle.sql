@@ -29,7 +29,7 @@ ALTER TABLE finance.fiscal_periods
   ADD COLUMN reopen_reason text,
   ADD CONSTRAINT ck_finance_period_reopen_evidence
   CHECK ((reopened_at IS NULL AND reopened_by_subject IS NULL AND reopen_reason IS NULL)
-      OR (reopened_at IS NOT NULL AND reopened_by_subject IS NOT NULL AND length(trim(reopen_reason)) >= 20));
+      OR (reopened_at IS NOT NULL AND reopened_by_subject IS NOT NULL AND reopen_reason IS NOT NULL AND length(trim(reopen_reason)) >= 20));
 
 CREATE OR REPLACE FUNCTION finance.prevent_posted_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $func$$
@@ -61,6 +61,9 @@ RETURNS trigger LANGUAGE plpgsql AS $func$
 DECLARE old_status text; new_status text;
 BEGIN
   IF TG_OP='UPDATE' THEN
+    PERFORM 1 FROM finance.journal_entries
+    WHERE id IN (OLD.journal_entry_id,NEW.journal_entry_id)
+    ORDER BY id FOR UPDATE;
     SELECT status INTO old_status FROM finance.journal_entries WHERE id=OLD.journal_entry_id;
     SELECT status INTO new_status FROM finance.journal_entries WHERE id=NEW.journal_entry_id;
     IF old_status IN ('posted','reversed') OR new_status IN ('posted','reversed') THEN
@@ -68,13 +71,15 @@ BEGIN
     END IF;
     RETURN NEW;
   ELSIF TG_OP='DELETE' THEN
-    SELECT status INTO old_status FROM finance.journal_entries WHERE id=OLD.journal_entry_id;
+    SELECT status INTO old_status FROM finance.journal_entries
+    WHERE id=OLD.journal_entry_id FOR UPDATE;
     IF old_status IN ('posted','reversed') THEN
       RAISE EXCEPTION 'Lines attached to posted or reversed journals are immutable';
     END IF;
     RETURN OLD;
   ELSE
-    SELECT status INTO new_status FROM finance.journal_entries WHERE id=NEW.journal_entry_id;
+    SELECT status INTO new_status FROM finance.journal_entries
+    WHERE id=NEW.journal_entry_id FOR UPDATE;
     IF new_status IN ('posted','reversed') THEN
       RAISE EXCEPTION 'Lines attached to posted or reversed journals are immutable';
     END IF;
