@@ -10,9 +10,9 @@ from rag_ingest import (
     chunk_text,
     resolve_document_scope,
     resolve_source_path,
-    stable_document_uuid,
     classify_source,
     preflight_corpus,
+    stable_document_uuid,
 )
 
 
