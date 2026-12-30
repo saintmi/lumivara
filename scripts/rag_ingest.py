@@ -52,6 +52,7 @@ def is_other_entity_scope(metadata: dict[str, Any], division: str) -> bool:
         division == "cadas" and scope in supplier_aliases
     )
 
+
 def resolve_document_scope(metadata: dict[str, Any], division: str | None) -> str:
     """Resolve entity scope without silently assigning common or unknown docs."""
     if division not in ALLOWED_ROLES:
