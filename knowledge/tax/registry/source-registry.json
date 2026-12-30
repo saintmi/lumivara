@@ -350,7 +350,6 @@
       "number": "49",
       "year": 2026,
       "issuer": "Menteri Keuangan Republik Indonesia",
-      "published_date": "2026-07-14",
       "official_url": "https://static.pajak.go.id/sites/default/files/2026-10/PMK%2049%20Tahun%202026.pdf",
       "topics": [
         "PPN",
@@ -373,7 +372,8 @@
       ],
       "capture_status": "official_primary_PDF_reviewed; checksum_pending",
       "extraction_status": "full_text_visible_in_official_PDF; article_chunking_pending",
-      "review_required": true
+      "review_required": true,
+      "issued_date": "2026-07-14"
     },
     {
       "source_id": "ID-TAX-PMK-44-2026",
