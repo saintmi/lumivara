@@ -26,8 +26,8 @@ BEGIN
  -- A line cannot reference an account from another division.
  IF a_sa IS NOT NULL AND je_sa IS NOT NULL THEN
    BEGIN
-     INSERT INTO finance.journal_lines(journal_entry_id,division_id,account_id,debit,credit)
-     VALUES(je_sa,cd,a_sa,1,0);
+     INSERT INTO finance.journal_lines(journal_entry_id,division_id,legal_entity_id,account_id,debit,credit)
+     VALUES(je_sa,cd,le_cd,a_sa,1,0);
      RAISE EXCEPTION 'cross-division journal line was accepted';
    EXCEPTION WHEN foreign_key_violation THEN NULL;
    END;
