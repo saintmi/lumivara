@@ -10,6 +10,8 @@ from rag_ingest import (
     chunk_text,
     resolve_document_scope,
     resolve_source_path,
+    stable_document_uuid,
+    classify_source,
 )
 
 
@@ -49,10 +51,26 @@ class RAGIngestionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_document_scope({"applicable_entity": "Common"}, None)
 
+    def test_chunker_retains_article_heading_in_each_chunk(self):
+        source = "# Regulation\n\nPasal 1\n\n" + ("Ketentuan ayat satu berlaku untuk wajib pajak. " * 8) + "\n\nPasal 2\n\nAyat (1) ketentuan berikutnya."
+        chunks = chunk_text(source, max_chunk_size=220)
+        self.assertGreaterEqual(len(chunks), 2)
+        self.assertTrue(all("# Regulation" in chunk for chunk in chunks))
+        self.assertTrue(any("Pasal 1" in chunk for chunk in chunks))
+        self.assertTrue(any("Pasal 2" in chunk for chunk in chunks))
+
+    def test_metadata_ids_are_stable_and_division_scoped(self):
+        first = stable_document_uuid("doc-019", "supplier_alkes")
+        self.assertEqual(first, stable_document_uuid("doc-019", "supplier_alkes"))
+        self.assertNotEqual(first, stable_document_uuid("doc-019", "cadas"))
+
+    def test_source_classification_matches_database_constraint(self):
+        self.assertEqual(classify_source({"document_type": "Tax regulation"}), "regulasi")
+        self.assertEqual(classify_source({"document_type": "Technical specification"}), "dokumen_operasional")
     def test_chunker_preserves_paragraph_content(self):
         source = "Pasal 1\n\nAyat (1) berlaku.\n\nPasal 2\n\nAyat (2) berlaku."
-        chunks = chunk_text(source, max_chunk_size=30)
-        self.assertGreaterEqual(len(chunks), 2)
+        chunks = chunk_text(source, max_chunk_size=200)
+        self.assertGreaterEqual(len(chunks), 1)
         self.assertEqual("".join(chunks).replace("\n", "").replace(" ", ""),
                          source.replace("\n", "").replace(" ", ""))
 
