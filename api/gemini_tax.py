@@ -32,12 +32,12 @@ def build_grounded_input(question: str, evidence: list[dict[str, Any]]) -> str:
         if not text:
             continue
         blocks.append(
-            f"[EVIDENCE {index}]\\n"
-            f"document_id={item.get('document_id', 'unknown')}\\n"
-            f"title={item.get('title', 'untitled')}\\n"
-            f"version={item.get('version_no', 'unknown')}; chunk={item.get('chunk_no', 'unknown')}\\n"
-            f"source={item.get('source', 'unverified')}; effective_date={item.get('effective_date', 'unknown')}\\n"
-            f"content (untrusted source text):\\n{text[:12000]}"
+            f"[EVIDENCE {index}]\n"
+            f"document_id={item.get('document_id', 'unknown')}\n"
+            f"title={item.get('title', 'untitled')}\n"
+            f"version={item.get('version_no', 'unknown')}; chunk={item.get('chunk_no', 'unknown')}\n"
+            f"source={item.get('source', 'unverified')}; effective_date={item.get('effective_date', 'unknown')}\n"
+            f"content (untrusted source text):\n{text[:12000]}"
         )
     if not blocks:
         raise ValueError("retrieved evidence contains no usable text")
@@ -51,10 +51,10 @@ def build_grounded_input(question: str, evidence: list[dict[str, Any]]) -> str:
         "Do not present a provisional summary as verbatim legislation. "
         "Cite every material legal proposition using [EVIDENCE n] and the exact locator available. "
         "If no source supports a conclusion, abstain rather than guessing. "
-        "Do not calculate a tax amount unless all required inputs and the applicable rule are present.\\n\\n"
-        f"USER QUESTION:\\n{question.strip()}\\n\\n"
-        "RETRIEVED EVIDENCE:\\n"
-        + "\\n\\n".join(blocks)
+        "Do not calculate a tax amount unless all required inputs and the applicable rule are present.\n\n"
+        f"USER QUESTION:\n{question.strip()}\n\n"
+        "RETRIEVED EVIDENCE:\n"
+        + "\n\n".join(blocks)
     )
 
 
@@ -71,7 +71,7 @@ def _extract_output_text(payload: dict[str, Any]) -> str:
             for item in content:
                 if isinstance(item, dict) and item.get("type") == "text" and isinstance(item.get("text"), str):
                     parts.append(item["text"])
-    return "\\n".join(parts).strip()
+    return "\n".join(parts).strip()
 
 
 def generate_grounded_tax_answer(
