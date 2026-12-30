@@ -182,7 +182,11 @@
       ],
       "capture_status": "official_html_page_reviewed",
       "extraction_status": "not_yet_chunked",
-      "review_required": true
+      "review_required": true,
+      "official_metadata_url": "https://peraturan.bpk.go.id/Details/246523/uu-no-6-tahun-2023",
+      "official_binary_url": "https://peraturan.bpk.go.id/Download/302681/UU%20Nomor%206%20Tahun%202023.pdf",
+      "binary_acquisition_status": "download_attempt_failed; not archived; checksum unavailable",
+      "tax_article_delta_mapping_status": "pending"
     },
     {
       "source_id": "ID-TAX-UU-7-2021",
