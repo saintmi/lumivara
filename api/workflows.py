@@ -21,9 +21,13 @@ router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
 
 def sensitive_division_claims(
     division: str,
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    x_lumivara_mfa: str | None = Header(default=None, alias="X-Lumivara-MFA"),
 ) -> dict[str, Any]:
     claims = verified_claims(authorization)
     user = current_user(division, claims)
+    if user["role"] == "owner":
+        owner_sensitive_claims(authorization, x_lumivara_mfa)
     return claims
 
 
