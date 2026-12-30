@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-30 (P0/P1 source remediation and PostgreSQL 18 CI verified; production migration review pending)
+Last updated: 2026-12-30 (P0/P1 marathon audit, Owner cleanup guard, CI and synthetic backup/restore verified; production gates remain)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -5226,3 +5226,66 @@ Audit target: `main` SHA `53d689f32792ff2c7e986665f238335e3e645145`. This is a s
 - Wave 1 is **NOT ACCEPTED**. Continue source-level implementation and synthetic CI tests; no production DDL or live-account changes.
 
 Permanent execution constraints remain: work only on existing `main`, never create branches/PRs; serialize repository writes; no production migration, account mutation, financial posting, or backup/restore operation without explicit owner authorization.
+
+
+## EXECUTION RECORD — P0/P1 MARATHON (2026-12-30)
+
+**Verified source HEAD:** `07f150e1f3573377eb2d8627ac312afe2617afc7` on the existing `main` branch. No branch was created.
+
+### CI evidence on the exact source HEAD
+
+- Lumivara app CI #1011: **PASS** — https://github.com/saintmi/lumivara/actions/runs/52679839863
+- Synthetic backup/restore #156: **PASS** — https://github.com/saintmi/lumivara/actions/runs/52679839910
+- App CI includes PostgreSQL 18 migrations, 21-migration catalog/schema checks, Owner cleanup, MFA privilege boundaries, legal-entity/accounting composite-FK checks, division isolation, browser Owner/division flows, API workflow/idempotency tests, secret scanning, dependency audit/SBOM, and Ruff lint/format.
+- The new Owner cleanup regression check passed: migration 0018 succeeds only with a distinct active Owner holding Owner membership for both Supplier Alkes and CADAS; when only the placeholder exists, rerunning the migration fails and preserves the placeholder and its two memberships.
+- Backup/restore #156 is a **synthetic CI** dump/encrypt/decrypt/restore test on PostgreSQL 18. It is not a production backup or production restore rehearsal.
+
+### Source remediation completed
+
+| Work item | Current verdict | Evidence / limitation |
+|---|---|---|
+| Backup/restore smoke test | **CI TESTED — PASS** | Run #156 passed; production backup and isolated restore remain unperformed. |
+| Migrations 0014–0021 audit | **SOURCE REVIEWED / CI TESTED** | All eight pending migrations reviewed in order. CI applies all 21 migrations to an empty disposable PostgreSQL 18 database. Production remains at 0013. |
+| Owner cleanup 0018 | **GUARDED / CI TESTED** | Migration now refuses to delete the placeholder unless a separate active Owner has Owner membership in both legal entities. Production replacement Owner has not yet been provisioned. |
+| MFA privilege restoration | **SOURCE FIXED / CI TESTED; PRODUCTION BLOCKED** | Migration 0019 grants minimum SELECT/INSERT/UPDATE to Owner-auth runtime and explicitly denies the two division runtimes and Owner-readonly access to secret tables. Production currently has no such grants. |
+| Core RLS audit | **READ-ONLY AUDIT COMPLETE** | Four of six core tables have RLS+FORCE RLS and policies. `core.divisions` is global reference metadata and is SELECT-readable by the two division runtime roles; `core.schema_migrations` has no RLS but is not SELECT-readable by those runtime roles. No division-owned business rows are stored in those two metadata tables. |
+| Accounting composite FK | **SOURCE IMPLEMENTED / CI TESTED; PRODUCTION BLOCKED** | Migrations 0020–0021 enforce division/legal-entity consistency across finance references and journal lines. The production schema does not yet contain finance tables or these constraints. |
+| Accounting E2E | **PARTIAL / NOT ACCEPTED** | Current API exposes read-only trial balance, balance sheet, P&L, ledger and a cash-flow response marked `NOT_CONFIGURED`. There are no complete journal create/post/reversal, opening-balance or fiscal-close API journeys, and no dedicated accounting API E2E acceptance suite. |
+| Production configuration audit | **PARTIAL / BLOCKED** | Vercel production variable names for database URLs, TOTP encryption key, MFA signing key, JWT/JWKS and issuer/audience exist. `LUMIVARA_OWNER_EMAIL` and `LUMIVARA_MFA_BACKUP_PEPPER` / `OWNER_MFA_BACKUP_PEPPER` are absent from the inspected project variable lists. Secret values are write-only/hidden in metadata, so their contents, format and validity are not verified. |
+| End-to-end acceptance | **CI TESTED / PRODUCTION NOT ACCEPTED** | Browser/API tests pass in CI fixtures. No live Owner MFA UAT or production two-entity business journey was completed. |
+
+### Production NeonDB — read-only findings
+
+Target inspected: Neon project `silent-tree-90780174`, sole branch `br-sparkling-cell-bipuumhs` (`main`), database `lumivara`.
+
+- PostgreSQL version: **18.7**.
+- `core.schema_migrations`: **13 rows**, latest `0013_security_privilege_boundaries`. Pending migrations are 0014–0021 (eight migrations).
+- Schemas `finance`, `tax`, and `knowledge`: **not present** in production.
+- The only active row in `core.app_users` matches the exact placeholder pair targeted by migration 0018. It has two Owner memberships (one for each legal entity) and zero matching audit events. Applying the old unguarded cleanup would have removed the sole active Owner; the guarded migration now fails closed until the replacement Owner is provisioned.
+- `lumivara_owner_auth_runtime` currently has **no SELECT/INSERT/UPDATE privileges** on either MFA table. Migration 0019 is the source remediation, not yet applied to production.
+- The Owner-auth login role is a member of its NOLOGIN runtime role. The inspected runtime/login roles have `rolbypassrls=false`.
+- Production has no finance schema, so composite finance FK constraints from 0020–0021 cannot yet be present or production-tested.
+- No production DDL/DML, role grant, Owner identity mutation, journal posting or migration was executed.
+
+### Production deployment and environment audit
+
+- Both Vercel projects (`lumivara-api` and `lumivara-erp`) have production environment-variable entries for database connections and the configured MFA/JWT variable names noted above. Sensitive values were not decrypted.
+- The inspected latest READY production deployments for both projects were built from commit `4589e284f3589141b5b2a56581c9c243bac31fd9`, not the current source HEAD. READY is build/deployment status, not business acceptance.
+- Git-triggered automatic deployments remain paused through the configured Ignore Build Step (`exit 0`). Existing production deployments were not replaced. No new production deployment was initiated.
+- Live runtime readiness and full browser/API acceptance against the deployed production environment remain unverified.
+
+### P0/P1 gate summary
+
+**Completed:** synthetic backup/restore CI; source review of migrations 0014–0021; Owner cleanup safety guard; core RLS/role catalog audit; source-level MFA privilege correction; accounting composite-FK source implementation; exact-HEAD App CI and browser/API fixture tests.
+
+**Still blocked:** provision a real replacement Owner before migration 0018; apply migrations 0014–0021 to production only after an approved backup and explicit Owner authorization; restore MFA grants in production; add missing Owner email and recovery pepper configuration and validate secret values; run live Owner MFA UAT; complete accounting write/post/reversal/opening-balance/period-close journeys; verify production deployment and real two-entity end-to-end acceptance.
+
+### Next marathon — ordered, parallel workstreams
+
+1. **Owner identity and configuration (P0):** establish the real Neon Auth Owner identity; map that same active identity to Owner memberships for both legal entities; verify login and recovery; configure the confirmed Owner email and a separate high-entropy MFA backup pepper; validate the existing encryption/signing secrets without exposing them. Do not reuse or guess the placeholder identity.
+2. **Production migration readiness (P0):** prepare and verify a fresh independent production backup and isolated PostgreSQL 18 restore; rerun read-only migration/checksum/data/role/RLS preflight; ensure the replacement Owner exists before any migration sequence begins. Obtain explicit Owner approval before applying DDL or grants. Apply 0014–0021 in order and run post-migration catalog, composite-FK, privilege, RLS and readiness checks.
+3. **Accounting E2E implementation (P1, parallel source work):** implement authenticated draft journal creation and line validation, balanced posting with immutable posted records, linked reversal, controlled opening-balance import, fiscal-period close/reopen rules, and deterministic report reconciliation. Add positive and negative API/database tests for each entity and cross-entity rejection. Keep live postings and actual opening balances disabled until Owner approval.
+4. **Production configuration and deployment acceptance (P1):** after the database gate, verify each Vercel production environment and secret value format; manually deploy the exact accepted source SHA only with approval; test readiness, Owner login/MFA/recovery, Supplier Alkes and CADAS flows, cross-entity denial, and operational accounting reports. Keep automatic deployment disabled until the Owner explicitly requests re-enablement.
+5. **Release decision:** do not declare production-ready until the above gates, production backup/restore, security review and real Owner-controlled UAT are evidenced on the exact deployed SHA.
+
+**Permanent safety boundary:** production NeonDB remains read-only and production deployments remain unchanged until explicit Owner approval. This roadmap is the single source of truth; no separate audit/addendum document was created.
