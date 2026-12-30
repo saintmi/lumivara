@@ -7,7 +7,6 @@ import os
 
 import psycopg
 from psycopg.rows import dict_row
-
 from rag_ingest import ingest_documents, preflight_corpus, search_documents
 
 
