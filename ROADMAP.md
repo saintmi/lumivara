@@ -5772,5 +5772,5 @@ This final recheck supersedes the in-progress CI note in the preceding session-c
 - Latest observed Production deployment records still remain CANCELED:
   - `lumivara-api`: latest observed deployment `dpl_4Aqpkn6psHxJLKExCzqpFBkqjPc6`, CANCELED, source SHA `762e42131e4b11a429b057a97b32456d046cf728` (roadmap-only commit).
   - `lumivara-erp`: latest observed deployment `dpl_6FFRAR41j2waV5yAu8bWqhaRDnRB`, CANCELED, source SHA `b8ef8d23c62ee20bdf1a785f7fcdeca8c8cad870`.
-  - Both observed records still point to older SHA `b8ef8d23c62ee20bdf1a785f7fcdeca8c8cad870`, not the final code SHA.
+  - Neither project has a READY Production deployment of the final accounting source SHA `0e28138c66a2ca0ee065e0b7916793b69f38c0a3`.
 - Therefore final Wave A verdict is **PASS — SOURCE + DISPOSABLE CI**, while production acceptance remains **NOT ACCEPTED**. Waves B, C live UAT, D external backup/recovery, and E production release remain open as defined above.
