@@ -7,14 +7,13 @@ import json
 import unittest
 from urllib.request import Request
 
-from test_tax_ai_route import TaxAIRouteTests
-
 from api.gemini_tax import (
     GEMINI_MODEL_ID,
     GeminiTaxError,
     build_grounded_input,
     generate_grounded_tax_answer,
 )
+from test_tax_ai_route import TaxAIRouteTests
 
 
 class FakeResponse:
