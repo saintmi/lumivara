@@ -80,7 +80,7 @@ def stable_document_uuid(document_id: str, division: str) -> str:
 def classify_source(metadata: dict[str, Any]) -> str:
     """Map descriptive metadata to the database's constrained source vocabulary."""
     values = " ".join(str(metadata.get(key, "")) for key in ("category", "document_type", "source")).casefold()
-    if any(term in values for term in ("peraturan", "regulasi", "undang-undang", "pmk", "pp ")):
+    if any(term in values for term in ("peraturan", "regulasi", "regulation", "tax law", "undang-undang", "pmk", "pp ")):
         return "regulasi"
     if "sop" in values or "standard operating" in values:
         return "SOP"
