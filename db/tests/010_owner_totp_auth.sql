@@ -9,11 +9,18 @@ BEGIN
         RAISE EXCEPTION 'Owner authentication runtime role must exist and be NOLOGIN';
     END IF;
 
-    -- No owner subject, email, or membership is fabricated by migrations.
-    SELECT count(*) INTO owner_memberships
-    FROM core.division_memberships WHERE role_code = 'owner';
-    IF owner_memberships <> 0 THEN
-        RAISE EXCEPTION 'Clean database must not contain fabricated Owner memberships';
+    -- The canonical Owner must be preserved with access to both legal entities.
+    SELECT count(DISTINCT d.code) INTO owner_memberships
+    FROM core.app_users u
+    JOIN core.division_memberships m ON m.user_id = u.id
+    JOIN core.divisions d ON d.id = m.division_id
+    WHERE u.auth_subject = '91c47fd6-e15e-442e-9b34-9dc364e5066c'
+      AND lower(u.email) = 'koenbroto@gmail.com'
+      AND u.is_active
+      AND m.role_code = 'owner'
+      AND d.code IN ('supplier_alkes', 'cadas');
+    IF owner_memberships <> 2 THEN
+        RAISE EXCEPTION 'Canonical Owner must remain active with Owner membership in both legal entities; found %', owner_memberships;
     END IF;
 
     IF to_regclass('auth.owner_mfa_credentials') IS NULL
