@@ -120,7 +120,7 @@ def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
     if not normalized:
         return []
     heading_re = re.compile(
-        r"^(?:#{1,6}\s+|Pasal\s+\d+[A-Za-z]?\b|BAB\s+[IVXLCDM]+\b|BAGIAN\s+[IVXLCDM]+\b|LAMPIRAN\b)",
+        r"^(?:#{2,6}\s+|Pasal\s+\d+[A-Za-z]?\b|BAB\s+[IVXLCDM]+\b|BAGIAN\s+[IVXLCDM]+\b|LAMPIRAN\b)",
         re.IGNORECASE,
     )
     preamble: list[str] = []
