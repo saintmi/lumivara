@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import json
 import unittest
+from pathlib import Path
 
 from rag_ingest import (
     REPOSITORY_ROOT,
@@ -17,6 +19,25 @@ from rag_ingest import (
 
 
 class RAGIngestionTests(unittest.TestCase):
+    def test_official_tax_registry_and_case_index_integrity(self):
+        root = Path(__file__).resolve().parent.parent
+        registry = json.loads(
+            (root / "knowledge/tax/registry/source-registry.json").read_text(encoding="utf-8")
+        )
+        source_ids = {item["source_id"] for item in registry["sources"]}
+        self.assertGreaterEqual(len(source_ids), 22)
+        cases = [
+            json.loads(line)
+            for line in (root / "knowledge/tax/cases/case-index.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.strip()
+        ]
+        self.assertEqual(len(cases), 4)
+        for case in cases:
+            self.assertIn(case["source_id"], source_ids)
+            self.assertTrue(case["source_url"].startswith("https://"))
+            self.assertTrue(case["review_status"])
     def test_repository_relative_source_resolves_from_repo_root(self):
         meta = REPOSITORY_ROOT / "knowledge/tax/doc-019_collections_tax.meta.json"
         source = resolve_source_path(meta, "docs/P3-05_COLLECTIONS_TAX.md")
