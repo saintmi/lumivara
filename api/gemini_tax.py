@@ -95,8 +95,8 @@ def generate_grounded_tax_answer(
     key = api_key or os.environ.get("GEMINI_API_KEY")
     if not key:
         raise GeminiTaxError("GEMINI_API_KEY is not configured")
-    if thinking_level not in {"LOW", "MEDIUM", "HIGH"}:
-        raise ValueError("thinking_level must be LOW, MEDIUM, or HIGH")
+    if thinking_level not in {"MINIMAL", "LOW", "MEDIUM", "HIGH"}:
+        raise ValueError("thinking_level must be MINIMAL, LOW, MEDIUM, or HIGH")
     prompt = build_grounded_input(question, evidence)
     body = {
         "model": GEMINI_MODEL_ID,
