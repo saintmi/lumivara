@@ -3,7 +3,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 
 from api.index import app
-from api.workflows import WORKFLOW_READS, _context, _write_context, router
+from api.workflows import WORKFLOW_READS, _context, _write_context, router, sensitive_division_claims
 
 required = {
     ("POST", "/v1/{division}/purchase-orders"),
@@ -115,6 +115,22 @@ for route in router.routes:
             f"Mutation lacks server-side division_admin enforcement: {route.path}"
         )
 assert router.prefix == "/v1/{division}"
+
+with (
+    patch("api.workflows.verified_claims", return_value={"sub": "owner-subject"}),
+    patch("api.workflows.current_user", return_value={"role": "owner"}),
+    patch("api.workflows.owner_sensitive_claims") as step_up,
+):
+    sensitive_division_claims("cadas", "Bearer test-owner-token", "test-step-up-token")
+    step_up.assert_called_once_with("Bearer test-owner-token", "test-step-up-token")
+
+with (
+    patch("api.workflows.verified_claims", return_value={"sub": "division-subject"}),
+    patch("api.workflows.current_user", return_value={"role": "division_admin"}),
+    patch("api.workflows.owner_sensitive_claims") as step_up,
+):
+    sensitive_division_claims("supplier_alkes", "Bearer test-division-token", None)
+    step_up.assert_not_called()
 
 for division in ("supplier_alkes", "cadas"):
     with (
