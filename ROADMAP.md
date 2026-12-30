@@ -6131,8 +6131,8 @@ At minimum, test:
 - Updated bootstrap and CI inventories to 23 ordered migrations and 21 SQL acceptance tests.
 - Added deterministic historical-period abstention in `POST /v1/{division}/tax/ask`: explicit past tax years in phrases such as Tahun Pajak, Masa Pajak, Periode Pajak or SPT are rejected before RAG retrieval and before Gemini. A law-year reference such as UU 7 Tahun 2021 is not misclassified. Full temporal retrieval remains unsupported.
 - Aligned Gemini adapter with the official Interactions API by supporting the documented `MINIMAL`, `LOW`, `MEDIUM`, and `HIGH` thinking levels. The default remains `MEDIUM`.
-- Latest App CI #1183 PASS on `f8267f403c0b18f96752caecacfc2def159f6fcd`: both jobs passed, including 23 PostgreSQL 18 migrations, the new entity-integrity test, RAG/corpus tests, 11 Gemini adapter/route tests, browser acceptance, Ruff lint and Ruff format.
-- Backup/restore smoke #328 was pending at the time of this roadmap update: https://github.com/saintmi/lumivara/actions/runs/52856929145.
+- Latest App CI #1185 PASS on final main commit `aaac1733579d7161b63d5a452e8bb7f57fdf2d9c`: both jobs passed, including 23 PostgreSQL 18 migrations, the new entity-integrity test, RAG/corpus tests, 11 Gemini adapter/route tests, browser acceptance, Ruff lint and Ruff format. Run: https://github.com/saintmi/lumivara/actions/runs/52857195239.
+- Backup/restore smoke #330 was pending at the time of this roadmap update: https://github.com/saintmi/lumivara/actions/runs/52857195323.
 - Updated `knowledge/tax/README.md` with source counts, case coverage, blocked 300-question benchmark, lexical-only retrieval limitation, 2026 regulation discoveries, historical-period guard, and latest CI results.
 
 ### Remaining hard blockers (unchanged)
