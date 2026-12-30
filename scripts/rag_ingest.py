@@ -113,37 +113,71 @@ def discover_documents(root: Path = KNOWLEDGE_ROOT) -> list[tuple[Path, dict[str
 
 
 def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
-    """Chunk on article/heading boundaries and retain document/heading context."""
+    """Chunk on legal/article headings while bounding repeated document context."""
     if max_chunk_size < 200:
         raise ValueError("max_chunk_size must be at least 200 characters")
     normalized = text.strip()
     if not normalized:
         return []
+    lines = normalized.splitlines()
+    prefix_lines: list[str] = []
+    body_start = 0
+    if lines and lines[0].startswith("# "):
+        prefix_lines.append(lines[0].strip())
+        body_start = 1
+        verification_index = next(
+            (i for i, line in enumerate(lines[1:], start=1) if line.startswith("Verification:")),
+            None,
+        )
+        if verification_index is not None:
+            prefix_lines = [line for line in lines[: verification_index + 1] if line.strip()]
+            body_start = verification_index + 1
+            while body_start < len(lines) and not lines[body_start].strip():
+                body_start += 1
+        else:
+            while body_start < len(lines) and not lines[body_start].strip():
+                body_start += 1
+    # Keep repeated context bounded; the remainder is ordinary chunkable content.
+    prefix = "\n".join(prefix_lines).strip()
+    prefix_budget = min(360, max_chunk_size // 3)
+    if len(prefix) > prefix_budget:
+        prefix = prefix[:prefix_budget].rsplit(" ", 1)[0]
+    content_lines = lines[body_start:]
     heading_re = re.compile(
         r"^(?:#{2,6}\s+|Pasal\s+\d+[A-Za-z]?\b|BAB\s+[IVXLCDM]+\b|BAGIAN\s+[IVXLCDM]+\b|LAMPIRAN\b)",
         re.IGNORECASE,
     )
-    preamble: list[str] = []
     sections: list[tuple[str, list[str]]] = []
+    preamble: list[str] = []
     heading = ""
     body: list[str] = []
-    for line in normalized.splitlines():
+    found_heading = False
+    for line in content_lines:
         stripped = line.strip()
         if heading_re.match(stripped):
-            if heading or body:
+            if found_heading:
                 sections.append((heading, body))
+            elif preamble:
+                sections.append(("", preamble))
             heading, body = stripped, []
-        elif not heading and not sections:
-            preamble.append(line)
-        else:
+            found_heading = True
+        elif found_heading:
             body.append(line)
-    if heading or body:
+        else:
+            preamble.append(line)
+    if found_heading:
         sections.append((heading, body))
-    prefix = "\n".join(preamble).strip()
+    elif preamble:
+        sections.append(("", preamble))
     chunks: list[str] = []
-    for section_heading, lines in sections:
+    for section_heading, section_lines in sections:
         context = "\n\n".join(part for part in (prefix, section_heading) if part)
-        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", "\n".join(lines)) if p.strip()]
+        context = context[: max_chunk_size // 2]
+        paragraphs = [
+            paragraph.strip()
+            for paragraph in re.split(r"\n\s*\n", "\n".join(section_lines))
+            if paragraph.strip()
+        ]
         current = context
         for paragraph in paragraphs:
             candidate = f"{current}\n\n{paragraph}" if current else paragraph
@@ -155,21 +189,22 @@ def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
             remaining = paragraph
             while remaining:
                 room = max_chunk_size - len(context) - 2 if context else max_chunk_size
-                room = max(1, room)
                 if len(remaining) <= room:
                     current = f"{context}\n\n{remaining}" if context else remaining
+                    remaining = ""
                     break
                 split_at = remaining.rfind(" ", 0, room + 1)
                 if split_at <= 0:
                     split_at = room
-                piece, remaining = remaining[:split_at].strip(), remaining[split_at:].strip()
-                chunks.append(f"{context}\n\n{piece}" if context else piece)
+                piece = remaining[:split_at].strip()
+                remaining = remaining[split_at:].strip()
+                if piece:
+                    chunks.append(f"{context}\n\n{piece}" if context else piece)
                 current = context
         if current and current != context:
             chunks.append(current)
-        elif context and not paragraphs:
-            chunks.append(context)
-    if not sections:
+    if not chunks and normalized:
+        # Plain text or title-only fallback, always respecting the size bound.
         paragraphs = [p.strip() for p in re.split(r"\n\s*\n", normalized) if p.strip()]
         current = ""
         for paragraph in paragraphs:
@@ -179,10 +214,17 @@ def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
             else:
                 if current:
                     chunks.append(current)
-                current = paragraph
+                remaining = paragraph
+                while len(remaining) > max_chunk_size:
+                    split_at = remaining.rfind(" ", 0, max_chunk_size + 1)
+                    if split_at <= 0:
+                        split_at = max_chunk_size
+                    chunks.append(remaining[:split_at].strip())
+                    remaining = remaining[split_at:].strip()
+                current = remaining
         if current:
             chunks.append(current)
-    return chunks or [normalized]
+    return chunks or [normalized[:max_chunk_size]]
 
 def preflight_corpus(division: str) -> dict[str, Any]:
     """Validate source availability, scope and deterministic chunking without DB writes."""
