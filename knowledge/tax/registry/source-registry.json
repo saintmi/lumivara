@@ -396,8 +396,8 @@
         "keberatan",
         "administrasi_pajak"
       ],
-      "legal_status": "official_DJP_primary_page_reviewed; full_status_chain_pending",
-      "status_note": "DJP official page exposes the primary text and cites KUP Article 44E(2)(e); it replaces PMK 229/PMK.03/2014. Verify promulgation/effective date and download the official binary.",
+      "legal_status": "active_per_official_BPK_metadata",
+      "status_note": "JDIH BPK records effective date 6 July 2026 and confirms repeal of PMK 229/PMK.03/2014. DJP official primary text page reviewed. Download and checksum the official binary; extract article and transitional clauses.",
       "relationships": [
         {
           "type": "replaces",
@@ -406,7 +406,8 @@
       ],
       "capture_status": "official_DJP_primary_page_reviewed; canonical_binary_not_archived",
       "extraction_status": "not_yet_chunked",
-      "review_required": true
+      "review_required": true,
+      "effective_date": "2026-07-06"
     },
     {
       "source_id": "ID-TAX-PER-8-PJ-2026",
@@ -514,6 +515,35 @@
       ],
       "capture_status": "official_BPK_metadata_and_amendment_list_reviewed; canonical_binary_not_archived",
       "extraction_status": "not_yet_extracted_or_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-PMK-5-2026",
+      "title": "Peraturan Menteri Keuangan Nomor 5 Tahun 2026 tentang PPN yang Ditanggung Pemerintah dalam Rangka Pemberian Sumbangan Bencana Sumatera Tahun Anggaran 2026",
+      "document_type": "PMK",
+      "number": "5",
+      "year": 2026,
+      "issuer": "Menteri Keuangan Republik Indonesia",
+      "published_date": "2026-02-19",
+      "effective_date": "2026-02-19",
+      "official_url": "https://peraturan.bpk.go.id/Details/345003/pmk-no-5-tahun-2026",
+      "topics": [
+        "PPN",
+        "sumbangan",
+        "bantuan_bencana",
+        "PPN_ditanggung_pemerintah",
+        "dokumentasi_transaksi"
+      ],
+      "legal_status": "active_per_official_BPK_metadata; year_specific_incentive",
+      "status_note": "JDIH BPK records the regulation effective 19 February 2026. This is a narrow 2026 incentive for specified donations in the Sumatra disaster response, not a general rule that all donations are exempt from VAT. Retain the beneficiary/recipient scope and supporting-document conditions when extracting.",
+      "relationships": [
+        {
+          "type": "implements",
+          "document": "PPN DTP for specified Sumatra disaster donations FY2026"
+        }
+      ],
+      "capture_status": "official_BPK_metadata_reviewed; canonical_binary_not_archived",
+      "extraction_status": "not_yet_chunked",
       "review_required": true
     }
   ],
