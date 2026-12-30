@@ -17,6 +17,16 @@ Tax Intelligence is an advisory, research, simulation, compliance-support and do
 
 Model generation is optional and provider-neutral; no specific model vendor is the architecture default. Local/open-source or customer-controlled inference may be evaluated, but no model service is required for baseline retrieval. Never send identifiable/confidential taxpayer data to an external model; use synthetic or anonymized benchmark data unless the customer explicitly authorizes the provider and a data-protection assessment is approved. Paid API and automatic paid fallback remain disabled unless the owner explicitly approves them.
 
+## 1A. Selected model for controlled acceptance
+
+For the Owner-requested model acceptance workstream, the selected model identifier is `gemini-3.8-flash` (Google Gemini Interactions API). This selection is for controlled evaluation and does not by itself authorize sending customer or taxpayer data to an external provider.
+
+- Use `thinking_level` LOW/MEDIUM/HIGH; the adapter defaults to MEDIUM.
+- Keep model calls disabled unless `GEMINI_API_KEY` is explicitly configured in the approved execution environment.
+- Use synthetic or anonymized golden cases for benchmark runs. Do not transmit NPWP, NIK, names, addresses, bank details, confidential contracts, tax returns, or other identifiable taxpayer data unless a separate explicit data-processing approval is recorded.
+- The adapter is evidence-grounded and read-only. It must not post journals, mutate master data, submit returns, or perform Coretax actions.
+- Each result must record exact model ID, thinking level, prompt version, retrieved document/chunk IDs, source versions, response ID, usage metadata, and run timestamp. Never log the API key.
+- Do not claim model acceptance from an offline unit test. A live Gemini acceptance run requires a successful API call against the configured account and a reviewed benchmark scorecard.
 ## 2. Source-of-truth hierarchy
 
 Ingest sources with explicit authority classes. Do not treat an LLM answer, blog, forum, vendor benchmark, or synthetic case as law.
