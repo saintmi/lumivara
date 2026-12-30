@@ -58,12 +58,19 @@ class RAGIngestionTests(unittest.TestCase):
             self.assertEqual(result["errors"], [], msg=str(result["errors"]))
             self.assertGreater(result["eligible_documents"], 0)
             self.assertGreater(result["chunks"], result["eligible_documents"])
+            self.assertLess(result["chunks"], result["source_bytes"] // 100)
             self.assertTrue(all(len(item["source_sha256"]) == 64 for item in result["manifest"]))
             print(
                 f"RAG preflight {division}: "
                 f"{result['eligible_documents']}/{result['metadata_documents']} documents, "
                 f"{result['chunks']} chunks, {result['source_bytes']} source bytes"
             )
+    def test_chunker_bounds_long_preamble_and_chunk_sizes(self):
+        source = "# Long document title\\n\\n" + ("Long preamble text that should be chunked. " * 200) + "\\n\\n## Section\\n\\n" + ("Article content remains readable. " * 40)
+        chunks = chunk_text(source, max_chunk_size=220)
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(chunk) <= 220 for chunk in chunks))
+        self.assertTrue(all("# Long document title" in chunk for chunk in chunks))
     def test_chunker_retains_article_heading_in_each_chunk(self):
         source = "# Regulation\n\nPasal 1\n\n" + ("Ketentuan ayat satu berlaku untuk wajib pajak. " * 8) + "\n\nPasal 2\n\nAyat (1) ketentuan berikutnya."
         chunks = chunk_text(source, max_chunk_size=220)
