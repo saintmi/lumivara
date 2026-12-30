@@ -19,9 +19,12 @@ from api.owner_mfa import OWNER_EMAIL, owner_mfa_claims, owner_sensitive_claims
 router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
 
 
+VERIFIED_AUTH_CLAIMS = Depends(verified_claims)
+
+
 def sensitive_division_claims(
     division: str,
-    claims: dict[str, Any] = Depends(verified_claims),
+    claims: dict[str, Any] = VERIFIED_AUTH_CLAIMS,
     authorization: str | None = Header(default=None, alias="Authorization"),
     x_lumivara_mfa: str | None = Header(default=None, alias="X-Lumivara-MFA"),
 ) -> dict[str, Any]:
