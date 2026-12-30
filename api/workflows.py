@@ -17,7 +17,17 @@ from api.main import OWNER_CONFIG, _division_connection, current_user, verified_
 from api.owner_mfa import owner_mfa_claims, owner_sensitive_claims
 
 router = APIRouter(prefix="/v1/{division}", tags=["operational-workflows"])
-VERIFIED_CLAIMS = Depends(verified_claims)
+
+
+def sensitive_division_claims(
+    division: str,
+) -> dict[str, Any]:
+    claims = verified_claims(authorization)
+    user = current_user(division, claims)
+    return claims
+
+
+VERIFIED_CLAIMS = Depends(sensitive_division_claims)
 OWNER_MFA_CLAIMS = Depends(owner_mfa_claims)
 OWNER_SENSITIVE_CLAIMS = Depends(owner_sensitive_claims)
 
