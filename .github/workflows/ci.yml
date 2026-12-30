@@ -67,6 +67,8 @@ jobs:
         run: PYTHONPATH=. python scripts/test_catalog_api.py
       - name: Verify transactional workflow API routes and idempotency
         run: PYTHONPATH=. python scripts/test_workflow_api.py
+      - name: Verify RAG ingestion source resolution and entity scope
+        run: PYTHONPATH=scripts python scripts/test_rag_ingest.py
       - name: Ruff lint
         run: ruff check api scripts
       - name: Ruff format check
