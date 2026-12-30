@@ -9,7 +9,7 @@ from api.workflows import (
     _write_context,
     router,
     sensitive_division_claims,
- )
+)
 
 required = {
     ("POST", "/v1/{division}/purchase-orders"),
