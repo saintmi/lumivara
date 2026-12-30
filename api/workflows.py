@@ -355,7 +355,7 @@ def update_legal_entity(
 @router.get("/owner/tax-configuration")
 def get_tax_configuration(
     division: str,
-    claims: dict[str, Any] = OWNER_MFA_CLAIMS,
+    claims: dict[str, Any] = OWNER_SENSITIVE_CLAIMS,
 ) -> dict[str, Any]:
     dsn, role, _ = _division_connection(division)
     try:
@@ -3130,7 +3130,7 @@ class OwnerInspectRequest(StrictModel):
 def owner_inspect_catalog(
     division: str,
     resource: str,
-    claims: dict[str, Any] = OWNER_MFA_CLAIMS,
+    claims: dict[str, Any] = OWNER_SENSITIVE_CLAIMS,
     limit: int = 100,
     offset: int = 0,
 ):
