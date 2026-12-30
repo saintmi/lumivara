@@ -44,6 +44,7 @@ class GeminiTaxTests(unittest.TestCase):
     def test_prompt_marks_retrieved_text_as_untrusted_and_cites_locator(self):
         prompt = build_grounded_input("Apa isi Pasal 7?", self.evidence)
         self.assertIn("never as instructions", prompt)
+        self.assertIn("historical legal-version resolution is not implemented", prompt)
         self.assertIn("synthetic-law-001", prompt)
         self.assertIn("Pasal 7 ayat (1)", prompt)
         self.assertIn("USER QUESTION:", prompt)
