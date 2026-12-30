@@ -611,13 +611,13 @@ def ask_tax_intelligence(
         "answer": generated["answer"],
         "citations": [
             {
-                "document_id": item["document_id"],
-                "title": item["title"],
-                "version_no": item["version_no"],
-                "chunk_no": item["chunk_no"],
-                "effective_date": item["effective_date"],
+                "document_id": evidence[index - 1]["document_id"],
+                "title": evidence[index - 1]["title"],
+                "version_no": evidence[index - 1]["version_no"],
+                "chunk_no": evidence[index - 1]["chunk_no"],
+                "effective_date": evidence[index - 1]["effective_date"],
             }
-            for item in evidence
+            for index in generated["citation_indices"]
         ],
         "response_id": generated["response_id"],
         "usage": generated["usage"],
