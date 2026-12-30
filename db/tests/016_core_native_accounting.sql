@@ -32,9 +32,9 @@ BEGIN
   INSERT INTO finance.journal_entries(division_id,legal_entity_id,journal_number,entry_date,status,idempotency_key,created_by_subject)
   VALUES(sa,le_sa,'JE-TEST-001',CURRENT_DATE,'draft','je-test-001','ci-tester')
   RETURNING id INTO je;
-  INSERT INTO finance.journal_lines(journal_entry_id,division_id,account_id,debit,credit)
-  VALUES(je,sa,a_sa,100,0),
-        (je,sa,(SELECT id FROM finance.accounts WHERE division_id=sa AND code='2100'),0,100);
+  INSERT INTO finance.journal_lines(journal_entry_id,division_id,legal_entity_id,account_id,debit,credit)
+  VALUES(je,sa,le_sa,a_sa,100,0),
+        (je,sa,le_sa,(SELECT id FROM finance.accounts WHERE division_id=sa AND code='2100'),0,100);
   UPDATE finance.journal_entries SET status='posted' WHERE id=je;
   BEGIN
     UPDATE finance.journal_entries SET description='tampered' WHERE id=je;
