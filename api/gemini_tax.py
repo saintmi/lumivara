@@ -132,7 +132,7 @@ def generate_grounded_tax_answer(
         raise GeminiTaxError("Gemini API returned no text answer")
     citation_indices = {
         int(match)
-        for match in re.findall(r"\\[EVIDENCE\\s+(\\d+)\\]", answer)
+        for match in re.findall(r"\[EVIDENCE\s+(\d+)\]", answer)
     }
     if not citation_indices or any(
         index < 1 or index > len(evidence[:8]) for index in citation_indices
