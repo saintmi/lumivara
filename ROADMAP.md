@@ -5806,3 +5806,30 @@ This final recheck supersedes the in-progress CI note in the preceding session-c
 6. **Production migration/release:** 22 migrations pass on disposable PostgreSQL 18, but production catalog previously recorded 13 migrations. Re-run read-only preflight for exact target/project/main branch, Owner preservation, checksums, orphan journals, legal-entity mismatches, RLS and least-privilege role grants. Production DDL, financial postings, secret updates, external restore, and deployment remain prohibited absent explicit authorization.
 
 **Overall verdict:** Accounting source + CI = PASS; Accounting P0 end-to-end/live = PARTIAL; MFA = CI-PASS / live UAT BLOCKED; Security E2E = PARTIAL; external backup = BLOCKED/PENDING evidence; production deployment = BLOCKED by Vercel build-rate-limit statuses. Overall production acceptance remains **NOT ACCEPTED**.
+
+
+## RECHECK AFTER OWNER REQUEST TO COMPLETE ALL WAVES — 2026-12-30 23:42 WITA
+
+This recheck uses live read-only Neon and Vercel metadata. It supersedes older environment/migration/deployment observations where they differ.
+
+### Production Neon (read-only)
+
+- Neon project `lumivara-standalone`, project id `silent-tree-90780174`, PostgreSQL **18**.
+- Exactly one branch exists: `main` (`br-sparkling-cell-bipuumhs`), marked primary/default. No branch was created.
+- Direct read-only query of `core.schema_migrations` returns exactly **13** applied migrations; latest is `0013_security_privilege_boundaries`. Migration 0014–0022 remain unapplied. No DDL/DML or migration execution was performed.
+
+### Vercel live project configuration (metadata only)
+
+- Projects `lumivara-api` and `lumivara-erp` both report `live=false` and their latest Production deployment remains **CANCELED**. Their build machine selection is `basic`, fixed; both latest deployment status checks link to the Vercel build-rate-limit / upgrade-to-Pro page. Build events endpoint returned no event rows for those canceled deployments. Do not change billing/plan, build-machine, ignored-build-step or deployment settings without Owner authorization.
+- Environment-variable names were enumerated with decryption explicitly disabled; no values were requested or inspected. Both projects have the core DB/MFA variable names (including `DATABASE_URL_OWNER_AUTH`, `OWNER_TOTP_ENCRYPTION_KEY`, `OWNER_MFA_SIGNING_KEY`, and `OWNER_MFA_ISSUER/AUDIENCE`). Neither project lists `LUMIVARA_OWNER_EMAIL`, `LUMIVARA_MFA_BACKUP_PEPPER`, or `OWNER_MFA_BACKUP_PEPPER`. Presence of an environment-variable record is not proof its secret value is valid or that runtime can connect.
+- Both projects list `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL` as plain/readable variables and Vercel reports `readable-secret` security issues for those two values in the API project and ERP project. They are URLs rather than credentials according to project comments, but their classification should be reviewed; no value was changed.
+
+### Current completion decision
+
+- Wave A: source + disposable PostgreSQL 18 CI **PASS**; live API/production reconciliation **NOT ACCEPTED**.
+- Wave B: **BLOCKED** pending Owner email/backup pepper configuration and live MFA/recovery UAT. Secret values cannot be generated/set safely on Owner's behalf without the agreed secret-management procedure and verified Owner identity.
+- Wave C: CI checks **PASS/PARTIAL**; live two-entity browser/API journeys remain unverified because no accepted deployment is running.
+- Wave D: synthetic restore CI **PASS**; external storage upload/read-back/checksum/retention/isolated restore **NOT PROVEN**.
+- Wave E: **BLOCKED** by Vercel production build-rate-limit and no READY deployment. A paid-plan or quota change is an Owner/account decision. Deployment was not retried repeatedly to avoid waste and misleading status.
+
+**Owner action required to unblock the remaining gates:** authorize the Vercel plan/quota remedy (or wait for quota reset if applicable), supply/configure the approved Owner email and backup pepper through the secret manager without sharing secret values in chat, and separately approve the production migration and release after the migration preflight. These are genuine external/account/security decisions, not repository tasks. Until then, do not mark Waves B–E complete and do not run migrations against production.
