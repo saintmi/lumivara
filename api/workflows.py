@@ -3908,7 +3908,9 @@ def accounting_trial_balance(
                 "normal_side": row["normal_side"],
                 "debit": str(debit),
                 "credit": str(credit),
-                "balance": str(debit - credit),
+                "balance": str(
+                    debit - credit if row["normal_side"] == "debit" else credit - debit
+                ),
             }
         )
     return {
@@ -3938,7 +3940,7 @@ def accounting_balance_sheet(
                 SELECT a.type,
                        COALESCE(
                          sum(
-                           CASE WHEN a.type='asset' THEN jl.debit - jl.credit
+                           CASE WHEN a.normal_side='debit' THEN jl.debit - jl.credit
                                 ELSE jl.credit - jl.debit END
                          ) FILTER (WHERE je.id IS NOT NULL), 0
                        ) AS balance
@@ -4000,7 +4002,7 @@ def accounting_profit_loss(
                 SELECT a.type,
                        COALESCE(
                          sum(
-                           CASE WHEN a.type='revenue' THEN jl.credit - jl.debit
+                           CASE WHEN a.normal_side='credit' THEN jl.credit - jl.debit
                                 ELSE jl.debit - jl.credit END
                          ) FILTER (WHERE je.id IS NOT NULL), 0
                        ) AS amount
@@ -4089,7 +4091,10 @@ def accounting_ledger(
                 SELECT je.entry_date, je.journal_number, je.description,
                        jl.account_id, a.code AS account_code, a.name AS account_name,
                        jl.debit, jl.credit, je.created_by_subject,
-                       SUM(jl.debit - jl.credit) OVER (
+                       SUM(
+                           CASE WHEN a.normal_side='debit' THEN jl.debit - jl.credit
+                                ELSE jl.credit - jl.debit END
+                         ) OVER (
                          PARTITION BY jl.account_id
                          ORDER BY je.entry_date, je.created_at, je.id, jl.id
                          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
