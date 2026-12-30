@@ -4,6 +4,8 @@ import base64
 import binascii
 import logging
 import os
+import re
+from datetime import date
 from typing import Annotated, Any
 
 import jwt
@@ -548,6 +550,18 @@ def list_catalog(
     }
 
 
+HISTORICAL_TAX_PERIOD_RE = re.compile(
+    r"\b(?:tahun\s+pajak|masa\s+pajak|periode\s+pajak|spt(?:\s+tahunan)?)\b.{0,40}?\b(19\d{2}|20\d{2})\b",
+    re.IGNORECASE,
+)
+
+
+def _mentions_historical_tax_period(question: str, *, current_year: int | None = None) -> bool:
+    """Fail closed when a question explicitly names a tax period before this year."""
+    year = current_year if current_year is not None else date.today().year
+    return any(int(match) < year for match in HISTORICAL_TAX_PERIOD_RE.findall(question))
+
+
 class TaxQuestionRequest(BaseModel):
     question: str = Field(min_length=5, max_length=4000)
     allow_external_processing: bool = False
@@ -568,6 +582,17 @@ def ask_tax_intelligence(
             status_code=422,
             detail="External AI requires per-request consent and synthetic/anonymized data only",
         )
+    if _mentions_historical_tax_period(request.question):
+        return {
+            "status": "unsupported_historical_period",
+            "division": division,
+            "answer": (
+                "Pertanyaan menyebut masa/tahun pajak historis. Versi regulasi berdasarkan tanggal "
+                "berlaku belum dapat dipastikan oleh RAG saat ini; pertanyaan tidak diteruskan ke Gemini."
+            ),
+            "citations": [],
+            "requested_by": user["subject"],
+        }
     dsn, role, _ = _division_connection(division)
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
