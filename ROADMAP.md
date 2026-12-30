@@ -5303,3 +5303,79 @@ Target inspected: Neon project `silent-tree-90780174`, sole branch `br-sparkling
 5. **Release decision:** do not declare production-ready until the above gates, production backup/restore, security review and real Owner-controlled UAT are evidenced on the exact deployed SHA.
 
 **Permanent safety boundary:** production NeonDB remains read-only and production deployments remain unchanged until explicit Owner approval. This roadmap is the single source of truth; no separate audit/addendum document was created.
+
+## LATEST EXECUTION PLAN — PARALLEL & MARATHON FINALIZATION (2026-12-30)
+
+**This section supersedes earlier next-marathon sequencing where status differs.** It does not remove prior decisions or evidence. It is the active execution plan and must be updated in this file after each verified work session.
+
+### Verified repository/backend/production baseline
+
+- Repository: `saintmi/lumivara`; only branch observed: `main`.
+- Latest observed `main` HEAD: `133ae923c8fb51d2152eb057824e135383a6ccaf` (commit records: migration 0018 Owner preservation, SQL regression test 019, and roadmap update).
+- Latest source files inspected:
+  - `db/migrations/0018_core_owner_identity_cleanup.sql`: no longer deletes or replaces Owner; it validates the canonical Owner when found and fails closed if inactive or missing either Owner membership. **Important source gap:** if no canonical Owner row exists, the current migration body does not raise; production preflight and test must enforce existence.
+  - `db/tests/019_core_owner_identity_cleanup.sql`: asserts canonical Owner is present, active, and has Owner membership in both divisions, and checks MFA tables exist.
+  - `api/owner_mfa.py`: current backend source includes protected-config Owner identity, Neon JWT verification, encrypted TOTP secret handling, HMAC recovery-code hashing, single-use recovery flow, failed-attempt lockout, step-up token, and sensitive-route enforcement hooks. Source presence is not proof of live production configuration or UAT.
+  - `scripts/test_owner_mfa.py`: unit tests assert MFA routes, TOTP primitives, secret encryption, recovery-code hashing, and subject-bound step-up. These tests do not establish successful live Owner enrollment, real recovery, session invalidation, or production enforcement.
+  - `.github/workflows/ci.yml`: still contains the obsolete replacement-Owner fixture and old negative test expecting migration 0018 to fail when a placeholder Owner is present. This conflicts with the new Owner-preservation semantics. **CI workflow correction is a P0 source blocker.**
+- No push-triggered workflow run was returned for current HEAD `133ae923`. Previously cited App CI #1011 and synthetic backup/restore #156 passed on older SHA `07f150e1`; they are not acceptance evidence for current HEAD or the 0018 correction.
+- Read-only production NeonDB check: PostgreSQL **18.7**; `core.schema_migrations` contains **13** rows, latest `0013_security_privilege_boundaries`; migrations 0014–0021 remain pending; schemas `finance`, `tax`, and `knowledge` are absent. No production write, DDL, grant, migration, or posting was performed in this check.
+- Vercel Blob store `lumivara-backups` was requested as private in region `sin1`. A duplicate-name response on a subsequent create attempt indicates the name already exists, but no store read-back was available to independently verify access/region. It is not connected to either Lumivara Vercel project, no environment variable was added, no backup was uploaded, and no deployment was triggered. Treat as **STORE CREATION INDICATED / CONFIGURATION READ-BACK PENDING**, not as an active backup system.
+- Existing Vercel production deployments remain outside this acceptance: prior observed deployments were built from an older source SHA, and production deployment remains **NOT AUTHORIZED**.
+
+### Current progress ledger — source vs production
+
+| Workstream | Latest verified progress | Status / next blocker |
+|---|---|---|
+| W1 Database & accounting | Migrations 0020–0021 and composite legal-entity integrity source exist; earlier disposable PostgreSQL 18 tests passed on older source. | **PARTIAL / PRODUCTION BLOCKED** — production has only migrations 0001–0013 and no finance schema; complete accounting API E2E is still required. |
+| W2 Identity & MFA | Backend source implements TOTP enrollment/confirmation/verification/enforcement, encrypted secrets, recovery-code HMAC and step-up controls; unit tests exist. | **SOURCE IMPLEMENTED / CI AND PRODUCTION UAT NOT ACCEPTED** — fix migration-0018 CI fixture; validate secrets and Owner configuration; live enrollment/recovery/lockout/step-up UAT pending. |
+| W3 Authorization & isolation | JWT and membership checks, RLS/security migrations and SQL tests exist. | **PARTIAL** — rerun full negative cross-entity/API/RLS/privilege suite against current HEAD; verify every sensitive route uses required guard. |
+| W4 Backup & recovery | Synthetic backup/restore CI #156 passed on older SHA; private Blob store creation was requested. | **PARTIAL / NOT ACTIVE** — no verified Blob read-back, project/worker credential connection, production backup, or isolated restore rehearsal. |
+| W5 ERP operations | Existing migrations/tests cover procurement, inventory, QC/recall/FEFO, distribution, equipment and master-data import. | **PARTIAL** — rerun on current HEAD and complete connected business journeys, including accounting consequences and cross-entity rejection. |
+| W6 API/frontend/UX | Backend and frontend source plus browser/API tests exist; password visibility is implemented for password inputs in source. | **PARTIAL** — current-HEAD browser E2E and live email verification/password reset/Owner workflows remain unverified. |
+| W7 CI/security/quality | Previous CI included PostgreSQL 18, API/browser tests, secret scan, dependency audit/SBOM, Ruff. | **BLOCKED for current HEAD** — update obsolete Owner fixture/negative test and run all workflows on exact current HEAD. |
+| W8 Vercel/release | Projects and environment-variable names were previously inspected; deployment is paused/not authorized. Blob store creation was requested without project connection. | **PARTIAL / RELEASE BLOCKED** — validate required secret configuration without exposing values; verify Blob store metadata; keep deployment disabled pending explicit approval. |
+
+### Parallel execution model — eight workstreams
+
+Run the following workstreams in parallel where file ownership and dependencies permit. Repository writes must be serialized to the existing `main`; do not create branches or PRs. Coordinate shared migration, workflow, and roadmap edits to avoid overwrites.
+
+1. **W1 — Database & Accounting (P0):** audit migrations 0001–0021, schema drift, composite FKs, journal/account/period/reversal integrity; complete authenticated draft journal, balanced posting, immutable posted records, linked reversal, opening-balance import, fiscal close/reopen and report reconciliation. Add positive and negative API/database tests for each legal entity. Keep real production postings disabled.
+2. **W2 — Identity, Authentication & MFA (P0):** preserve the existing canonical Owner identity and both Owner memberships; fix and test migration 0018 semantics; validate protected Owner email configuration, encrypted TOTP key, independent step-up signing key and recovery pepper; complete enrollment, confirmation, verify, enforce, recovery single-use, lockout, expiry, replay and session invalidation tests. Verify password reset and email OTP delivery/expiry/resend/throttling in an authorized live UAT.
+3. **W3 — Authorization & Data Isolation (P0):** audit every API route, RBAC, RLS/FORCE RLS, runtime grants and object-level authorization; test Supplier Alkes tokens against CADAS resources and vice versa, inactive membership, forged client entity IDs, cross-entity object IDs, role escalation and audit immutability.
+4. **W4 — Backup, Restore & Disaster Recovery (P0):** verify private Blob store metadata; implement a separate backup worker, encrypt before upload, checksum and manifest, retention and safe cleanup; keep credentials out of logs; restore into isolated PostgreSQL 18 and verify schema, row counts, constraints, migration catalog and canonical Owner. Synthetic CI alone is insufficient.
+5. **W5 — ERP Operational Modules (P0/P1):** validate procurement, supplier, inventory ledger, batch/serial, FEFO, QC, quarantine, recall, sales, distribution, equipment lifecycle and master-data import. Verify that operational transactions have correct legal-entity scope, audit trail, idempotency and accounting integration.
+6. **W6 — API, Frontend & UX (P1):** validate API contracts, validation, error states, session behavior, role-specific navigation, responsive layouts, password visibility on all password fields, reports and complete browser journeys. Verify reset and email verification against the actual provider, not only mocked UI tests.
+7. **W7 — CI/CD, Security & Quality (P0):** replace obsolete migration-0018 synthetic replacement-Owner setup and negative test with canonical Owner-preservation fixtures/assertions; test the migration both with valid Owner and with missing/inactive/one-membership Owner, and require fail-closed behavior for the latter. Run all ordered migrations and SQL/API/browser/concurrency/idempotency tests, secret scan, dependency audit/SBOM, lint and format on exact current HEAD.
+8. **W8 — Vercel, Configuration & Release (P1):** inspect `lumivara-api` and `lumivara-erp` settings and production deployment SHA; verify variable names and secret formats through secure mechanisms without disclosing values; verify Blob store access/region and backup worker integration. Do not connect Blob to the production app or change environment variables unless specifically authorized. Keep production deployment paused.
+
+### Marathon waves and dependency gates
+
+- **Wave 0 — Baseline & safeguards:** record exact `main` SHA, only-branch state, CI runs, production migration catalog, canonical Owner and both memberships, Vercel deployment/config state, Blob store status and all known blockers. Baseline queries must be read-only.
+- **Wave 1 — Eight workstreams in parallel:** implement source changes and disposable-fixture tests with explicit file ownership. Mark each result PASS, BLOCKED or NOT VERIFIED; never infer success from code presence.
+- **Wave 2 — Cross-workstream integration:** connect accounting to procurement/inventory/sales; identity to MFA/RBAC/RLS; API to frontend; backup worker to private Blob; migrations to CI and readiness checks.
+- **Wave 3 — Regression/security marathon:** rerun complete migration, SQL, API, browser, negative isolation, privilege, concurrency, idempotency, secret/dependency and isolated restore tests. Fix failures and rerun affected suites, then rerun the full gate on the final exact SHA.
+- **Wave 4 — Release readiness:** require zero open P0/P1 defects, current-HEAD CI evidence, accepted Owner and two-entity isolation tests, verified production backup and restore, complete accounting/operational E2E, validated secret configuration, rollback plan and a release manifest. If any gate is missing, verdict is NOT ACCEPTED.
+- **Wave 5 — Production authorization and controlled execution:** only after explicit Owner approval, take/verify a fresh independent production backup, rerun read-only preflight, apply the reviewed migration set in order, run post-migration checks, and deploy the exact accepted SHA only under separate explicit deployment approval. Migration approval does not imply deployment approval.
+
+### Hard-stop conditions
+
+- Canonical Owner is missing, inactive, altered, or lacks Owner membership in either Supplier Alkes or CADAS.
+- Any cross-entity data access, posting, reporting or authorization test succeeds incorrectly.
+- Backup cannot be decrypted and restored in an isolated PostgreSQL 18 target.
+- Migration checksum/catalog drift, orphaned journal lines, mismatched legal-entity references or privilege/RLS failure remains.
+- Current-HEAD CI has not passed, or the workflow still tests superseded Owner-deletion behavior.
+- Required production secrets are absent/invalid or Owner MFA UAT fails.
+- Production migration/deployment is attempted without explicit approval.
+
+### Execution reporting contract
+
+- **PASS:** command/test actually executed on the stated SHA/environment and evidence is recorded.
+- **BLOCKED:** a specific missing credential, permission, configuration, dependency or Owner authorization prevents execution.
+- **NOT VERIFIED:** no sufficient evidence exists.
+- **SOURCE IMPLEMENTED** is not the same as CI PASS; **CI PASS** is not production acceptance; Vercel **READY** is not business acceptance; synthetic backup/restore is not a production restore rehearsal.
+- After every work session, update this `ROADMAP.md` with exact commit SHA, changed paths, test command/run URL, result, remaining blockers and production impact. Do not create a second roadmap, audit ledger or addendum.
+- Preserve the settled constraints: internal single application; exactly two separate legal entities; one production NeonDB branch; existing `main` only; canonical Owner preserved; no production DDL/DML, financial posting, backup/restore operation or deployment without the applicable explicit Owner authorization.
+
+**Current overall verdict: NOT ACCEPTED FOR PRODUCTION.** Source progress is substantial, but current-HEAD CI, production migrations 0014–0021, Owner MFA UAT, accounting E2E, independent backup/restore and production release gates remain open.
+
