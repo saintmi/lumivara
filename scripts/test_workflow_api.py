@@ -71,6 +71,11 @@ assert not missing and not extra, (
     f"Workflow route contract mismatch; missing={missing}, extra={extra}"
 )
 for route in router.routes:
+    if route.path.endswith("/owner/tax-configuration") or "/owner/inspect/catalog/" in route.path:
+        assert any(
+            dependency.call.__name__ == "owner_sensitive_claims"
+            for dependency in route.dependant.dependencies
+        ), f"Sensitive Owner read lacks MFA step-up: {route.path}"
     methods = getattr(route, "methods", set())
     if methods & {"POST", "PUT", "PATCH", "DELETE"}:
         if "/owner/" in route.path:
