@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-31 (RAG disposable-DB ingestion, Gemini route hardening, tax source and scenario corpus expansion)
+Last updated: 2026-12-31 (RAG DB ingestion, 20 scenario seeds, Gemini route and live-smoke harness)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -6078,3 +6078,13 @@ At minimum, test:
 - No Vercel inspection or deployment was performed, consistent with the explicit instruction not to check Vercel.
 - No live Gemini API call, external source download, legal advice release, or tax corpus publication has occurred.
 - **Current verdict: RAG ingestion/chunking and controlled Gemini route foundations are implemented; full Tax Intelligence remains NOT FINAL-ACCEPTED.**
+### Final session addendum — 2026-12-31
+
+- Added 20 synthetic problem-solving scenario seeds. They are explicitly not real cases, have no gold answers, are not legally reviewed, and are marked not production eligible. Their target source IDs are validated against the 22-entry source registry.
+- Added four official procedural/constitutional references in the case index. These do not yet constitute substantive Tax Court case coverage.
+- Added `scripts/gemini_tax_live_smoke.py`, an opt-in three-call smoke suite using synthetic-only evidence for grounding, insufficient evidence, and retrieved prompt-injection handling. It requires both `GEMINI_API_KEY` and `--confirm-live`; no live request has been executed.
+- The last completed functional CI run demonstrated 15 RAG/corpus tests passing, 8 Gemini adapter/route tests passing, and disposable PostgreSQL 18 ingestion/search/idempotency passing at 31 documents/1,825 chunks (Supplier Alkes) and 25 documents/1,772 chunks (CADAS). The database job and backup/restore smoke were successful.
+- Ruff lint passed on the latest pre-formatting test run. Ruff format check still found formatting-only differences in two files; those were corrected. The final App CI rerun after those changes and the live-smoke script is pending as run #1149: https://github.com/saintmi/lumivara/actions/runs/52803304407. Backup/restore run #294 passed: https://github.com/saintmi/lumivara/actions/runs/52803304363.
+- No live Gemini request, production ingestion, production schema change, secret mutation, Vercel check or deployment was performed.
+
+**Acceptance decision remains NOT FINAL-ACCEPTED** until the latest CI completes cleanly, canonical tax-law binaries are archived and article-level chunks built, substantive tax decisions and reviewed problem-solving cases are curated, the 300-question golden benchmark is run, and the live Gemini suite is executed with an authorized key.
