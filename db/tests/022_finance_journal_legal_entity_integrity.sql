@@ -3,7 +3,7 @@ BEGIN;
 DO $$
 DECLARE
   sa uuid; cd uuid; le_sa uuid; le_cd uuid;
-  account_sa uuid; journal_sa uuid; n integer;
+  account_sa uuid; account_sa2 uuid; journal_sa uuid; n integer;
 BEGIN
   SELECT id INTO sa FROM core.divisions WHERE code='supplier_alkes';
   SELECT id INTO cd FROM core.divisions WHERE code='cadas';
@@ -16,6 +16,10 @@ BEGIN
   INSERT INTO finance.accounts(division_id,legal_entity_id,code,name,type,normal_side)
   VALUES(sa,le_sa,'CI-ENTITY-INTEGRITY','CI integrity test','asset','debit')
   RETURNING id INTO account_sa;
+
+  INSERT INTO finance.accounts(division_id,legal_entity_id,code,name,type,normal_side)
+  VALUES(sa,le_sa,'CI-ENTITY-INTEGRITY-2','CI second integrity account','asset','debit')
+  RETURNING id INTO account_sa2;
 
   INSERT INTO finance.journal_entries(
     division_id,legal_entity_id,journal_number,entry_date,status,idempotency_key,created_by_subject
@@ -32,7 +36,7 @@ BEGIN
   BEGIN
     INSERT INTO finance.journal_lines(
       journal_entry_id,division_id,legal_entity_id,account_id,debit,credit
-    ) VALUES(journal_sa,sa,le_cd,account_sa,0,1);
+    ) VALUES(journal_sa,sa,le_cd,account_sa2,0,1);
     RAISE EXCEPTION 'journal line with mismatched legal entity was accepted';
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
