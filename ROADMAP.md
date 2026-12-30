@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-31 (RAG/tax knowledge-base audit; final acceptance not yet passed)
+Last updated: 2026-12-31 (RAG ingestion remediation, official tax-source expansion, Gemini adapter; CI/live-model acceptance pending)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -5960,3 +5960,49 @@ At minimum, test:
 - Tax advice must disclose uncertainty, ask for missing material facts, cite primary sources and recommend qualified professional review for high-impact or disputed matters.
 
 **Session verdict (2026-12-31):** RAG/tax knowledge base = **PARTIAL FOUNDATION / NOT FINAL-ACCEPTED**; structural chunking = **NOT ACCEPTED**; legal source completeness = **NOT ACCEPTED**; case/problem-solving corpus = **NOT VERIFIED**; Gemini Flash integration and real-model benchmark = **NOT VERIFIED**. The next execution must begin with RAG-1 ingestion remediation, then proceed through RAG-2 to RAG-7. This audit does not authorize production ingestion or claim live Gemini tests have run.
+
+## RAG / TAX INTELLIGENCE — IMPLEMENTATION PROGRESS UPDATE (2026-12-31)
+
+### Completed source changes on main
+
+- Fixed repository-root source path resolution and rejects path traversal/missing/empty source files.
+- Added explicit entity/division scope validation; common documents are intended to be indexed separately for Supplier Alkes and CADAS.
+- Added stable division-specific UUID generation from metadata document keys to satisfy the UUID database schema and prevent common-document ID collisions.
+- Added mapping from descriptive metadata types to the database source constraint vocabulary.
+- Added article/heading-aware chunking that retains title/preamble and active Pasal/BAB/BAGIAN/LAMPIRAN context, with bounded paragraph splitting.
+- Added read-only `preflight_corpus(division)` producing per-document source SHA-256, content SHA-256, chunk count and error list; unit tests exercise both divisions without database writes.
+- Removed per-document database-error swallowing so a database write failure aborts the ingestion transaction rather than continuing inside an aborted transaction.
+- Corrected `knowledge/README.md` to state that its old “33 ingested”/retrieval rows are not proof of a reproducible database ingestion receipt.
+- Expanded `knowledge/tax/registry/source-registry.json` from 7 to 13 records by adding PMK 71/2026, PMK 28/2026, PMK 1/2026, PMK 49/2026, PMK 44/2026 and PER-8/PJ/2026. Updated tax corpus README with these source-discovery findings.
+- Added `api/gemini_tax.py`, a read-only evidence-grounded adapter using the official Gemini Interactions API with exact model ID `gemini-3.8-flash` and LOW/MEDIUM/HIGH thinking levels. Added offline mocked-response tests and a CI step; these tests do not call the live API.
+- Updated the Tax Intelligence specification to select Gemini 3.8 Flash for controlled acceptance only, with explicit external-data approval and synthetic/anonymized benchmark constraints.
+
+### Implementation commits
+
+- `405d4a9757a439548a74bdcbe127f442ff8d2659` — source path and scope remediation.
+- `525f7d5abf02299eb4ceda7635510cc8d810011d` — scoped stable UUID and source classification.
+- `1a6a8e3cce1dba08293afa93e4a25dab4c1c0fdb`, `3b8867bbe865b41dc53d623fe748ba4ba9d2849e`, `7824c2151506e7b64450269b73a72a9ea8db0c35` — structural chunking and parser corrections.
+- `42f25ca08ab9364efe402609cab097f270b19778`, `2e96b9d8dc1666fbb2ca314f81b0cf17cd352bb7`, `47ba78a732697367716d099d206a5271fa468c8c` — corpus preflight and tests.
+- `1246b824a6b6f3bb4fe3bd11d0476157b3774dd5`, `5a7e19dc75418e71e3929d4e5abd968141aec900`, `0d93a1cde1e3cd80494d37e6dde4b0a64aa944ac` — official tax source registry and corpus README updates.
+- `ca68f931753f643f95069460fdfee340a023741f`, `dca9e581135394e25e61f6ba649d9a014104a764`, `330fd6768f5885a6b656dfb3d1c9fdf6b32fc0e7`, `73c810139d5e30bbe2b23aaeb656923bed099d89`, `8f5ac909f3ce9b32215df1f31922f2c56728f592`, `16d7b578df38cc03a18bc95c10dedbcb6ec291df` — Gemini adapter, offline tests, CI integration and specification.
+
+### Verified vs pending
+
+- A previous CI attempt on the intermediate SHA `47ba78a...` proved the two-division source preflight had no source/scope errors and the structural chunk tests passed, but it exposed one source-classification test failure (`Tax regulation` was not mapped to `regulasi`). The classifier was corrected to recognize English regulation metadata. That run is **not** a passing final run.
+- The latest main SHA at this update is `16d7b578df38cc03a18bc95c10dedbcb6ec291df`; its App CI and backup smoke workflows are still pending/in progress. Do not claim RAG/Gemini tests pass until the latest exact SHA has completed.
+- Live Gemini generation has not been run. The adapter is unit-tested offline only; an authorized `GEMINI_API_KEY` and explicit synthetic-only live test execution are still required.
+- The six new legal instruments are registry additions, not completed legal ingestion. Canonical binaries/checksums remain 0, complete KUP/PPh/PPN amendment chains remain incomplete, and production-ready legal chunks remain 0.
+- No 300-case golden benchmark has been completed. No verified real-case corpus or full tax problem-solving corpus has been completed.
+- No production Neon ingestion/schema change, external AI processing of taxpayer data, or Vercel inspection/deployment was performed.
+
+### Next execution gates
+
+1. Obtain a clean full CI pass on the latest exact main SHA, including RAG preflight, Gemini adapter offline tests, Ruff lint/format and PostgreSQL 18 RAG SQL tests.
+2. Publish and review the actual preflight manifest counts for Supplier Alkes and CADAS; verify every metadata record, source path, entity scope, checksum and chunk count.
+3. Archive and checksum official source binaries; extract article/paragraph/letter/table/annex text and validate locators. Complete KUP, PPh and PPN amendment graphs and effective dates.
+4. Add the remaining official tax instruments and topic-specific rules; build reviewed case/decision and problem-solving corpora.
+5. Build the 300-scenario reviewed golden benchmark; run retrieval metrics and citation/effective-date/calculation/abstention/isolation tests.
+6. Run the live Gemini 3.8 Flash benchmark only after the API key is explicitly available in an approved environment and only with synthetic/anonymized cases. Record model ID, prompt, corpus snapshot, response IDs, token usage and reviewed scores.
+7. Do not ingest into production Neon or claim final acceptance until Owner authorization, complete source verification and all acceptance gates are satisfied.
+
+**Current verdict:** ingestion remediation and Gemini adapter implementation are in progress; source-discovery coverage improved from 7 to 13 registry entries. RAG production acceptance, complete current-law corpus, verified case/problem-solving library, 300-case benchmark and live Gemini model acceptance remain **NOT PASSED**.
