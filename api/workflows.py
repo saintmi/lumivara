@@ -4054,35 +4054,15 @@ def accounting_cash_flow(
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
             end_date = _period_end_date(conn, division, period_id)
-            row = conn.execute(
-                """
-                SELECT count(*) AS cash_accounts
-                FROM finance.accounts a
-                WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
-                  AND a.is_active
-                  AND a.type='asset'
-                  AND lower(a.name) ~ '(cash|bank|kas|bank)'
-                """,
-                (division,),
-            ).fetchone()
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Cash-flow configuration query failed") from exc
-    if not row or not row["cash_accounts"]:
-        return {
-            "division": division,
-            "status": "NOT_CONFIGURED",
-            "as_of": end_date.isoformat(),
-            "net_change": None,
-            "items": [],
-            "reason": "Cash and bank accounts must be explicitly classified in the verified chart of accounts before a cash-flow report can be calculated.",
-        }
     return {
         "division": division,
         "status": "NOT_CONFIGURED",
         "as_of": end_date.isoformat(),
         "net_change": None,
         "items": [],
-        "reason": "Account-name matching is not an authoritative cash-flow classification. Owner configuration is required.",
+        "reason": "Cash and bank accounts require explicit, owner-verified chart-of-accounts classification. A cash-flow report is withheld until that classification is implemented and configured.",
     }
 
 
