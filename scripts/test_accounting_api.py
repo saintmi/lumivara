@@ -1,5 +1,4 @@
 from api.accounting import JournalLineInput, router
-from api.index import app
 
 routes = {(method, route.path) for route in router.routes for method in (route.methods or set())}
 required = {
