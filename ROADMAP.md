@@ -5311,7 +5311,7 @@ Target inspected: Neon project `silent-tree-90780174`, sole branch `br-sparkling
 ### Verified repository/backend/production baseline
 
 - Repository: `saintmi/lumivara`; only branch observed: `main`.
-- Latest source HEAD before this roadmap-only update: `133ae923c8fb51d2152eb057824e135383a6ccaf` (migration 0018 Owner preservation and SQL regression test 019). This roadmap update was committed to the same `main` as `211af0b42d09a12f23b98ba9ff810b55c844d033`; the commit has no associated push workflow run returned at verification time. No application/backend source changed in the roadmap-only commit.
+- Latest source HEAD before this roadmap-only update: `133ae923c8fb51d2152eb057824e135383a6ccaf` (migration 0018 Owner preservation and SQL regression test 019). The parallel-plan content was committed to `main` as `211af0b42d09a12f23b98ba9ff810b55c844d033`; the final evidence/header correction was committed as `ffba38b64e0c5d476a3b67ef89018673ef054aef`. No application/backend source changed in these roadmap-only commits, and no associated push workflow run was returned at verification time.
 - Latest source files inspected:
   - `db/migrations/0018_core_owner_identity_cleanup.sql`: no longer deletes or replaces Owner; it validates the canonical Owner when found and fails closed if inactive or missing either Owner membership. **Important source gap:** if no canonical Owner row exists, the current migration body does not raise; production preflight and test must enforce existence.
   - `db/tests/019_core_owner_identity_cleanup.sql`: asserts canonical Owner is present, active, and has Owner membership in both divisions, and checks MFA tables exist.
