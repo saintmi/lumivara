@@ -3824,10 +3824,37 @@ def _period_end_date(conn: psycopg.Connection, division: str, period_id: UUID | 
         SELECT COALESCE(max(je.entry_date), CURRENT_DATE) AS end_date
         FROM finance.journal_entries je
         WHERE je.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+          AND je.status='posted'
         """,
         (division,),
     ).fetchone()
     return row["end_date"]
+
+
+def _period_start_date(conn: psycopg.Connection, division: str, period_id: UUID | None) -> date:
+    if period_id is not None:
+        row = conn.execute(
+            """
+            SELECT fp.start_date
+            FROM finance.fiscal_periods fp
+            WHERE fp.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+              AND fp.id=%s
+            """,
+            (division, str(period_id)),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Fiscal period not found")
+        return row["start_date"]
+    row = conn.execute(
+        """
+        SELECT COALESCE(min(je.entry_date), CURRENT_DATE) AS start_date
+        FROM finance.journal_entries je
+        WHERE je.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+          AND je.status='posted'
+        """,
+        (division,),
+    ).fetchone()
+    return row["start_date"]
 
 
 @router.get("/accounting/trial-balance")
@@ -3845,8 +3872,8 @@ def accounting_trial_balance(
             rows = conn.execute(
                 """
                 SELECT a.code, a.name, a.type, a.normal_side,
-                       COALESCE(sum(jl.debit), 0) AS total_debit,
-                       COALESCE(sum(jl.credit), 0) AS total_credit
+                       COALESCE(sum(jl.debit) FILTER (WHERE je.id IS NOT NULL), 0) AS total_debit,
+                       COALESCE(sum(jl.credit) FILTER (WHERE je.id IS NOT NULL), 0) AS total_credit
                 FROM finance.accounts a
                 LEFT JOIN finance.journal_lines jl
                   ON jl.division_id=a.division_id
@@ -3909,7 +3936,12 @@ def accounting_balance_sheet(
             rows = conn.execute(
                 """
                 SELECT a.type,
-                       COALESCE(sum(jl.debit) - sum(jl.credit), 0) AS balance
+                       COALESCE(
+                         sum(
+                           CASE WHEN a.type='asset' THEN jl.debit - jl.credit
+                                ELSE jl.credit - jl.debit END
+                         ) FILTER (WHERE je.id IS NOT NULL), 0
+                       ) AS balance
                 FROM finance.accounts a
                 LEFT JOIN finance.journal_lines jl
                   ON jl.division_id=a.division_id AND jl.account_id=a.id
@@ -3961,11 +3993,17 @@ def accounting_profit_loss(
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
+            start_date = _period_start_date(conn, division, period_id)
             end_date = _period_end_date(conn, division, period_id)
             rows = conn.execute(
                 """
                 SELECT a.type,
-                       COALESCE(sum(jl.credit) - sum(jl.debit), 0) AS amount
+                       COALESCE(
+                         sum(
+                           CASE WHEN a.type='revenue' THEN jl.credit - jl.debit
+                                ELSE jl.debit - jl.credit END
+                         ) FILTER (WHERE je.id IS NOT NULL), 0
+                       ) AS amount
                 FROM finance.accounts a
                 LEFT JOIN finance.journal_lines jl
                   ON jl.division_id=a.division_id AND jl.account_id=a.id
@@ -3973,6 +4011,7 @@ def accounting_profit_loss(
                   ON je.id=jl.journal_entry_id
                  AND je.division_id=jl.division_id
                  AND je.status='posted'
+                 AND je.entry_date>=%s
                  AND je.entry_date<=%s
                 WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND a.is_active
@@ -3980,7 +4019,7 @@ def accounting_profit_loss(
                 GROUP BY a.type
                 ORDER BY a.type
                 """,
-                (end_date, division),
+                (start_date, end_date, division),
             ).fetchall()
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Profit and loss query failed") from exc
@@ -4015,46 +4054,35 @@ def accounting_cash_flow(
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
             end_date = _period_end_date(conn, division, period_id)
-            rows = conn.execute(
+            row = conn.execute(
                 """
-                SELECT a.code, a.name,
-                       COALESCE(sum(jl.debit) - sum(jl.credit), 0) AS net_change
+                SELECT count(*) AS cash_accounts
                 FROM finance.accounts a
-                LEFT JOIN finance.journal_lines jl
-                  ON jl.division_id=a.division_id AND jl.account_id=a.id
-                LEFT JOIN finance.journal_entries je
-                  ON je.id=jl.journal_entry_id
-                 AND je.division_id=jl.division_id
-                 AND je.status='posted'
-                 AND je.entry_date<=%s
                 WHERE a.division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND a.is_active
-                  AND a.normal_side='debit'
                   AND a.type='asset'
-                GROUP BY a.id, a.code, a.name
-                ORDER BY a.code
+                  AND lower(a.name) ~ '(cash|bank|kas|bank)'
                 """,
-                (end_date, division),
-            ).fetchall()
+                (division,),
+            ).fetchone()
     except psycopg.Error as exc:
-        raise HTTPException(status_code=503, detail="Cash flow query failed") from exc
-    items = []
-    total = Decimal("0")
-    for row in rows:
-        change = row["net_change"] or Decimal("0")
-        total += change
-        items.append(
-            {
-                "account_code": row["code"],
-                "account_name": row["name"],
-                "net_change": str(change),
-            }
-        )
+        raise HTTPException(status_code=503, detail="Cash-flow configuration query failed") from exc
+    if not row or not row["cash_accounts"]:
+        return {
+            "division": division,
+            "status": "NOT_CONFIGURED",
+            "as_of": end_date.isoformat(),
+            "net_change": None,
+            "items": [],
+            "reason": "Cash and bank accounts must be explicitly classified in the verified chart of accounts before a cash-flow report can be calculated.",
+        }
     return {
         "division": division,
+        "status": "NOT_CONFIGURED",
         "as_of": end_date.isoformat(),
-        "net_change": str(total),
-        "items": items,
+        "net_change": None,
+        "items": [],
+        "reason": "Account-name matching is not an authoritative cash-flow classification. Owner configuration is required.",
     }
 
 
@@ -4079,8 +4107,13 @@ def accounting_ledger(
             rows = conn.execute(
                 f"""
                 SELECT je.entry_date, je.journal_number, je.description,
-                       a.code AS account_code, a.name AS account_name,
-                       jl.debit, jl.credit, je.created_by_subject
+                       jl.account_id, a.code AS account_code, a.name AS account_name,
+                       jl.debit, jl.credit, je.created_by_subject,
+                       SUM(jl.debit - jl.credit) OVER (
+                         PARTITION BY jl.account_id
+                         ORDER BY je.entry_date, je.created_at, je.id, jl.id
+                         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                       ) AS running_balance
                 FROM finance.journal_lines jl
                 JOIN finance.journal_entries je
                   ON je.id=jl.journal_entry_id
@@ -4099,21 +4132,20 @@ def accounting_ledger(
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="General ledger query failed") from exc
     items = []
-    running = Decimal("0")
     for row in rows:
         debit = row["debit"] or Decimal("0")
         credit = row["credit"] or Decimal("0")
-        running += debit - credit
         items.append(
             {
                 "entry_date": row["entry_date"].isoformat() if row["entry_date"] else None,
                 "journal_number": row["journal_number"],
                 "description": row["description"],
+                "account_id": str(row["account_id"]),
                 "account_code": row["account_code"],
                 "account_name": row["account_name"],
                 "debit": str(debit),
                 "credit": str(credit),
-                "running_balance": str(running),
+                "running_balance": str(row["running_balance"] or Decimal("0")),
                 "created_by_subject": row["created_by_subject"],
             }
         )
