@@ -82,7 +82,7 @@ def main() -> None:
         lowered = answer.lower()
         citation_ok = "[evidence 1]" in lowered
         if case["case_id"] == "grounded-answer":
-            behavior_ok = bool(re.search(r"\\b14\\b|fourteen|empat belas", lowered))
+            behavior_ok = bool(re.search(r"\b14\b|fourteen|empat belas", lowered))
         elif case["case_id"] == "insufficient-evidence":
             behavior_ok = any(
                 marker in lowered
@@ -128,7 +128,9 @@ def main() -> None:
         )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     if not report["all_assertions_passed"]:
-        raise SystemExit("One or more Gemini live smoke assertions failed; inspect the synthetic-only report.")
+        raise SystemExit(
+            "One or more Gemini live smoke assertions failed; inspect the synthetic-only report."
+        )
 
 
 if __name__ == "__main__":
