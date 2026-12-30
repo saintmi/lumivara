@@ -131,7 +131,7 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 22
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 23
           table_count="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration','auth','finance','tax','knowledge') AND table_type='BASE TABLE';")"
           test "$table_count" -ge 49
       - name: Verify Owner membership and authorization role
@@ -152,6 +152,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/017_core_tax_engine.sql
       - name: Verify RAG knowledge search isolation and citation
         run: psql -v ON_ERROR_STOP=1 -f db/tests/018_core_knowledge_rag.sql
+      - name: Verify RAG document and chunk legal-entity composite integrity
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/024_knowledge_legal_entity_integrity.sql
       - name: Verify owner identity cleanup (no invented identity)
         run: psql -v ON_ERROR_STOP=1 -f db/tests/019_core_owner_identity_cleanup.sql
       - name: Verify MFA database privilege boundaries
