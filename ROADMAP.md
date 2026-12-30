@@ -5507,3 +5507,52 @@ Run the following workstreams in parallel where file ownership and dependencies 
 | Production acceptance | **NOT ACCEPTED / NOT AUTHORIZED** | No production mutation or deployment. |
 
 **Overall verdict: NOT ACCEPTED FOR PRODUCTION.** The synthetic backup and current-HEAD application CI are now evidenced PASS, but P0 Accounting write workflows, live Owner MFA/authentication UAT, actual backup-worker/retention/restore evidence, complete security/business E2E, and Vercel release acceptance remain open. Do not mark Waves A–D or Wave E complete until each remaining gate is closed with evidence.
+
+
+### Continued marathon verification — 2026-12-30 20:11–20:12 UTC+8
+
+#### Latest CI confirmation
+
+The current `main` HEAD remains `f28bfef037682c7d7981d332dc9f3dbb83501d63`.
+
+- **App CI #1024: PASS** — https://github.com/saintmi/lumivara/actions/runs/52742473000
+  - PostgreSQL 18 job: all 36 steps completed successfully, including ordered migrations, Owner preservation, legal entity isolation, accounting SQL integrity, MFA privilege boundaries, RLS, Alkes procurement/GRN, inventory/QC/recall/FEFO, CADAS enrollment/attendance, distribution/equipment, master-data and workflow integration.
+  - Package/static job: all 21 steps completed successfully, including secret-history scan, dependency audit/SBOM, JWT/Owner authorization primitives, browser E2E, catalog allowlist, 55 workflow routes/idempotency, Ruff lint and format.
+- **Backup/restore #169: PASS** — https://github.com/saintmi/lumivara/actions/runs/52742473026
+  - All three critical steps succeeded: install age, PostgreSQL 18 dump/encrypt/decrypt/restore, and final mandatory-step gate.
+  - This is still synthetic CI, not proof of external production backup storage or live restore.
+- Branch search still returns only `main`.
+
+#### Accounting code inspection — blockers reconfirmed
+
+The current native accounting API in `api/workflows.py` has GET-only routes for trial balance, balance sheet, P&L, cash flow and ledger. The accounting schema has draft/posted/reversed states, double-entry checks, immutable posted entries and entity-composite constraints. But there are no corresponding authenticated API routes for journal creation, posting, reversal, opening balances or fiscal close/reopen. Runtime grants also currently give journal tables SELECT/INSERT rather than a supported API posting lifecycle. Therefore the accounting write lifecycle remains **P0 OPEN**. No unreviewed posting endpoint or database privilege expansion was added.
+
+Cash flow remains explicitly `NOT_CONFIGURED` because there is no owner-verified cash/bank COA classification. Do not invent the chart of accounts or cash-flow mappings.
+
+#### Vercel read-only recheck
+
+Both projects still report `live: false` and their latest Production deployments are `CANCELED` at the roadmap HEAD:
+
+- `lumivara-api`: deployment `dpl_mdWbf7UQoEogusaKF32i5NQY62D9`, state `CANCELED`.
+- `lumivara-erp`: deployment `dpl_72H9QeKANqXrkXaYw4Zsg6RgqiB4`, state `CANCELED`.
+
+Vercel deployment event lookup returned no build events for these canceled deployments, so the cancellation cause cannot be attributed from available event evidence. No deployment was retried and no project configuration was mutated.
+
+Production-target environment variable inventory was checked by name only (secret values were not requested). The API project lacks `LUMIVARA_OWNER_EMAIL` and both supported recovery-pepper variable names `LUMIVARA_MFA_BACKUP_PEPPER` / `OWNER_MFA_BACKUP_PEPPER`. MFA signing/encryption variable names exist, but their secret values and validity were not inspected. Live Owner MFA UAT remains blocked.
+
+#### Current open acceptance items
+
+| Item | State | Required closure evidence |
+|---|---|---|
+| Accounting journal draft/post/reversal/idempotency | **P0 OPEN** | Authenticated API implementation, database-safe posting primitive, negative authorization tests and two-entity E2E. |
+| Opening balances and fiscal close/reopen | **P0 OPEN** | API lifecycle, period-lock invariants, audited tests and report reconciliation. |
+| Trial Balance / GL / P&L / Balance Sheet reconciliation | **PARTIAL** | Existing read-only queries and SQL tests pass; full report-to-journal fixture reconciliation still required. |
+| Cash Flow | **BLOCKED — OWNER INPUT** | Owner-approved cash/bank COA classification and validated report design. |
+| Owner MFA live UAT | **BLOCKED — CONFIG + OWNER UAT** | Required production variable names and valid secret material, followed by enrollment/step-up/recovery/lockout tests. |
+| Password reset and email verification | **MOCKED ONLY** | Real provider delivery, token expiry, resend throttling and account recovery UAT. |
+| External backup worker and storage | **NOT VERIFIED** | Authorized worker run, encrypted upload/read-back, checksum and manifest evidence. |
+| Retention and restore drill | **NOT VERIFIED** | Retention policy execution and isolated restore from the external stored object. |
+| Vercel release | **BLOCKED** | Cancellation cause, valid deployment of reviewed SHA, production health/browser smoke and separate deployment authorization. |
+| Complete live two-entity security/business E2E | **PARTIAL** | Route/object-level access matrix and authenticated end-to-end journeys under both legal entities. |
+
+No production Neon DDL/DML, production backup/restore, Vercel environment mutation or deployment was performed. Production migration and deployment approvals remain separate.
