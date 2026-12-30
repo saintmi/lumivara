@@ -902,6 +902,70 @@
       "capture_status": "official_MA_legal_rule_compilation_reviewed; signed_decision_binary_not_archived",
       "extraction_status": "official_case_rule_summary_only; full_decision_not_chunked",
       "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-MA-25-P-HUM-2023",
+      "title": "Putusan Mahkamah Agung Nomor 25/P/HUM/2023 — uji materi PMK 177/PMK.03/2022 tentang Pemeriksaan Bukti Permulaan",
+      "document_type": "putusan_MA_summary",
+      "number": "25/P/HUM/2023",
+      "year": 2023,
+      "issuer": "Mahkamah Agung Republik Indonesia",
+      "decision_date": "2023-08-29",
+      "official_url": "https://stats.pajak.go.id/id/artikel/benarkah-pemeriksaan-bukti-permulaan-bertentangan-dengan-uud-1945",
+      "topics": [
+        "KUP",
+        "pemeriksaan_bukti_permulan",
+        "PMK177_2022",
+        "hak_WP",
+        "tindak_pidana_perpajakan"
+      ],
+      "legal_status": "final_MA_judicial_review_decision_reported_by_official_DJP; signed_decision_pending",
+      "status_note": "Ringkasan resmi DJP menyatakan permohonan uji materi PMK 177/PMK.03/2022 ditolak. Pertimbangan MA menyamakan tujuan/kedudukan pemeriksaan bukti permulaan dengan penyelidikan dan menyatakan tindakan yang dijelaskan tidak merupakan upaya paksa karena memerlukan persetujuan WP. Verifikasi naskah putusan MA lengkap sebelum kutipan/argumentasi.",
+      "relationships": [
+        {
+          "type": "reviews",
+          "document": "PMK 177/PMK.03/2022"
+        },
+        {
+          "type": "interprets",
+          "document": "Pasal 43A UU KUP sebagaimana diubah UU HPP"
+        }
+      ],
+      "capture_status": "official_DJP_case_analysis_reviewed; signed_MA_decision_binary_not_archived",
+      "extraction_status": "official_case_summary_only; full_decision_not_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-MA-70P-HUM-2013",
+      "title": "Putusan Mahkamah Agung Nomor 70P/HUM/2013 — uji materi fasilitas PPN barang hasil pertanian",
+      "document_type": "putusan_MA_summary",
+      "number": "70P/HUM/2013",
+      "year": 2013,
+      "issuer": "Mahkamah Agung Republik Indonesia",
+      "decision_date": "2014-02-25",
+      "official_url": "https://www.pajak.go.id/id/peraturan/se-24-pj-2014",
+      "topics": [
+        "PPN",
+        "barang_hasil_pertanian",
+        "barang_strategis",
+        "uji_materiil",
+        "fasilitas_PPN"
+      ],
+      "legal_status": "final_MA_judicial_review_decision_reported_in_official_DJP_implementation_circular",
+      "status_note": "Putusan membatalkan norma tertentu dalam PP 31/2007 terkait pembebasan PPN atas barang hasil pertanian; jangan menggunakan putusan ini tanpa membaca perkembangan UU PPN/PP terbaru dan ketentuan fasilitas PPN yang berlaku pada masa transaksi.",
+      "relationships": [
+        {
+          "type": "reviews",
+          "document": "PP 31 Tahun 2007 jo. PP 12 Tahun 2001"
+        },
+        {
+          "type": "implemented_by",
+          "document": "SE-24/PJ/2014"
+        }
+      ],
+      "capture_status": "official_DJP_implementation_circular_reviewed; signed_MA_decision_binary_not_archived",
+      "extraction_status": "official_case_summary_only; full_decision_not_chunked",
+      "review_required": true
     }
   ],
   "excluded_from_current_law_retrieval": [
