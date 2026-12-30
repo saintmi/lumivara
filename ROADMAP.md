@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-30 (parallel marathon plan and latest backend/production evidence recorded; production gates remain)
+Last updated: 2026-12-30 (session close: exact-main CI #1027 and synthetic backup #172 verified; production gates remain open)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -15,7 +15,7 @@ Product: Standalone Lumivara operational application for Supplier Alkes and CADA
 
 ## LATEST REMEDIATION EXECUTION — P0/P1 (2026-12-30)
 
-**Target:** `saintmi/lumivara` / existing `main` only. Last previously source-tested SHA: `07f150e1f3573377eb2d8627ac312afe2617afc7`. Current `main` includes an Owner-preservation correction at `83afb9462dc712daa4926769d40d333b4dc8afe4`; this correction is **NOT YET CI-ACCEPTED**.
+**Target:** `saintmi/lumivara` / existing `main` only. Last previously source-tested SHA: `07f150e1f3573377eb2d8627ac312afe2617afc7`. Current `main` HEAD `2b58da173b525437a729e979602c125a8c33ea89` includes the Owner-preservation correction from `83afb9462dc712daa4926769d40d333b4dc8afe4`; this correction is now **CI-ACCEPTED** by App CI #1027 (see latest session-close evidence at the end of this document).
 
 **CI acceptance on the exact source-tested SHA:**
 - App CI #1011: https://github.com/saintmi/lumivara/actions/runs/52679839863 — **PASS**
@@ -51,7 +51,7 @@ Before any production migration, review and approve this sequence:
 
 1. Reconfirm the target project, the sole production branch `main`, PostgreSQL 18 version, current migration catalog and absence of unexpected branches or drift. Do not target the POC project.
 2. Take a fresh production backup and verify that it can be decrypted and restored to an isolated PostgreSQL 18 test target. The CI backup/restore workflow is synthetic and is not a production backup or restore rehearsal.
-3. Preserve the existing canonical Owner registration `koenbroto@gmail.com` and verify that it remains active with Owner membership in both Supplier Alkes and CADAS. Do not provision a replacement identity and do not delete/recreate the confirmed Owner account. Migration 0018 has been corrected on `main` to fail closed if this exact Owner is inactive or missing either membership; the correction still requires CI acceptance. Then run read-only preflight checks for existing journal-line orphans, division/legal-entity mismatches, migration catalog/checksum drift, required role membership, RLS/FORCE RLS and grants. Stop if any journal line references an account whose division or legal entity differs from its journal header; reconcile data before applying migration 0021.
+3. Preserve the existing canonical Owner registration `koenbroto@gmail.com` and verify that it remains active with Owner membership in both Supplier Alkes and CADAS. Do not provision a replacement identity and do not delete/recreate the confirmed Owner account. Migration 0018 has been corrected on `main` to fail closed if this exact Owner is inactive or missing either membership; the correction passed the exact-main PostgreSQL 18 acceptance run #1027. Then run read-only preflight checks for existing journal-line orphans, division/legal-entity mismatches, migration catalog/checksum drift, required role membership, RLS/FORCE RLS and grants. Stop if any journal line references an account whose division or legal entity differs from its journal header; reconcile data before applying migration 0021.
 4. Review the exact ordered pending migration set and its checksums. Apply only through the approved migration runner, in order, after explicit Owner approval. Do not run a partial or manually edited subset.
 5. Run post-migration checks for the complete 21-migration catalog, all composite constraints, role privileges, RLS isolation, readiness and application smoke tests. Record the exact production migration result and backup/restore evidence.
 6. Keep legal/tax values and real accounting postings out of the migration. Configure those separately through the authenticated UI after the database migration is accepted.
@@ -5569,3 +5569,93 @@ No production Neon DDL/DML, production backup/restore, Vercel environment mutati
 #### Vercel cancellation diagnostic refinement
 
 A direct `get_deployment` read for the latest canceled Production deployment on both projects returned the same Vercel `errorLink` pointing to the **Ignored Build Step** documentation. This is evidence that the cancellation is associated with Vercel's ignored-build-step path, rather than a recorded compile/runtime failure. Vercel returned no build events for either deployment, and the project read response did not expose the configured ignore command. The exact configured command and its evaluation remain **UNVERIFIED**. Do not change `commandForIgnoringBuildStep` or force a deployment without the separate release approval.
+
+
+---
+
+## SESSION CLOSE — VERIFIED STATUS AND NEXT EXECUTION MARATHON (2026-12-30, UTC+8)
+
+**This section is the latest status snapshot and supersedes earlier statements in this document that describe the Owner-preservation correction as not yet CI-accepted or cite older current-main SHAs/runs.** Historical evidence below is retained as history, not as the latest status.
+
+### 1. Exact-main source and CI acceptance
+
+- Authoritative repository: `saintmi/lumivara`; branch: `main`; latest verified roadmap commit at session close: `2b58da173b525437a729e979602c125a8c33ea89`.
+- **App CI #1027 — PASS**: https://github.com/saintmi/lumivara/actions/runs/52750404592
+  - Exact SHA: `2b58da173b525437a729e979602c125a8c33ea89`.
+  - PostgreSQL 18 migration/integration job: PASS. The run applied the ordered 21-migration source set to a disposable database and passed Owner-preservation/idempotency, legal-entity mapping, cross-division negative authorization, double-entry/idempotency, tax/RAG isolation, MFA privilege/enforcement, journal composite-FK integrity, RLS, Alkes procurement/GRN, CADAS enrollment/attendance, inventory/QC/recall/FEFO, distribution/equipment, master-data import and workflow integration checks.
+  - Package/static job: PASS. Secret-history scan, dependency audit/SBOM, JWT/Owner authorization primitives, frontend shell/browser flows, division-scoped catalog, 55 workflow routes/idempotency, Ruff lint and Ruff format all passed.
+  - The Owner-preservation test step specifically completed successfully. The prior statement that this correction still needed CI acceptance is superseded.
+- **Synthetic backup/restore #172 — PASS**: https://github.com/saintmi/lumivara/actions/runs/52750404598
+  - Exact SHA: `2b58da173b525437a729e979602c125a8c33ea89`.
+  - Synthetic PostgreSQL 18 dump, age encrypt/decrypt, isolated restore and mandatory-step gate all passed.
+  - This is synthetic CI only. It is not an external production backup, production data restore, retention test or measured RPO/RTO.
+
+### 2. Read-only production Neon verification
+
+- Confirmed target: Neon project `silent-tree-90780174`, sole default branch `main` (`br-sparkling-cell-bipuumhs`), database `lumivara`, PostgreSQL 18.
+- Read-only catalog query: **13 recorded migrations**; latest recorded migration is `0013_security_privilege_boundaries`.
+- Read-only schema inventory: `finance`, `tax` and `knowledge` are absent from the production database at this check. The 21-migration result above belongs to disposable CI, not production.
+- Canonical Owner preflight: exactly one active canonical Owner record and Owner memberships in both `supplier_alkes` and `cadas` were observed. No email, identity subject, secret or credential value is repeated here.
+- No production DDL/DML, migration, grant change, journal posting or data mutation was performed. Production remains unchanged.
+- **Production migration remains NOT AUTHORIZED.** The migration gap is a real release blocker, not a CI failure. It must not be closed by applying migrations without a reviewed fresh backup, migration/checksum preflight, Owner preservation check and explicit migration authorization.
+
+### 3. Vercel release recheck
+
+- Project `lumivara-api`: latest observed Production deployment `dpl_BiLFNAFS4axGHyHp4hqRXrpoH7dt`, source SHA `b0aa96c9486605f3f0077eae7339b26003a8a708`, state **CANCELED**; project reports `live: false`.
+- Project `lumivara-erp`: latest observed Production deployment `dpl_GmFdEQ5eV1AxbaJJTH7mtiMDjGNd`, source SHA `2b58da173b525437a729e979602c125a8c33ea89`, state **CANCELED**; project reports `live: false`.
+- Both deployment lookups point to Vercel's Ignored Build Step documentation. Build-event lookup returned no events. The exact configured ignore command and its evaluation remain **UNVERIFIED**; do not claim a root cause or build/runtime failure.
+- No retry, force deployment, environment-variable mutation, project-setting mutation or alias change was performed. Deployment remains a separate approval gate.
+
+### 4. Status reconciliation — latest verdicts
+
+| Workstream | Latest verdict | What is now closed | What still prevents PASS |
+|---|---|---|---|
+| Owner migration preservation and migration CI | **PASS — CI** | Canonical Owner preservation and both memberships pass exact-main PostgreSQL 18 test; 21-migration disposable run passes. | Production catalog still at 0013; production migration is not authorized. |
+| Accounting schema integrity | **PASS — CI** | Double-entry/idempotency and division/legal-entity composite-FK tests pass on disposable PostgreSQL 18. | Authenticated journal create/post/reversal lifecycle, opening-balance import, fiscal close/reopen and full report reconciliation are not accepted. |
+| Owner MFA | **PARTIAL / BLOCKED — LIVE CONFIG + UAT** | Source and SQL privilege/enforcement tests pass in CI. | Required production Owner identity/pepper configuration and live enrollment, confirm, verify, recovery single-use, lockout, expiry, replay and sensitive-route UAT. |
+| Password reset/email verification | **PARTIAL — MOCKED ONLY** | Browser tests validate mocked UI/API flow. | Real provider email delivery, token issuance/expiry/single-use, resend throttling, enumeration resistance, reset invalidation and real-account UAT. |
+| Legal-entity isolation | **PASS — SQL/CI; LIVE E2E PENDING** | Composite constraints, division mapping and negative SQL isolation tests pass. | Full live session journeys and object-level route authorization for both legal entities. |
+| ERP operational workflows | **PARTIAL — CI PASS FOR TESTED SUITES** | Existing PostgreSQL-backed workflow suites pass for procurement/GRN, inventory/QC/recall/FEFO, distribution/equipment, CADAS attendance/enrollment and imports. | Complete connected user journeys, all route/object authorization, and accounting consequences after F7 write lifecycle exists. |
+| External backup, retention and restore | **SYNTHETIC CI PASS / EXTERNAL NOT VERIFIED** | Synthetic PostgreSQL 18 round-trip passes. | Authorized real external upload/read-back, durable independent storage, retention/deletion proof and isolated restore of the exact external object with measured RPO/RTO. |
+| Vercel deployment/runtime | **BLOCKED** | Latest deployment states and project live flags were checked. | Ignored Build Step command/evaluation, deployment of reviewed SHA, health/auth smoke and explicit release approval. |
+| Production acceptance | **NOT ACCEPTED / NOT AUTHORIZED** | No production mutation or deployment was performed. | All above production and functional gates must be accepted with evidence. |
+
+### 5. Remaining work and next marathon plan
+
+The following are the only material open work packages from this verification; do not re-open already passing exact-SHA CI items as if they failed.
+
+**Wave A — Accounting P0 implementation (source work, then CI):**
+1. Inspect the existing finance schema, constraints, database functions and grants before designing API operations. Keep legal-entity identity derived and validated server-side.
+2. Implement authenticated, idempotent journal draft/create, line validation, balanced posting, immutable posted journals, reversal with reciprocal reference and audit trail. Reject cross-entity accounts, closed periods, duplicate source events and replay with altered payload.
+3. Implement opening-balance import as a controlled, previewable and auditable lifecycle; do not create or import real opening balances.
+4. Implement fiscal-period close/reopen with explicit Owner step-up, pre-close reconciliation and immutable close audit. Reopen must require explicit reason and preserve history.
+5. Reconcile Trial Balance, GL, P&L and Balance Sheet to journal fixtures. Keep Cash Flow blocked until Owner-approved cash/bank COA classifications exist.
+6. Add positive, negative, concurrency, idempotency, reversal, cross-entity and closed-period tests. Run PostgreSQL 18 CI on exact resulting main SHA. Do not widen production grants or run live postings.
+
+**Wave B — Owner identity and recovery UAT:**
+1. Owner configures required secret names and valid values in the approved secret manager; never send values in chat or commit them.
+2. Verify configuration presence without exposing values, then Owner performs real account MFA enrollment and step-up/recovery tests.
+3. Test real provider email delivery, verification/reset token expiry and single-use, resend throttling, enumeration resistance, password reset invalidation and password visibility in all password fields.
+4. Record test evidence without storing OTPs, recovery codes, tokens or secrets. Keep live acceptance BLOCKED until actual UAT succeeds.
+
+**Wave C — complete security and operational E2E:**
+1. Build a route-by-route matrix for all API methods, resources, roles, entity ownership, MFA requirements, idempotency and audit expectations.
+2. Add object-ID substitution and cross-entity negative tests for each sensitive resource, including read/list/detail/update/delete/export paths.
+3. Run end-to-end Alkes and CADAS journeys under distinct authorized sessions and verify no cross-entity reads or writes.
+4. After Wave A, verify transaction-to-journal effects and report reconciliation. Keep unapproved business policies unset rather than inventing them.
+
+**Wave D — external backup and recovery:**
+1. Owner selects/authorizes a durable independent destination and supplies credentials through GitHub/Vercel secret managers; do not assume a zero-cost provider is suitable.
+2. Verify encrypted upload, object read-back, checksum and manifest using a controlled approved run.
+3. Verify retention/lifecycle policy and deletion behavior; preserve audit evidence.
+4. Restore that exact external object to an isolated PostgreSQL 18 target, verify schema, migration catalog, row counts and integrity, and measure RPO/RTO.
+5. Never point restore at production or run the production backup workflow without explicit authorization.
+
+**Wave E — Vercel release control and final acceptance:**
+1. Inspect the configured Ignored Build Step command for both linked projects using authorized project settings access; compare its behavior against the current main SHA and root-directory/source layout.
+2. Correct the command only after change review; do not force deploy as a workaround.
+3. Obtain separate migration and deployment approvals. Deploy only the reviewed SHA after migration and post-migration checks.
+4. Verify `/healthz`, `/readyz`, login, password reset/email, Owner MFA, both legal-entity journeys, browser console/network, and deployed commit SHA.
+5. Publish final acceptance only after all P0/P1, security, backup, operational and release gates pass.
+
+**Session boundary:** this session completed read-only verification and roadmap reconciliation. No production data, credentials, Vercel settings, deployment or backup state was changed. Source CI is PASS on the exact current roadmap SHA; production acceptance remains NOT ACCEPTED.
