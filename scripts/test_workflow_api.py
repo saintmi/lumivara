@@ -89,18 +89,24 @@ for route in router.routes:
                 dependency.call.__name__ == "owner_sensitive_claims"
                 for dependency in route.dependant.dependencies
             ), f"Owner configuration mutation lacks step-up MFA: {route.path}"
-            assert {"current_user", "_idempotency", "_audit"} <= set(route.endpoint.__code__.co_names), (
+            assert {"current_user", "_idempotency", "_audit"} <= set(
+                route.endpoint.__code__.co_names
+            ), (
                 f"Owner configuration mutation lacks authorization, idempotency or audit: {route.path}"
             )
             idempotency = [
-                parameter for parameter in route.dependant.header_params
+                parameter
+                for parameter in route.dependant.header_params
                 if parameter.alias == "Idempotency-Key"
             ]
             assert len(idempotency) == 1, f"Owner mutation requires idempotency: {route.path}"
             continue
         if "/knowledge/" in route.path and route.path.endswith("/status"):
             assert {
-                "current_user", "_division_connection", "_idempotency", "_audit",
+                "current_user",
+                "_division_connection",
+                "_idempotency",
+                "_audit",
             } <= set(route.endpoint.__code__.co_names)
             assert any(
                 dependency.call.__name__ == "sensitive_division_claims"
