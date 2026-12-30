@@ -580,5 +580,6 @@ def main() -> None:
         summary = ingest_documents(args.dsn, args.role, args.division)
         print(json.dumps(summary, indent=2, default=str))
 
+
 if __name__ == "__main__":
     main()
