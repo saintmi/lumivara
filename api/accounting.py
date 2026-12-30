@@ -627,7 +627,7 @@ def accounting_reconciliation(
                            coalesce(max(entry_date),CURRENT_DATE) AS end_date
                     FROM finance.journal_entries
                     WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
-                      AND status='posted'
+                      AND status IN ('posted','reversed')
                     """,
                     (division,),
                 ).fetchone()
@@ -645,8 +645,9 @@ def accounting_reconciliation(
             bs = conn.execute(
                 """
                 SELECT a.type,
-                  coalesce(sum(CASE WHEN a.normal_side='debit' THEN jl.debit-jl.credit
-                                    ELSE jl.credit-jl.debit END),0) AS balance
+                  coalesce(sum(CASE WHEN je.id IS NOT NULL THEN
+                    CASE WHEN a.normal_side='debit' THEN jl.debit-jl.credit
+                         ELSE jl.credit-jl.debit END ELSE 0 END),0) AS balance
                 FROM finance.accounts a
                 LEFT JOIN finance.journal_lines jl ON jl.division_id=a.division_id AND jl.account_id=a.id
                 LEFT JOIN finance.journal_entries je ON je.id=jl.journal_entry_id
@@ -660,8 +661,9 @@ def accounting_reconciliation(
             pl = conn.execute(
                 """
                 SELECT a.type,
-                  coalesce(sum(CASE WHEN a.normal_side='credit' THEN jl.credit-jl.debit
-                                    ELSE jl.debit-jl.credit END),0) AS amount
+                  coalesce(sum(CASE WHEN je.id IS NOT NULL THEN
+                    CASE WHEN a.normal_side='credit' THEN jl.credit-jl.debit
+                         ELSE jl.debit-jl.credit END ELSE 0 END),0) AS amount
                 FROM finance.accounts a
                 LEFT JOIN finance.journal_lines jl ON jl.division_id=a.division_id AND jl.account_id=a.id
                 LEFT JOIN finance.journal_entries je ON je.id=jl.journal_entry_id
