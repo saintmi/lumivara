@@ -5774,3 +5774,35 @@ This final recheck supersedes the in-progress CI note in the preceding session-c
   - `lumivara-erp`: latest observed deployment `dpl_6FFRAR41j2waV5yAu8bWqhaRDnRB`, CANCELED, source SHA `b8ef8d23c62ee20bdf1a785f7fcdeca8c8cad870`.
   - Neither project has a READY Production deployment of the final accounting source SHA `0e28138c66a2ca0ee065e0b7916793b69f38c0a3`.
 - Therefore final Wave A verdict is **PASS — SOURCE + DISPOSABLE CI**, while production acceptance remains **NOT ACCEPTED**. Waves B, C live UAT, D external backup/recovery, and E production release remain open as defined above.
+
+
+## VERIFIED SESSION AUDIT — 2026-12-30 22:26 WITA
+
+**Repository:** `saintmi/lumivara`; branch policy honored: existing `main` only; no branch created. **Verified main HEAD at audit start:** `af73d909cb12ed2df6991ff9f0b719ef14c9bba6`. Repository connector reports read/write/admin permission.
+
+### Exact CI evidence
+
+- App CI #1043, run `52767549179`, head SHA `0e28138c66a2ca0ee065e0b7916793b69f38c0a3`: **SUCCESS**. Both jobs passed: `postgresql-18-migrations` and `package-and-static`. The PostgreSQL job applied and verified 22 migrations on disposable PostgreSQL 18, ran accounting API contract and lifecycle/reversal SQL acceptance, legal-entity composite integrity, negative authorization and canonical Owner preservation. Ruff lint and Ruff format passed.
+- Synthetic backup/restore #188, run `52767549197`, same head SHA: **SUCCESS**. It proves synthetic local PostgreSQL 18 dump/encrypt/decrypt/checksum/restore only, not external storage or production recovery.
+- Earlier App CI #1040, run `52766589123`, for commit `4a1582cce9eab9b6980a629ece7a191c5dabe665`: **FAILURE** in `package-and-static` at Ruff lint; migration job passed. It was superseded by the formatted final source SHA above; do not cite it as the final acceptance run.
+- Commit status contexts for `0e28138c66a2ca0ee065e0b7916793b69f38c0a3` and later docs HEAD show Vercel contexts `Vercel – lumivara-erp` and `Vercel – lumivara-api` in **failure**, with target URL indicating Vercel build rate limit / upgrade-to-Pro path. This is distinct from the earlier unverified Ignored Build Step hypothesis. No Vercel project settings were changed.
+
+### Code-level review findings — not yet accepted as production accounting
+
+- Accounting router is mounted through `api/index.py`; routes include journal draft, post, reverse, opening-balance draft, period close/reopen, and reconciliation.
+- Migration `0022_accounting_lifecycle.sql` introduces journal posting/reversal metadata, a single-reversal unique index, opening-balance-per-period unique index, immutable posted/reversed journal and line triggers, and grants UPDATE on journal entries and fiscal periods to the two division runtime roles. The grants are table-level; follow-up privilege audit must verify effective column/table privileges, trigger enforcement, RLS and role inheritance under the actual runtime roles. Do not broaden privileges.
+- API route defaults show draft/create, post, reverse, and opening-balance calls using `VERIFIED_CLAIMS`; close/reopen use `OWNER_SENSITIVE_CLAIMS`. Do not infer that posting requires Owner step-up until that requirement is implemented and exercised end-to-end. Confirm policy/approval matrix before any live posting.
+- SQL test `db/tests/023_accounting_lifecycle.sql` covers reversal netting, immutability and duplicate opening-balance prevention. Existing CI also covers idempotency at schema/contract level. Dedicated concurrent-post/reversal/period-close race tests and full database-backed API integration are still required before P0 full acceptance.
+- Reconciliation currently returns Trial Balance, Balance Sheet and P&L; Cash Flow is explicitly `NOT_CONFIGURED` pending Owner-approved cash/bank account classification. Statements should not be represented as complete until classification and accounting close semantics are verified.
+- Opening-balance uniqueness index filters `status <> 'reversed'`; confirm whether business policy should permit another opening-balance journal after reversal. Do not change until intended correction/replacement workflow is specified and tested.
+
+### Current release gates and next actions
+
+1. **Accounting P0:** source and PostgreSQL 18 CI accepted at exact SHA `0e28138c66a2ca0ee065e0b7916793b69f38c0a3`; end-to-end live API, concurrency/race tests, posting approval/step-up policy, report reconciliation against golden ledgers, Cash Flow classification and production migration remain open. Production DB remains read-only until explicit Owner approval.
+2. **Owner MFA:** CI evidence is not live UAT. Confirm required secret *names* and Owner account configuration through Vercel/GitHub secret managers without reading or disclosing secret values; live enrollment, recovery, replay, expiry, lockout and email delivery remain pending. No secrets changed.
+3. **Security / cross-entity:** CI negative SQL tests passed; still require application-session tests with separate Supplier Alkes/CADAS identities and object-ID substitution tests through every API route. No cross-entity isolation waiver.
+4. **External backup:** inspect scheduled backup workflow configuration and run evidence without exposing secrets. Require encrypted upload, read-back checksum, manifest, retention proof and restore to isolated target. Synthetic backup CI is not a substitute.
+5. **Vercel:** the exact current commit status reports build-rate-limit failure for both project contexts. Check plan/quota and deployment logs in Vercel; do not make paid-plan changes or deployment-setting mutations without Owner approval. No deployment is accepted.
+6. **Production migration/release:** 22 migrations pass on disposable PostgreSQL 18, but production catalog previously recorded 13 migrations. Re-run read-only preflight for exact target/project/main branch, Owner preservation, checksums, orphan journals, legal-entity mismatches, RLS and least-privilege role grants. Production DDL, financial postings, secret updates, external restore, and deployment remain prohibited absent explicit authorization.
+
+**Overall verdict:** Accounting source + CI = PASS; Accounting P0 end-to-end/live = PARTIAL; MFA = CI-PASS / live UAT BLOCKED; Security E2E = PARTIAL; external backup = BLOCKED/PENDING evidence; production deployment = BLOCKED by Vercel build-rate-limit statuses. Overall production acceptance remains **NOT ACCEPTED**.
