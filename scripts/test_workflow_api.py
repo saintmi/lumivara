@@ -80,10 +80,15 @@ for route in router.routes:
             ), f"Owner configuration mutation lacks step-up MFA: {route.path}"
             continue
         if "/knowledge/" in route.path and route.path.endswith("/status"):
-            assert (
-                "current_user" in route.endpoint.__code__.co_names
-                and "_division_connection" in route.endpoint.__code__.co_names
-            )
+            assert {
+                "current_user", "_division_connection", "_idempotency", "_audit",
+                "owner_sensitive_claims",
+            } <= set(route.endpoint.__code__.co_names)
+            idempotency = [
+                parameter for parameter in route.dependant.header_params
+                if parameter.alias == "Idempotency-Key"
+            ]
+            assert len(idempotency) == 1, "Knowledge lifecycle mutation requires idempotency"
             continue
         parameters = route.dependant.header_params
         idempotency = [
