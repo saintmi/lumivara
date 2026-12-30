@@ -28,13 +28,11 @@ def run_if_configured() -> None:
         assert first["errors"] == [], first["errors"]
         assert first["ingested"] == expected_documents, first
         assert first["skipped"] == (0 if division == "supplier_alkes" else 6), first
-        chunk_count = sum(
-            item.get("chunks", 0)
-            for item in first["documents"]
-            if item.get("status") == "ingested"
-        )
+        chunk_count = sum(item.get("chunks", 0) for item in first["documents"] if item.get("status") == "ingested")
         assert 0 < chunk_count < preflight["source_bytes"] // 100, (
-            division, chunk_count, preflight["source_bytes"]
+            division,
+            chunk_count,
+            preflight["source_bytes"],
         )
         assert chunk_count == preflight["chunks"], (division, chunk_count, preflight["chunks"])
 
