@@ -217,17 +217,11 @@ def post_journal(
                 return digest
             row = conn.execute(
                 """
-                SELECT je.id,je.status,je.period_id,je.entry_date,
-                       count(jl.id) AS line_count,
-                       coalesce(sum(jl.debit),0) AS debit,
-                       coalesce(sum(jl.credit),0) AS credit
-                FROM finance.journal_entries je
-                LEFT JOIN finance.journal_lines jl
-                  ON jl.division_id=je.division_id AND jl.journal_entry_id=je.id
-                WHERE je.division_id=(SELECT id FROM core.divisions WHERE code=%s)
-                  AND je.id=%s
-                GROUP BY je.id
-                FOR UPDATE OF je
+                SELECT id,status,period_id,entry_date
+                FROM finance.journal_entries
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND id=%s
+                FOR UPDATE
                 """,
                 (division, journal_id),
             ).fetchone()
@@ -235,7 +229,17 @@ def post_journal(
                 raise HTTPException(status_code=404, detail="Journal not found")
             if row["status"] != "draft":
                 raise HTTPException(status_code=409, detail="Only draft journals can be posted")
-            if row["line_count"] < 2 or row["debit"] <= 0 or row["debit"] != row["credit"]:
+            totals = conn.execute(
+                """
+                SELECT count(*) AS line_count,coalesce(sum(debit),0) AS debit,
+                       coalesce(sum(credit),0) AS credit
+                FROM finance.journal_lines
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND journal_entry_id=%s
+                """,
+                (division, journal_id),
+            ).fetchone()
+            if totals["line_count"] < 2 or totals["debit"] <= 0 or totals["debit"] != totals["credit"]:
                 raise HTTPException(status_code=422, detail="Journal must have at least two balanced lines")
             period = _period(conn, division, row["period_id"], lock=True)
             if period["is_closed"] or not period["start_date"] <= row["entry_date"] <= period["end_date"]:
