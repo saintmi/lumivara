@@ -170,6 +170,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/006_master_data_import_pipeline.sql
       - name: Verify authenticated master-data import service
         run: PYTHONPATH=. python scripts/test_master_import_api.py
+      - name: Verify native accounting API contract and validation
+        run: PYTHONPATH=. python scripts/test_accounting_api.py
+      - name: Verify accounting lifecycle and reversal integrity
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/023_accounting_lifecycle.sql
       - name: Verify PostgreSQL-backed workflow integration tests
         run: |
           set -euo pipefail
