@@ -121,15 +121,7 @@ jobs:
           set -euo pipefail
           for migration in $(find db/migrations -maxdepth 1 -type f -name '*.sql' -print | sort); do
             version="$(basename "$migration" .sql)"
-            if [ "$version" = "0018_core_owner_identity_cleanup" ]; then
-              # CI-only replacement Owner fixture proves the cleanup cannot
-              # delete the only active Owner. It is removed after migration.
-              psql -v ON_ERROR_STOP=1 -c "INSERT INTO core.app_users(auth_subject,email,display_name,is_active) VALUES ('ci-owner-replacement','ci-owner-replacement@example.invalid','CI replacement Owner',true); INSERT INTO core.division_memberships(user_id,division_id,role_code) SELECT u.id,d.id,'owner' FROM core.app_users u CROSS JOIN core.divisions d WHERE u.auth_subject='ci-owner-replacement' AND d.code IN ('supplier_alkes','cadas');"
-            fi
             psql -v ON_ERROR_STOP=1 -f "$migration"
-            if [ "$version" = "0018_core_owner_identity_cleanup" ]; then
-              psql -v ON_ERROR_STOP=1 -c "DELETE FROM core.division_memberships WHERE user_id=(SELECT id FROM core.app_users WHERE auth_subject='ci-owner-replacement'); DELETE FROM core.app_users WHERE auth_subject='ci-owner-replacement';"
-            fi
             checksum="$(sha256sum "$migration" | awk '{print $1}')"
             psql -v ON_ERROR_STOP=1 -c "UPDATE core.schema_migrations SET checksum_sha256 = '$checksum' WHERE version = '$version';"
           done
@@ -197,14 +189,10 @@ jobs:
             echo "===== $test_file ====="
             python "$test_file"
           done
-      - name: Verify Owner cleanup refuses to delete the last active Owner
+      - name: Verify canonical Owner migration is idempotent and preserves both memberships
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -c "INSERT INTO core.app_users(auth_subject,email,display_name,is_active) VALUES ('91c47fd6-e15e-442e-9b34-9dc364e5066c','koenbroto@gmail.com','CI Owner placeholder guard',true); INSERT INTO core.division_memberships(user_id,division_id,role_code) SELECT u.id,d.id,'owner' FROM core.app_users u CROSS JOIN core.divisions d WHERE u.auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c' AND d.code IN ('supplier_alkes','cadas');"
-          if psql -v ON_ERROR_STOP=1 -f db/migrations/0018_core_owner_identity_cleanup.sql; then
-            echo "Owner cleanup unexpectedly accepted deletion without a replacement Owner"
-            exit 1
-          fi
-          guard_state="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT (SELECT count(*) FROM core.app_users WHERE auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c')::text || ':' || (SELECT count(*) FROM core.division_memberships m JOIN core.app_users u ON u.id=m.user_id WHERE u.auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c')::text;")"
-          test "$guard_state" = "1:2"
-          psql -v ON_ERROR_STOP=1 -c "DELETE FROM core.division_memberships WHERE user_id=(SELECT id FROM core.app_users WHERE auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c'); DELETE FROM core.app_users WHERE auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c';"
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0018_core_owner_identity_cleanup.sql
+          psql -v ON_ERROR_STOP=1 -f db/tests/019_core_owner_identity_cleanup.sql
+          owner_state="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT (SELECT count(*) FROM core.app_users WHERE auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c' AND lower(email)='koenbroto@gmail.com' AND is_active)::text || ':' || (SELECT count(DISTINCT d.code) FROM core.division_memberships m JOIN core.app_users u ON u.id=m.user_id JOIN core.divisions d ON d.id=m.division_id WHERE u.auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c' AND m.role_code='owner' AND d.code IN ('supplier_alkes','cadas'))::text;")"
+          test "$owner_state" = "1:2"
