@@ -25,6 +25,8 @@ VERIFIED_AUTH_CLAIMS = Depends(verified_claims)
 def sensitive_division_claims(
     division: str,
     claims: dict[str, Any] = VERIFIED_AUTH_CLAIMS,
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    x_lumivara_mfa: str | None = Header(default=None, alias="X-Lumivara-MFA"),
 ) -> dict[str, Any]:
     if OWNER_EMAIL and str(claims.get("email", "")).lower() == OWNER_EMAIL:
         owner_sensitive_claims(authorization, x_lumivara_mfa)
