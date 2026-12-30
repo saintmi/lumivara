@@ -28,6 +28,7 @@ ALLOWED_ROLES = {
     "cadas": "lumivara_cadas_runtime",
 }
 
+
 def resolve_source_path(meta_path: Path, source_url: str) -> Path:
     """Resolve repository-relative source paths safely from the repository root."""
     if not isinstance(source_url, str) or not source_url.strip():
@@ -42,6 +43,7 @@ def resolve_source_path(meta_path: Path, source_url: str) -> Path:
     if not resolved.is_file():
         raise FileNotFoundError(f"source file not found for {meta_path}: {resolved}")
     return resolved
+
 
 def resolve_document_scope(metadata: dict[str, Any], division: str | None) -> str:
     """Resolve entity scope without silently assigning common or unknown docs."""
@@ -68,11 +70,13 @@ def resolve_document_scope(metadata: dict[str, Any], division: str | None) -> st
         )
     return entity
 
+
 def stable_document_uuid(document_id: str, division: str) -> str:
     """Create a stable, division-specific UUID for a metadata document key."""
     if not document_id or not document_id.strip():
         raise ValueError("document_id must be a non-empty string")
     return str(uuid5(NAMESPACE_URL, f"urn:lumivara:knowledge:{division}:{document_id}"))
+
 
 def classify_source(metadata: dict[str, Any]) -> str:
     """Map descriptive metadata to the database's constrained source vocabulary."""
@@ -100,14 +104,17 @@ def classify_source(metadata: dict[str, Any]) -> str:
         return "dokumen_perusahaan"
     return "dokumen_operasional"
 
+
 def compute_content_hash(text: str) -> str:
     """Compute SHA-256 hash of document content."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
 
 def load_metadata(meta_path: Path) -> dict[str, Any]:
     """Load document metadata from JSON file."""
     with open(meta_path, encoding="utf-8") as f:
         return json.load(f)
+
 
 def discover_documents(root: Path = KNOWLEDGE_ROOT) -> list[tuple[Path, dict[str, Any]]]:
     """Discover all document metadata files and return (path, metadata) pairs."""
@@ -119,6 +126,7 @@ def discover_documents(root: Path = KNOWLEDGE_ROOT) -> list[tuple[Path, dict[str
         except (json.JSONDecodeError, OSError) as exc:
             print(f"WARNING: Failed to load {meta_path}: {exc}", file=sys.stderr)
     return documents
+
 
 def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
     """Chunk on legal/article headings while bounding repeated document context."""
@@ -234,6 +242,7 @@ def chunk_text(text: str, max_chunk_size: int = 1000) -> list[str]:
             chunks.append(current)
     return chunks or [normalized[:max_chunk_size]]
 
+
 def preflight_corpus(division: str) -> dict[str, Any]:
     """Validate source availability, scope and deterministic chunking without DB writes."""
     if division not in ALLOWED_ROLES:
@@ -289,6 +298,7 @@ def preflight_corpus(division: str) -> dict[str, Any]:
                 )
     result["manifest"].sort(key=lambda item: item["document_key"])
     return result
+
 
 def ingest_documents(dsn: str, role: str, division: str | None = None) -> dict[str, Any]:
     """Ingest all discovered documents into PostgreSQL full-text search.
@@ -479,6 +489,7 @@ Verification: {metadata.get("verification_status", "N/A")}
 
     return results
 
+
 def search_documents(
     dsn: str,
     role: str,
@@ -549,6 +560,7 @@ def search_documents(
             )
 
     return results
+
 
 def main() -> None:
     """CLI entry point for RAG ingestion."""
