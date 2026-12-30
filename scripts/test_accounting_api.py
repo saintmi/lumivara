@@ -1,6 +1,7 @@
 import inspect
 
 from api.accounting import JournalLineInput, accounting_reconciliation, router
+from test_rag_db_ingestion import run_if_configured
 
 routes = {(method, route.path) for route in router.routes for method in (route.methods or set())}
 required = {
@@ -46,3 +47,5 @@ assert reconciliation_source.count("CASE WHEN je.id IS NOT NULL THEN") == 2, (
 assert "AND status IN ('posted','reversed')" in reconciliation_source, (
     "The all-time report window must include both posted reversals and reversed originals"
 )
+
+run_if_configured()
