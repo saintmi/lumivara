@@ -38,6 +38,7 @@ class RAGIngestionTests(unittest.TestCase):
             self.assertIn(case["source_id"], source_ids)
             self.assertTrue(case["source_url"].startswith("https://"))
             self.assertTrue(case["review_status"])
+
     def test_repository_relative_source_resolves_from_repo_root(self):
         meta = REPOSITORY_ROOT / "knowledge/tax/doc-019_collections_tax.meta.json"
         source = resolve_source_path(meta, "docs/P3-05_COLLECTIONS_TAX.md")
@@ -57,9 +58,7 @@ class RAGIngestionTests(unittest.TestCase):
 
     def test_common_document_is_explicitly_scoped_per_division(self):
         metadata = {"document_id": "common-test", "applicable_entity": "Common"}
-        self.assertEqual(
-            resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes"
-        )
+        self.assertEqual(resolve_document_scope(metadata, "supplier_alkes"), "supplier_alkes")
         self.assertEqual(resolve_document_scope(metadata, "cadas"), "cadas")
 
     def test_entity_specific_document_cannot_be_ingested_into_other_division(self):
