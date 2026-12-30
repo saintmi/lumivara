@@ -7,6 +7,8 @@ import json
 import unittest
 from urllib.request import Request
 
+from test_tax_ai_route import TaxAIRouteTests
+
 from api.gemini_tax import (
     GEMINI_MODEL_ID,
     GeminiTaxError,
@@ -27,6 +29,9 @@ class FakeResponse:
 
     def read(self):
         return self.payload
+
+
+__all__ = ["GeminiTaxTests", "TaxAIRouteTests"]
 
 
 class GeminiTaxTests(unittest.TestCase):
