@@ -136,11 +136,32 @@ jobs:
           PY
           encrypted="$RUNNER_TEMP/lumivara.restore.age"
           dump="$RUNNER_TEMP/lumivara.restore.dump"
-          trap 'rm -f "$encrypted" "$dump" "$RUNNER_TEMP/age-identity.txt"' EXIT
+          checksum_file="$RUNNER_TEMP/lumivara.restore.age.sha256"
+          manifest_file="$RUNNER_TEMP/lumivara.restore.manifest.json"
+          trap 'rm -f "$encrypted" "$dump" "$checksum_file" "$manifest_file" "$RUNNER_TEMP/age-identity.txt"' EXIT
           printf '%s\n' "$AGE_IDENTITY" > "$RUNNER_TEMP/age-identity.txt"
           chmod 600 "$RUNNER_TEMP/age-identity.txt"
           aws --region "$S3_REGION" --endpoint-url "$S3_ENDPOINT" s3 cp "s3://$S3_BUCKET/$OBJECT_KEY" "$encrypted" --no-progress
+          aws --region "$S3_REGION" --endpoint-url "$S3_ENDPOINT" s3 cp "s3://$S3_BUCKET/$OBJECT_KEY.sha256" "$checksum_file" --no-progress
+          aws --region "$S3_REGION" --endpoint-url "$S3_ENDPOINT" s3 cp "s3://$S3_BUCKET/$OBJECT_KEY.manifest.json" "$manifest_file" --no-progress
+          actual_encrypted_sha256="$(sha256sum "$encrypted" | awk '{print $1}')"
+          expected_encrypted_sha256="$(awk 'NR == 1 {print $1}' "$checksum_file")"
+          test -n "$expected_encrypted_sha256"
+          test "$actual_encrypted_sha256" = "$expected_encrypted_sha256"
+          python3 - "$manifest_file" "$OBJECT_KEY" "$actual_encrypted_sha256" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          manifest = json.loads(Path(sys.argv[1]).read_text())
+          if manifest.get("object_key") != sys.argv[2]:
+              raise SystemExit("Backup manifest object key mismatch")
+          if manifest.get("encrypted_sha256") != sys.argv[3]:
+              raise SystemExit("Backup manifest checksum mismatch")
+          if manifest.get("postgres_major") != 18 or manifest.get("format") != "pg_dump-custom+age":
+              raise SystemExit("Backup manifest format/version mismatch")
+          PY
           age --decrypt -i "$RUNNER_TEMP/age-identity.txt" -o "$dump" "$encrypted"
+          test -s "$dump"
           docker run --rm --network host -v "$RUNNER_TEMP:/backup:ro" -e LUMIVARA_RESTORE_DATABASE_URL="$RESTORE_DATABASE_URL" postgres:18 \
             sh -ec 'pg_restore --exit-on-error --no-owner --no-acl --dbname="$LUMIVARA_RESTORE_DATABASE_URL" /backup/lumivara.restore.dump'
           migration_count="$(docker run --rm --network host -e LUMIVARA_RESTORE_DATABASE_URL="$RESTORE_DATABASE_URL" postgres:18 sh -ec 'psql --no-psqlrc --set=ON_ERROR_STOP=1 --tuples-only --no-align --dbname="$LUMIVARA_RESTORE_DATABASE_URL" --command="SELECT count(*) FROM core.schema_migrations;"')"
