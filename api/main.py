@@ -536,8 +536,6 @@ def list_catalog(
                 + " ORDER BY 2 LIMIT %s OFFSET %s",
                 (division, limit, offset),
             ).fetchall()
-        # External Gemini processing is restricted to public regulatory sources.
-        rows = [row for row in rows if row["source"] == "regulasi"]
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Catalog query failed") from exc
     return {
@@ -578,6 +576,8 @@ def ask_tax_intelligence(
                 "SELECT * FROM knowledge.search_documents(%s, %s, %s)",
                 (division, request.question, request.retrieval_limit),
             ).fetchall()
+        # External Gemini processing is restricted to public regulatory sources.
+        rows = [row for row in rows if row["source"] == "regulasi"]
     except psycopg.Error as exc:
         logger.warning("Tax RAG retrieval failed for division=%s", division)
         raise HTTPException(status_code=503, detail="Tax knowledge retrieval failed") from exc
