@@ -37,6 +37,7 @@ def run_if_configured() -> None:
         assert 0 < chunk_count < preflight["source_bytes"] // 100, (
             division, chunk_count, preflight["source_bytes"]
         )
+        assert chunk_count == preflight["chunks"], (division, chunk_count, preflight["chunks"])
 
         second = ingest_documents(dsn, role, division)
         assert second["errors"] == [], second["errors"]
