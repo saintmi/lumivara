@@ -76,6 +76,13 @@ RUNTIME_READINESS_CONFIG = (
         "lumivara_supplier_alkes_runtime",
         ("core", "alkes", "integration", "finance", "tax", "knowledge"),
         ("alkes", "integration", "finance", "tax", "knowledge"),
+        (
+            "core.divisions", "core.app_users", "core.division_memberships",
+            "alkes.suppliers", "alkes.products",
+            "finance.accounts", "finance.fiscal_periods", "finance.journal_entries", "finance.journal_lines",
+            "tax.tax_profiles", "tax.tax_categories", "tax.tax_periods", "tax.tax_transactions", "tax.tax_export_records",
+            "knowledge.documents", "knowledge.document_versions", "knowledge.document_chunks",
+        ),
         False,
     ),
     (
@@ -83,6 +90,13 @@ RUNTIME_READINESS_CONFIG = (
         "lumivara_cadas_runtime",
         ("core", "cadas", "integration", "finance", "tax", "knowledge"),
         ("cadas", "integration", "finance", "tax", "knowledge"),
+        (
+            "core.divisions", "core.app_users", "core.division_memberships",
+            "cadas.students", "cadas.tutors", "cadas.services", "cadas.class_groups",
+            "finance.accounts", "finance.fiscal_periods", "finance.journal_entries", "finance.journal_lines",
+            "tax.tax_profiles", "tax.tax_categories", "tax.tax_periods", "tax.tax_transactions", "tax.tax_export_records",
+            "knowledge.documents", "knowledge.document_versions", "knowledge.document_chunks",
+        ),
         False,
     ),
     (
@@ -90,9 +104,26 @@ RUNTIME_READINESS_CONFIG = (
         "lumivara_owner_readonly",
         ("core", "alkes", "cadas", "integration", "finance", "tax", "knowledge"),
         ("alkes", "cadas", "integration", "finance", "tax", "knowledge"),
+        (
+            "core.divisions", "core.app_users", "core.division_memberships",
+            "alkes.suppliers", "cadas.students",
+            "finance.accounts", "finance.fiscal_periods", "finance.journal_entries", "finance.journal_lines",
+            "tax.tax_profiles", "tax.tax_categories", "tax.tax_periods", "tax.tax_transactions", "tax.tax_export_records",
+            "knowledge.documents", "knowledge.document_versions", "knowledge.document_chunks",
+        ),
         True,
     ),
-    ("DATABASE_URL_OWNER_AUTH", "lumivara_owner_auth_runtime", ("auth", "core"), ("auth",), False),
+    (
+        "DATABASE_URL_OWNER_AUTH",
+        "lumivara_owner_auth_runtime",
+        ("auth", "core"),
+        ("auth",),
+        (
+            "core.app_users", "core.divisions", "core.division_memberships",
+            "auth.owner_mfa_credentials", "auth.owner_mfa_recovery_codes",
+        ),
+        False,
+    ),
 )
 
 
@@ -101,6 +132,7 @@ def _probe_runtime_database(
     expected_role: str,
     required_schemas: tuple[str, ...],
     rls_schemas: tuple[str, ...],
+    required_relations: tuple[str, ...],
     read_only: bool,
 ) -> dict[str, Any]:
     dsn = os.environ.get(env_name)
@@ -167,6 +199,24 @@ def _probe_runtime_database(
                 raise HTTPException(
                     status_code=503,
                     detail=f"{env_name} is missing required schema access",
+                )
+
+            relations_present, relations_selectable = conn.execute(
+                """
+                SELECT
+                    coalesce(bool_and(to_regclass(relation_name) IS NOT NULL), false),
+                    coalesce(bool_and(
+                        to_regclass(relation_name) IS NOT NULL
+                        AND has_table_privilege(current_user, relation_name, 'SELECT')
+                    ), false)
+                FROM unnest(%s::text[]) AS required(relation_name)
+                """,
+                (list(required_relations),),
+            ).fetchone()
+            if not relations_present or not relations_selectable:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"{env_name} is missing required tables or SELECT privileges",
                 )
 
             rls_count, rls_ok = conn.execute(
@@ -249,9 +299,9 @@ def _probe_runtime_database(
 def readyz() -> dict[str, str]:
     # Keep detailed role, login, PostgreSQL and RLS checks server-side.
     # The public endpoint exposes only an aggregate state, never internal topology.
-    for env_name, role, schemas, rls_schemas, read_only in RUNTIME_READINESS_CONFIG:
+    for env_name, role, schemas, rls_schemas, required_relations, read_only in RUNTIME_READINESS_CONFIG:
         try:
-            _probe_runtime_database(env_name, role, schemas, rls_schemas, read_only)
+            _probe_runtime_database(env_name, role, schemas, rls_schemas, required_relations, read_only)
         except HTTPException:
             logger.warning("Database readiness check failed for %s", env_name)
             raise HTTPException(
