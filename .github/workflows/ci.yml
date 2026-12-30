@@ -200,7 +200,7 @@ jobs:
       - name: Verify Owner cleanup refuses to delete the last active Owner
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -c "INSERT INTO core.app_users(auth_subject,email,display_name,is_active) VALUES ('ci-last-owner-guard','ci-last-owner-guard@example.invalid','CI last Owner guard',true); INSERT INTO core.division_memberships(user_id,division_id,role_code) SELECT u.id,d.id,'owner' FROM core.app_users u CROSS JOIN core.divisions d WHERE u.auth_subject='ci-last-owner-guard' AND d.code IN ('supplier_alkes','cadas');"
+          psql -v ON_ERROR_STOP=1 -c "INSERT INTO core.app_users(auth_subject,email,display_name,is_active) VALUES ('91c47fd6-e15e-442e-9b34-9dc364e5066c','koenbroto@gmail.com','CI Owner placeholder guard',true); INSERT INTO core.division_memberships(user_id,division_id,role_code) SELECT u.id,d.id,'owner' FROM core.app_users u CROSS JOIN core.divisions d WHERE u.auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c' AND d.code IN ('supplier_alkes','cadas');"
           if psql -v ON_ERROR_STOP=1 -f db/migrations/0018_core_owner_identity_cleanup.sql; then
             echo "Owner cleanup unexpectedly accepted deletion without a replacement Owner"
             exit 1
@@ -208,4 +208,3 @@ jobs:
           guard_state="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT (SELECT count(*) FROM core.app_users WHERE auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c')::text || ':' || (SELECT count(*) FROM core.division_memberships m JOIN core.app_users u ON u.id=m.user_id WHERE u.auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c')::text;")"
           test "$guard_state" = "1:2"
           psql -v ON_ERROR_STOP=1 -c "DELETE FROM core.division_memberships WHERE user_id=(SELECT id FROM core.app_users WHERE auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c'); DELETE FROM core.app_users WHERE auth_subject='91c47fd6-e15e-442e-9b34-9dc364e5066c';"
-          psql -v ON_ERROR_STOP=1 -c "DELETE FROM core.division_memberships WHERE user_id=(SELECT id FROM core.app_users WHERE auth_subject='ci-last-owner-guard'); DELETE FROM core.app_users WHERE auth_subject='ci-last-owner-guard';"
