@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-31 (RAG legal source/case expansion, 300 retrieval-target benchmark, Gemini live-smoke workflow)
+Last updated: 2026-12-31 (23-migration RAG entity integrity, historical-period abstention, Gemini offline CI)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -6124,3 +6124,26 @@ At minimum, test:
 - No production Neon DDL/DML, tax corpus ingestion, secret mutation, live Gemini API call, Vercel check or deployment was performed.
 
 **Acceptance remains NOT FINAL-ACCEPTED.** Full official legal binaries, amendment/article-level extraction, substantive case law, legally reviewed problem-solving answers, semantic/hybrid retrieval, 300-question retrieval evaluation and live Gemini evaluation are still required.
+### Final continuation verification — 2026-12-31
+
+- Added migration `0023_knowledge_legal_entity_integrity.sql`: composite FK from `(division_id, legal_entity_id)` to `core.legal_entities(division_id,id)`; composite FK from versions/chunks to `(division_id,document_id)`; preflight aborts on mismatched existing rows. Production has not been migrated.
+- Added SQL acceptance test `db/tests/024_knowledge_legal_entity_integrity.sql`, verifying cross-entity document, cross-division version and cross-division chunk inserts are rejected.
+- Updated bootstrap and CI inventories to 23 ordered migrations and 21 SQL acceptance tests.
+- Added deterministic historical-period abstention in `POST /v1/{division}/tax/ask`: explicit past tax years in phrases such as Tahun Pajak, Masa Pajak, Periode Pajak or SPT are rejected before RAG retrieval and before Gemini. A law-year reference such as UU 7 Tahun 2021 is not misclassified. Full temporal retrieval remains unsupported.
+- Aligned Gemini adapter with the official Interactions API by supporting the documented `MINIMAL`, `LOW`, `MEDIUM`, and `HIGH` thinking levels. The default remains `MEDIUM`.
+- Latest App CI #1183 PASS on `f8267f403c0b18f96752caecacfc2def159f6fcd`: both jobs passed, including 23 PostgreSQL 18 migrations, the new entity-integrity test, RAG/corpus tests, 11 Gemini adapter/route tests, browser acceptance, Ruff lint and Ruff format.
+- Backup/restore smoke #328 was pending at the time of this roadmap update: https://github.com/saintmi/lumivara/actions/runs/52856929145.
+- Updated `knowledge/tax/README.md` with source counts, case coverage, blocked 300-question benchmark, lexical-only retrieval limitation, 2026 regulation discoveries, historical-period guard, and latest CI results.
+
+### Remaining hard blockers (unchanged)
+
+1. Canonical binaries/checksums for core UU, amendments and priority regulations: 0 archived.
+2. Article/paragraph/letter/annex-level consolidated current law and historical effective-date map: incomplete.
+3. Nine case references include official summaries/compilations; several signed full judgments and page-level legal reviews remain pending.
+4. Twenty problem-solving scenario seeds are synthetic, not legally reviewed worked solutions.
+5. All 300 retrieval-target questions remain blocked because only one of 12 expected source IDs has indexed chunks; no answer-gold accuracy benchmark exists.
+6. Retrieval is PostgreSQL full-text/lexical only; pgvector, embeddings and hybrid ranking are not implemented.
+7. Live Gemini API smoke has not run. The opt-in workflow requires Owner to configure `GEMINI_API_KEY` and explicitly dispatch with `confirm_live=true`.
+8. No production RAG ingestion, migration, external legal binary archive, live Gemini call or Vercel deployment has been performed.
+
+**Release verdict: code-level RAG/entity-isolation and Gemini offline gates pass; legal corpus completeness, semantic retrieval, benchmark recall/answer accuracy and live Gemini acceptance remain NOT FINAL-ACCEPTED.**
