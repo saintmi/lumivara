@@ -99,3 +99,12 @@ The registry was expanded after reviewing official DJP, JDIH Kementerian Keuanga
 - PMK 5/2026 — narrowly scoped VAT-borne-by-government treatment for specified Sumatra disaster donations; not a general donation exemption.
 
 These entries are source-discovery progress only. They do not mean the full regulation binaries have been archived, checksummed, structurally extracted, article-mapped, or legally reviewed. The KUP, PPh, and PPN consolidated amendment chains remain incomplete. The registry must continue to include the base laws, each amendment instrument, transitional clauses, repeals, and the tax-period applicability graph.
+
+## Current case and problem-solving corpus status (2026-12-31)
+
+- `cases/case-index.jsonl`: four official procedural/constitutional references (two MK decisions, one MA chamber-formulation summary, one MA PK/e-Tax Court administrative guidance). This is not yet a broad corpus of substantive Tax Court decisions.
+- `cases/problem-solving-scenarios.jsonl`: 20 synthetic problem-solving scenario seeds spanning PPh 21/23/4(2)/26, PPN, donations/grants, inter-entity transfers, inventory write-offs, bad debts, transfer pricing, refunds, audits, objections, appeals/PK, Coretax and cross-border digital services. They are explicitly draft-only: no gold answers, not legally reviewed, not production eligible, and not yet run as a 300-question benchmark.
+- The 20 scenarios require primary-source article mapping and reviewed calculations before they can be promoted into authoritative RAG context.
+- Existing knowledge corpus preflight/ingestion on disposable PostgreSQL 18 covers 31 metadata documents for Supplier Alkes (1,825 chunks) and 25 for CADAS (1,772 chunks). Six Supplier Alkes-only documents are excluded from CADAS. These operational/general knowledge documents are not a substitute for ingesting the 22 tax-law/case source-registry entries.
+- Current tax-law seed chunks remain limited to 9 provisional chunks from PP 20/2026 and PMK 114/2025. Canonical legal binaries archived and checksummed: 0. Article-level consolidated/amendment-complete tax-law chunks: 0.
+- Do not claim full legal coverage, substantive case-law coverage, completed problem-solving knowledge, or production tax intelligence until source binaries, article-level chunks, legal review, and answer benchmarks are complete.
