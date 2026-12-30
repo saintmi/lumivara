@@ -1,4 +1,6 @@
-from api.accounting import JournalLineInput, router
+import inspect
+
+from api.accounting import JournalLineInput, accounting_reconciliation, router
 
 routes = {(method, route.path) for route in router.routes for method in (route.methods or set())}
 required = {
@@ -33,3 +35,14 @@ else:
 JournalLineInput(account_id="00000000-0000-0000-0000-000000000001", debit="10", credit="0")
 JournalLineInput(account_id="00000000-0000-0000-0000-000000000002", debit="0", credit="10")
 print("accounting API contract and line validation: PASS")
+
+# Reconciliation must exclude draft lines from both statements and include reversed
+# originals when deriving the all-time date window; filtering only the joined journal
+# row while summing journal_lines would leak drafts into financial reports.
+reconciliation_source = inspect.getsource(accounting_reconciliation)
+assert reconciliation_source.count("CASE WHEN je.id IS NOT NULL THEN") == 2, (
+    "Balance Sheet and P&L must aggregate only finalized journal rows"
+)
+assert "AND status IN ('posted','reversed')" in reconciliation_source, (
+    "The all-time report window must include both posted reversals and reversed originals"
+)
