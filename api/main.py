@@ -536,6 +536,8 @@ def list_catalog(
                 + " ORDER BY 2 LIMIT %s OFFSET %s",
                 (division, limit, offset),
             ).fetchall()
+        # External Gemini processing is restricted to public regulatory sources.
+        rows = [row for row in rows if row["source"] == "regulasi"]
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Catalog query failed") from exc
     return {
