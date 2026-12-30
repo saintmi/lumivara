@@ -5,6 +5,14 @@ Status: **Authoritative project control document**
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
 
+## KEPUTUSAN ARSITEKTUR & BATAS PROGRESS PLAN — AUTORITATIF
+
+- **Tidak ada repository atau workstream progress terpisah bernama `lumivara-api`.** Source code backend/API merupakan bagian dari repository utama `saintmi/lumivara` pada folder `api/` dan seluruh implementasi, audit, CI, perbaikan, serta pelaporannya wajib dicatat di roadmap ini sebagai bagian dari workstream backend/API Lumivara.
+- **Proyek Vercel `lumivara-api` bukan repository kedua dan bukan item progress plan mandiri.** Ia adalah target hosting/deployment backend yang terhubung ke repository `saintmi/lumivara`. Aktivitas yang menyangkut proyek Vercel tersebut hanya dicatat di workstream deployment/runtime Vercel yang sudah ada (misalnya konfigurasi, domain, environment-variable *names*, health/readiness, deployment SHA, dan release gate); jangan membuat wave, milestone, daftar pekerjaan, atau laporan progres duplikat khusus `lumivara-api`.
+- Jangan menghapus, menonaktifkan, mengganti nama, memindahkan, atau mengubah konfigurasi proyek Vercel `lumivara-api` hanya berdasarkan keputusan pengelompokan ini. Perubahan runtime/deployment tetap memerlukan pemeriksaan dependensi dan otorisasi release yang berlaku.
+- Semua penyebutan `lumivara-api` pada bagian historis di bawah merupakan catatan historis/evidence deployment, **bukan** instruksi untuk membuat repo/workstream terpisah atau menambahkannya sebagai item progress plan. Jika status terkini perlu diperbarui, perbarui hanya workstream backend/API atau deployment/runtime yang relevan.
+- **Sumber kebenaran:** satu repository `saintmi/lumivara`, satu branch kerja `main`, dan satu dokumen roadmap ini. Tidak membuat roadmap paralel untuk API.
+
 ## LATEST REMEDIATION EXECUTION — P0/P1 (2026-12-30)
 
 **Target:** `saintmi/lumivara` / existing `main` only. Last previously source-tested SHA: `07f150e1f3573377eb2d8627ac312afe2617afc7`. Current `main` includes an Owner-preservation correction at `83afb9462dc712daa4926769d40d333b4dc8afe4`; this correction is **NOT YET CI-ACCEPTED**.
