@@ -64,6 +64,14 @@ BEGIN
     RAISE EXCEPTION 'duplicate opening balance accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
+
+  BEGIN
+    UPDATE finance.journal_lines SET journal_entry_id=opening_id
+    WHERE journal_entry_id=original_id AND account_id=cash_id;
+    RAISE EXCEPTION 'posted journal line moved into a draft journal';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='posted journal line moved into a draft journal' THEN RAISE; END IF;
+  END;
   SELECT count(*) INTO n FROM finance.journal_entries
   WHERE id IN (original_id,reversal_id,opening_id);
   IF n<>3 THEN RAISE EXCEPTION 'accounting lifecycle fixture incomplete'; END IF;

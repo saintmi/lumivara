@@ -32,7 +32,7 @@ ALTER TABLE finance.fiscal_periods
       OR (reopened_at IS NOT NULL AND reopened_by_subject IS NOT NULL AND length(trim(reopen_reason)) >= 20));
 
 CREATE OR REPLACE FUNCTION finance.prevent_posted_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $$
+RETURNS trigger LANGUAGE plpgsql AS $func$$
 BEGIN
   IF OLD.status='reversed' THEN
     RAISE EXCEPTION 'Reversed journal entry % is immutable', OLD.id;
@@ -81,7 +81,7 @@ BEGIN
     RETURN NEW;
   END IF;
 END;
-$;
+$func$;
 
 -- Runtime roles can perform only the controlled draft/post/reversal lifecycle.
 -- RLS and composite FKs continue to bind every operation to one legal entity.
