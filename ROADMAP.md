@@ -6672,3 +6672,26 @@ No production NeonDB changes, production migration, production ingestion, deploy
 
 ### Release gate
 W1–W7 are **not yet fully accepted**. Keep the remaining gaps visible. Never convert blocked, draft, URL-only, or unreviewed sources/cases into a PASS claim.
+
+
+---
+
+## Execution continuation — 2026-12-31 13:23 WITA
+
+### Additional live findings
+- Downloaded and inspected the Coretax archive artifact from run #13 (artifact ID `18302703801`). The archive workflow's green conclusion was misleading: manifest had **0/21 PDFs and 0/31 FAQ HTML pages archived**, with all 52 acquisition attempts timing out. It contained only manifest/diagnostics and an empty page index; no original source binary was archived.
+- Fixed the Coretax acceptance validator so it fails when PDF coverage is not exactly the indexed inventory or FAQ HTML coverage is below the catalogued URL count. The GitHub Release can now publish only when both collector and verification steps succeed (commits `70a2cd267103d08b1b03a35227ec10c6b1569d29`, `609e3db5f84d756f18891761c54195579a537e46`). This prevents a diagnostics-only ZIP from being reported as a complete source archive.
+- App CI #1302 exposed a Ruff E401 import-style failure in the Coretax collector. Split the combined import line (commit `c59a52bda32abd31390e00500c743dec3343094f`).
+- Gemini run #3 confirmed the free-tier daily quota identifier is `GenerateRequestsPerDayPerProjectPerModel-FreeTier`. The prior detector did not match this exact quota ID and continued sending requests. Corrected the detector to stop immediately on daily quota exhaustion (commit `dea26a5201acc47e4a6fd4377f9aa8397d312c2a`).
+- Latest App CI #1306, Coretax archive #16 and backup/restore #451 were queued/in progress at the last status poll; their final results are not yet known.
+
+### Acceptance truth after this continuation
+- W1 remains blocked by network timeouts from GitHub-hosted runner to all tested official DJP URLs. The collector and validator are now fail-closed; actual archive completion requires an acquisition environment that can reach the official DJP endpoints or a permitted manual source handoff. No binary or checksum is claimed.
+- W2 remains blocked on W1: 0 source PDF pages can be extracted from the run #13 artifact. The extractor code exists, but no complete extracted corpus is available.
+- W3 remains partial: registry metadata and selected official page text exist, but official signed binaries, full consolidated texts, article deltas, annexes and effective-date validation are not complete.
+- W4 remains partial: 50 scenarios are draft records with required output schema, not completed case answers. Completing legal conclusions without the underlying primary sources would create unsupported tax advice; retain no-tax-conclusion / abstention status until evidence is available.
+- W5 remains partial: 23 authored-together smoke cases and 300 retrieval-target cases do not establish blind retrieval quality. SQL RAG and legal-entity isolation tests pass; vector retrieval and claim-level citation entailment remain open.
+- W6 remains externally blocked: Gemini free-tier daily quota is 20 requests/day and the project has exhausted its quota. The runner now stops on that signal. A paid/higher-quota Gemini project or quota reset is required for live model-quality evaluation; the API key itself is configured.
+- W7: Coretax SQL #026 passed in App CI #1296; end-to-end source ingestion and API-level citation/abstention tests remain unaccepted. No production writes or deployments were made.
+
+**No W1–W7 completion claim is permitted until the outstanding acceptance gates above are satisfied.**
