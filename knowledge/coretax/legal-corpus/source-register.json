@@ -2,7 +2,13 @@
   "schema_version": "0.1.0",
   "snapshot_date": "2026-12-31",
   "purpose": "Acquisition tracker for the authoritative Indonesian tax-law corpus; locator records are not archived legal text.",
-  "authoritative_domains": ["jdih.kemenkeu.go.id", "peraturan.bpk.go.id", "peraturan.go.id", "jdih.setneg.go.id", "pajak.go.id"],
+  "authoritative_domains": [
+    "jdih.kemenkeu.go.id",
+    "peraturan.bpk.go.id",
+    "peraturan.go.id",
+    "jdih.setneg.go.id",
+    "pajak.go.id"
+  ],
   "rules": [
     "Never infer current consolidated wording from an amendment summary.",
     "Store original PDF/HTML bytes, SHA-256, publication metadata and every annex before status=archived.",
@@ -11,17 +17,193 @@
     "Legal conclusions require the applicable version for the relevant tax period."
   ],
   "sources": [
-    {"source_id":"LAW-UU-KUP-1983","type":"UU","number":"6","year":1983,"title":"Ketentuan Umum dan Tata Cara Perpajakan","official_locator":"https://peraturan.bpk.go.id/","status":"locator_pending_exact_record","amended_by":["UU-7-2021","UU-6-2023"],"archive_sha256":null},
-    {"source_id":"LAW-UU-PPh-1983","type":"UU","number":"7","year":1983,"title":"Pajak Penghasilan","official_locator":"https://peraturan.bpk.go.id/","status":"locator_pending_exact_record","amended_by":["UU-7-2021","UU-6-2023"],"archive_sha256":null},
-    {"source_id":"LAW-UU-PPN-1983","type":"UU","number":"8","year":1983,"title":"Pajak Pertambahan Nilai Barang dan Jasa dan Pajak Penjualan atas Barang Mewah","official_locator":"https://peraturan.bpk.go.id/","status":"locator_pending_exact_record","amended_by":["UU-7-2021","UU-6-2023"],"archive_sha256":null},
-    {"source_id":"LAW-UU-HPP-2021","type":"UU","number":"7","year":2021,"title":"Harmonisasi Peraturan Perpajakan","official_locator":"https://peraturan.bpk.go.id/Details/185162/uu-no-7-tahun-2021","status":"locator_verified_binary_pending","effective_from":"2021-10-29","amends":["LAW-UU-KUP-1983","LAW-UU-PPh-1983","LAW-UU-PPN-1983"],"archive_sha256":null},
-    {"source_id":"LAW-UU-CIPTAKER-2023","type":"UU","number":"6","year":2023,"title":"Penetapan Perppu Nomor 2 Tahun 2022 tentang Cipta Kerja menjadi Undang-Undang","official_locator":"https://peraturan.bpk.go.id/","status":"locator_pending_exact_record","amends":["LAW-UU-KUP-1983","LAW-UU-PPh-1983","LAW-UU-PPN-1983"],"archive_sha256":null},
-    {"source_id":"LAW-PP-55-2022","type":"PP","number":"55","year":2022,"title":"Penyesuaian Pengaturan di Bidang Pajak Penghasilan","official_locator":"https://peraturan.bpk.go.id/","status":"locator_pending_exact_record","archive_sha256":null},
-    {"source_id":"LAW-PMK-81-2024","type":"PMK","number":"81","year":2024,"title":"Ketentuan Perpajakan dalam Rangka Pelaksanaan Sistem Inti Administrasi Perpajakan","official_locator":"https://jdih.kemenkeu.go.id/dok/pmk-81-tahun-2024","status":"locator_verified_amendment_chain_open","effective_from":"2025-01-01","amended_by":["LAW-PMK-54-2025","LAW-PMK-1-2026"],"archive_sha256":null},
-    {"source_id":"LAW-PMK-54-2025","type":"PMK","number":"54","year":2025,"title":"Perubahan Ketiga atas PMK 81 Tahun 2024","official_locator":"https://jdih.kemenkeu.go.id/dok/pmk-54-tahun-2025","status":"locator_verified_binary_pending","effective_from":"2025-08-01","amends":["LAW-PMK-81-2024"],"archive_sha256":null},
-    {"source_id":"LAW-PMK-1-2026","type":"PMK","number":"1","year":2026,"title":"Perubahan Keempat atas PMK 81 Tahun 2024","official_locator":"https://jdih.kemenkeu.go.id/dok/pmk-1-tahun-2026","status":"locator_verified_binary_pending","effective_from":"2026-01-22","amends":["LAW-PMK-81-2024"],"archive_sha256":null},
-    {"source_id":"LAW-PMK-71-2026","type":"PMK","number":"71","year":2026,"title":"Perubahan atas PMK 118 Tahun 2024 tentang Tata Cara Pembetulan, Keberatan, Pengurangan, Penghapusan, dan Pembatalan di Bidang Perpajakan","official_locator":"https://jdih.kemenkeu.go.id/","status":"related_locator_pending_exact_record","archive_sha256":null}
+    {
+      "source_id": "LAW-UU-KUP-1983",
+      "type": "UU",
+      "number": "6",
+      "year": 1983,
+      "title": "Ketentuan Umum dan Tata Cara Perpajakan",
+      "official_locator": "https://peraturan.bpk.go.id/",
+      "status": "locator_pending_exact_record",
+      "amended_by": [
+        "UU-7-2021",
+        "UU-6-2023"
+      ],
+      "archive_sha256": null
+    },
+    {
+      "source_id": "LAW-UU-PPh-1983",
+      "type": "UU",
+      "number": "7",
+      "year": 1983,
+      "title": "Pajak Penghasilan",
+      "official_locator": "https://peraturan.bpk.go.id/",
+      "status": "locator_pending_exact_record",
+      "amended_by": [
+        "UU-7-2021",
+        "UU-6-2023"
+      ],
+      "archive_sha256": null
+    },
+    {
+      "source_id": "LAW-UU-PPN-1983",
+      "type": "UU",
+      "number": "8",
+      "year": 1983,
+      "title": "Pajak Pertambahan Nilai Barang dan Jasa dan Pajak Penjualan atas Barang Mewah",
+      "official_locator": "https://peraturan.bpk.go.id/",
+      "status": "locator_pending_exact_record",
+      "amended_by": [
+        "UU-7-2021",
+        "UU-6-2023"
+      ],
+      "archive_sha256": null
+    },
+    {
+      "source_id": "LAW-UU-HPP-2021",
+      "type": "UU",
+      "number": "7",
+      "year": 2021,
+      "title": "Harmonisasi Peraturan Perpajakan",
+      "official_locator": "https://peraturan.bpk.go.id/Details/185162/uu-no-7-tahun-2021",
+      "status": "locator_verified_binary_pending",
+      "effective_from": "2021-10-29",
+      "amends": [
+        "LAW-UU-KUP-1983",
+        "LAW-UU-PPh-1983",
+        "LAW-UU-PPN-1983"
+      ],
+      "archive_sha256": null
+    },
+    {
+      "source_id": "LAW-UU-CIPTAKER-2023",
+      "type": "UU",
+      "number": "6",
+      "year": 2023,
+      "title": "Penetapan Perppu Nomor 2 Tahun 2022 tentang Cipta Kerja menjadi Undang-Undang",
+      "official_locator": "https://peraturan.bpk.go.id/",
+      "status": "locator_pending_exact_record",
+      "amends": [
+        "LAW-UU-KUP-1983",
+        "LAW-UU-PPh-1983",
+        "LAW-UU-PPN-1983"
+      ],
+      "archive_sha256": null
+    },
+    {
+      "source_id": "LAW-PP-55-2022",
+      "type": "PP",
+      "number": "55",
+      "year": 2022,
+      "title": "Penyesuaian Pengaturan di Bidang Pajak Penghasilan",
+      "official_locator": "https://peraturan.bpk.go.id/",
+      "status": "locator_pending_exact_record",
+      "archive_sha256": null
+    },
+    {
+      "source_id": "LAW-PMK-81-2024",
+      "type": "PMK",
+      "number": "81",
+      "year": 2024,
+      "title": "Ketentuan Perpajakan dalam Rangka Pelaksanaan Sistem Inti Administrasi Perpajakan",
+      "official_locator": "https://jdih.kemenkeu.go.id/dok/pmk-81-tahun-2024",
+      "status": "locator_verified_amendment_chain_open",
+      "effective_from": "2025-01-01",
+      "amended_by": [
+        "LAW-PMK-54-2025",
+        "LAW-PMK-1-2026"
+      ],
+      "archive_sha256": null
+    },
+    {
+      "source_id": "LAW-PMK-54-2025",
+      "type": "PMK",
+      "number": "54",
+      "year": 2025,
+      "title": "Perubahan Ketiga atas PMK 81 Tahun 2024",
+      "official_locator": "https://jdih.kemenkeu.go.id/dok/pmk-54-tahun-2025",
+      "status": "locator_verified_binary_pending",
+      "effective_from": "2025-08-01",
+      "amends": [
+        "LAW-PMK-81-2024"
+      ],
+      "archive_sha256": null
+    },
+    {
+      "source_id": "LAW-PMK-1-2026",
+      "type": "PMK",
+      "number": "1",
+      "year": 2026,
+      "title": "Perubahan Keempat atas PMK 81 Tahun 2024",
+      "official_locator": "https://jdih.kemenkeu.go.id/dok/pmk-1-tahun-2026",
+      "status": "locator_verified_binary_pending",
+      "effective_from": "2026-01-22",
+      "amends": [
+        "LAW-PMK-81-2024"
+      ],
+      "archive_sha256": null
+    },
+    {
+      "source_id": "LAW-PMK-71-2026",
+      "type": "PMK",
+      "number": "71",
+      "year": 2026,
+      "title": "Perubahan atas PMK 118 Tahun 2024 tentang Tata Cara Pembetulan, Keberatan, Pengurangan, Penghapusan, dan Pembatalan di Bidang Perpajakan",
+      "official_locator": "https://jdih.kemenkeu.go.id/",
+      "status": "related_locator_pending_exact_record",
+      "archive_sha256": null
+    }
   ],
-  "open_inventory": ["seluruh perubahan UU dan PP terkait", "PMK tematik PPh/PPN/PPh potput/administrasi", "PER/PER-Dirjen yang masih berlaku", "lampiran formulir dan tabel", "putusan pengadilan pajak/MA substantif", "tanggal efektif dan ketentuan transisi"],
-  "note": "No record in this file is represented as a complete official text or a human-reviewed legal conclusion."
+  "open_inventory": [
+    "seluruh perubahan UU dan PP terkait",
+    "PMK tematik PPh/PPN/PPh potput/administrasi",
+    "PER/PER-Dirjen yang masih berlaku",
+    "lampiran formulir dan tabel",
+    "putusan pengadilan pajak/MA substantif",
+    "tanggal efektif dan ketentuan transisi"
+  ],
+  "note": "No record in this file is represented as a complete official text or a human-reviewed legal conclusion.",
+  "authoritative_registry": {
+    "path": "knowledge/tax/registry/source-registry.json",
+    "as_of": "2026-12-31",
+    "source_count": 32,
+    "document_type_counts": {
+      "UU": 6,
+      "PP": 2,
+      "PMK": 10,
+      "PER": 2,
+      "PER-DJP": 1,
+      "putusan_MK": 2,
+      "putusan_MA": 1,
+      "putusan_MA_summary": 4,
+      "SEMA_and_MA_compilation": 1,
+      "administrative_guidance_MA": 1,
+      "official_case_statistics": 1,
+      "KMK": 1
+    },
+    "related_primary_source_supplement": "knowledge/tax/PRIMARY-SOURCES-2026-SUPPLEMENT.md",
+    "status_note": "This existing 32-record registry and 2026 primary-source supplement are broader and more authoritative than the initial 10-locator seed list in this file. Use them as the legal-corpus source of truth; this file is a Coretax-specific crosswalk, not a complete corpus."
+  },
+  "priority_2026_instruments": [
+    "PP 20/2026 amending PP 55/2022",
+    "PMK 1/2026 amending PMK 81/2024",
+    "PMK 5/2026",
+    "PMK 8/2026",
+    "PMK 28/2026",
+    "PMK 44/2026",
+    "PMK 49/2026",
+    "PMK 55/2026",
+    "PER-8/PJ/2026",
+    "PER-12/PJ/2026",
+    "PER-11/PJ/2026",
+    "PMK 71/2026",
+    "KMK 57/MK/EF.2/2026"
+  ],
+  "acceptance_rules": [
+    "Each source must have an official canonical locator and verified document identity.",
+    "Binary archive status requires original bytes, SHA-256, media type and retrieval timestamp.",
+    "Article-level extraction must preserve article, paragraph, letter, annex, printed page and physical page provenance.",
+    "Effective-date and amendment/repeal edges must be validated before a source can support current-period advice.",
+    "Unarchived binaries and incomplete consolidated texts remain non-production eligible."
+  ]
 }
