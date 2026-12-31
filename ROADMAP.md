@@ -6418,3 +6418,28 @@ This section supersedes earlier statements in this roadmap that described retrie
 7. Obtain explicit Owner authorization before any production NeonDB ingestion or migration.
 
 **Wave 1 verdict: PARTIAL.** Source inventory, first FAQ-linked chunks and benchmark seeds are committed. Full source acquisition, complete FAQ/manual extraction, gold answers, retrieval evaluation and CI acceptance remain open. No production database write, migration, deployment, secret mutation, tax filing, payment or PBK operation was performed.
+
+
+## CORETAX RAG — WAVE 2 (2026-12-31): PARTIAL, NOT ACCEPTED
+
+### Evidence committed
+
+- `knowledge/coretax/manual-extracts/annual-op-spt-page-normalized.md`: normalized page map for the official DJP annual OP SPT manual (105 pages, edition 20240924; education-page date 6 October 2026).
+- `knowledge/coretax/chunks/seed-coretax-faq.jsonl`: 55 unique chunks, including 13 page-grounded manual chunks with printed page references.
+- `knowledge/coretax/benchmarks/gold-answers-reviewed-v0.1.jsonl`: 13 gold answer records checked against official PDF text. Review marker is model review; independent human tax-expert approval remains pending.
+- `knowledge/coretax/benchmarks/retrieval-citation-smoke-v0.1.jsonl` and `retrieval-citation-smoke-report.md`: lexical Recall@3 13/13, MRR 1.00, source/page pointer check 13/13. The questions and aliases were authored with the chunks; this is an overfit wiring smoke, not blind accuracy or production RAG performance.
+- `knowledge/coretax/faq-capture-audit.md`: 32 FAQ locator records; 22 individual URLs attempted; article body extraction unavailable (shell/navigation only). Full FAQ body capture remains blocked.
+- `knowledge/coretax/manual-extraction-register.md`: 21 indexed manuals; annual OP manual now has searchable 105-page PDF text and page-grounded derivative, but binary not archived.
+
+### Hard blockers — do not close
+
+1. **Original PDF bytes:** direct downloads failed for both the official index URL and the resolved DJP attachment URL. Current archive count remains 0; SHA-256 verified count remains 0. The 21 manuals are not considered acquired.
+2. **Full FAQ bodies:** the Coretaxpedia index lists substantially more articles than the 32 catalogued locators. The 22 opened article pages exposed only page shell/navigation to the extraction layer. Do not label search snippets or titles as full capture.
+3. **Page images:** diagrams/screenshots of the 105-page manual were not visually checked page-by-page. The normalized page map and chunks are derivatives of searchable text, not a complete page-image audit.
+4. **Human gold review:** 13 answers are model-reviewed against the official manual text, but independent tax expert sign-off is pending.
+5. **RAG performance:** Recall@3=1.00 is an overfit lexical smoke test. Blind holdout, vector search, citation entailment, temporal conflict, unanswerable and privacy tests remain open.
+6. **CI:** no completed CI PASS is evidenced for this wave's final content SHA. Run or poll CI before acceptance.
+
+### Acceptance decision
+
+**WAVE 2 = PARTIAL / NOT PRODUCTION READY.** Work that can be completed from the official searchable PDF text has been committed; the binary acquisition and full FAQ crawl are blocked by source-access limitations in this execution environment. Do not ingest to production NeonDB until the remaining gates are satisfied.
