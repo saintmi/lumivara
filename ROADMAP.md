@@ -6601,3 +6601,44 @@ At session close, publish a gap report with completed work and exact commit SHA;
 
 ### Safety and release boundary
 All work was committed to existing `main`; no new branch was created. No production NeonDB operation, migration, taxpayer-data ingestion, deployment, tax submission, payment or secret-value access occurred. The GEMINI_API_KEY secret value was not read, logged or committed. No production readiness claim is made.
+
+
+---
+
+## PROGRESS CHECK & W1–W7 CONTINUATION — 2026-12-31
+
+### Verified repository and existing foundation
+- Only branch found: `main`; no branch created.
+- The tax source registry already contains 32 records dated 2026-12-31: 6 UU, 2 PP, 10 PMK, 2 PER, 1 PER-DJP, 1 KMK, 2 Constitutional Court decisions, 1 Supreme Court decision, 4 Supreme Court decision summaries, and additional MA guidance/compilation records. These are metadata/source records, not proof all original binaries are archived.
+- Existing primary-source supplement: `knowledge/tax/PRIMARY-SOURCES-2026-SUPPLEMENT.md`.
+- Existing 300-case retrieval benchmark is explicitly retrieval-target-only; it has no gold answers and many records are blocked by missing primary-source chunks.
+- Existing PostgreSQL RAG implementation is full-text plus trigram hybrid retrieval, with division/legal-entity integrity and role-isolation tests. It is not pgvector semantic retrieval.
+- Backup/restore smoke run #439 succeeded on commit `607ab4f43ae65f8e39fb60aaf362c63355da10aa`.
+
+### New implementation in this continuation
+- Collector timeout reduced to 20 seconds per source, with a valid JSON manifest checkpoint after each PDF/FAQ result; duplicate archive runs serialized using workflow concurrency. Commits `a4b217fed788a031640f8e7aa0f6337509f42db6`, `bb203e7f0f5186651e2c9d922d9f96030e2d41e7`, `71e3defeaafd2b0c01317cd46a716767fe092b10`, `e5f9e8e51f4b0fda0116a2231736dc933e64f5b5`, `09ad8afdb8139dc182a5dc77fd3464e870620610`.
+- Gemini runner now retries transient 429/5xx/network failures, emits sanitized per-case errors and writes true JSONL newline records. Commits `9b06cadc350c6e889d88816e8f26df894270f3d4`, `141f2b5db76e3fef0c36bdf481181607c9a06a8d`.
+- Gemini workflow is now automatically triggered only when its runner, gold answers, source chunks or workflow definition change, in addition to manual dispatch. Commit `607ab4f43ae65f8e39fb60aaf362c63355da10aa`.
+- Legal source register cross-references the full 32-record tax registry and the 2026 primary-source supplement, including 13 priority 2026 instruments. Commit `81127dc200770700bcb875df69ba4940f3ada58e`.
+- Corrected scenario dataset to exactly 50 draft scenarios (not legal answers). Commit `0a1d5c163e50fb437401f21e347725fe5974d90c`.
+- Added PostgreSQL acceptance test `db/tests/026_coretax_rag_acceptance.sql` for citation/source visibility, effective-date filtering and cross-entity isolation, and wired it into CI. Commits `c4852e7d000195cf045556e2e299a482e6879e9d`, `bd54fa78fb998ebc8600610cc25c31b47d49e6ff`, `62824eb11f17ba3d21075e6bcc6cd57810fe0d52`.
+- App CI static validation now runs focused Ruff checks and Python compile checks on the Coretax utility scripts separately from the broader application Ruff rules. Commit `799c7c6ddc786ff96c261542971be887efa52bc8`.
+
+### Latest workflow evidence available
+- First Gemini live run #1: secret presence check passed; 10 cases attempted; 3 successful API requests and 7 failed requests. Artifact uploaded: https://github.com/saintmi/lumivara/actions/runs/52895266654/artifacts/18301316678 . This is a failed evaluation, not model acceptance.
+- Gemini run #2: https://github.com/saintmi/lumivara/actions/runs/52897792494 was still in progress at last check; request step was running. No artifact or PASS was available yet.
+- Archive run #8 failed because a collector manifest checkpoint line had an indentation error. That error was corrected. Archive run #9 was still in progress on an older collector revision. Archive run #11 remained pending at last check; no verified archive artifact/manifest was available.
+- App CI #1277 failed at Ruff lint with 45 style/import errors across the new Coretax scripts. The focused static-check adjustment is now committed; latest App CI #1295 was pending at last check, so this is not yet a PASS.
+- Backup/restore smoke #439 passed; latest backup run #440 was queued at last check.
+
+### W1–W7 current acceptance status
+- W1: **IN PROGRESS** — collector is bounded/checkpointed; final 21-PDF and FAQ counts, checksums and release artifact still not verified.
+- W2: **IMPLEMENTED / NOT ACCEPTED** — per-page extractor and page index are wired into archive workflow; actual extracted page count, empty/scanned-page OCR review and printed-page mapping await a completed archive.
+- W3: **PARTIAL** — linked 32-record registry and 2026 supplement; complete original binaries, amendment graph, article/paragraph/letter/annex extraction and effective-date validation remain open.
+- W4: **50 SCENARIO DRAFTS COMMITTED** — answer construction, case-specific legal mapping, expert review and gold status remain open.
+- W5: **PARTIAL** — lexical evaluator exists and 300 retrieval-target cases exist; missing primary-source chunks, blind holdout, semantic/vector retrieval, reranking, entailment and abstention acceptance remain open.
+- W6: **LIVE API PARTIAL / NOT ACCEPTED** — first run 3/10 requests succeeded; retry-enabled run #2 pending. Need inspect per-case sanitized errors, then rerun until stable; model accuracy and citations still need gold comparison.
+- W7: **EXISTING RAG FOUNDATION + NEW TEST PENDING** — full-text/trigram RAG, composite entity integrity and role isolation exist; Coretax-specific SQL test is wired into CI but has not yet been observed passing. No production ingestion or pgvector rollout.
+  
+### Explicit release boundary
+No production NeonDB changes, production migration, production ingestion, deployment, taxpayer-identifiable data submission, Coretax action, payment or filing were performed. GEMINI_API_KEY was used only as a masked GitHub Actions secret reference; its value was never read or logged. No production readiness claim is made.
