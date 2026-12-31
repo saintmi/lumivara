@@ -9,7 +9,7 @@
 ## Files
 - `CORETAX-USER-GUIDE.md`: curated process map and operational manual.
 - `source-catalog.json`: official source URLs and source classes.
-- `chunks/seed-coretax-faq.jsonl`: 22 initial retrieval chunks.
+- `chunks/seed-coretax-faq.jsonl`: 42 retrieval chunks (22 original seeds + 20 source-linked FAQ chunks).
 - `ingestion-manifest.md`: ingestion rules and readiness.
 
 ## Metadata contract
@@ -35,8 +35,8 @@ For FAQ/manual-derived chunks, preserve the original official page/PDF and exact
 - UI instructions are not legal authority. Link to current regulations for legal claims.
 
 ## Current acquisition status
-- 22 curated seed chunks created; these are not the exhaustive DJP Coretaxpedia corpus.
-- 27 official source records catalogued (HTML pages, FAQ, PDF manuals and legal locator).
+- 42 curated/source-linked chunks created; these are not the exhaustive DJP Coretaxpedia corpus.
+- 70 source records catalogued after adding the 21-manual index inventory and curated synthesis record (HTML pages, FAQ, PDF manuals and legal locator).
 - Source URLs were checked on 2026-12-31; source PDF downloads, file sizes, SHA-256, OCR/page extraction and exact per-page chunking remain pending.
 - Coretaxpedia lists many more individual FAQ topics (registration, impersonate, roles, bupot, faktur, SPT, payment, errors and special cases); these must be crawled page-by-page before claiming exhaustive coverage.
 - No NeonDB migration or production ingestion was performed.
@@ -47,7 +47,7 @@ For FAQ/manual-derived chunks, preserve the original official page/PDF and exact
 - [ ] Extract all manuals with page-level provenance and screenshots/visual checks where necessary.
 - [ ] Expand source-grounded FAQ chunks; deduplicate near-identical guidance.
 - [ ] Map each legal dependency to current tax-law corpus source IDs and effective dates.
-- [ ] Create a redacted 100+ question Coretax operational benchmark across user types and modules.
+- [ ] Create a redacted 110-question Coretax operational retrieval-target dataset across user types and modules.
 - [ ] Test retrieval, citation entailment, outdated-UI abstention, error diagnosis and sensitive-data leakage.
 - [ ] Run disposable CI database ingestion before any production request.
 
