@@ -159,9 +159,10 @@
       "status": "discovered_url_verified; binary_capture_pending",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "14 April 2026"
     },
     {
       "source_id": "CT-DJP-DEPOSIT-HELP",
@@ -473,9 +474,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-PIC-WHO",
@@ -489,9 +491,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-PIC-ACCESS",
@@ -505,9 +508,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-DELEGATION",
@@ -521,9 +525,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-IMPERSONATE",
@@ -537,9 +542,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-CHANGE-DATA",
@@ -553,9 +559,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-PERMISSIONS",
@@ -569,9 +576,10 @@
       "published_or_updated_at": "2026-03-16",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "16 Maret 2026"
     },
     {
       "source_id": "CT-FAQ-SERVICE-MENU",
@@ -601,9 +609,10 @@
       "published_or_updated_at": "2025-09-25",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "25 September 2025"
     },
     {
       "source_id": "CT-FAQ-SPT-PH21",
@@ -617,9 +626,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-INVOICE-CREATE",
@@ -633,9 +643,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-INVOICE-SCHEME",
@@ -665,9 +676,10 @@
       "published_or_updated_at": "2026-11-27",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "27 November 2026"
     },
     {
       "source_id": "CT-FAQ-INVALID-GRANT",
@@ -697,9 +709,10 @@
       "published_or_updated_at": "2026-04-16",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "incomplete",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "16 April 2026"
     },
     {
       "source_id": "CT-FAQ-FIRST-ACCESS",
@@ -713,9 +726,10 @@
       "published_or_updated_at": "2025-10-02",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "incomplete",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "2 Oktober 2025"
     },
     {
       "source_id": "CT-FAQ-NON-DJP-ONLINE",
@@ -729,9 +743,10 @@
       "published_or_updated_at": "2026-01-19",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "incomplete",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "19 Januari 2026"
     },
     {
       "source_id": "CT-FAQ-SPT-HISTORY",
@@ -745,9 +760,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-BUPOT-IMPORT",
@@ -761,9 +777,10 @@
       "published_or_updated_at": "2026-03-16",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "16 Maret 2026"
     },
     {
       "source_id": "CT-FAQ-LEDGER",
@@ -777,9 +794,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-DEPOSIT-AUTO",
@@ -793,9 +811,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-FAQ-DEPOSIT-CODE-2026",
@@ -825,9 +844,10 @@
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "full_page_capture_status": "article_body_sections_extracted; remaining_body_normalization_pending",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Article body read via Coretaxpedia open at article-content line offsets; normalized topic chunk added. This is not a complete verbatim HTML archive.",
+      "updated_at": "17 September 2025"
     },
     {
       "source_id": "CT-MAN-REG-OP",
