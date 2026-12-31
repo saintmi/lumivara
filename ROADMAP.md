@@ -6362,3 +6362,59 @@ This section supersedes earlier statements in this roadmap that described retrie
 - [ ] Owner authorization for any production ingestion (separate gate; not requested or implied here).
 
 **Status at addendum creation: IN PROGRESS / NOT ACCEPTED.** The roadmap update authorizes repository research, documentation, source capture and disposable testing only. It does not authorize production database or taxpayer-account operations.
+
+
+## CORETAX RAG — EXECUTION WAVE 1 EVIDENCE (2026-12-31)
+
+**Repository:** `saintmi/lumivara`  
+**Branch:** existing `main` only  
+**Latest documentation commit at update:** `caab870c511fcc6debe6245d6ce4c01deae2d253`  
+**Status:** source discovery and documentation expanded; acceptance remains PARTIAL / NOT FINAL-ACCEPTED.
+
+### Completed in this wave
+
+- Expanded `knowledge/coretax/source-catalog.json` to **70 unique source records**. This includes the Coretaxpedia/feature/manual sources, 25 additional individual FAQ locators, all 21 official manuals in the DJP manual index, and the curated synthesis lineage record.
+- Expanded `knowledge/coretax/chunks/seed-coretax-faq.jsonl` from 22 to **42 unique chunks**. Twenty new chunks are linked to individual FAQ source IDs and carry URL, publisher, source update date, retrieval date, heading, topic, UI-version caveat, confidentiality and review status.
+- Expanded `knowledge/coretax/CORETAX-USER-GUIDE.md` with source-derived sections on first access, contact recovery, PIC/delegation, permission errors, e-Faktur/XML, SPT Masa PPh 21/26, SPT Masa PPN, historical SPT, TKU/bupot and TAM/deposit.
+- Created `knowledge/coretax/benchmarks/operational-retrieval-110.jsonl`: **110 unique questions** with unique IDs and expected source IDs. All are correctly marked `retrieval_target_only`; none has a gold answer.
+- Created `knowledge/coretax/benchmarks/README.md` with the evaluation protocol and score-reporting restrictions.
+- Created `knowledge/coretax/manual-extraction-register.md` with all 21 manuals in the official index, exact official PDF locators, series grouping and acquisition/extraction status.
+- Updated `knowledge/coretax/ingestion-manifest.md` with the new counts, source and benchmark status.
+- Updated the Coretax RAG source/benchmark metadata and maintained the separation from the tax-law corpus.
+
+### Structural validation performed
+
+- Source catalog parses as JSON; **70 source IDs are unique**.
+- Chunk file parses as JSONL; **42 chunk IDs are unique**.
+- Every chunk `source_id` resolves to a source-catalog record, including the curated synthesis record.
+- Benchmark parses as JSONL; **110 question IDs and 110 question texts are unique**.
+- All benchmark records remain retrieval targets and explicitly have `gold_answer_status=not_created`.
+- The official manual index has **21 entries**: 10 registration, 5 SPT/payment, 3 services, 3 taxpayer segments. Catalog has 24 PDF manual-class records because three additional manually discovered manuals were already present; the index inventory itself remains exactly 21.
+
+### Source acquisition findings and blockers
+
+- Coretaxpedia index confirms that its content can change with tax rules and Coretax improvements. The operational corpus must be refreshed and must not treat old UI steps as timeless.
+- The official manual index was opened and all 21 linked PDF URLs were individually resolved from the index.
+- Web text extraction was accessible for six manuals: Pencabutan PKP (12 pages), PBB P5L (18), PMSE registration (22), data changes (31), status changes (44) and NPWP deletion (19). These page counts are web-extracted metadata, not verified local file properties.
+- Original PDF binary downloads were attempted but failed in this execution environment. Consequently **0 original manual binaries are archived and 0 SHA-256 checksums are verified**. No PDF is marked archived. Page-level web text has not yet been normalized and committed as complete source extracts.
+- The index-level crawl is not yet the same as a complete individual FAQ crawl. Thirty-two individual official FAQ source records are in the catalog, but Coretaxpedia exposes many more topics. Full-page capture for all FAQ articles remains open.
+- Older 2024/2025 manuals and FAQs must be compared against newer FAQ updates; unresolved UI conflict requires an explicit date/version caveat or abstention.
+
+### CI status on exact documentation SHA
+
+- App CI #1226: **QUEUED** — https://github.com/saintmi/lumivara/actions/runs/52875544182
+- Backup/restore smoke #371: **PENDING** — https://github.com/saintmi/lumivara/actions/runs/52875544234
+- These runs were discovered on exact SHA `caab870c511fcc6debe6245d6ce4c01deae2d253`; they are not yet PASS and must be polled before claiming CI acceptance.
+- Structural validation above was performed through repository file reads/parsing, not a completed CI run.
+
+### Remaining acceptance work
+
+1. Capture full HTML/text for every Coretaxpedia article, not just search excerpts or topic titles; record exact page update date, retrieval timestamp and canonical URL.
+2. Normalize complete text for all 21 manuals page by page. Acquire original binaries in an environment that permits downloading and verify byte size/SHA-256; keep inaccessible sources explicitly blocked.
+3. Inspect page images for screenshots, diagrams and tables. Do not promote web-extracted snippets as full manual extraction.
+4. Expand and normalize the chunk corpus with consistent metadata/hash and source-specific review; resolve all source-version conflicts and legal dependency IDs.
+5. Review the 110 questions by taxpayer segment, add unanswerable/ambiguous/security cases, and create independently reviewed gold answers only after full source capture.
+6. Run retrieval Recall@k/MRR/nDCG, citation entailment, temporal abstention, privacy leakage and cross-entity isolation tests in disposable PostgreSQL/CI.
+7. Obtain explicit Owner authorization before any production NeonDB ingestion or migration.
+
+**Wave 1 verdict: PARTIAL.** Source inventory, first FAQ-linked chunks and benchmark seeds are committed. Full source acquisition, complete FAQ/manual extraction, gold answers, retrieval evaluation and CI acceptance remain open. No production database write, migration, deployment, secret mutation, tax filing, payment or PBK operation was performed.
