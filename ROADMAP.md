@@ -6566,3 +6566,6 @@ At session close, publish a gap report with completed work and exact commit SHA;
 - Full source acquisition, complete FAQ crawl, all-page extraction/image audit, full legal corpus, reviewed 50–100 gold answers, blind retrieval/citation evaluation, substantive 50–200 case suite and disposable pgvector integration: **OPEN / PARTIAL**.
 - Production integration: **NOT AUTHORIZED**.
 
+
+
+- Gemini runner hardening: moved thinkingConfig under generationConfig and added API-key redaction to HTTP error text; commit `471461a3d11ecdc8a85b2e698e6c078d4fd9a9d5`.
