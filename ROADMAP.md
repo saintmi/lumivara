@@ -6277,7 +6277,7 @@ This section supersedes earlier statements in this roadmap that described retrie
 ### Files committed on main
 
 - `knowledge/coretax/CORETAX-USER-GUIDE.md`
-- `knowledge/coretax/source-catalog.json` (27 official source locators)
+- `knowledge/coretax/source-catalog.json` (30 official source locators)
 - `knowledge/coretax/chunks/seed-coretax-faq.jsonl` (22 seed chunks)
 - `knowledge/coretax/ingestion-manifest.md`
 - Tax README cross-reference updated.
