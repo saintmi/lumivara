@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Extract every archived PDF page with stable physical-page provenance using pdftotext."""
 from __future__ import annotations
-import hashlib, json, re, subprocess, sys
+import hashlib
+import json
+import re
+import subprocess
+import sys
 from pathlib import Path
 
 manifest_path = Path(sys.argv[1] if len(sys.argv)>1 else "build/coretax-source-archive/manifest.json")
@@ -41,7 +45,8 @@ for pdf in manifest.get("pdfs", []):
             content=result.stdout.replace("\x00","").strip()
         target=page_dir/f"page-{page:04d}.txt"
         target.write_text(content+"\n",encoding="utf-8")
-        if content: nonempty+=1
+        if content:
+            nonempty += 1
         records.append({"source_id":pdf.get("source_id"),"physical_page":page,
                         "printed_page":None,"path":str(target.relative_to(root)),
                         "characters":len(content),"sha256":hashlib.sha256(content.encode()).hexdigest(),
