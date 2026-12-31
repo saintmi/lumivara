@@ -903,11 +903,16 @@
       "indexed_in_official_manual_index": true,
       "topics": "Pelaporan SPT tahunan PPh orang pribadi",
       "language": "id",
-      "status": "official_index_locator_verified; pdf_access_incomplete; binary_not_archived; sha256_pending",
+      "status": "official_pdf_linked_from_djp_education_page; web_pdf_text_accessible; binary_not_archived; sha256_pending",
       "page_count_web_extracted": null,
       "sha256": null,
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "pdf_resolved_url": "https://www.pajak.go.id/gambar/publikasi/cXchHyMDsOtip8mcHf_9wwn3xEZBjla2hpSD8JKl9YIyI_bqLbDIyhQNGHwpL3riGp6zlmEm_0ffifBYYakL3jKSwNMpz_cRcwD_5X1RhsIK?n=Buku+Manual+Coretax+2024+-+Pelaporan+SPT+Tahunan+PPh+OP.pdf",
+      "pdf_page_count": 105,
+      "edition": "20240924",
+      "djp_web_page_updated_at": "2026-10-06",
+      "binary_archive_status": "not_archived"
     },
     {
       "source_id": "CT-MAN-GOV",
