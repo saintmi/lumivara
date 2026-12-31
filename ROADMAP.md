@@ -6253,3 +6253,14 @@ This section supersedes earlier statements in this roadmap that described retrie
 - PMK 70/2026 (customs/excise enforcement funding) was identified but excluded from the core PPh/PPN/KUP register; add it only if the Bea Cukai subcorpus is in scope.
 
 **Status: source discovery and registry expansion advanced; primary binary archive and legal corpus acceptance remain NOT COMPLETE.**
+
+
+## TAX INTELLIGENCE — FOLLOW-UP PRIMARY TEXT VERIFICATION (2026-12-31)
+
+- Re-polled exact-main CI for `4459d49f39901f68188303682eea154831ded4a5`: App CI #1203 and backup/restore #348 both completed successfully.
+- Inspected individual DJP full text for PER-11/PJ/2026. It governs appointment, verification, obligations, supervision/sanctions and revocation of digital stamp printer providers; DJP's official press release states effective 22 September 2026. Registry now carries the individual URL and effective date; immutable PDF/SHA-256 and full article/annex extraction remain pending.
+- Inspected PER-12/PJ/2026 full text through Pasal II: effective 1 October 2026; transitional treatment is explicit for unprocessed prior filings and later corrections. New/changed provisions include correction mechanics, PPN/PPnBM/PPh tax position recalculation, compensation-balance adjustments and annex changes A, B, E, G and H. Registry status corrected to full-text reviewed, but annex extraction and binary checksum remain pending.
+- Inspected KMK 57/MK/EF.2/2026 full text and rate table. Effective 1–31 December 2026: monthly administrative interest 0.64%, 1.05%, 1.47%, 1.89%, 2.31% by cited KUP provisions; interest compensation 0.64%. Registry now marks the individual full text and rates reviewed, while binary checksum remains pending. Treat as period-specific rates only.
+- No production Neon ingestion, production posting, secret changes, deployment or other irreversible operation performed.
+
+**Next gate:** obtain and hash official PDF binaries; extract complete article/paragraph/letter/annex plus explanatory and transitional text; build temporal overlays; then proceed to the 20 worked scenarios and 300-question gold benchmark.
