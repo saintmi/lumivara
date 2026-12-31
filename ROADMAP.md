@@ -6726,3 +6726,64 @@ W1–W7 are **not yet fully accepted**. Keep the remaining gaps visible. Never c
 - App CI #1315 and backup/restore #460 are queued; App CI #1314 and backup/restore #459 are in progress. Earlier App CI #1313 and backup/restore #458 passed.
 - Screenshot confirms ten secret names exist, but does not prove all ten values are valid, distinct, or attached to independent Google Cloud projects. Verify by masked runtime key-slot usage and per-project quota behavior; do not expose key material.
 - Acceptance pending: inspect run #7 logs and artifact, confirm all ten slots were recognized, then validate model outputs against the reviewed gold set. Do not count a merely configured slot as a successful independent quota pool.
+
+
+## Coretax W1–W7 marathon execution and acceptance status — 2026-12-31
+
+**Scope:** Coretax operational RAG + authoritative tax-law knowledge track. This section is the current status overlay for W1–W7. It does not override the ERP F0–F12 gates or authorize production ingestion, production database changes, tax submissions, or legal conclusions.
+
+### RAG knowledge baseline — explicit answer
+
+The previous RAG Knowledge work is **PARTIAL, NOT COMPLETE, NOT PRODUCTION-ACCEPTED**.
+
+Verified repository baseline on 2026-12-31:
+- 86 operational chunks in `knowledge/coretax/chunks/seed-coretax-faq.jsonl`, all with unique chunk IDs and non-empty source IDs.
+- 70 source catalog records (the 31 distinct FAQ URLs are a subset, not the complete Coretaxpedia portal).
+- 13 annual OP SPT manual gold answers + 10 FAQ gold answers = 23 model-reviewed answers; independent human tax-expert review remains pending.
+- 23 lexical smoke cases: Recall@3 23/23, MRR 0.855, source/chunk/locator checks 23/23. This is a wiring smoke because queries and chunks were authored together, not a blind or semantic production benchmark.
+- 110 operational retrieval targets are present, explicitly without gold answers.
+- 50 problem-solving scenarios are present; all 50 remain `scenario_draft_not_gold`, with legal review pending.
+- Legal source register contains 10 locator records; 0 has verified archived legal bytes plus SHA-256.
+- Official manual inventory remains 21 PDFs; original PDF binaries archived: 0. The annual OP SPT manual is searchable through the official DJP web renderer (105 pages) but original binary and SHA-256 are still absent.
+- Coretaxpedia FAQ coverage is 31 distinct article URLs from the catalogued subset; full portal enumeration and raw HTML/visual archive remain incomplete.
+- Existing PostgreSQL RAG acceptance SQL test 026 checks source/citation retrieval, effective-date filtering and Supplier Alkes/CADAS isolation with synthetic fixtures. It does not establish that the whole official corpus has been ingested.
+
+### W1–W7 status matrix
+
+| Workstream | Current status | Evidence / remaining gap |
+|---|---|---|
+| W1 — official source acquisition | **BLOCKED / PARTIAL** | 21-manual index and official locators catalogued; original PDF archive 0/21; legal source register 0 verified binary hashes. Latest source-archive workflow run #16 failed; preserve diagnostics and do not mark source capture complete. |
+| W2 — page extraction and normalization | **PARTIAL** | Annual OP manual searchable text: 105 pages; 13 normalized page-grounded chunks. Other manuals have URL/limited text metadata only; full-page extraction, tables, annexes and visual reconciliation remain open. |
+| W3 — legal corpus and FAQ normalization | **PARTIAL** | 31 distinct catalogued FAQ article sections normalized to 31 chunks; FAQ index enumeration is not exhaustive. Legal register has 10 initial locators and open inventory; exact consolidated legal texts, amendments, revocations, effective-period edges and annexes remain open. |
+| W4 — substantive problem-solving | **PARTIAL / DRAFT** | 50 synthetic scenario prompts exist; 0 are gold answers and 0 have completed legal review. Do not claim 50 solved cases. |
+| W5 — retrieval and citations | **BASELINE PASS / ACCEPTANCE OPEN** | 23/23 lexical Recall@3; MRR 0.855; locator checks 23/23. Blind holdout, hard negatives, nDCG, semantic/hybrid ranking, atomic claim-to-citation entailment and abstention precision remain open. |
+| W6 — model-independent/model evaluation | **PARTIAL** | Offline Gemini adapter contract test exists in App CI; live Gemini run #7 returned 8/10, with two HTTP 503 UNAVAILABLE high-demand responses. This does not block W1–W5 or W7. No model output is legal-expert approved. |
+| W7 — ingestion and application integration | **PARTIAL / TESTED FIXTURES** | PostgreSQL test 026 covers source/citation, effective date and legal-entity isolation with synthetic fixtures; migration/SQL CI includes hybrid lexical/fuzzy retrieval test 025. Whole official corpus has not been ingested into production, and no production ingestion is authorized. |
+
+### Execution completed in this session
+
+1. Re-read the current `ROADMAP.md` and audited the existing Coretax files rather than recreating prior artifacts.
+2. Added `scripts/coretax/audit_corpus.py` to validate JSONL structure, unique chunk/question IDs, gold-answer chunk/source citation pointers, smoke-case chunk references, scenario output contracts and legal archive status. It reports structural errors separately from completeness/review warnings.
+3. Added the corpus audit to `.github/workflows/ci.yml` as a required static CI step. This makes future corpus regressions visible on normal App CI.
+4. Corrected the audit to accept the canonical FAQ `url` field as well as `source_url` for manual answers.
+5. No production database, production ingestion, migration, tax posting or deployment was performed.
+
+### Exact current CI evidence
+
+- Corpus audit implementation commit: `0b9cb66f4ab63dfdb824d591158d294c34b79885`.
+- CI integration commit: `6ea926fc97f0541ac26719227b79b30fe1e2bee0`.
+- FAQ citation-field correction / current code head before this roadmap update: `9dfa0e143faf6a3dc07a9e560d47950393988cec`.
+- App CI #1317 and backup/restore #462 were in progress on the earlier audit commit when last checked.
+- App CI #1319 and backup/restore #464 were queued on `9dfa0e143faf6a3dc07a9e560d47950393988cec`. Final CI result must be checked after this roadmap commit; no PASS is inferred from a queued or earlier-SHA run.
+
+### Remaining W1–W7 closeout sequence
+
+- W1: rerun official source acquisition in a permitted environment; require original bytes, MIME, byte count, SHA-256 and page count for each archived PDF. Preserve blocked sources and diagnostics. Never set archived status without verified bytes.
+- W2: extract every acquired PDF page; preserve printed/PDF page mapping, table/annex structure, OCR confidence and visual-review flags.
+- W3: enumerate all Coretaxpedia index links; capture raw HTML, update dates and assets; expand the legal register with exact JDIH/BPK records and amendment/effective-date edges.
+- W4: turn the 50 scenarios into source-mapped answer outlines only after the primary legal texts are present; label model review separately from independent expert review. Add missing-facts and abstention conditions.
+- W5: freeze a held-out query set independently of chunk authoring; include hard negatives and unanswerables; report Recall@k, MRR, nDCG, citation entailment, temporal correctness and abstention precision separately.
+- W6: keep offline deterministic/fixture acceptance runnable without external model access. Live model evaluation is diagnostic only and must never set legal approval status.
+- W7: ingest to disposable PostgreSQL/pgvector; test source versioning, entity scoping, effective dates, citation metadata, document lifecycle and rollback. Production ingestion requires a separate explicit authorization.
+
+**Finalization verdict:** W1–W7 are not closed. The RAG technical foundation is present and database isolation/citation fixtures have CI coverage, but official source completeness, full legal corpus, gold answers, unbiased evaluation and production ingestion remain open. The next critical path is W1 source bytes → W2 full extraction → W3 legal/FAQ normalization → W4 reviewed answers, while W5/W6 harness and W7 disposable integration proceed in parallel.
