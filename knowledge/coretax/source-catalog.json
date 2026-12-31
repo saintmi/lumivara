@@ -839,9 +839,9 @@
       "published_or_updated_at": "2026-01-08",
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true,
-      "full_page_capture_status": "incomplete",
+      "full_page_capture_status": "duplicate_canonical_url_captured_under_CT-DJP-DEPOSIT-CODE",
       "last_capture_attempt": "2026-12-31",
-      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
+      "capture_note": "Same canonical URL as CT-DJP-DEPOSIT-CODE; normalized source chunk is CT-FAQ-DEPOSIT-CODE-001."
     },
     {
       "source_id": "CT-FAQ-DEPOSIT-INFO",
