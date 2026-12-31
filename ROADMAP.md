@@ -6162,7 +6162,9 @@ At minimum, test:
 
 - Added migration `0024_knowledge_hybrid_retrieval.sql` on `main`. It enables `pg_trgm`, adds a GIN trigram index on chunk content, and replaces `knowledge.search_documents` with a hybrid rank combining PostgreSQL full-text rank and trigram/word similarity. Existing division filter, active/effective-date filter, current-version join, citation result contract and SECURITY INVOKER behavior are preserved.
 - Added SQL acceptance test `db/tests/025_knowledge_hybrid_retrieval.sql` for fuzzy Indonesian word-form retrieval and empty-query handling. CI and bootstrap inventory were updated to 24 migrations and 22 SQL tests.
-- **Important boundary:** this is lexical + fuzzy-trigram hybrid retrieval, not vector/embedding semantic retrieval. Migration/test acceptance is pending the next exact-main PostgreSQL 18 CI run. No embedding provider, pgvector schema, or production ingestion was enabled.
+- **CI ACCEPTED:** App CI #1193 passed both package/static and PostgreSQL 18 jobs on exact `main` SHA `bef91cb4aeef55c2161a3bed390102a8b0a14116`; migration 0024 and test 025 passed. https://github.com/saintmi/lumivara/actions/runs/52868056312
+- Synthetic backup/restore smoke #338 passed on the same SHA. https://github.com/saintmi/lumivara/actions/runs/52868056268
+- **Important boundary:** this is lexical + fuzzy-trigram hybrid retrieval, not vector/embedding semantic retrieval. No embedding provider or pgvector schema is enabled; no production ingestion was performed.
 
 ### Gemini live acceptance
 
