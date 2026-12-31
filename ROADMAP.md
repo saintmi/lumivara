@@ -6848,3 +6848,15 @@ This is the latest execution overlay for the Coretax operational RAG and legal T
 W1–W7 cannot be marked complete until original official source files are acquired and checksummed, every relevant page/article/annex is extracted, amendment/effective-period edges are verified, substantive answers have legal review, the 300-query benchmark has indexed expected sources and is evaluated as a held-out set, and citation/abstention/entity-isolation acceptance passes. Production ingestion remains prohibited without explicit Owner authorization.
 
 **Current verdict: technical controls and CI coverage improved and pass on the recorded SHA; substantive W1–W7 are still not final-accepted.** The external-source acquisition and independent legal-review dependencies are explicitly visible rather than silently waived.
+
+
+### Post-run correction — W1 retry outcome and final exact-main CI — 2026-12-31
+
+- Coretax archive workflow #18 completed with **FAILURE** after the retry/concurrency implementation. The manifest still records **0/21 PDF binaries** and **0/31 HTML pages** acquired; each request failed with timeout. Artifact: https://github.com/saintmi/lumivara/actions/runs/52937810431 (artifact ID `18318622776`). This confirms that the current GitHub-hosted runner cannot reach the required DJP source endpoints reliably; retries/concurrency improved execution strategy but did not overcome the external network restriction.
+- W1 must remain blocked until acquisition is performed from a network environment that can reach the official domains or the official documents are supplied through an authorized transfer path. Do not mark any source archived based on locator metadata or search snippets.
+- App CI #1335: **PASS** on exact SHA `9e2cb6e55b016cdbf29ecaf9420e3ced06518a9b`: https://github.com/saintmi/lumivara/actions/runs/52939463656
+- Backup/restore smoke #480: **PASS** on the same exact SHA: https://github.com/saintmi/lumivara/actions/runs/52939463687
+- App CI #1334 also passed on preceding code SHA `a124eab8ea49c5f77c1f36aeb1869937da76e709`; #1335 is the newer exact-main verification including the roadmap update.
+- The CI audit is a structural/coverage guard, not a false-green completion switch: it passes when records are internally consistent while explicitly reporting 30/32 legal sources without chunks and 0/300 retrieval targets with all expected primary-source chunks indexed.
+
+**Final status for this execution:** code/CI audit improvements and disposable PostgreSQL integration are accepted on the exact SHA above. W1 source bytes, W2 full extraction, W3 legal text coverage, W4 legally reviewed solutions, W5 valid blind benchmark, and W7 full-corpus integration remain open because their upstream source/review prerequisites are not present. W6 offline adapter contract is accepted; substantive legal/model acceptance remains open.
