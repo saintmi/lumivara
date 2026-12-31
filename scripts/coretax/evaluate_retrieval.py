@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Reproducible lexical retrieval smoke/holdout evaluator for Coretax chunks."""
 from __future__ import annotations
-import json, math, re
+import json
+import re
 from pathlib import Path
-from collections import Counter
 
 ROOT=Path(".")
 CHUNKS=ROOT/"knowledge/coretax/chunks/seed-coretax-faq.jsonl"
