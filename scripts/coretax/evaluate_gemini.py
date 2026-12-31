@@ -17,9 +17,13 @@ LIMIT=max(1,min(int(os.getenv("GEMINI_CASE_LIMIT","10")),25))
 SOURCE=Path("knowledge/coretax/benchmarks/gold-answers-reviewed-v0.1.jsonl")
 CHUNKS=Path("knowledge/coretax/chunks/seed-coretax-faq.jsonl")
 OUT=Path("build/coretax-gemini-evaluation.jsonl")
-KEY=os.getenv("GEMINI_API_KEY")
-if not KEY:
-    print("GEMINI_API_KEY is not configured; refusing to run.",file=sys.stderr); sys.exit(2)
+KEYS=[(name, os.getenv(name, "").strip()) for name in ("GEMINI_API_KEY","GEMINI_API_KEY_1","GEMINI_API_KEY_2","GEMINI_API_KEY_3","GEMINI_API_KEY_4")]
+KEYS=[item for item in KEYS if item[1]]
+if not KEYS:
+    print("No Gemini API key secrets configured.",file=sys.stderr); sys.exit(2)
+EXHAUSTED=set()
+NEXT_ALLOWED={name:0.0 for name,_ in KEYS}
+ROTATION_INDEX=0
 rows=[json.loads(x) for x in SOURCE.read_text(encoding="utf-8").splitlines() if x.strip()]
 chunks=[json.loads(x) for x in CHUNKS.read_text(encoding="utf-8").splitlines() if x.strip()]
 by_id={x.get("chunk_id"):x for x in chunks}
@@ -29,7 +33,10 @@ for case in cases:
     if not chunk or not chunk.get("content"):
         raise SystemExit("Missing source chunk for "+str(case.get("question_id")))
     case["_context"]=chunk["content"]
-def run(case):
+def run_with_key(case,key_name,key):
+    global NEXT_ALLOWED
+    wait=max(0.0,NEXT_ALLOWED[key_name]-time.monotonic())
+    if wait: time.sleep(wait)
     prompt=("Anda adalah asisten pengetahuan Coretax. Jawab dalam bahasa Indonesia hanya berdasarkan konteks sumber. "
             "Jika konteks tidak cukup, nyatakan keterbatasan dan jangan mengarang. Sertakan rujukan yang memang ada dalam konteks; "
             "jangan menebak nomor halaman atau peraturan. Ini evaluasi teknis, bukan nasihat pajak final.\\n"
@@ -38,8 +45,9 @@ def run(case):
     body={"contents":[{"role":"user","parts":[{"text":prompt}]}],
           "generationConfig":{"temperature":0,"responseMimeType":"text/plain","thinkingConfig":{"thinkingLevel":LEVEL}}}
     req=Request("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent",
-        data=json.dumps(body).encode(),headers={"Content-Type":"application/json","x-goog-api-key":KEY},method="POST")
+        data=json.dumps(body).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key},method="POST")
     start=time.monotonic(); answer=""; usage={}; status="ok"; error=None
+    NEXT_ALLOWED[key_name]=time.monotonic()+13
     for attempt in range(3):
         try:
             with urlopen(req, timeout=120) as response:
@@ -52,7 +60,7 @@ def run(case):
             usage = payload.get("usageMetadata", {})
             break
         except HTTPError as exc:
-            detail = exc.read().decode("utf-8", "replace").replace(KEY, "[REDACTED]")[:1500]
+            detail = exc.read().decode("utf-8", "replace").replace(key, "[REDACTED]")[:1500]
             status = "http_error"
             error = "HTTP " + str(exc.code) + ": " + detail
             if exc.code == 429 and ("GenerateRequestsPerDayPerProjectPerModel" in detail or "requests per day limit exceeded" in detail.lower()):
@@ -65,11 +73,11 @@ def run(case):
             time.sleep(delay)
         except (URLError, TimeoutError, ValueError) as exc:
             status = "request_error"
-            error = str(exc).replace(KEY, "[REDACTED]")
+            error = str(exc).replace(key, "[REDACTED]")
             if attempt == 2:
                 break
             time.sleep(2 ** attempt)
-    return {"question_id":case["question_id"],"model":MODEL,"thinking_level":LEVEL,"status":status,
+    return {"question_id":case["question_id"],"model":MODEL,"thinking_level":LEVEL,"key_slot":key_name,"status":status,
         "answer":answer,"error":error,"expected_source_id":case.get("source_id"),"expected_page":case.get("page"),
         "source_mentioned":bool(case.get("source_id") and case["source_id"] in answer),
         "page_mentioned":bool(case.get("page") and str(case["page"]) in answer),
@@ -79,20 +87,30 @@ def run(case):
         "gold_review_status":case.get("review_status"),"human_tax_expert_review":case.get("human_tax_expert_review")}
 OUT.parent.mkdir(parents=True,exist_ok=True)
 results=[]
-for index, case in enumerate(cases):
-    if index:
-        time.sleep(13)  # Stay below the documented 5 requests/minute free-tier ceiling.
-    result=run(case)
-    results.append(result)
-    if result["status"] == "quota_exhausted_daily":
-        for pending in cases[index+1:]:
-            results.append({"question_id":pending["question_id"],"model":MODEL,
-                "thinking_level":LEVEL,"status":"not_sent_daily_quota_exhausted",
-                "answer":"","error":"Skipped to avoid repeated calls after daily quota exhaustion."})
+for case in cases:
+    attempted=[]
+    result=None
+    for offset in range(len(KEYS)):
+        slot=(ROTATION_INDEX+offset)%len(KEYS)
+        key_name,key=KEYS[slot]
+        if key_name in EXHAUSTED: continue
+        candidate=run_with_key(case,key_name,key)
+        attempted.append(key_name)
+        if candidate["status"]=="quota_exhausted_daily":
+            EXHAUSTED.add(key_name)
+            continue
+        result=candidate
+        ROTATION_INDEX=(slot+1)%len(KEYS)
         break
+    if result is None:
+        result={"question_id":case["question_id"],"model":MODEL,"thinking_level":LEVEL,
+            "status":"not_sent_all_keys_daily_quota_exhausted","answer":"",
+            "error":"All configured key projects reported daily quota exhaustion.",
+            "attempted_key_slots":attempted}
+    results.append(result)
 OUT.write_text("".join(json.dumps(x, ensure_ascii=False) + chr(10) for x in results), encoding="utf-8")
 ok=[x for x in results if x["status"]=="ok"]
-print(json.dumps({"model": MODEL, "thinking_level": LEVEL, "cases": len(results), "success": len(ok),
+print(json.dumps({"model": MODEL, "thinking_level": LEVEL, "configured_key_slots": len(KEYS), "exhausted_key_slots": sorted(EXHAUSTED), "cases": len(results), "success": len(ok),
     "failed": len(results) - len(ok), "source_page_mention_screen": sum(x["source_mentioned"] and x["page_mentioned"] for x in ok),
     "errors": [{"question_id": x["question_id"], "status": x["status"], "error": x["error"]} for x in results if x["status"] != "ok"],
     "note": "Citation mention is not entailment; compare output to reviewed gold and source manually."}, ensure_ascii=False))
