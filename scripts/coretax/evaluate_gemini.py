@@ -73,7 +73,7 @@ def run(case):
         "gold_review_status":case.get("review_status"),"human_tax_expert_review":case.get("human_tax_expert_review")}
 OUT.parent.mkdir(parents=True,exist_ok=True)
 results=[run(x) for x in cases]
-OUT.write_text("".join(json.dumps(x,ensure_ascii=False)+"\\n" for x in results),encoding="utf-8")
+OUT.write_text("".join(json.dumps(x, ensure_ascii=False) + chr(10) for x in results), encoding="utf-8")
 ok=[x for x in results if x["status"]=="ok"]
 print(json.dumps({"model": MODEL, "thinking_level": LEVEL, "cases": len(results), "success": len(ok),
     "failed": len(results) - len(ok), "source_page_mention_screen": sum(x["source_mentioned"] and x["page_mentioned"] for x in ok),
