@@ -44,7 +44,7 @@ def main() -> int:
     errors: list[str] = []
     warnings: list[str] = []
 
-    if len(source_ids) != len(registry.get("sources", [])):
+    if len(legal_chunk_ids) != len(legal_chunks) or None in legal_chunk_ids:\n        errors.append("duplicate or missing legal chunk_id")\n    if len(source_ids) != len(registry.get("sources", [])):
         errors.append("duplicate or missing legal registry source_id")
     if len(legal_source_ids) != len(legal_chunks):
         errors.append("duplicate or missing legal chunk source_id")
