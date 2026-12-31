@@ -6443,3 +6443,17 @@ This section supersedes earlier statements in this roadmap that described retrie
 ### Acceptance decision
 
 **WAVE 2 = PARTIAL / NOT PRODUCTION READY.** Work that can be completed from the official searchable PDF text has been committed; the binary acquisition and full FAQ crawl are blocked by source-access limitations in this execution environment. Do not ingest to production NeonDB until the remaining gates are satisfied.
+
+
+## CORETAX RAG — WAVE 3 ROADMAP RECONCILIATION (2026-12-31)
+
+Wave 3 evidence is now reflected in repository artifacts:
+- 86 unique chunks in `knowledge/coretax/chunks/seed-coretax-faq.jsonl` (13 annual OP manual chunks + 31 FAQ chunks, plus initial seeds).
+- 31 distinct Coretaxpedia URLs have article-body sections captured and normalized. The source catalog retains 32 FAQ records because one URL is duplicated by two source IDs.
+- 23 gold answers are model-reviewed (13 annual OP manual, 10 FAQ); human tax-expert sign-off is pending.
+- Combined deterministic lexical smoke: Recall@3 23/23; MRR 0.855; citation pointer validation 23/23. The test is not blind and is not a production RAG acceptance test.
+- One official annual OP manual PDF (105 pages) has searchable DJP-rendered text; original binary archive remains 0 and SHA-256 verified remains 0. Other indexed manuals are not archived.
+- Full Coretaxpedia index inventory beyond the 31 captured URLs remains open; full raw HTML/image capture remains open.
+- No production NeonDB ingestion, schema migration, deployment, tax filing, payment or PBK action was performed.
+
+**Current decision remains PARTIAL / NOT PRODUCTION READY.** Do not close the source acquisition, human review, unbiased evaluation or CI gates.
