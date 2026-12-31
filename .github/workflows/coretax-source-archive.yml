@@ -11,6 +11,10 @@ on:
       - "scripts/coretax/validate_archive_manifest.py"
       - ".github/workflows/coretax-source-archive.yml"
 
+concurrency:
+  group: coretax-source-archive-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
