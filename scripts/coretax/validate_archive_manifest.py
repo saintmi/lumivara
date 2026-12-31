@@ -53,6 +53,13 @@ if expected is not None and len(manifest.get("pdfs", [])) != expected:
 if len(manifest.get("discovered_faq_urls", [])) != len(set(manifest.get("discovered_faq_urls", []))):
     issues.append("FAQ URL inventory contains duplicates")
 
+# A diagnostics-only ZIP must never be accepted as a complete archive.
+if counts["pdf_archived"] != expected:
+    issues.append(f"Official PDF coverage incomplete: {counts['pdf_archived']} archived, {expected} required")
+faq_expected = manifest.get("faq_catalog_unique_count", 0)
+if counts["html_archived"] < faq_expected:
+    issues.append(f"FAQ HTML coverage incomplete: {counts['html_archived']} archived, {faq_expected} catalogued URLs required")
+
 report = {"manifest": str(manifest_path), "counts": counts,
           "pdf_inventory": len(manifest.get("pdfs", [])),
           "faq_inventory": len(manifest.get("discovered_faq_urls", [])),
