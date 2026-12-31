@@ -6213,3 +6213,43 @@ This section supersedes earlier statements in this roadmap that described retrie
 8. No production Neon migration/ingestion, production posting, Vercel inspection/deployment or secret mutation was performed.
 
 **Release decision: NOT FINAL-ACCEPTED / NOT PRODUCTION-READY.** The latest exact-main App CI and synthetic backup/restore pass; legal source acquisition, article-level temporal corpus, full-text case law, reviewed worked solutions, gold benchmark, true semantic retrieval and live Gemini acceptance remain open.
+
+
+## TAX INTELLIGENCE — 2026 PRIMARY-SOURCE EXPANSION (2026-12-31)
+
+**Scope:** expand and correct the official primary-source register in the existing repository and main branch. No production database ingestion, no secret mutation, no deployment.
+
+### Changes committed
+
+- Source registry expanded from 30 to **32 records**. Added:
+  - PER-11/PJ/2026 — digital stamp printer providers (DJP index entry; individual signed text/effective date still pending).
+  - KMK 57/MK/EF.2/2026 — interest/compensation rate instrument for 1–31 December 2026 (DJP index entry; signed instrument and rate table still pending).
+- Corrected/expanded official locators and temporal metadata for PMK 168/2023, PMK 44/2026, PMK 49/2026, PMK 55/2026 and PER-12/PJ/2026.
+- Added `knowledge/tax/PRIMARY-SOURCES-2026-SUPPLEMENT.md` with primary-source hierarchy, official links, promulgation/effective dates, amendment/repeal graph, time-series handling and remaining acquisition controls.
+- Updated `knowledge/tax/README.md` and registry status notes.
+
+### Additional verified primary-source coverage
+
+| Instrument | Verified point |
+|---|---|
+| PMK 1/2026 | Fourth amendment to PMK 81/2024; effective 22 Jan 2026 |
+| PMK 8/2026 | Amends PMK 228/PMK.03/2017; effective 27 Feb 2026 |
+| PMK 28/2026 | Preliminary refunds; effective 1 May 2026; predecessor refund rules repealed |
+| PMK 44/2026 | Taxpayer representative/kuasa rules; effective 6 Jul 2026 |
+| PMK 49/2026 | Foreign digital transaction VAT collection; effective 20 Jul 2026 |
+| PMK 55/2026 | Tax consultants and other taxpayer representatives; effective 24 Aug 2026; earlier consultant regulations repealed |
+| PMK 71/2026 | Changes PMK 118/2024; effective 2 Oct 2026 |
+| PER-8/PJ/2026 | Amends PER-10/PJ/2024 on payment, deposit and refunds in PSIAP |
+| PER-12/PJ/2026 | Amends PER-11/PJ/2025; effective 1 Oct 2026 |
+| PER-11/PJ/2026 | DJP index listing for digital stamp printer providers; individual text/effective date not yet verified |
+| KMK 57/MK/EF.2/2026 | DJP index listing for December 2026 interest/compensation rate; signed decision and numeric table not yet archived |
+
+### Release and evidence boundary
+
+- Official metadata/index and accessible primary HTML/PDF locators are not equivalent to a local immutable source archive.
+- Binary downloads, byte size, SHA-256, signature verification, full article/paragraph/letter/annex extraction, transitional/repeal overlays and independent legal review remain open.
+- No source is promoted to production-eligible based only on a search result or metadata page.
+- KMK interest and exchange-rate instruments must be stored as effective-dated time-series records, not timeless statutory chunks.
+- PMK 70/2026 (customs/excise enforcement funding) was identified but excluded from the core PPh/PPN/KUP register; add it only if the Bea Cukai subcorpus is in scope.
+
+**Status: source discovery and registry expansion advanced; primary binary archive and legal corpus acceptance remain NOT COMPLETE.**
