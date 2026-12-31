@@ -134,7 +134,7 @@ for url,src in faq_sources.items():
         rec.update(status="blocked",error=repr(e))
         manifest["errors"].append({"url":url,"error":repr(e)})
     manifest["html_pages"].append(rec)
-(OUT/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
+    (OUT/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
     time.sleep(0.1)
 
 manifest["pdf_archived_count"]=sum(x["status"]=="archived" for x in manifest["pdfs"])
