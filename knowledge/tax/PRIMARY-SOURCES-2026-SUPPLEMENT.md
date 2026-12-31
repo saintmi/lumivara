@@ -27,10 +27,10 @@ Jangan tandai dokumen sebagai archived atau checksum_verified hanya karena URL r
 | PMK 49/2026 | Pemungutan PPN transaksi digital luar negeri melalui SPP-TDLN | Ditetapkan 14 Juli; diundangkan/berlaku 20 Juli 2026 | https://jdih.kemenkeu.go.id/dok/pmk-49-tahun-2026 |
 | PMK 55/2026 | Konsultan pajak dan pihak lain sebagai kuasa WP; mencabut PMK 111/2014 dan PMK 175/2022 | Ditetapkan 22 Juli; diundangkan/berlaku 24 Agustus 2026 | https://jdih.kemenkeu.go.id/dok/pmk-55-tahun-2026/overview ; PDF https://www.jdih.kemenkeu.go.id/api/download/91a61950-b571-44d7-8873-7e9765a1d5ef/2026pmkeuangan055.pdf |
 | PER-8/PJ/2026 | Mengubah PER-10/PJ/2024: pembayaran/penyetoran, pengembalian lebih bayar, kode billing dan kode jenis setoran PSIAP | Ditetapkan 28 Juli 2026; tanggal efektif harus dikonfirmasi dari pasal penutup | https://www.pajak.go.id/id/peraturan/XD3LO99lkm-per-8-pj-2026 |
-| PER-12/PJ/2026 | Mengubah PER-11/PJ/2025 untuk pelaporan PPh, PPN, PPnBM, Bea Meterai dan Coretax | Ditetapkan 28 September; berlaku 1 Oktober 2026 | https://pajak.go.id/id/peraturan/yNdK4DJlB8-per-12-pj-2026 ; JDIH https://jdih.kemenkeu.go.id/dok/per-12pj2026 |
-| PER-11/PJ/2026 | Penyedia printer meterai teraan digital; lingkup khusus Bea Meterai | Indeks DJP mencatat 21 September 2026; naskah individual dan tanggal efektif belum diverifikasi | https://www.pajak.go.id/id/peraturan |
+| PER-12/PJ/2026 | Mengubah PER-11/PJ/2025 untuk pelaporan PPh, PPN, PPnBM, Bea Meterai dan Coretax; mengatur pembetulan SPT, penghitungan ulang kurang/lebih bayar dan penyesuaian saldo kompensasi | Ditetapkan 28 September; berlaku 1 Oktober 2026 (Pasal II angka 2) | https://pajak.go.id/id/peraturan/yNdK4DJlB8-per-12-pj-2026 ; JDIH https://jdih.kemenkeu.go.id/dok/per-12pj2026 |
+| PER-11/PJ/2026 | Penyedia printer meterai teraan digital; penunjukan, verifikasi printer/cartridge, hak-kewajiban, pengawasan, sanksi dan pencabutan | Ditetapkan 21 September; DJP menyatakan berlaku 22 September 2026 | https://pajak.go.id/id/peraturan/Ar1PXOG1eX-per-11-pj-2026 ; siaran pers DJP https://pajak.go.id/id/siaran-pers/djp-terbitkan-aturan-penyedia-printer-meterai-teraan-digital |
 | PMK 71/2026 | Mengubah PMK 118/2024: pembetulan, keberatan, pengurangan/penghapusan sanksi dan pembatalan | Ditetapkan 29 September; diundangkan/berlaku 2 Oktober 2026 | https://jdih.kemenkeu.go.id/dok/pmk-71-tahun-2026 ; PDF https://www.jdih.kemenkeu.go.id/api/download/91a48512-cb95-48c1-8bbb-1fc5166d7fd8/2026pmkeuangan071_bn833.pdf |
-| KMK 57/MK/EF.2/2026 | Tarif bunga dasar sanksi administratif dan imbalan bunga; periode terbatas | Indeks DJP mencatat 27 November 2026 untuk periode 1–31 Desember 2026 | https://www.pajak.go.id/id/peraturan |
+| KMK 57/MK/EF.2/2026 | Tarif bunga dasar sanksi administratif dan imbalan bunga; periode terbatas | Ditetapkan 27 November; berlaku 1–31 Desember 2026. Tarif sanksi per bulan: 0,64%; 1,05%; 1,47%; 1,89%; 2,31% menurut pasal KUP; imbalan bunga 0,64% | https://www.pajak.go.id/id/peraturan/o0lEWpO1DZ-57-mk-ef-2-2026 |
 
 ## B. Hubungan perubahan yang wajib masuk knowledge graph
 
@@ -38,7 +38,9 @@ Jangan tandai dokumen sebagai archived atau checksum_verified hanya karena URL r
 - PMK 81/2024 amended_by PMK 1/2026 (perubahan keempat). Jangan mengindeks PMK 81/2024 sebagai teks tunggal tanpa overlay amendemen.
 - PMK 118/2024 amended_by PMK 71/2026. Untuk tindakan/permohonan setelah 2 Oktober 2026, gunakan teks yang diperbarui dan aturan peralihannya.
 - PMK 39/2018 dan amendemennya yang dicabut oleh PMK 28/2026 tidak boleh dijadikan aturan aktif setelah PMK 28/2026 berlaku.
-- PER-11/PJ/2025 amended_by PER-12/PJ/2026. Tanggal efektif PER-12 adalah 1 Oktober 2026, bukan tanggal penetapan 28 September.
+- PER-11/PJ/2025 amended_by PER-12/PJ/2026. Tanggal efektif PER-12 adalah 1 Oktober 2026, bukan tanggal penetapan 28 September. Pasal II mengatur transisi untuk SPT/pembetulan yang belum ditindaklanjuti dan pembetulan setelah tanggal berlaku.
+- PER-11/PJ/2026 berlaku 22 September 2026 menurut siaran pers DJP; halaman peraturan individual memuat naskah lengkap. Penggunaan operasional tetap menunggu arsip binary dan ekstraksi pasal/lampiran.
+- KMK 57/MK/EF.2/2026 memuat tarif bulanan efektif 1–31 Desember 2026: sanksi 0,64%; 1,05%; 1,47%; 1,89%; 2,31% sesuai pasal KUP; imbalan bunga 0,64%. Jangan memakai tarif ini untuk periode lain.
 - PER-10/PJ/2024 amended_by PER-8/PJ/2026. Kode billing dan jenis setoran harus memakai lampiran serta tanggal berlaku yang benar.
 - PMK 111/PMK.03/2014 dan PMK 175/PMK.01/2022 dicabut oleh PMK 55/2026. Ketentuan kuasa WP harus diperiksa berdasarkan PMK 44/2026 dan PMK 55/2026 sesuai isu.
 - Tarif bunga dan kurs KMK adalah time series. Simpan effective_from, effective_to, periode tarif, mata uang/jenis tarif, dan sumber resmi. Jangan memasukkan angka tarif ke chunk hukum permanen tanpa tanggal berlaku.
