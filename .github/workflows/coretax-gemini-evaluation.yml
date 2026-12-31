@@ -1,0 +1,56 @@
+name: Coretax Gemini evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      case_limit:
+        description: "Maximum redacted gold-answer cases (1-25)"
+        required: false
+        default: "10"
+      thinking_level:
+        description: "Gemini thinking level"
+        required: false
+        default: "MEDIUM"
+        type: choice
+        options: [LOW, MEDIUM, HIGH]
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate secret presence without exposing it
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::GEMINI_API_KEY repository secret is missing"
+            exit 1
+          fi
+          echo "Gemini API secret is configured."
+      - name: Run bounded redacted evaluation
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.8-flash
+          GEMINI_THINKING_LEVEL: ${{ inputs.thinking_level }}
+          GEMINI_CASE_LIMIT: ${{ inputs.case_limit }}
+        run: python scripts/coretax/evaluate_gemini.py
+      - name: Upload evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coretax-gemini-evaluation
+          path: build/coretax-gemini-evaluation.jsonl
+          if-no-files-found: warn
+          retention-days: 30
