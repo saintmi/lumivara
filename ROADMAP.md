@@ -6309,3 +6309,56 @@ This section supersedes earlier statements in this roadmap that described retrie
 7. Request separate explicit authorization before any production NeonDB ingestion.
 
 **Status: Coretax RAG design and initial seed corpus created; exhaustive source capture, full extraction, benchmark and acceptance remain OPEN.**
+
+
+## CORETAX OPERATIONAL RAG — MARATHON EXECUTION CONTROL (2026-12-31)
+
+**Authority and sequence:** This addendum is the active execution control for the Coretax user-guidance RAG workstream. The initial corpus is a seed only, not an exhaustive knowledge base. First update this roadmap; then execute the independent workstreams below in parallel, with serial integration/commit to the existing `main` branch. Do not create branches or a parallel roadmap.
+
+### Current baseline (verified in repository before this addendum)
+
+- Coretax user guide: `knowledge/coretax/CORETAX-USER-GUIDE.md`.
+- Official source catalog: `knowledge/coretax/source-catalog.json` — 30 locators.
+- Initial seed corpus: `knowledge/coretax/chunks/seed-coretax-faq.jsonl` — 22 chunks.
+- Ingestion and privacy contract: `knowledge/coretax/ingestion-manifest.md`.
+- Tax README cross-reference exists.
+- No production NeonDB ingestion, migration, deployment, taxpayer-record processing or live tax transaction has been authorized or performed.
+
+### Parallel execution lanes
+
+| Lane | Work package | Deliverables | Exit criteria |
+|---|---|---|---|
+| A — Official FAQ capture | Enumerate every Coretaxpedia article and linked FAQ, capture canonical URL, title, exact updated date, topic, source text and retrieval timestamp. | Complete FAQ inventory and source snapshots/metadata. | Every listed article has a recorded disposition: captured, duplicate, inaccessible, or out-of-scope; no invented URLs/content. |
+| B — Manual/PDF acquisition | Enumerate every official manual from the DJP index; acquire original PDF bytes where accessible, retain original filename/URL, byte size, SHA-256, retrieval timestamp and page count. | Immutable source manifest and original PDFs; explicit blocked records for inaccessible binaries. | All listed manuals accounted for; no PDF marked archived without bytes and verified checksum. |
+| C — Page-level extraction | Extract text page by page; inspect image/scanned pages and tables; retain page anchors, headings, screenshots/page image references where required. | Normalized extraction files and page/heading provenance. | Extracted text traceable to exact source page; OCR uncertainty marked, never silently repaired. |
+| D — Topic knowledge/chunking | Expand the 22 seed chunks into versioned topic chunks across login, activation, registration, PIC/roles, impersonation, TAM, e-Bupot, e-Faktur, SPT Masa, SPT Tahunan, billing, deposit/PBK, services, special taxpayers and troubleshooting. | Curated JSONL chunks plus taxonomy and deduplication report. | Every chunk has stable ID, source ID, canonical URL, exact heading/page, publisher, source/update date, retrieval date, product/UI version where known, topic, legal dependencies and supersession status. |
+| E — Conflict and temporal control | Compare manuals and FAQs by publication/update date; identify changed UI labels, flows and legal dependencies. | Conflict matrix, supersession map and abstention rules. | Newer source is not automatically treated as legally superior; UI guidance and substantive tax law are separated; unresolved conflict triggers abstention/escalation. |
+| F — Evaluation and safety | Build 100+ operational questions and answer expectations; cover OP, badan, cabang/TKU, PIC/kuasa, bendahara, e-Bupot, e-Faktur, SPT, billing/deposit/PBK, access and error recovery. | Benchmark, gold answer rubric, negative/security cases. | Questions are traceable to sources; answer keys reviewed; include citation correctness, outdated-UI abstention, sensitive-data leakage, cross-entity isolation and no-action safeguards. |
+| G — RAG integration | Align chunk schema with current knowledge tables/search function; verify ingestion idempotency, version replacement, effective-date and division/legal-entity filters, citations and retrieval ranking in disposable tests. | Import-ready dataset and integration/acceptance tests. | No production writes; exact source lineage retained; repeat ingestion produces no duplicates; retired/superseded material is not returned as current guidance. |
+
+### Integration rules and hard safeguards
+
+1. Execute lanes A–F independently where possible; lane G may prepare schema/test work in parallel but may not ingest into production. Integrate files and commits serially to avoid same-path write conflicts.
+2. Keep Coretax operational UI guidance distinct from legal rules. For combined questions, retrieve both corpora and label which source supports the screen procedure versus legal conclusion.
+3. Never infer a UI workflow from a feature name. Record exact steps only when the official source supports them. If access role, taxpayer type, UI version or source date is missing, state the limitation.
+4. Never use real NPWP/NIK, credentials, OTP, passphrase, bank details, taxpayer correspondence or production account exports. Synthetic/redacted examples only.
+5. No AI action may submit SPT, create/pay billing, execute PBK, change taxpayer profile, assign PIC/roles, revoke access or alter production data. Guidance-only unless separately authorized.
+6. No production NeonDB ingestion, schema migration, deployment, secret change or external transaction without separate explicit Owner authorization.
+7. PDF/FAQ source discovery is not source acquisition. A URL or catalog entry is not an archived document. A checksum must be computed from the actual downloaded bytes.
+8. A chunk is not production-ready merely because it parses. It must have provenance, source validation, temporal status, deduplication and evaluation coverage.
+9. Report inaccessible sources as blocked with exact URL and reason; do not silently substitute unofficial copies or summaries.
+10. Maintain one authoritative roadmap and update this file after each integrated execution wave.
+
+### Acceptance scorecard — initial status
+
+- [ ] Complete Coretaxpedia article inventory and page-by-page capture.
+- [ ] Complete official manual inventory; original PDFs acquired and checksummed or individually recorded as blocked.
+- [ ] Full page-level extraction and image/table review.
+- [ ] Topic chunk expansion beyond the 22 seed chunks.
+- [ ] UI/version and legal dependency conflict/supersession map.
+- [ ] 100+ operational benchmark with reviewed answer rubric.
+- [ ] Retrieval, citation, temporal abstention, privacy and two-entity isolation tests.
+- [ ] Disposable CI evidence on the exact final main SHA.
+- [ ] Owner authorization for any production ingestion (separate gate; not requested or implied here).
+
+**Status at addendum creation: IN PROGRESS / NOT ACCEPTED.** The roadmap update authorizes repository research, documentation, source capture and disposable testing only. It does not authorize production database or taxpayer-account operations.
