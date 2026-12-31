@@ -113,7 +113,7 @@ for url,src in manuals.items():
         rec.update(status="blocked",error=repr(e))
         manifest["errors"].append({"url":url,"error":repr(e)})
     manifest["pdfs"].append(rec)
-    (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    (OUT/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
     time.sleep(0.1)
 
 for url,src in faq_sources.items():
@@ -134,14 +134,14 @@ for url,src in faq_sources.items():
         rec.update(status="blocked",error=repr(e))
         manifest["errors"].append({"url":url,"error":repr(e)})
     manifest["html_pages"].append(rec)
-    (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    (OUT/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
     time.sleep(0.1)
 
 manifest["pdf_archived_count"]=sum(x["status"]=="archived" for x in manifest["pdfs"])
 manifest["pdf_blocked_count"]=sum(x["status"]=="blocked" for x in manifest["pdfs"])
 manifest["html_archived_count"]=sum(x["status"]=="archived" for x in manifest["html_pages"])
 manifest["html_blocked_count"]=sum(x["status"]=="blocked" for x in manifest["html_pages"])
-(OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (OUT/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
 md=["# Coretax official source acquisition manifest","",
     f"Retrieved: {manifest['created_at']}",
     f"Indexed official manuals: {manifest['manual_indexed_count']}",
