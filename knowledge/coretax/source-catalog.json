@@ -956,6 +956,18 @@
       "sha256": null,
       "last_checked": "2026-12-31",
       "requires_periodic_refresh": true
+    },
+    {
+      "source_id": "CURATED-CORETAX-OPS-2026",
+      "title": "Curated Coretax operational synthesis",
+      "url": "https://www.pajak.go.id/id/coretaxpedia",
+      "publisher": "DJP (source synthesis by Lumivara)",
+      "source_class": "curated_official_guidance_synthesis",
+      "topics": "Initial 22 chunk synthesis; each claim must be resolved to individual official FAQ/manual sources before production use",
+      "language": "id",
+      "status": "synthesis_only; individual_source_mapping_partial",
+      "last_checked": "2026-12-31",
+      "requires_periodic_refresh": true
     }
   ],
   "manual_index_inventory": {
