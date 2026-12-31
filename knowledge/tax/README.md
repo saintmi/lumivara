@@ -92,9 +92,10 @@ Eleven offline adapter/route tests passed in App CI #1183. No live Gemini API re
 
 ## Retrieval update — 2026-12-31
 
-- Migration `0024_knowledge_hybrid_retrieval.sql` adds PostgreSQL `pg_trgm` word-similarity ranking alongside the existing full-text rank. The intent is to recover Indonesian queries with spelling/word-form variation while preserving division and legal-entity isolation, effective-date filters, citations, and the existing function contract.
-- This is **lexical + fuzzy-trigram hybrid retrieval**, not embedding-based semantic retrieval. No embedding model, vector column, pgvector index, or semantic recall claim is present. Migration 0024 and SQL test 025 have been added to the ordered migration/CI inventory; acceptance is pending the next exact-main CI run.
-- A fuzzy-retrieval acceptance fixture covers an Indonesian paraphrase/word-form query and empty-query behavior. It must pass on disposable PostgreSQL 18 before the hybrid path is accepted.
+- Migration `0024_knowledge_hybrid_retrieval.sql` adds PostgreSQL `pg_trgm` word-similarity ranking alongside the existing full-text rank. It is designed to recover Indonesian queries with spelling/word-form variation while preserving division and legal-entity isolation, effective-date filters, citations, and the existing function contract.
+- This is **lexical + fuzzy-trigram hybrid retrieval**, not embedding-based semantic retrieval. No embedding model, vector column, pgvector index, or semantic recall claim is present.
+- SQL test 025 covers an Indonesian word-form query and empty-query behavior. App CI #1193 on `bef91cb4aeef55c2161a3bed390102a8b0a14116` passed both jobs, including PostgreSQL 18 migration 0024 and the hybrid retrieval test. https://github.com/saintmi/lumivara/actions/runs/52868056312
+- Synthetic backup/restore smoke #338 on the same SHA passed. https://github.com/saintmi/lumivara/actions/runs/52868056268
 
 ## Acquisition and legal-review status — 2026-12-31
 
