@@ -6860,3 +6860,14 @@ W1–W7 cannot be marked complete until original official source files are acqui
 - The CI audit is a structural/coverage guard, not a false-green completion switch: it passes when records are internally consistent while explicitly reporting 30/32 legal sources without chunks and 0/300 retrieval targets with all expected primary-source chunks indexed.
 
 **Final status for this execution:** code/CI audit improvements and disposable PostgreSQL integration are accepted on the exact SHA above. W1 source bytes, W2 full extraction, W3 legal text coverage, W4 legally reviewed solutions, W5 valid blind benchmark, and W7 full-corpus integration remain open because their upstream source/review prerequisites are not present. W6 offline adapter contract is accepted; substantive legal/model acceptance remains open.
+
+
+### W1 alternate acquisition attempt via available retrieval tools — 2026-12-31
+
+- Reached the official DJP Coretaxpedia manual index directly at https://www.pajak.go.id/id/coretaxpedia/buku-panduan-coretax-djp. The page states it was updated 3 November 2025 and exposes **21 distinct PDF manual links** across Registrasi, SPT/Pembayaran, Layanan Perpajakan and Segmen Wajib Pajak.
+- Resolved and recorded all 21 official DJP PDF URLs in `knowledge/coretax/acquisition/djp-coretax-manual-catalog-2026-12-31.csv` (commit `e25bfe627a81412d86ce46464be1d0ebbc7afb30`). Each row deliberately uses `URL_RESOLVED_BYTES_NOT_RETRIEVED` and `NOT_ARCHIVED`; no hash, size, MIME or page count is fabricated.
+- Retrieval was attempted through the available web document-opening path and direct binary download path. The PDF endpoints were inaccessible to the web opener and the direct download attempt failed. This environment therefore yielded verified official locators, **not original PDF bytes**.
+- This is a useful acquisition improvement: it independently confirms the official 21-manual inventory and preserves exact source URLs for subsequent retrieval from a network-capable environment. It does **not** close W1 and must not be counted as an archive or RAG chunk.
+- Next action: make the collector consume this canonical CSV (or reconcile it with the existing 21-PDF inventory), then run acquisition from a network egress path that can retrieve `pajak.go.id` binaries. For each file require HTTP success, PDF magic/MIME, non-zero byte count, SHA-256, page count and source URL capture before setting `archived`. Preserve the raw bytes and derive page-level extraction/chunks only from those verified bytes.
+- The same official index enumerates 21 manuals, while the separate Coretaxpedia FAQ index still needs exhaustive link enumeration and HTML capture. Do not conflate the 21 PDF manuals with the 31 FAQ URL subset.
+- W1 verdict remains **PARTIAL / BLOCKED ON ORIGINAL BYTES**. No production database ingestion or deployment was performed.
