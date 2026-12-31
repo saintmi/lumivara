@@ -4,7 +4,7 @@
 
 The official Coretaxpedia index is https://www.pajak.go.id/id/coretaxpedia. Its current index/search rendering exposes the following broad families: access and activation, registration, impersonation, roles and related parties, authorization code/digital certificate, taxpayer status/data, withholding slips, e-Faktur, SPT Masa and Tahunan, special cases, billing, deposit/ledger, services, troubleshooting, templates and manuals.
 
-The current source catalog contains 33 individual official FAQ locator records. The index lists substantially more individual topics than those 33 records. The 33 locators are not the full portal corpus.
+The current source catalog contains 32 individual official FAQ locator records. The index lists substantially more individual topics than those 33 records. The 33 locators are not the full portal corpus.
 
 ## Capture attempt
 
@@ -14,7 +14,7 @@ The following locator groups were tested: access/reset, first access, non-DJP On
 
 ## Honest status
 
-- Individual URL locators: **33 catalogued**.
+- Individual URL locators: **32 catalogued**.
 - Individual page opens attempted in this wave: **22**.
 - Full article bodies captured and normalized in this wave: **0** (body not exposed by page extraction).
 - Index topic titles: visible from the official Coretaxpedia index/search result, but not all mapped to canonical article URLs.
