@@ -6147,3 +6147,33 @@ At minimum, test:
 8. No production RAG ingestion, migration, external legal binary archive, live Gemini call or Vercel deployment has been performed.
 
 **Release verdict: code-level RAG/entity-isolation and Gemini offline gates pass; legal corpus completeness, semantic retrieval, benchmark recall/answer accuracy and live Gemini acceptance remain NOT FINAL-ACCEPTED.**
+
+## TAX INTELLIGENCE EXECUTION ADDENDUM — 2026-12-31 (LATEST)
+
+### Source acquisition and legal corpus
+
+- The source registry remains at 30 records. The BPK record for UU 6/2023 is a valid official discovery source and confirms promulgation/effective date 31 March 2023 plus subsequent status relationships; the PDF download locator is not itself an archived binary. Official source metadata/HTML review has advanced, but canonical binary archive and verified SHA-256 count remains **0**.
+- Priority UU KUP/PPh/PPN and amendment chains, PP, PMK and PER have not yet been extracted completely at Pasal/ayat/huruf/lampiran/transitional-provision granularity. Nine provisional seed chunks do not meet article-level completeness.
+- Case index remains 9 references; signed full judgments archived and checksum-verified remain **0**. Official summaries, press releases and MA legal-rule compilations must not be represented as full judgments.
+- Twenty scenario records remain synthetic seeds, not verified worked answers. No scenario may be promoted to production answer material until every conclusion has a primary legal locator, applicable period, assumptions, reproducible arithmetic, counter-case/exception analysis and independent review.
+- The 300-question file remains retrieval-target-only, not a gold-answer benchmark. It is blocked by missing expected primary-source chunks; no retrieval score or answer accuracy is claimed.
+
+### Retrieval engineering — new implementation
+
+- Added migration `0024_knowledge_hybrid_retrieval.sql` on `main`. It enables `pg_trgm`, adds a GIN trigram index on chunk content, and replaces `knowledge.search_documents` with a hybrid rank combining PostgreSQL full-text rank and trigram/word similarity. Existing division filter, active/effective-date filter, current-version join, citation result contract and SECURITY INVOKER behavior are preserved.
+- Added SQL acceptance test `db/tests/025_knowledge_hybrid_retrieval.sql` for fuzzy Indonesian word-form retrieval and empty-query handling. CI and bootstrap inventory were updated to 24 migrations and 22 SQL tests.
+- **Important boundary:** this is lexical + fuzzy-trigram hybrid retrieval, not vector/embedding semantic retrieval. Migration/test acceptance is pending the next exact-main PostgreSQL 18 CI run. No embedding provider, pgvector schema, or production ingestion was enabled.
+
+### Gemini live acceptance
+
+- The existing manual workflow remains configured for exactly three synthetic-only billable requests and requires `GEMINI_API_KEY` plus `confirm_live=true`. It has not been dispatched and no live model call has occurred. Offline mocked tests are not live acceptance.
+- No secret was read, created, changed, or exposed. Do not paste API keys into chat or commit them.
+
+### Current verified CI baseline before this addendum
+
+- App CI #1185 on `aaac1733579d7161b63d5a452e8bb7f57fdf2d9c`: **PASS**, including both package/static and PostgreSQL 18 jobs, 23 migrations, RAG legal-entity integrity, 11 Gemini offline tests, browser acceptance, Ruff lint and format. https://github.com/saintmi/lumivara/actions/runs/52857195239
+- Synthetic backup/restore #330 on the same source lineage: **PASS**, including PostgreSQL 18 dump, age encryption/decryption, restore and post-restore verification. https://github.com/saintmi/lumivara/actions/runs/52857195323
+- These CI checks are disposable test evidence, not production backup/restore, production migration, production ingestion or live Gemini evidence.
+- No production Neon mutation, Vercel inspection/deployment, live tax submission or financial posting was performed.
+
+**Release verdict: NOT FINAL-ACCEPTED.** Migration 0024 and test 025 must first pass exact-main CI. Legal binaries, article-level amendment map, full-text substantive case law, legally reviewed worked scenarios, valid 300-question benchmark and live Gemini acceptance remain open.
