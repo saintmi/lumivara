@@ -41,7 +41,6 @@ def main() -> int:
     warnings: list[str] = []
     chunk_ids = [x.get("chunk_id") for x in chunks]
     source_ids = {x.get("source_id") for x in source_catalog.get("sources", [])}
-    legal_ids = {x.get("source_id") for x in legal_register.get("sources", [])}
     chunk_by_id = {x.get("chunk_id"): x for x in chunks}
 
     if len(chunk_ids) != len(set(chunk_ids)):
