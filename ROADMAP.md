@@ -6695,3 +6695,12 @@ W1–W7 are **not yet fully accepted**. Keep the remaining gaps visible. Never c
 - W7: Coretax SQL #026 passed in App CI #1296; end-to-end source ingestion and API-level citation/abstention tests remain unaccepted. No production writes or deployments were made.
 
 **No W1–W7 completion claim is permitted until the outstanding acceptance gates above are satisfied.**
+
+
+## Gemini multi-account key rotation — 2026-12-31
+
+- Repository secrets `GEMINI_API_KEY`, `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, and `GEMINI_API_KEY_4` are mapped into the Coretax Gemini evaluation workflow. Secret values are never read into logs or repository files.
+- Evaluator rotates requests across configured key slots, enforces a 13-second per-key request interval, records only the slot name, redacts secret values from error messages, and skips a key for the rest of the run after detecting daily quota exhaustion.
+- Workflow validates the number of configured key slots without printing values. A one-time push-triggered validation run was authorized by the user and started as Gemini evaluation run #4.
+- Run #4 ID: `52909382061`; secret-presence validation passed and the bounded evaluation step was in progress at the last poll. Final model result and artifact still pending.
+- The screenshot confirms five secret names exist, but GitHub does not expose secret values. Distinctness, validity, Google project association, and quota for each key can only be established by the live API calls. Never print, export, or commit key values.
