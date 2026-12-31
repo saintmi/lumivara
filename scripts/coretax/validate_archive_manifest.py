@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Verify Coretax source archive manifest against archived bytes and acceptance counts."""
 from __future__ import annotations
-import hashlib, json, sys
+import hashlib
+import json
+import sys
 from pathlib import Path
 
 manifest_path = Path(sys.argv[1] if len(sys.argv) > 1 else "build/coretax-source-archive/manifest.json")
