@@ -6457,3 +6457,22 @@ Wave 3 evidence is now reflected in repository artifacts:
 - No production NeonDB ingestion, schema migration, deployment, tax filing, payment or PBK action was performed.
 
 **Current decision remains PARTIAL / NOT PRODUCTION READY.** Do not close the source acquisition, human review, unbiased evaluation or CI gates.
+
+
+## CORETAX RAG — WAVE 4 SOURCE-ACQUISITION AUTOMATION (2026-12-31)
+
+### Implemented
+
+- Added `scripts/coretax/collect_official_sources.py` to download the 21 official-index PDFs, discover additional Coretaxpedia links from the live index HTML, preserve raw article HTML, create normalized text derivatives, compute SHA-256/byte sizes and extract PDF page counts.
+- Added `.github/workflows/coretax-source-archive.yml` with `workflow_dispatch` and main-branch path triggers. It uploads a 90-day Actions artifact and publishes a durable GitHub Release archive tagged `coretax-source-archive-2026-12-31`.
+- Added `knowledge/coretax/source-acquisition-runbook.md` with exact trigger and acceptance instructions.
+- Collector deduplicates canonical URLs, validates PDF magic bytes and records inaccessible URLs as blocked. It does not silently treat a URL as an archived binary.
+
+### Execution status
+
+- Collector/workflow source files are committed to main.
+- The latest workflow-file commit has no associated run returned by the GitHub workflow-run query. This execution environment exposes workflow-run inspection and rerun actions, but no workflow-dispatch action. Therefore the new collector has **not yet executed**.
+- Original PDF binary archive remains 0/21 and SHA-256 verified remains 0/21 until a completed Actions run produces the archive manifest.
+- The Actions workflow can be started from repository Actions > Coretax official source archive > Run workflow on `main`; see the runbook. This is a workflow trigger limitation, not a request for approval of the research scope.
+
+**Wave 4 status: AUTOMATION IMPLEMENTED / ACQUISITION NOT YET EXECUTED.** The Coretax RAG overall remains PARTIAL / NOT PRODUCTION READY.
