@@ -63,7 +63,7 @@ def main() -> int:
     for item in gold:
         if item.get("chunk_id") not in chunk_by_id:
             errors.append(f"{item.get('question_id')}: missing cited chunk {item.get('chunk_id')}")
-        if not item.get("source_id") or not item.get("source_url"):
+        if not item.get("source_id") or not (item.get("source_url") or item.get("url")):
             errors.append(f"{item.get('question_id')}: missing source citation")
         if item.get("human_tax_expert_review") != "approved":
             warnings.append(f"{item.get('question_id')}: human tax-expert review pending")
