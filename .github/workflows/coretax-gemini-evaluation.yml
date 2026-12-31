@@ -1,13 +1,6 @@
 name: Coretax Gemini evaluation
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/coretax/evaluate_gemini.py"
-      - "knowledge/coretax/benchmarks/gold-answers-reviewed-v0.1.jsonl"
-      - "knowledge/coretax/chunks/seed-coretax-faq.jsonl"
-      - ".github/workflows/coretax-gemini-evaluation.yml"
   workflow_dispatch:
     inputs:
       case_limit:
