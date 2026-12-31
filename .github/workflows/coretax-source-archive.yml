@@ -35,7 +35,7 @@ jobs:
         with:
           name: coretax-official-source-archive
           path: |
-            build/coretax-source-archive.zip
+            build/coretax-official-source-archive.zip
             build/coretax-source-archive/manifest.json
             build/coretax-source-archive/manifest.md
           if-no-files-found: error
