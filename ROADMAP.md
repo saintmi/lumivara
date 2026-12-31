@@ -6476,3 +6476,63 @@ Wave 3 evidence is now reflected in repository artifacts:
 - The Actions workflow can be started from repository Actions > Coretax official source archive > Run workflow on `main`; see the runbook. This is a workflow trigger limitation, not a request for approval of the research scope.
 
 **Wave 4 status: AUTOMATION IMPLEMENTED / ACQUISITION NOT YET EXECUTED.** The Coretax RAG overall remains PARTIAL / NOT PRODUCTION READY.
+
+
+---
+
+## CORETAX TAX INTELLIGENCE — PARALLEL MARATHON EXECUTION PLAN (2026-12-31)
+
+**Authority:** Consolidated execution plan for Coretax source acquisition, legal corpus, Gemini evaluation, RAG integration and substantive case testing. It does not create a second roadmap.
+
+### Security and execution boundary
+- Repository saintmi/lumivara, existing main only. No branches.
+- GEMINI_API_KEY is configured as a GitHub Actions repository secret (Owner-provided screenshot evidence). Never print, fetch, echo, log or commit its value. Workflows may reference it only through the GitHub secrets context.
+- Gemini evaluation is test-only and manual-dispatch by default. It must not be wired into production response paths, production NeonDB or live taxpayer workflows.
+- No production NeonDB DDL/DML, ingestion, deployment, secret mutation, tax filing, payment, PBK, role change or taxpayer-profile change is authorized.
+- Supplier Alkes and CADAS remain separate legal entities within one internal Lumivara application. RAG integration must enforce server-side division/legal-entity scope; public DJP sources may be global, taxpayer records may not be mixed.
+
+### Seven parallel workstreams (parallel research/build; serialized integration to main)
+
+| Wave / lane | Work package | Required deliverables | Acceptance evidence |
+|---|---|---|---|
+| W1 — Original-source archive | Acquire all 21 DJP manual PDFs and enumerate every Coretaxpedia FAQ article; retain raw bytes/HTML, content type, timestamps, canonical URL, byte count, SHA-256, PDF page count and extraction status. | Immutable archive + JSON/Markdown manifest + blocked-source register. | PDF magic, hashes and page counts verified from actual bytes; FAQ index-to-capture reconciliation; no URL-only item counted as archived. |
+| W2 — Page normalization | Extract every PDF page; retain printed and physical page mapping; inspect diagrams, forms, tables, footnotes and appendices; normalize FAQ body and updated date. | Page-level text, page image review register, chunk lineage and dedup report. | Every page accounted for; unreadable/scanned content explicitly flagged; normalized text maps to exact source/page/heading. |
+| W3 — Legal corpus | Acquire official UU, amendments, PP, PMK, PER and relevant annexes; extract article/paragraph/letter and effective dates; map amendment/supersession chains and decisions/cases. | Versioned legal-source catalog, article-level corpus and conflict matrix. | Official text and effective period traceable; no legal conclusion based solely on UI FAQ/manual; uncertain/current law triggers abstention. |
+| W4 — Gold answers and cases | Expand 23 model-reviewed answers into at least 50–100 initial gold cases; review 110 operational questions; create 50 substantive tax problem-solving scenarios then expand to 100–200. | Gold answer JSONL, rubric, fact pattern, legal basis, conclusion, action and escalation criteria. | Source/page/article citations for every material legal claim; human review status explicit; negative, ambiguous and unanswerable cases included. |
+| W5 — Retrieval and citation evaluation | Build blind holdout, hard negatives, unanswerable and temporal-conflict sets; compare lexical/BM25, vector and hybrid retrieval; test reranking and citation entailment. | Reproducible benchmark runner and machine-readable reports. | Recall@k, MRR, nDCG, citation precision/recall, abstention, privacy leakage and entity-isolation metrics; no overfit smoke presented as production quality. |
+| W6 — Gemini 3.8 Flash | Use model ID gemini-3.8-flash; test LOW/MEDIUM/HIGH thinking where supported; compare answers against gold rubric. Test extraction, operational understanding, legal reasoning, citation grounding, abstention, long context, JSON structure, latency and token/cost. | Manual-dispatch GitHub Actions evaluation, redacted result artifact and comparison report. | Secret available without exposure; API errors and rate limits visible but no secret; report distinguishes model output from verified legal truth; no production routing. |
+| W7 — RAG integration and release gate | Prepare disposable PostgreSQL/pgvector ingestion and API integration; verify idempotency, temporal filters, source supersession, citations and entity authorization. | Integration tests, observability trace contract and acceptance report. | Exact-SHA CI PASS; two-entity negative tests; reproducible ingestion; no production writes without separate Owner authorization. |
+
+### Parallel execution protocol
+1. W1/W2 source acquisition, W3 legal inventory, W4 benchmark authoring and W6 Gemini harness may proceed in parallel when inputs are independent.
+2. W5 evaluation design and W7 disposable integration contract may proceed in parallel; do not promote results until source IDs, chunk IDs and metadata contract are stable.
+3. No concurrent writes to the same file. Integrate in serialized commits to main; preserve all existing work and verify exact commit SHA.
+4. Do not fabricate source capture success when network access is blocked. Mark each URL blocked with exact error and retry metadata.
+5. No production migration, ingestion, deployment or transaction is included in this plan.
+
+### Gemini acceptance protocol
+- Workflow trigger: manual only, with optional bounded test set. It must fail clearly if the secret is absent, but never print the secret.
+- Request body: redacted gold-answer questions only; no taxpayer personal data.
+- Evaluate answer coverage and citation identifiers against the source/page references in gold records. Automated scores are screening signals, not tax-expert approval.
+- Preserve model name, thinking level, timestamp, prompt version, response hash, latency, usage metadata and error status.
+- Do not send full source PDFs or confidential records to the model unless separately reviewed and approved.
+
+### Acceptance thresholds (initial engineering targets; not legal certification)
+- Source inventory: 100% of the 21 index entries accounted for; each item archived or individually blocked with evidence.
+- Archive integrity: 100% of archived PDFs/HTML have byte count and SHA-256; 100% of PDFs have validated page count.
+- Extraction: 100% page inventory accounted for; unreadable pages explicitly flagged.
+- Citation: 100% of answer claims that assert legal requirements carry article-level legal citations; operational instructions cite exact manual/FAQ source and page/heading.
+- Blind retrieval: Recall@5 >= 0.90 and nDCG@10 >= 0.85 on a reviewed holdout; publish per-segment scores and limitations.
+- Citation entailment: >= 0.95 precision on reviewed test set; unsupported material claims must abstain.
+- Security: zero sensitive-data leakage and zero cross-entity retrieval in negative tests.
+- Gemini: no pass based solely on model self-evaluation; compare against independently authored gold/rubric and report cost/latency.
+- Production gate: remains closed until all relevant acceptance evidence and explicit Owner authorization exist.
+
+### Evidence snapshot at plan adoption
+- Current seed corpus: 86 chunks; source catalog: 70 records; FAQ normalization index: 31 distinct URLs; 23 model-reviewed gold answers (13 manual + 10 FAQ).
+- Existing combined lexical smoke: Recall@3 23/23, MRR 0.855, citation pointer checks 23/23. This is an authored-together wiring smoke, not blind retrieval performance.
+- Original PDF binary acquisition was previously recorded as 0 archived / 0 SHA-256 verified. The user subsequently reported that the updated archive workflow passed. This is user-confirmed status only; exact latest run ID, artifact manifest, archived counts and checksums must be independently inspected before the acquisition gate is changed to accepted.
+- Full FAQ inventory/capture, page-image review, full legal corpus, blind evaluation, pgvector integration and Gemini model evaluation remain open until evidence is committed.
+
+### Session acceptance rule
+At session close, publish a gap report with completed work and exact commit SHA; tests/workflows and exact result URLs; partial/blocked work with evidence; remaining dependency and owner action; production safety boundary. Never use complete for an item whose acceptance evidence is missing.
