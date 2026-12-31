@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
 """Acquire official DJP Coretax PDFs and Coretaxpedia article HTML for archival."""
 from __future__ import annotations
-import hashlib, html, json, os, re, subprocess, sys, time, zipfile
+import hashlib
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import zipfile
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
