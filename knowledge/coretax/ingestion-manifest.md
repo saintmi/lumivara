@@ -9,7 +9,7 @@
 ## Files
 - `CORETAX-USER-GUIDE.md`: curated process map and operational manual.
 - `source-catalog.json`: official source URLs and source classes.
-- `chunks/seed-coretax-faq.jsonl`: 55 retrieval chunks (42 initial + 13 page-grounded annual OP SPT manual chunks).
+- `chunks/seed-coretax-faq.jsonl`: 86 retrieval chunks (42 initial + 13 annual OP manual + 31 Coretaxpedia FAQ chunks).
 - `ingestion-manifest.md`: ingestion rules and readiness.
 
 ## Metadata contract
@@ -35,7 +35,7 @@ For FAQ/manual-derived chunks, preserve the original official page/PDF and exact
 - UI instructions are not legal authority. Link to current regulations for legal claims.
 
 ## Current acquisition status
-- 55 chunks now include 13 page-grounded annual OP SPT manual chunks; FAQ source body capture remains incomplete.
+- 86 chunks now include 13 page-grounded annual OP SPT manual chunks and 31 source-linked Coretaxpedia FAQ chunks representing 31 distinct URLs. The overall portal index still has additional uncatalogued FAQ topics.
 - 70 source records catalogued after adding the 21-manual index inventory and curated synthesis record (HTML pages, FAQ, PDF manuals and legal locator).
 - Source URLs were checked on 2026-12-31; source PDF downloads, file sizes, SHA-256, OCR/page extraction and exact per-page chunking remain pending.
 - Coretaxpedia lists many more individual FAQ topics (registration, impersonate, roles, bupot, faktur, SPT, payment, errors and special cases); these must be crawled page-by-page before claiming exhaustive coverage.
@@ -78,3 +78,13 @@ For FAQ/manual-derived chunks, preserve the original official page/PDF and exact
 - FAQ capture: 32 individual FAQ locator records catalogued. 22 URLs opened; article bodies were not exposed by the browser extraction (shell/navigation only). Full article capture is blocked and explicitly not complete. See `faq-capture-audit.md`.
 - Original PDFs: 0 binaries archived; 0 SHA-256 hashes verified. Direct download attempts failed. See `manual-extraction-register.md`.
 - No production NeonDB ingestion or migration was performed.
+
+
+## Wave 3: FAQ article extraction and expanded smoke set
+
+- 31 distinct Coretaxpedia FAQ URLs opened at article-content offsets; 31 source-linked FAQ topic chunks normalized. Source catalog retains 32 FAQ locator records because one deposit-code URL is duplicated under an updated/historical source ID.
+- FAQ gold answers: 10; manual gold answers: 13. Total: 23 model-reviewed answer records; human tax-expert review remains pending.
+- Combined smoke: 23/23 Recall@3; MRR 0.855; citation locator checks 23/23. Annual manual MRR 1.00; FAQ MRR 0.667. Queries/chunks were authored together, so this remains a wiring smoke, not an unbiased benchmark.
+- FAQ index: `faq-article-normalization-index.md`.
+- Full Coretaxpedia portal enumeration remains incomplete: more topics are listed on the index than the 31 URLs currently captured.
+- Original PDF binaries remain 0 archived / 0 SHA-256 verified; annual OP searchable PDF text is accessible through DJP web rendering only.
