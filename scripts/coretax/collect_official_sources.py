@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -27,11 +28,24 @@ def clean_url(url: str) -> str:
     p = urlsplit(url)
     return urlunsplit((p.scheme or "https", p.netloc.lower(), p.path.rstrip("/") or "/", "", ""))
 
-def fetch(url: str, timeout: int = 20) -> tuple[bytes, str]:
-    req = Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/pdf,*/*"})
-    with urlopen(req, timeout=timeout) as res:
-        data = res.read()
-        return data, res.headers.get("Content-Type", "")
+def fetch(url: str, timeout: int | None = None) -> tuple[bytes, str]:
+    """Fetch with bounded retries; timeout and concurrency are CI-configurable."""
+    timeout = timeout or int(os.environ.get("CORETAX_FETCH_TIMEOUT", "45"))
+    attempts = int(os.environ.get("CORETAX_FETCH_ATTEMPTS", "2"))
+    last_error = None
+    for attempt in range(attempts):
+        try:
+            req = Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/pdf,*/*"})
+            with urlopen(req, timeout=timeout) as res:
+                data = res.read()
+                if not data:
+                    raise ValueError("empty response body")
+                return data, res.headers.get("Content-Type", "")
+        except Exception as exc:
+            last_error = exc
+            if attempt + 1 < attempts:
+                time.sleep(min(2 ** attempt, 5))
+    raise last_error
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -103,48 +117,64 @@ except Exception as e:
 manifest["discovered_faq_urls"]=sorted(faq_sources)
 (OUT/"pdfs").mkdir(exist_ok=True); (OUT/"html").mkdir(exist_ok=True); (OUT/"text").mkdir(exist_ok=True)
 
-for url,src in manuals.items():
-    rec={"source_id":src.get("source_id"),"title":src.get("title"),"url":url,"retrieved_at":datetime.now(timezone.utc).isoformat()}
+def acquire_pdf(item):
+    url, src = item
+    rec={"source_id":src.get("source_id"),"title":src.get("title"),"url":url,
+         "retrieved_at":datetime.now(timezone.utc).isoformat()}
     try:
         data,ctype=fetch(url)
         if not data.startswith(b"%PDF-"):
             raise ValueError(f"Response is not a PDF (content-type={ctype}, first_bytes={data[:20]!r})")
         name=safe_name(src.get("source_id") or sha(url.encode())[:12])+".pdf"
-        path=OUT/"pdfs"/name; path.write_bytes(data)
-        rec.update(status="archived",content_type=ctype,bytes=len(data),sha256=sha(data),archive_path=str(path.relative_to(OUT)))
+        path=OUT/"pdfs"/name
+        path.write_bytes(data)
+        rec.update(status="archived",content_type=ctype,bytes=len(data),sha256=sha(data),
+                   archive_path=str(path.relative_to(OUT)))
         try:
-            info=subprocess.run(["pdfinfo",str(path)],capture_output=True,text=True,check=True).stdout
-            m=re.search(r"^Pages:\s+(\d+)",info,re.M)
+            info=subprocess.run(["pdfinfo",str(path)],capture_output=True,text=True,check=True,timeout=30).stdout
+            m=re.search(r"^Pages:\\s+(\\d+)",info,re.M)
             rec["page_count"]=int(m.group(1)) if m else None
-        except Exception as e: rec["pdfinfo_error"]=repr(e)
-    except Exception as e:
-        rec.update(status="blocked",error=repr(e))
-        manifest["errors"].append({"url":url,"error":repr(e)})
-    manifest["pdfs"].append(rec)
-    (OUT/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
-    time.sleep(0.1)
+        except Exception as exc:
+            rec["pdfinfo_error"]=repr(exc)
+    except Exception as exc:
+        rec.update(status="blocked",error=repr(exc))
+        manifest["errors"].append({"url":url,"error":repr(exc)})
+    return rec
 
-for url,src in faq_sources.items():
-    rec={"source_id":src.get("source_id"),"title":src.get("title"),"url":url,"retrieved_at":datetime.now(timezone.utc).isoformat()}
+def acquire_html(item):
+    url, src = item
+    rec={"source_id":src.get("source_id"),"title":src.get("title"),"url":url,
+         "retrieved_at":datetime.now(timezone.utc).isoformat()}
     try:
         data,ctype=fetch(url)
         if "html" not in ctype.lower() and not data.lstrip().startswith(b"<"):
             raise ValueError(f"Response is not HTML (content-type={ctype})")
         name=safe_name(src.get("source_id") or sha(url.encode())[:12])
         (OUT/"html"/(name+".html")).write_bytes(data)
-        ex=TextExtractor(); ex.feed(data.decode("utf-8","replace")); text=ex.text()
-        (OUT/"text"/(name+".txt")).write_text(text+"\n",encoding="utf-8")
+        ex=TextExtractor(); ex.feed(data.decode("utf-8","replace")); body=ex.text()
+        (OUT/"text"/(name+".txt")).write_text(body+"\\n",encoding="utf-8")
         rec.update(status="archived",content_type=ctype,bytes=len(data),sha256=sha(data),
-                   extracted_chars=len(text),archive_html="html/"+name+".html",archive_text="text/"+name+".txt")
-        upd=re.search(r"Diperbarui\s+[^\n]+",text,re.I)
+                   extracted_chars=len(body),archive_html="html/"+name+".html",archive_text="text/"+name+".txt")
+        upd=re.search(r"Diperbarui\\s+[^\\n]+",body,re.I)
         if upd: rec["updated_date_text"]=upd.group(0)
-    except Exception as e:
-        rec.update(status="blocked",error=repr(e))
-        manifest["errors"].append({"url":url,"error":repr(e)})
-    manifest["html_pages"].append(rec)
-    (OUT/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
-    time.sleep(0.1)
+    except Exception as exc:
+        rec.update(status="blocked",error=repr(exc))
+        manifest["errors"].append({"url":url,"error":repr(exc)})
+    return rec
 
+workers=max(1,min(12,int(os.environ.get("CORETAX_FETCH_WORKERS","8"))))
+with ThreadPoolExecutor(max_workers=workers) as pool:
+    futures={pool.submit(acquire_pdf,item):("pdf",item[0]) for item in manuals.items()}
+    for future in as_completed(futures):
+        manifest["pdfs"].append(future.result())
+        (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+chr(10),encoding="utf-8")
+with ThreadPoolExecutor(max_workers=workers) as pool:
+    futures={pool.submit(acquire_html,item):("html",item[0]) for item in faq_sources.items()}
+    for future in as_completed(futures):
+        manifest["html_pages"].append(future.result())
+        (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+chr(10),encoding="utf-8")
+manifest["pdfs"].sort(key=lambda x:x.get("source_id") or "")
+manifest["html_pages"].sort(key=lambda x:x.get("source_id") or "")
 manifest["pdf_archived_count"]=sum(x["status"]=="archived" for x in manifest["pdfs"])
 manifest["pdf_blocked_count"]=sum(x["status"]=="blocked" for x in manifest["pdfs"])
 manifest["html_archived_count"]=sum(x["status"]=="archived" for x in manifest["html_pages"])
