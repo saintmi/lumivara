@@ -6787,3 +6787,14 @@ Verified repository baseline on 2026-12-31:
 - W7: ingest to disposable PostgreSQL/pgvector; test source versioning, entity scoping, effective dates, citation metadata, document lifecycle and rollback. Production ingestion requires a separate explicit authorization.
 
 **Finalization verdict:** W1–W7 are not closed. The RAG technical foundation is present and database isolation/citation fixtures have CI coverage, but official source completeness, full legal corpus, gold answers, unbiased evaluation and production ingestion remain open. The next critical path is W1 source bytes → W2 full extraction → W3 legal/FAQ normalization → W4 reviewed answers, while W5/W6 harness and W7 disposable integration proceed in parallel.
+
+
+### Final CI closure for the corpus audit — 2026-12-31
+
+- App CI #1322: **PASS** on exact HEAD `8feb51a7fd1146e7af7c72f7cc811a90dd29df48`. Both `package-and-static` and `postgresql-18-migrations` passed.
+- New Coretax corpus structural/provenance audit: **STRUCTURE_PASS_WITH_GAPS**; no structural errors. The audit intentionally retains warnings for missing legal binary archives and pending human review rather than misrepresenting completeness.
+- The audit report was uploaded as artifact `coretax-corpus-audit-8feb51a7fd1146e7af7c72f7cc811a90dd29df48` (artifact ID `18309512540`).
+- Backup/restore smoke #467: **PASS** on the same exact HEAD. This is a synthetic CI backup/restore check, not a production backup rehearsal.
+- App CI #1320 failed on an unused-variable lint issue in the newly added audit script; the unused variable was removed and the exact later HEAD passed #1322. The earlier failure is superseded by #1322.
+- Exact run: https://github.com/saintmi/lumivara/actions/runs/52916810107
+- Exact backup/restore run: https://github.com/saintmi/lumivara/actions/runs/52916810134
