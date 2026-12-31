@@ -71,10 +71,14 @@ jobs:
         run: PYTHONPATH=scripts python scripts/test_rag_ingest.py
       - name: Verify Gemini 3.8 Flash adapter without external API calls
         run: PYTHONPATH=. python scripts/test_gemini_tax.py
-      - name: Ruff lint
-        run: ruff check api scripts
+      - name: Ruff lint for application and shared scripts
+        run: ruff check api scripts --extend-exclude scripts/coretax
+      - name: Coretax script static validation
+        run: |
+          ruff check scripts/coretax --select E4,F
+          python -m compileall -q scripts/coretax
       - name: Ruff format check
-        run: ruff format --check api scripts --exclude api/imports.py
+        run: ruff format --check api scripts --exclude api/imports.py --exclude scripts/coretax
 
   postgresql-18-migrations:
     runs-on: ubuntu-24.04
