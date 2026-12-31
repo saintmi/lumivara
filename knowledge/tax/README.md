@@ -131,3 +131,15 @@ Eleven offline adapter/route tests passed in App CI #1183. No live Gemini API re
 - Added a curated source supplement at `PRIMARY-SOURCES-2026-SUPPLEMENT.md`, covering primary-source hierarchy, effective dates, repeal/amendment edges and period-limited rate instruments.
 - Latest DJP index records PER-11/PJ/2026 and KMK 57/MK/EF.2/2026. The latter applies only to 1–31 December 2026; the index entry is not the signed decision/rate table.
 - These are official-source locator and metadata improvements. Canonical source binary archive/checksum verification and article-level extraction remain incomplete. Do not treat the new records as production-eligible.
+
+
+## Coretax operational guidance RAG
+
+A separate operational guidance corpus has been started at `knowledge/coretax/`. It covers access/activation, registration/NPWP/NITKU, PIC/roles/impersonation, TAM, e-Bupot, e-Faktur, SPT Masa, SPT Tahunan, billing/deposit/PBK, digital services, special cases, simulator and troubleshooting. It is intentionally separate from the authoritative tax-law corpus: interface manuals/FAQ explain how to use the system, while legal eligibility, rates, deadlines and consequences must be retrieved from the law corpus.
+
+- `knowledge/coretax/CORETAX-USER-GUIDE.md`: curated Indonesian operating guide.
+- `knowledge/coretax/source-catalog.json`: 27 official DJP/JDIH sources (HTML FAQ/feature pages and PDF manual locators).
+- `knowledge/coretax/chunks/seed-coretax-faq.jsonl`: 22 initial retrieval seed chunks.
+- `knowledge/coretax/ingestion-manifest.md`: metadata, retrieval, privacy and acceptance contract.
+
+This is an initial curated seed, not exhaustive acquisition. Original PDF files, SHA-256, per-page/manual extraction and full Coretaxpedia FAQ crawl remain pending. No production NeonDB ingestion was performed.
