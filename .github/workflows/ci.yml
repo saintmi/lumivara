@@ -79,12 +79,22 @@ jobs:
           python -m compileall -q scripts/coretax
       - name: Audit Coretax corpus structure and source provenance
         run: python scripts/coretax/audit_corpus.py
+      - name: Audit legal tax corpus and RAG benchmark coverage
+        run: python scripts/coretax/audit_tax_knowledge.py
       - name: Upload Coretax corpus audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coretax-corpus-audit-${{ github.sha }}
           path: build/coretax-corpus-audit.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload tax knowledge coverage audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tax-knowledge-coverage-audit-${{ github.sha }}
+          path: build/tax-knowledge-coverage-audit.json
           if-no-files-found: warn
           retention-days: 30
       - name: Ruff format check
