@@ -119,7 +119,10 @@
       "language": "id",
       "status": "discovered_url_verified; binary_capture_pending",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-DJP-PAY",
@@ -155,7 +158,10 @@
       "language": "id",
       "status": "discovered_url_verified; binary_capture_pending",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-DJP-DEPOSIT-HELP",
@@ -167,7 +173,10 @@
       "language": "id",
       "status": "discovered_url_verified; binary_capture_pending",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-DJP-DEPOSIT-PAY",
@@ -179,7 +188,10 @@
       "language": "id",
       "status": "discovered_url_verified; binary_capture_pending",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-DJP-DEPOSIT-CODE",
@@ -191,7 +203,10 @@
       "language": "id",
       "status": "discovered_url_verified; binary_capture_pending",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-DJP-SPT-DATE",
@@ -203,7 +218,10 @@
       "language": "id",
       "status": "discovered_url_verified; binary_capture_pending",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-DJP-CENTRAL-TREASURY",
@@ -215,7 +233,10 @@
       "language": "id",
       "status": "discovered_url_verified; binary_capture_pending",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-DJP-MANUAL-TAM",
@@ -419,7 +440,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-PREP",
@@ -432,7 +456,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-PIC-WHAT",
@@ -445,7 +472,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-PIC-WHO",
@@ -458,7 +488,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-PIC-ACCESS",
@@ -471,7 +504,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-DELEGATION",
@@ -484,7 +520,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-IMPERSONATE",
@@ -497,7 +536,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-CHANGE-DATA",
@@ -510,7 +552,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-PERMISSIONS",
@@ -523,7 +568,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2026-03-16",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-SERVICE-MENU",
@@ -536,7 +584,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-SPT-PPN",
@@ -549,7 +600,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-25",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-SPT-PH21",
@@ -562,7 +616,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-INVOICE-CREATE",
@@ -575,7 +632,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-INVOICE-SCHEME",
@@ -588,7 +648,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-XML-STEP",
@@ -601,7 +664,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2026-11-27",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-INVALID-GRANT",
@@ -614,7 +680,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-10-02",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-ACTIVATE-CONTACT",
@@ -627,7 +696,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2026-04-16",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-FIRST-ACCESS",
@@ -640,7 +712,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-10-02",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-NON-DJP-ONLINE",
@@ -653,7 +728,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2026-01-19",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-SPT-HISTORY",
@@ -666,7 +744,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-BUPOT-IMPORT",
@@ -679,7 +760,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2026-03-16",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-LEDGER",
@@ -692,7 +776,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-DEPOSIT-AUTO",
@@ -705,7 +792,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-DEPOSIT-CODE-2026",
@@ -718,7 +808,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2026-01-08",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "incomplete",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-FAQ-DEPOSIT-INFO",
@@ -731,7 +824,10 @@
       "status": "official_url_verified; search_excerpt_reviewed; full_page_capture_pending; binary_archive_not_applicable_html",
       "published_or_updated_at": "2025-09-17",
       "last_checked": "2026-12-31",
-      "requires_periodic_refresh": true
+      "requires_periodic_refresh": true,
+      "full_page_capture_status": "attempted_html_shell_only_body_not_exposed",
+      "last_capture_attempt": "2026-12-31",
+      "capture_note": "Coretaxpedia article URL resolved; web open returned page shell/navigation but article body was not exposed in extracted lines. Search excerpts/index titles are not treated as full capture."
     },
     {
       "source_id": "CT-MAN-REG-OP",
