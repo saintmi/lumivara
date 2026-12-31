@@ -141,7 +141,7 @@ manifest["pdf_archived_count"]=sum(x["status"]=="archived" for x in manifest["pd
 manifest["pdf_blocked_count"]=sum(x["status"]=="blocked" for x in manifest["pdfs"])
 manifest["html_archived_count"]=sum(x["status"]=="archived" for x in manifest["html_pages"])
 manifest["html_blocked_count"]=sum(x["status"]=="blocked" for x in manifest["html_pages"])
-    (OUT/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
+(OUT/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
 md=["# Coretax official source acquisition manifest","",
     f"Retrieved: {manifest['created_at']}",
     f"Indexed official manuals: {manifest['manual_indexed_count']}",
