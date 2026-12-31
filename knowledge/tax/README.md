@@ -138,7 +138,7 @@ Eleven offline adapter/route tests passed in App CI #1183. No live Gemini API re
 A separate operational guidance corpus has been started at `knowledge/coretax/`. It covers access/activation, registration/NPWP/NITKU, PIC/roles/impersonation, TAM, e-Bupot, e-Faktur, SPT Masa, SPT Tahunan, billing/deposit/PBK, digital services, special cases, simulator and troubleshooting. It is intentionally separate from the authoritative tax-law corpus: interface manuals/FAQ explain how to use the system, while legal eligibility, rates, deadlines and consequences must be retrieved from the law corpus.
 
 - `knowledge/coretax/CORETAX-USER-GUIDE.md`: curated Indonesian operating guide.
-- `knowledge/coretax/source-catalog.json`: 27 official DJP/JDIH sources (HTML FAQ/feature pages and PDF manual locators).
+- `knowledge/coretax/source-catalog.json`: 30 official DJP/JDIH source locators (HTML FAQ/feature pages and PDF manual locators).
 - `knowledge/coretax/chunks/seed-coretax-faq.jsonl`: 22 initial retrieval seed chunks.
 - `knowledge/coretax/ingestion-manifest.md`: metadata, retrieval, privacy and acceptance contract.
 
