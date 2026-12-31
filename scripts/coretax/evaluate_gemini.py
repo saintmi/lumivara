@@ -74,9 +74,9 @@ def run_with_key(case,key_name,key):
         except (URLError, TimeoutError, ValueError) as exc:
             status = "request_error"
             error = str(exc).replace(key, "[REDACTED]")
-            if attempt == 2:
+            if attempt == 1:
                 break
-            time.sleep(2 ** attempt)
+            time.sleep(8)
     return {"question_id":case["question_id"],"model":MODEL,"thinking_level":LEVEL,"key_slot":key_name,"status":status,
         "answer":answer,"error":error,"expected_source_id":case.get("source_id"),"expected_page":case.get("page"),
         "source_mentioned":bool(case.get("source_id") and case["source_id"] in answer),
@@ -99,9 +99,21 @@ for case in cases:
         if candidate["status"]=="quota_exhausted_daily":
             EXHAUSTED.add(key_name)
             continue
+        transient = candidate["status"] == "request_error" or (
+            candidate["status"] == "http_error" and any(
+                code in (candidate.get("error") or "")
+                for code in ("HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504")
+            )
+        )
+        if transient:
+            result = candidate
+            continue
         result=candidate
         ROTATION_INDEX=(slot+1)%len(KEYS)
         break
+    if result and result["status"] in ("request_error", "http_error"):
+        result["status"] = "failed_after_key_rotation"
+        result["error"] = (result.get("error") or "") + "; transient failure persisted across available key slots."
     if result is None:
         result={"question_id":case["question_id"],"model":MODEL,"thinking_level":LEVEL,
             "status":"not_sent_all_keys_daily_quota_exhausted","answer":"",
