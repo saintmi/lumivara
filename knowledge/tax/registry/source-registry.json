@@ -141,8 +141,8 @@
         "honorarium",
         "pemotongan"
       ],
-      "legal_status": "official_page_reviewed; amendment_status_not_yet_checked",
-      "status_note": "DJP page provides regulation text and identifies the prior PMK 252/PMK.03/2008 as replaced by this regulation. Check subsequent amendments before period-specific use.",
+      "legal_status": "effective_from_2024-01-01; amendment_chain_review_pending",
+      "status_note": "Official DJP primary regulation text. Effective 1 January 2024. Confirmed predecessor PMK 252/PMK.03/2008 replaced. Before applying to a later tax period, re-check amendments and related PER/technical guidance.",
       "relationships": [
         {
           "type": "replaces",
@@ -151,7 +151,9 @@
       ],
       "capture_status": "official_html_page_reviewed",
       "extraction_status": "not_yet_chunked",
-      "review_required": true
+      "review_required": true,
+      "effective_date": "2024-01-01",
+      "official_metadata_url": "https://jdih.kemenkeu.go.id/"
     },
     {
       "source_id": "ID-TAX-UU-6-2023",
@@ -360,7 +362,7 @@
       "number": "49",
       "year": 2026,
       "issuer": "Menteri Keuangan Republik Indonesia",
-      "official_url": "https://static.pajak.go.id/sites/default/files/2026-10/PMK%2049%20Tahun%202026.pdf",
+      "official_url": "https://jdih.kemenkeu.go.id/dok/pmk-49-tahun-2026",
       "topics": [
         "PPN",
         "transaksi_digital_luar_negeri",
@@ -368,8 +370,8 @@
         "pajak_masukan",
         "pihak_lain"
       ],
-      "legal_status": "official_primary_PDF_reviewed; promulgation_date_and_effective_date_require_verification",
-      "status_note": "Official DJP-hosted primary PDF reviewed. Article 24 provides that the PMK takes effect on promulgation; the extracted PDF text does not expose a clear promulgation date in the captured page text. Do not infer the legal effective date from the 25 September 2026 operational go-live notice.",
+      "legal_status": "active_per_official_JDIH_metadata",
+      "status_note": "JDIH Kemenkeu metadata confirms issued 14 July 2026, promulgated and effective 20 July 2026 (BNRI 2026 No.483). Official DJP-hosted primary PDF locator is retained as a second official access point. Check the promulgation clause and complete article text before period-specific application.",
       "relationships": [
         {
           "type": "implements",
@@ -380,10 +382,13 @@
           "document": "Pasal 32A dan Pasal 44E UU KUP"
         }
       ],
-      "capture_status": "official_primary_PDF_reviewed; checksum_pending",
+      "capture_status": "official_JDIH_metadata_and_DJP_primary_PDF_locator_verified; binary_checksum_pending",
       "extraction_status": "full_text_visible_in_official_PDF; article_chunking_pending",
       "review_required": true,
-      "issued_date": "2026-07-14"
+      "issued_date": "2026-07-14",
+      "published_date": "2026-07-20",
+      "effective_date": "2026-07-20",
+      "official_binary_url": "https://static.pajak.go.id/sites/default/files/2026-10/PMK%2049%20Tahun%202026.pdf"
     },
     {
       "source_id": "ID-TAX-PMK-44-2026",
@@ -392,16 +397,16 @@
       "number": "44",
       "year": 2026,
       "issuer": "Menteri Keuangan Republik Indonesia",
-      "published_date": "2026-06-22",
-      "official_url": "https://www.pajak.go.id/id/peraturan/DVd76oB1OM-44-tahun-2026",
+      "published_date": "2026-07-06",
+      "official_url": "https://jdih.kemenkeu.go.id/dok/pmk-44-tahun-2026",
       "topics": [
         "KUP",
         "kuasa_wajib_pajak",
         "keberatan",
         "administrasi_pajak"
       ],
-      "legal_status": "active_per_official_BPK_metadata",
-      "status_note": "JDIH BPK records effective date 6 July 2026 and confirms repeal of PMK 229/PMK.03/2014. DJP official primary text page reviewed. Download and checksum the official binary; extract article and transitional clauses.",
+      "legal_status": "active_per_official_JDIH_metadata",
+      "status_note": "Official JDIH metadata/record should be used as controlling locator. Effective 6 July 2026; replaces PMK 229/PMK.03/2014. Existing DJP primary-page URL remains an alternate official text locator. Verify promulgation date and transitional clauses from signed PDF before operational use.",
       "relationships": [
         {
           "type": "replaces",
@@ -755,7 +760,7 @@
       "issuer": "Kementerian Keuangan Republik Indonesia",
       "published_date": "2026-08-24",
       "effective_date": "2026-08-24",
-      "official_url": "https://jdih.kemenkeu.go.id/dok/pmk-55-tahun-2026",
+      "official_url": "https://jdih.kemenkeu.go.id/dok/pmk-55-tahun-2026/overview",
       "topics": [
         "KUP",
         "kuasa_wajib_pajak",
@@ -764,7 +769,7 @@
         "sengketa_pajak"
       ],
       "legal_status": "active_per_official_JDIH_metadata",
-      "status_note": "PMK 55/2026 mencabut PMK 111/PMK.03/2014 dan PMK 175/PMK.01/2022. Produk terkait PMK 44/2026; hubungan dan pembagian ruang lingkup harus dipetakan dari naskah lengkap.",
+      "status_note": "JDIH metadata records promulgation/effectivity 24 August 2026 and repeal of PMK 111/PMK.03/2014 and PMK 175/PMK.01/2022. Official signed primary PDF locator verified. It regulates tax consultants and other taxpayer representatives; it is not a substantive tax base/rate instrument.",
       "relationships": [
         {
           "type": "repeals",
@@ -778,9 +783,11 @@
           "document": "PMK 44 Tahun 2026"
         }
       ],
-      "capture_status": "official_JDIH_metadata_reviewed; canonical_binary_not_archived",
+      "capture_status": "official_JDIH_metadata_and_signed_PDF_locator_verified; binary_checksum_pending",
       "extraction_status": "not_yet_chunked",
-      "review_required": true
+      "review_required": true,
+      "issued_date": "2026-07-22",
+      "official_binary_url": "https://www.jdih.kemenkeu.go.id/api/download/91a61950-b571-44d7-8873-7e9765a1d5ef/2026pmkeuangan055.pdf"
     },
     {
       "source_id": "ID-TAX-PER-12-PJ-2026",
@@ -804,16 +811,18 @@
         "bukti_potong"
       ],
       "legal_status": "active_per_official_DJP_text; effective_2026-10-01",
-      "status_note": "Mengubah PER-11/PJ/2025. Cakupan termasuk pembetulan SPT Masa PPh 21/26, PPh Unifikasi, SPT Masa PPN, SPT Tahunan OP/Badan, dan pengaturan BUPOT. Naskah dan lampiran harus diekstrak utuh; jangan mengganti naskah primer dengan materi sosialisasi.",
+      "status_note": "Official DJP full-text primary page and JDIH Kemenkeu metadata verified. Issued 28 September 2026; effective 1 October 2026 (not 28 September). Amends PER-11/PJ/2025 on PPh, VAT, PPnBM and stamp-duty reporting in Coretax. Preserve legacy/Coretax and tax-period transition rules.",
       "relationships": [
         {
           "type": "amends",
           "document": "PER-11/PJ/2025"
         }
       ],
-      "capture_status": "official_DJP_full_text_page_reviewed; attachment_checksum_pending",
+      "capture_status": "official_DJP_full_text_and_JDIH_metadata_reviewed; binary_checksum_pending",
       "extraction_status": "not_yet_chunked",
-      "review_required": true
+      "review_required": true,
+      "official_metadata_url": "https://jdih.kemenkeu.go.id/dok/per-12pj2026",
+      "official_binary_url": "https://www.pajak.go.id/gambar/publikasi/0bQBL225EU_YHgwc53BNnB7akS_94EiAQ7yKNCqvM0mVFILjFAzlGpweC4Eqj02qsDp8Pjq-1C3GTNV13R_ckB4DB-T6fHpbDmJeCeXi39D?n=PER-12%2FPJ%2F2026"
     },
     {
       "source_id": "ID-TAX-MA-2239-K-PID-SUS-2012",
@@ -966,6 +975,50 @@
       "capture_status": "official_DJP_implementation_circular_reviewed; signed_MA_decision_binary_not_archived",
       "extraction_status": "official_case_summary_only; full_decision_not_chunked",
       "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-PER-11-PJ-2026",
+      "title": "Peraturan Direktur Jenderal Pajak Nomor PER-11/PJ/2026 tentang Penyedia Printer Meterai Teraan Digital",
+      "document_type": "PER",
+      "number": "PER-11/PJ",
+      "year": 2026,
+      "issuer": "Direktur Jenderal Pajak",
+      "published_date": "2026-09-21",
+      "effective_date": null,
+      "official_url": "https://www.pajak.go.id/id/peraturan",
+      "topics": [
+        "bea_meterai",
+        "meterai_teraan_digital",
+        "penyedia_printer"
+      ],
+      "legal_status": "official_DJP_index_listed; individual_primary_record_and_effective_date_pending",
+      "status_note": "Official DJP regulation index lists PER-11/PJ/2026 dated 21 September 2026. Retrieve the individual signed text and verify scope, commencement, provider criteria and transitional rules before using it as an operational rule.",
+      "capture_status": "official_DJP_index_entry_verified; signed_individual_text_not_yet_archived",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
+    },
+    {
+      "source_id": "ID-TAX-KMK-57-MK-EF2-2026",
+      "title": "Keputusan Menteri Keuangan Nomor 57/MK/EF.2/2026 tentang Tarif Bunga sebagai Dasar Penghitungan Sanksi Administratif Berupa Bunga dan Pemberian Imbalan Bunga Periode Desember 2026",
+      "document_type": "KMK",
+      "number": "57/MK/EF.2",
+      "year": 2026,
+      "issuer": "Menteri Keuangan Republik Indonesia",
+      "published_date": "2026-11-27",
+      "effective_date": "2026-12-01",
+      "effective_to": "2026-12-31",
+      "official_url": "https://www.pajak.go.id/id/peraturan",
+      "topics": [
+        "KUP",
+        "tarif_bunga_sanksi_administratif",
+        "imbalan_bunga",
+        "time_series"
+      ],
+      "legal_status": "period_limited_official_DJP_index_listed; individual_signed_text_pending",
+      "status_note": "Official DJP regulation index lists KMK 57/MK/EF.2/2026 dated 27 November 2026 for the period 1–31 December 2026. This is a time-bounded rate instrument, not a timeless legal rule. Individual signed decision, detailed rates and checksum must be captured before calculating interest or compensation.",
+      "capture_status": "official_DJP_index_entry_verified; signed_individual_text_and_rate_table_not_archived",
+      "extraction_status": "not_yet_chunked",
+      "review_required": true
     }
   ],
   "excluded_from_current_law_retrieval": [
@@ -985,5 +1038,6 @@
       "document": "PMK 245/PMK.03/2008",
       "reason": "Expressly revoked by Article 24 of PMK 114 Tahun 2025."
     }
-  ]
+  ],
+  "registry_update_note": "Expanded 2026 official primary-source coverage on 2026-12-31. Index listings and metadata are explicitly distinguished from signed binary acquisition/checksum and article extraction."
 }
