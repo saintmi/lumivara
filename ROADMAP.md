@@ -6714,3 +6714,15 @@ W1–W7 are **not yet fully accepted**. Keep the remaining gaps visible. Never c
 - Remediation commit: `17bfcbbfb150df734b118704bc2b678b5a93b461`.
 - Automatic validation run #5 started: `52912455371`. Final outcome and artifact remain pending.
 - Acceptance: key rotation implementation is present, but it is not accepted until run #5 completes and its artifact is inspected. A model response success count alone does not establish tax-answer correctness or citation entailment.
+
+
+## Gemini key pool expanded to 10 — 2026-12-31
+
+- User confirmed adding five more Google AI Studio API keys, bringing the repository-secret inventory shown in GitHub UI to ten slots: `GEMINI_API_KEY` through `GEMINI_API_KEY_9`.
+- Updated workflow validation and job environment to map all ten secret names; updated evaluator key pool to rotate over all ten configured non-empty values.
+- Secret values remain masked and are never written to artifacts; result records expose only key-slot names.
+- Commits: workflow mapping `d833c4313e1e73da586a37064d94aa68498bcd98`; evaluator support `f147a76bc6d096079a254aaa3a624a13fd05c656`.
+- Existing Gemini run #5 (`52912455371`) started before the ten-slot change and remains in progress; it must be treated as a five-slot run. New runs #6 (`52913338684`) and #7 (`52913351689`) were queued from the new commits. Run #7 is on the final ten-slot commit.
+- App CI #1315 and backup/restore #460 are queued; App CI #1314 and backup/restore #459 are in progress. Earlier App CI #1313 and backup/restore #458 passed.
+- Screenshot confirms ten secret names exist, but does not prove all ten values are valid, distinct, or attached to independent Google Cloud projects. Verify by masked runtime key-slot usage and per-project quota behavior; do not expose key material.
+- Acceptance pending: inspect run #7 logs and artifact, confirm all ten slots were recognized, then validate model outputs against the reviewed gold set. Do not count a merely configured slot as a successful independent quota pool.
