@@ -56,6 +56,7 @@ jobs:
           PY
 
       - name: Verify archive manifest and archived bytes
+        id: verify
         if: always() && hashFiles('build/coretax-source-archive/manifest.json') != ''
         run: python3 scripts/coretax/validate_archive_manifest.py build/coretax-source-archive/manifest.json
 
@@ -74,7 +75,7 @@ jobs:
           retention-days: 90
 
       - name: Publish durable GitHub release archive
-        if: steps.collect.outcome == 'success'
+        if: steps.collect.outcome == 'success' && steps.verify.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
