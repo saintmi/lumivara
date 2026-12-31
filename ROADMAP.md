@@ -6704,3 +6704,13 @@ W1–W7 are **not yet fully accepted**. Keep the remaining gaps visible. Never c
 - Workflow validates the number of configured key slots without printing values. A one-time push-triggered validation run was authorized by the user and started as Gemini evaluation run #4.
 - Run #4 ID: `52909382061`; secret-presence validation passed and the bounded evaluation step was in progress at the last poll. Final model result and artifact still pending.
 - The screenshot confirms five secret names exist, but GitHub does not expose secret values. Distinctness, validity, Google project association, and quota for each key can only be established by the live API calls. Never print, export, or commit key values.
+
+
+## Gemini run #4 failure analysis and remediation — 2026-12-31
+
+- Run #4 (`52909382061`) completed with failure: **8/10 successful**, CTG-006 and CTG-010 failed with client read timeouts. Secret-presence validation passed and all five secret slots were injected into the job environment (values masked by GitHub).
+- Only `GEMINI_API_KEY` was marked daily-quota-exhausted in the report; the two failures were request timeouts, not proof that the other four keys were invalid.
+- Updated evaluator to retry transient network errors once with an 8-second delay and then try other configured key slots for transient request/5xx failures. Daily quota exhaustion still skips that key for the remainder of the run.
+- Remediation commit: `17bfcbbfb150df734b118704bc2b678b5a93b461`.
+- Automatic validation run #5 started: `52912455371`. Final outcome and artifact remain pending.
+- Acceptance: key rotation implementation is present, but it is not accepted until run #5 completes and its artifact is inspected. A model response success count alone does not establish tax-answer correctness or citation entailment.
