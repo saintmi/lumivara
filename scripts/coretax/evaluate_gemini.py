@@ -39,17 +39,30 @@ def run(case):
     req=Request("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent",
         data=json.dumps(body).encode(),headers={"Content-Type":"application/json","x-goog-api-key":KEY},method="POST")
     start=time.monotonic(); answer=""; usage={}; status="ok"; error=None
-    try:
-        with urlopen(req,timeout=120) as response: payload=json.loads(response.read())
-        answer="".join(p.get("text","") for c in payload.get("candidates",[]) for p in c.get("content",{}).get("parts",[]))
-        usage=payload.get("usageMetadata",{})
-    except HTTPError as exc:
-        detail=exc.read().decode("utf-8","replace").replace(KEY,"[REDACTED]")[:1500]
-        status = "http_error"
-        error = "HTTP " + str(exc.code) + ": " + detail
-    except (URLError,TimeoutError,ValueError) as exc:
-        status = "request_error"
-        error = str(exc).replace(KEY, "[REDACTED]")
+    for attempt in range(3):
+        try:
+            with urlopen(req, timeout=120) as response:
+                payload = json.loads(response.read())
+            answer = "".join(
+                part.get("text", "")
+                for candidate in payload.get("candidates", [])
+                for part in candidate.get("content", {}).get("parts", [])
+            )
+            usage = payload.get("usageMetadata", {})
+            break
+        except HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace").replace(KEY, "[REDACTED]")[:1500]
+            status = "http_error"
+            error = "HTTP " + str(exc.code) + ": " + detail
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                break
+            time.sleep(2 ** attempt)
+        except (URLError, TimeoutError, ValueError) as exc:
+            status = "request_error"
+            error = str(exc).replace(KEY, "[REDACTED]")
+            if attempt == 2:
+                break
+            time.sleep(2 ** attempt)
     return {"question_id":case["question_id"],"model":MODEL,"thinking_level":LEVEL,"status":status,
         "answer":answer,"error":error,"expected_source_id":case.get("source_id"),"expected_page":case.get("page"),
         "source_mentioned":bool(case.get("source_id") and case["source_id"] in answer),
@@ -62,8 +75,9 @@ OUT.parent.mkdir(parents=True,exist_ok=True)
 results=[run(x) for x in cases]
 OUT.write_text("".join(json.dumps(x,ensure_ascii=False)+"\\n" for x in results),encoding="utf-8")
 ok=[x for x in results if x["status"]=="ok"]
-print(json.dumps({"model":MODEL,"thinking_level":LEVEL,"cases":len(results),"success":len(ok),
-    "failed":len(results)-len(ok),"source_page_mention_screen":sum(x["source_mentioned"] and x["page_mentioned"] for x in ok),
-    "note":"Citation mention is not entailment; compare output to reviewed gold and source manually."},ensure_ascii=False))
+print(json.dumps({"model": MODEL, "thinking_level": LEVEL, "cases": len(results), "success": len(ok),
+    "failed": len(results) - len(ok), "source_page_mention_screen": sum(x["source_mentioned"] and x["page_mentioned"] for x in ok),
+    "errors": [{"question_id": x["question_id"], "status": x["status"], "error": x["error"]} for x in results if x["status"] != "ok"],
+    "note": "Citation mention is not entailment; compare output to reviewed gold and source manually."}, ensure_ascii=False))
 if len(ok) != len(results):
     sys.exit(1)
