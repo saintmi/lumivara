@@ -34,8 +34,8 @@ def call_model(case):
     )
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0, "responseMimeType": "text/plain"},
-        "thinkingConfig": {"thinkingLevel": LEVEL},
+        "generationConfig": {"temperature": 0, "responseMimeType": "text/plain",
+                             "thinkingConfig": {"thinkingLevel": LEVEL}},
     }
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
     req = Request(url, data=json.dumps(body).encode(), headers={
@@ -53,7 +53,7 @@ def call_model(case):
         error = None
     except HTTPError as exc:
         # Never print request headers or API key.
-        raw = exc.read().decode("utf-8", "replace")[:2000]
+        raw = exc.read().decode("utf-8", "replace").replace(API_KEY, "[REDACTED]")[:2000]
         text, usage, status, error = "", {}, "http_error", f"HTTP {exc.code}: {raw}"
     except (URLError, TimeoutError, ValueError) as exc:
         text, usage, status, error = "", {}, "request_error", str(exc)
