@@ -38,7 +38,7 @@ def main() -> int:
     )
 
     source_ids = {x.get("source_id") for x in registry.get("sources", [])}
-    legal_source_ids = {x.get("source_id") for x in legal_chunks}
+    legal_chunk_ids = {x.get("chunk_id") for x in legal_chunks}\n    legal_source_ids = {x.get("source_id") for x in legal_chunks}
     core_chunk_ids = {x.get("chunk_id") for x in operational_chunks}
     errors: list[str] = []
     warnings: list[str] = []
@@ -66,7 +66,7 @@ def main() -> int:
         missing = expected - legal_source_ids
         for source_id in missing:
             missing_benchmark_sources[source_id] += 1
-    if any(x.get("gold_answer_status") != "not_written_requires_primary_source_article_mapping" for x in core_scenarios):
+    if any(x.get("status") != "scenario_draft_not_gold" for x in core_scenarios):
         warnings.append("Coretax scenario status needs reconciliation")
     if any(x.get("legal_review_status") != "draft_not_reviewed" for x in tax_scenarios):
         warnings.append("tax scenario legal-review status needs reconciliation")
