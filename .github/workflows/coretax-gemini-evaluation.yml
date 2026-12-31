@@ -33,15 +33,27 @@ jobs:
       - name: Validate secret presence without exposing it
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
         run: |
-          if [ -z "$GEMINI_API_KEY" ]; then
-            echo "::error::GEMINI_API_KEY repository secret is missing"
+          count=0
+          for key in "$GEMINI_API_KEY" "$GEMINI_API_KEY_1" "$GEMINI_API_KEY_2" "$GEMINI_API_KEY_3" "$GEMINI_API_KEY_4"; do
+            if [ -n "$key" ]; then count=$((count + 1)); fi
+          done
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No Gemini API key repository secrets are configured"
             exit 1
           fi
-          echo "Gemini API secret is configured."
+          echo "Gemini API key slots configured: $count (values hidden)."
       - name: Run bounded redacted evaluation
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
           GEMINI_MODEL: gemini-3.8-flash
           GEMINI_THINKING_LEVEL: ${{ inputs.thinking_level || 'MEDIUM' }}
           GEMINI_CASE_LIMIT: ${{ inputs.case_limit || '10' }}
