@@ -7,6 +7,8 @@ on:
     paths:
       - "knowledge/coretax/source-catalog.json"
       - "scripts/coretax/collect_official_sources.py"
+      - "scripts/coretax/extract_pdf_pages.py"
+      - "scripts/coretax/validate_archive_manifest.py"
       - ".github/workflows/coretax-source-archive.yml"
 
 permissions:
@@ -32,6 +34,23 @@ jobs:
         continue-on-error: true
         run: python3 scripts/coretax/collect_official_sources.py
 
+      - name: Extract archived PDFs page by page
+        if: always() && hashFiles('build/coretax-source-archive/manifest.json') != ''
+        run: python3 scripts/coretax/extract_pdf_pages.py build/coretax-source-archive/manifest.json
+
+      - name: Rebuild archive ZIP with normalized page text
+        if: always() && hashFiles('build/coretax-source-archive/manifest.json') != ''
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          root=Path('build/coretax-source-archive')
+          target=Path('build/coretax-official-source-archive.zip')
+          with ZipFile(target,'w',ZIP_DEFLATED) as z:
+              for p in root.rglob('*'):
+                  if p.is_file(): z.write(p,p.relative_to(root.parent))
+          PY
+
       - name: Verify archive manifest and archived bytes
         if: always() && hashFiles('build/coretax-source-archive/manifest.json') != ''
         run: python3 scripts/coretax/validate_archive_manifest.py build/coretax-source-archive/manifest.json
@@ -45,6 +64,8 @@ jobs:
             build/coretax-official-source-archive.zip
             build/coretax-source-archive/manifest.json
             build/coretax-source-archive/manifest.md
+            build/coretax-source-archive/page-extraction-index.json
+            build/coretax-source-archive/page-text/**
           if-no-files-found: error
           retention-days: 90
 
