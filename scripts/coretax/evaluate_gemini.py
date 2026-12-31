@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Bounded Gemini evaluation grounded in the gold record source chunk; expected citations are hidden."""
 from __future__ import annotations
-import hashlib, json, os, sys, time
+import hashlib
+import json
+import os
+import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -41,9 +45,11 @@ def run(case):
         usage=payload.get("usageMetadata",{})
     except HTTPError as exc:
         detail=exc.read().decode("utf-8","replace").replace(KEY,"[REDACTED]")[:1500]
-        status="http_error"; error="HTTP "+str(exc.code)+": "+detail
+        status = "http_error"
+        error = "HTTP " + str(exc.code) + ": " + detail
     except (URLError,TimeoutError,ValueError) as exc:
-        status="request_error"; error=str(exc).replace(KEY,"[REDACTED]")
+        status = "request_error"
+        error = str(exc).replace(KEY, "[REDACTED]")
     return {"question_id":case["question_id"],"model":MODEL,"thinking_level":LEVEL,"status":status,
         "answer":answer,"error":error,"expected_source_id":case.get("source_id"),"expected_page":case.get("page"),
         "source_mentioned":bool(case.get("source_id") and case["source_id"] in answer),
@@ -59,4 +65,5 @@ ok=[x for x in results if x["status"]=="ok"]
 print(json.dumps({"model":MODEL,"thinking_level":LEVEL,"cases":len(results),"success":len(ok),
     "failed":len(results)-len(ok),"source_page_mention_screen":sum(x["source_mentioned"] and x["page_mentioned"] for x in ok),
     "note":"Citation mention is not entailment; compare output to reviewed gold and source manually."},ensure_ascii=False))
-if len(ok)!=len(results): sys.exit(1)
+if len(ok) != len(results):
+    sys.exit(1)
