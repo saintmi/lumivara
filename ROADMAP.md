@@ -6569,3 +6569,35 @@ At session close, publish a gap report with completed work and exact commit SHA;
 
 
 - Gemini runner hardening: moved thinkingConfig under generationConfig and added API-key redaction to HTTP error text; commit `471461a3d11ecdc8a85b2e698e6c078d4fd9a9d5`.
+
+
+---
+
+## W1–W7 EXECUTION UPDATE — 2026-12-31 (SESSION)
+
+### Commits integrated on main
+- W1/W2: archive workflow now performs per-PDF page extraction, creates page-level text files and index, rebuilds archive ZIP, validates manifest and uploads extracted pages. Commit `25e2ee2dd16d56de2f1760037ee48e32aca0bfd7`.
+- W2: added page-level extraction utility `scripts/coretax/extract_pdf_pages.py`. Commit `c1b5540c1177d28919f56cb041a1daac4c472e6c`.
+- W3: added official legal-source acquisition register `knowledge/coretax/legal-corpus/source-register.json`, including the verified PMK 81/2024 amendment chain and a distinction between verified locator and archived legal text. Commit `8675326a730c90d92bc6e21af6f916c1e4bb07a0`.
+- W4: added 50 substantive tax problem-solving scenario drafts `knowledge/coretax/cases/problem-solving-scenarios-v0.1.jsonl`. They are explicitly unreviewed prompts, not legal answers or gold cases. Commit `514cb8cdd54843a8043b007913d3c03673f00e67`.
+- W5: added reproducible lexical retrieval evaluator `scripts/coretax/evaluate_retrieval.py`. It reports wiring-smoke metrics only; it is not blind/semantic/vector evaluation. Commit `8c31dc53ef7337bb13a3cb6a4ba81d31bef1abbc`.
+- W6: corrected Gemini runner to ground answers in source chunk context and hide expected source/page metadata from the prompt. Commit `192a7e7d1c60e7aa1ada0be1f7679e676af51f0b`.
+- W7: the roadmap specifies disposable pgvector integration and entity-isolation acceptance; no new database integration or production write was performed in this session.
+
+### Live workflow evidence at session close
+- Source archive run #5: `52895752927` was still `in_progress` at last inspection; acquisition step was running and page extraction/validation/artifact steps were pending. No artifact was yet listed. Run: https://github.com/saintmi/lumivara/actions/runs/52895752927
+- Latest App CI #1276: pending at last inspection. Backup/restore smoke #421: pending. These checks were not reported as PASS.
+- Gemini evaluation workflow exists but has not been dispatched. No Gemini API call or model score is claimed.
+- Archive run logs were not available while the job was still running; final archive counts and hashes remain unverified.
+
+### W1–W7 status
+- W1: **IN PROGRESS** — collector running; archive output and complete index reconciliation not yet verified.
+- W2: **IMPLEMENTED / EXECUTION PENDING** — page extractor and workflow integration committed; actual page output and visual/OCR review pending archive completion.
+- W3: **PARTIAL** — 10 seed legal locators registered; exact official text, all amendments, PER instruments, annexes, article extraction and effective-date graph remain incomplete.
+- W4: **PARTIAL** — 50 scenario drafts committed; answer analysis, legal citations and independent review remain pending.
+- W5: **IMPLEMENTED BASELINE / NOT ACCEPTED** — lexical evaluator committed; blind holdout, BM25/vector/hybrid, reranking, citation entailment and abstention remain open.
+- W6: **IMPLEMENTED / NOT RUN** — corrected runner and manual workflow; API call and artifact report pending.
+- W7: **OPEN** — disposable pgvector schema, ingestion, API retrieval and two-entity isolation tests remain unimplemented/unverified.
+
+### Safety and release boundary
+All work was committed to existing `main`; no new branch was created. No production NeonDB operation, migration, taxpayer-data ingestion, deployment, tax submission, payment or secret-value access occurred. The GEMINI_API_KEY secret value was not read, logged or committed. No production readiness claim is made.
