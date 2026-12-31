@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -54,9 +55,14 @@ def run(case):
             detail = exc.read().decode("utf-8", "replace").replace(KEY, "[REDACTED]")[:1500]
             status = "http_error"
             error = "HTTP " + str(exc.code) + ": " + detail
+            if exc.code == 429 and "GenerateRequestsPerDayPerModel" in detail:
+                status = "quota_exhausted_daily"
+                break
             if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
                 break
-            time.sleep(2 ** attempt)
+            retry = re.search(r"retry in ([0-9.]+)s", detail, re.I)
+            delay = min(90, float(retry.group(1)) + 1) if retry else min(60, 13 if exc.code == 429 else 2 ** attempt)
+            time.sleep(delay)
         except (URLError, TimeoutError, ValueError) as exc:
             status = "request_error"
             error = str(exc).replace(KEY, "[REDACTED]")
@@ -72,7 +78,18 @@ def run(case):
         "evaluated_at":datetime.now(timezone.utc).isoformat(),
         "gold_review_status":case.get("review_status"),"human_tax_expert_review":case.get("human_tax_expert_review")}
 OUT.parent.mkdir(parents=True,exist_ok=True)
-results=[run(x) for x in cases]
+results=[]
+for index, case in enumerate(cases):
+    if index:
+        time.sleep(13)  # Stay below the documented 5 requests/minute free-tier ceiling.
+    result=run(case)
+    results.append(result)
+    if result["status"] == "quota_exhausted_daily":
+        for pending in cases[index+1:]:
+            results.append({"question_id":pending["question_id"],"model":MODEL,
+                "thinking_level":LEVEL,"status":"not_sent_daily_quota_exhausted",
+                "answer":"","error":"Skipped to avoid repeated calls after daily quota exhaustion."})
+        break
 OUT.write_text("".join(json.dumps(x, ensure_ascii=False) + chr(10) for x in results), encoding="utf-8")
 ok=[x for x in results if x["status"]=="ok"]
 print(json.dumps({"model": MODEL, "thinking_level": LEVEL, "cases": len(results), "success": len(ok),
