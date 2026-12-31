@@ -38,7 +38,8 @@ def main() -> int:
     )
 
     source_ids = {x.get("source_id") for x in registry.get("sources", [])}
-    legal_chunk_ids = {x.get("chunk_id") for x in legal_chunks}\n    legal_source_ids = {x.get("source_id") for x in legal_chunks}
+    legal_chunk_ids = {x.get("chunk_id") for x in legal_chunks}
+    legal_source_ids = {x.get("source_id") for x in legal_chunks}
     core_chunk_ids = {x.get("chunk_id") for x in operational_chunks}
     errors: list[str] = []
     warnings: list[str] = []
