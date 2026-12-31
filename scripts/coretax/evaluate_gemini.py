@@ -28,8 +28,7 @@ def call_model(case):
         "tidak cukup informasi. Sertakan penanda sumber dan halaman persis seperti metadata gold "
         "yang disediakan. Ini evaluasi teknis, bukan nasihat pajak final.\n"
         f"Pertanyaan: {case['question']}\n"
-        f"Target sumber: {case['source_id']}\n"
-        f"Target halaman: {case['page']}\n"
+        "Jangan diberi tahu ID sumber atau halaman target; gunakan hanya informasi yang benar-benar didukung pertanyaan.\n"
         "Kembalikan jawaban ringkas dengan bagian Jawaban dan Rujukan."
     )
     body = {
