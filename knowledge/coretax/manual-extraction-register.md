@@ -22,7 +22,7 @@ Inventory: 21 manuals (10 registration, 5 SPT/payment, 3 services, 3 taxpayer-se
 | 11 | Bukti potong PPh | [PDF](https://pajak.go.id/sites/default/files/2025-02/Buku%20Manual%20Coretax%202024%20-%20Seri%20Bukti%20Potong%20PPh.pdf) | — | Not archived | Not computed | URL verified; PDF text inaccessible in current web session |
 | 12 | Pelaporan SPT Masa PPN | [PDF](https://pajak.go.id/sites/default/files/2025-04/Buku%20Manual%20SPT%20Masa%20PPN.pdf) | — | Not archived | Not computed | URL verified; PDF text inaccessible in current web session |
 | 13 | Pelaporan SPT Masa Unifikasi | [PDF](https://pajak.go.id/sites/default/files/2025-01/Buku%20Manual%20Coretax%202024%20-%20Seri%20SPT%20Masa%20Unifikasi.pdf) | — | Not archived | Not computed | URL verified; PDF text inaccessible in current web session |
-| 14 | Pelaporan SPT Tahunan PPh OP | [PDF](https://pajak.go.id/sites/default/files/2024-09/Buku%20Manual%20Coretax%202024%20-%2015%20Pelaporan%20SPT%20Tahunan%20PPh%20OP_0.pdf) | — | Not archived | Not computed | URL verified; PDF text inaccessible in current web session |
+| 14 | Pelaporan SPT Tahunan PPh OP | [PDF](https://www.pajak.go.id/sites/default/files/2024-09/Buku%20Manual%20Coretax%202024%20-%2015%20Pelaporan%20SPT%20Tahunan%20PPh%20OP_0.pdf) | 105 | Not archived | Not computed | Official DJP education-page attachment rendered as searchable PDF text; 13 page-grounded chunks normalized; original binary still not archived |
 | 15 | Pembayaran | [PDF](https://pajak.go.id/sites/default/files/2025-01/Buku%20Manual%20Coretax%202024%20-%20Seri%20Pembayaran.pdf) | — | Not archived | Not computed | URL verified; PDF text inaccessible in current web session |
 | 16 | Layanan wajib pajak | [PDF](https://pajak.go.id/sites/default/files/2024-09/Buku%20Manual%20Coretax%202024%20-%2019%20Layanan%20Wajib%20Pajak_1.pdf) | — | Not archived | Not computed | URL verified; PDF text inaccessible in current web session |
 | 17 | Pemberitahuan penggunaan NPPN | [PDF](https://pajak.go.id/sites/default/files/2025-03/Panduan%20Pemberitahuan%20Penggunaan%20NPPN.pdf) | — | Not archived | Not computed | URL verified; PDF text inaccessible in current web session |
@@ -40,3 +40,12 @@ For each PDF, the next ingestion environment must:
 4. Mark OCR-derived text separately from embedded text and retain uncertain OCR spans.
 5. Reconcile the extracted document against the original page images before creating production chunks.
 6. Never mark a source archived based only on this register or a web search result.
+
+
+## Wave 2 update — annual OP SPT manual
+
+- The official DJP education page for the annual OP SPT manual was opened. Its attachment link resolved to an official `pajak.go.id/gambar/publikasi/...` PDF.
+- PDF renderer confirms **105 pages** and exposes searchable page text. The PDF edition is `20240924`; the DJP education page is dated 6 October 2026.
+- Added `manual-extracts/annual-op-spt-page-normalized.md` with a printed-page/PDF-index mapping for the key workflow sections.
+- Added 13 page-grounded chunks (`CT-MAN-OP-001` through `CT-MAN-OP-013`) and 13 reviewed gold answers.
+- Direct binary download was attempted using both the original index URL and the resolved official attachment URL; both failed in the current environment. Therefore the PDF remains **not archived**, with no byte size or SHA-256.
