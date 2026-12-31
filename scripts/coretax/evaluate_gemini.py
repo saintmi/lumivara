@@ -55,7 +55,7 @@ def run(case):
             detail = exc.read().decode("utf-8", "replace").replace(KEY, "[REDACTED]")[:1500]
             status = "http_error"
             error = "HTTP " + str(exc.code) + ": " + detail
-            if exc.code == 429 and "GenerateRequestsPerDayPerModel" in detail:
+            if exc.code == 429 and ("GenerateRequestsPerDayPerProjectPerModel" in detail or "requests per day limit exceeded" in detail.lower()):
                 status = "quota_exhausted_daily"
                 break
             if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
