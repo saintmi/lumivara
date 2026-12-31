@@ -50,3 +50,20 @@ For FAQ/manual-derived chunks, preserve the original official page/PDF and exact
 - [ ] Create a redacted 100+ question Coretax operational benchmark across user types and modules.
 - [ ] Test retrieval, citation entailment, outdated-UI abstention, error diagnosis and sensitive-data leakage.
 - [ ] Run disposable CI database ingestion before any production request.
+
+
+## Expanded source and evaluation status — 2026-12-31
+
+- Official locator count: 55. This includes 24 additional individual FAQ locators discovered from the DJP Coretaxpedia index/search.
+- Individual FAQ excerpts reviewed: activation/contact recovery, first access, non-DJP Online access, preparation, PIC, delegation, impersonation, permissions 96/99/225, profile changes, e-Faktur, XML, SPT PPN, SPT PPh 21/26, SPT history, bupot import, ledger and deposit.
+- New source-linked chunks: 20; prior seed chunks retained. Full-page capture remains pending for every search-excerpt source.
+- Operational retrieval benchmark seed: 110 retrieval-target questions. They are not gold answers, do not assert answer correctness, and must be reviewed against full source pages and taxpayer segments.
+- Direct download attempt for the official annual OP manual PDF failed in this execution environment. No binary, page count or SHA-256 is claimed. Other manual PDFs remain URL-only until actual bytes are obtained.
+- The official manual index enumerates 21 manuals: 10 registration, 5 SPT/payment, 3 services and 3 taxpayer-segment manuals. All must be individually accounted for; the 21 count refers to index entries, not files successfully archived.
+
+## Required next execution gates
+- Complete full-page HTML capture for all discovered FAQ links; add exact full text, update date and retrieval timestamp, and mark pages inaccessible if capture fails.
+- Acquire all 21 official manual PDFs in a permitted download environment; record SHA-256 and page count only after byte verification.
+- Extract page-level text and inspect screenshots for scanned diagrams, forms and table-heavy pages.
+- Review all 110 benchmark questions and add gold answer/rubric only after full-page source review; include negative cases and ambiguous/underspecified prompts.
+- Execute ingestion preflight and RAG tests against disposable PostgreSQL only; no production ingestion or migration is authorized.
