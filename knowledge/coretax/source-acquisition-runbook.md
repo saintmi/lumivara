@@ -37,3 +37,23 @@ Do not mark acquisition complete until the run proves:
 - The release archive and its manifest are downloadable and checksum-consistent.
 
 The collector workflow has been committed, but no execution result is claimed until GitHub Actions reports a completed run. No production NeonDB operation is part of this workflow.
+
+
+## Integrity validation and Gemini model evaluation
+
+### Archive integrity validation
+After the collector runs, the workflow now invokes:
+`python3 scripts/coretax/validate_archive_manifest.py build/coretax-source-archive/manifest.json`
+The validator checks archived file existence, byte count, SHA-256, PDF signature, PDF page count, FAQ URL deduplication and manual inventory count. A blocked source is not automatically a validator failure; a missing or corrupt file marked archived is.
+
+### Gemini 3.8 Flash evaluation
+- Workflow: `.github/workflows/coretax-gemini-evaluation.yml`
+- Runner: `scripts/coretax/evaluate_gemini.py`
+- Model: `gemini-3.8-flash`
+- Secret: `GEMINI_API_KEY` (GitHub Actions repository secret; never place its value in logs or repository files).
+- Trigger: GitHub Actions > Coretax Gemini evaluation > Run workflow on `main`.
+- Inputs: case_limit (1–25) and thinking_level (LOW, MEDIUM, HIGH).
+- Output artifact: `coretax-gemini-evaluation`, containing redacted question IDs, answer text, expected source/page, source/page mention screening, response hash, latency and usage metadata.
+- Initial default is 10 cases. Increase the limit only after inspecting output and cost/latency.
+- A source/page mention is not proof that a citation entails the answer. Human tax expert review remains pending for model-reviewed gold records.
+- Do not include taxpayer personal data, credentials, tax identifiers, bank data or confidential correspondence. Do not connect this runner to production APIs or NeonDB.
