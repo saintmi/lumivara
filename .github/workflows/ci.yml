@@ -79,6 +79,14 @@ jobs:
           python -m compileall -q scripts/coretax
       - name: Audit Coretax corpus structure and source provenance
         run: python scripts/coretax/audit_corpus.py
+      - name: Upload Coretax corpus audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coretax-corpus-audit-${{ github.sha }}
+          path: build/coretax-corpus-audit.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Ruff format check
         run: ruff format --check api scripts --exclude api/imports.py --exclude scripts/coretax
 
