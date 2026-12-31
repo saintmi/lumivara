@@ -48,7 +48,7 @@ The 20 scenario seeds cover PPh 21/23/4(2)/26, PPN, donations/grants, inter-enti
 
 ## Retrieval engine limitation
 
-The current `knowledge.search_documents` implementation uses PostgreSQL full-text search (`tsvector`, GIN, `plainto_tsquery`, `ts_rank_cd`). It does **not** currently use pgvector, embeddings, semantic search or hybrid ranking. It is lexical RAG retrieval, not yet semantic/hybrid RAG. Indonesian paraphrases and queries that do not share important legal terms may therefore be missed. A semantic/hybrid retrieval design and evaluation are still required.
+The current `knowledge.search_documents` implementation combines PostgreSQL full-text ranking (`tsvector`, GIN, `plainto_tsquery`, `ts_rank_cd`) with PostgreSQL `pg_trgm` similarity and word-similarity ranking. Migration `0024_knowledge_hybrid_retrieval.sql` adds the trigram GIN index and preserves the division filter, active/current-version constraints, effective-date filter, SECURITY INVOKER behavior and citation result contract. This is **lexical + fuzzy-trigram hybrid retrieval**, not embedding-based semantic retrieval. There is still no embedding model, vector column, pgvector index or semantic recall evaluation. Queries that paraphrase legal concepts without meaningful lexical overlap may still be missed.
 
 ## 300-question retrieval target benchmark
 
@@ -87,7 +87,7 @@ Eleven offline adapter/route tests passed in App CI #1183. No live Gemini API re
 
 - Migration `0023_knowledge_legal_entity_integrity.sql` adds composite foreign keys tying each RAG document to the legal entity of its division, and tying every version/chunk to the same division as its parent document. It fails closed if pre-existing mismatches are found.
 - `db/tests/024_knowledge_legal_entity_integrity.sql` verifies invalid cross-entity documents, versions and chunks are rejected. PostgreSQL 18 CI applied all 23 migrations and this negative test passed.
-- App CI #1183 passed on commit `f8267f403c0b18f96752caecacfc2def159f6fcd`: package/bootstrap, browser acceptance, 16 RAG/corpus tests, 11 Gemini adapter/route tests, Ruff lint and Ruff format. Backup/restore smoke #328 was still pending at the time of this note.
+- App CI #1195 passed on exact `main` SHA `a6194408c6770c259bfb50b6e9505a20320fa1b9`; synthetic backup/restore #340 also passed on the same SHA. These are disposable CI checks, not production migration or restore evidence.
 - No production migration, NeonDB ingestion, Gemini live request or Vercel inspection/deployment was performed.
 
 ## Retrieval update — 2026-12-31
@@ -108,3 +108,17 @@ Eleven offline adapter/route tests passed in App CI #1183. No live Gemini API re
 - Live Gemini: the three-call synthetic-only workflow is prepared, but no live call has been made. The repository secret `GEMINI_API_KEY` must be configured and the manual workflow must be explicitly dispatched with `confirm_live=true`. Do not place the key in chat or source control.
 
 **Release rule:** Tax Intelligence remains NOT FINAL-ACCEPTED until official binaries and checksums, effective-date/article overlays, substantive full-text case coverage, reviewed worked scenarios, a valid 300-question benchmark run, and live Gemini acceptance are evidenced on the repository's exact `main` SHA.
+
+
+## Exact-main verification update — 2026-12-31
+
+- Current verified `main` SHA: `a6194408c6770c259bfb50b6e9505a20320fa1b9`.
+- App CI #1195: **PASS** — https://github.com/saintmi/lumivara/actions/runs/52868324758
+- Synthetic backup/restore #340: **PASS** — https://github.com/saintmi/lumivara/actions/runs/52868324710
+- Both runs are on the same SHA. An earlier intermediate App CI #1193 also passed migration 0024 and SQL test 025, but #1195 is the newer exact-main acceptance evidence.
+- The 300-question set remains blocked and is not an accuracy benchmark. The current retrieval engine is lexical/fuzzy-trigram hybrid, not embedding-semantic.
+- Official-source research reconfirmed official BPK records for UU 7/2021, UU 6/2023, PP 55/2022, PP 20/2026, PMK 81/2024, PMK 1/2026 and PMK 71/2026. These records establish useful official locators and selected promulgation/effective dates; they do not constitute archived source binaries, checksums, full extraction or legal review.
+- A direct binary download attempt for official BPK PDFs was unsuccessful in this execution environment. No binary file or checksum was fabricated and no registry record is marked archived as a result.
+- Live Gemini remains pending: the workflow requires a repository secret `GEMINI_API_KEY` and explicit `confirm_live=true`. No live call or secret access was performed.
+
+**Current verdict remains NOT FINAL-ACCEPTED / NOT PRODUCTION-READY.**
