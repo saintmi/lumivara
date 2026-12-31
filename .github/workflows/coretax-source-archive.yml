@@ -1,0 +1,56 @@
+name: Coretax official source archive
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "knowledge/coretax/source-catalog.json"
+      - "scripts/coretax/collect_official_sources.py"
+      - ".github/workflows/coretax-source-archive.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  collect-and-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install PDF metadata utility
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+
+      - name: Acquire official DJP PDFs and Coretaxpedia HTML
+        run: python3 scripts/coretax/collect_official_sources.py
+
+      - name: Upload acquisition artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coretax-official-source-archive
+          path: |
+            build/coretax-source-archive.zip
+            build/coretax-source-archive/manifest.json
+            build/coretax-source-archive/manifest.md
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish durable GitHub release archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="coretax-source-archive-2026-12-31"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --title "Coretax DJP Official Source Archive — 2026-12-31" \
+            --notes "Official DJP PDF and Coretaxpedia HTML archive acquired by the repository's source collector. See manifest.json and manifest.md for URLs, retrieval timestamps, bytes, page counts, and SHA-256 checksums. Failed sources remain explicitly listed as blocked."
+          gh release upload "$TAG" \
+            build/coretax-official-source-archive.zip \
+            build/coretax-source-archive/manifest.json \
+            build/coretax-source-archive/manifest.md \
+            --clobber
