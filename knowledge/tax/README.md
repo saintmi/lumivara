@@ -89,3 +89,21 @@ Eleven offline adapter/route tests passed in App CI #1183. No live Gemini API re
 - `db/tests/024_knowledge_legal_entity_integrity.sql` verifies invalid cross-entity documents, versions and chunks are rejected. PostgreSQL 18 CI applied all 23 migrations and this negative test passed.
 - App CI #1183 passed on commit `f8267f403c0b18f96752caecacfc2def159f6fcd`: package/bootstrap, browser acceptance, 16 RAG/corpus tests, 11 Gemini adapter/route tests, Ruff lint and Ruff format. Backup/restore smoke #328 was still pending at the time of this note.
 - No production migration, NeonDB ingestion, Gemini live request or Vercel inspection/deployment was performed.
+
+## Retrieval update — 2026-12-31
+
+- Migration `0024_knowledge_hybrid_retrieval.sql` adds PostgreSQL `pg_trgm` word-similarity ranking alongside the existing full-text rank. The intent is to recover Indonesian queries with spelling/word-form variation while preserving division and legal-entity isolation, effective-date filters, citations, and the existing function contract.
+- This is **lexical + fuzzy-trigram hybrid retrieval**, not embedding-based semantic retrieval. No embedding model, vector column, pgvector index, or semantic recall claim is present. Migration 0024 and SQL test 025 have been added to the ordered migration/CI inventory; acceptance is pending the next exact-main CI run.
+- A fuzzy-retrieval acceptance fixture covers an Indonesian paraphrase/word-form query and empty-query behavior. It must pass on disposable PostgreSQL 18 before the hybrid path is accepted.
+
+## Acquisition and legal-review status — 2026-12-31
+
+- Registry: 30 records; canonical official binary files archived in this repository: **0**; verified binary SHA-256 checksums: **0**. A primary PDF locator exists for PMK 49/2026 and an official BPK download locator exists for UU 6/2023, but a locator or HTML text review is not equivalent to an archived binary plus checksum.
+- BPK's current UU 6/2023 record confirms promulgation/effective date 31 March 2023 and records subsequent amendment/status relationships. This is important discovery metadata, not a complete tax-law consolidation; each relevant KUP/PPh/PPN amendment still requires article-level mapping and a separate original official text.
+- Article/paragraph/letter/annex extraction across the priority UU, amendments, PP, PMK and PER: **incomplete**. Nine provisional chunks are not a complete article-level corpus.
+- Case index: 9 references. Signed full-text judgments archived and checksum-verified: **0**. Official summaries and legal-rule compilations remain leads, not substitutes for complete judgments and ratio decidendi extraction.
+- Problem-solving corpus: 20 synthetic seeds, not legally reviewed worked solutions. Gold calculations, primary citations, assumptions, alternatives, and independent tax review remain outstanding.
+- Benchmark: 300 retrieval-target questions exist, but they are not answer-gold records. All remain blocked until their expected primary-source article chunks are indexed; do not report benchmark accuracy or recall before that prerequisite is met.
+- Live Gemini: the three-call synthetic-only workflow is prepared, but no live call has been made. The repository secret `GEMINI_API_KEY` must be configured and the manual workflow must be explicitly dispatched with `confirm_live=true`. Do not place the key in chat or source control.
+
+**Release rule:** Tax Intelligence remains NOT FINAL-ACCEPTED until official binaries and checksums, effective-date/article overlays, substantive full-text case coverage, reviewed worked scenarios, a valid 300-question benchmark run, and live Gemini acceptance are evidenced on the repository's exact `main` SHA.
