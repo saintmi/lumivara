@@ -6264,3 +6264,48 @@ This section supersedes earlier statements in this roadmap that described retrie
 - No production Neon ingestion, production posting, secret changes, deployment or other irreversible operation performed.
 
 **Next gate:** obtain and hash official PDF binaries; extract complete article/paragraph/letter/annex plus explanatory and transitional text; build temporal overlays; then proceed to the 20 worked scenarios and 300-question gold benchmark.
+
+
+## CORETAX USER GUIDANCE RAG — INITIAL CORPUS CREATED (2026-12-31)
+
+### Scope captured
+
+- Official DJP Coretaxpedia, Coretax manual index, Kenali Coretax feature map, registration, annual/monthly SPT, TAM, payment, digital services, selected FAQs, deposit/payment cases, government treasurer guidance, simulator and PMK 81/2024 legal locator.
+- Feature domains: login/activation/security; registration/NPWP/NITKU; PIC/roles/related parties/impersonation; Taxpayer Account Management and ledger; e-Bupot; e-Faktur; SPT Masa PPh/PPN; SPT Tahunan OP/Badan; billing/deposit/PBK; digital services/tracking/download; special cases; troubleshooting; simulator/training.
+- Initial source-grounded synthesis includes operational safety, non-duplication checks, redacted escalation evidence, and a strict distinction between UI guidance and legal advice.
+
+### Files committed on main
+
+- `knowledge/coretax/CORETAX-USER-GUIDE.md`
+- `knowledge/coretax/source-catalog.json` (27 official source locators)
+- `knowledge/coretax/chunks/seed-coretax-faq.jsonl` (22 seed chunks)
+- `knowledge/coretax/ingestion-manifest.md`
+- Tax README cross-reference updated.
+
+### Source evidence and caveats
+
+- Coretaxpedia is DJP's official FAQ portal and explicitly warns that content changes with tax rules and Coretax system improvements.
+- The official manual index currently lists 10 registration manuals, 5 SPT/payment manuals, 3 tax-service manuals and 3 taxpayer-segment manuals.
+- Kenali Coretax describes top-level areas: registration, annual SPT, monthly SPT, TAM, payment and tax services. Detailed pages were reviewed for registration, SPT, TAM, payment and services.
+- FAQ coverage discovered includes access/activation, roles/impersonation, e-Bupot, e-Faktur, SPT, deposit, billing, errors and special cases. Full page-by-page crawl is not yet complete.
+- Manual PDF URLs are catalogued, but original binaries, byte sizes, SHA-256, OCR/page extraction and exact screenshots have not yet been archived.
+
+### RAG and privacy requirements
+
+- Keep operational Coretax guidance separate from the authoritative tax-law corpus. Retrieve both for questions combining UI steps with tax-law eligibility/rates/deadlines.
+- Do not ingest production taxpayer records, full NPWP/NIK, credentials, OTP, passphrase, bank details or confidential correspondence.
+- Preserve source URL, publisher, updated date, exact heading/page, file checksum and UI-version metadata for each source chunk.
+- Use redacted synthetic examples; no submit/payment/PBK/role/profile changes are performed by the assistant.
+- Current 22 chunks are seed material only. No NeonDB production ingestion or migration performed.
+
+### Remaining work
+
+1. Crawl all Coretaxpedia FAQ articles and capture exact article URL, update date, content, heading and source hash.
+2. Download all linked official PDFs and verify bytes/SHA-256; extract full text page-by-page and inspect image-heavy pages.
+3. Expand topic-specific chunks and attach citations at paragraph/page level; deduplicate conflicting or superseded UI instructions.
+4. Add version metadata and legal dependency IDs; resolve conflicts between older 2024/2025 manuals and newer 2026 FAQ/features.
+5. Create a 100+ question operational benchmark for OP, badan, cabang, PIC, kuasa, bendahara, e-Bupot, e-Faktur, SPT and deposit/error cases.
+6. Run retrieval/citation, outdated-UI abstention, sensitive-data leakage and cross-entity isolation tests in disposable CI.
+7. Request separate explicit authorization before any production NeonDB ingestion.
+
+**Status: Coretax RAG design and initial seed corpus created; exhaustive source capture, full extraction, benchmark and acceptance remain OPEN.**
