@@ -77,6 +77,8 @@ jobs:
         run: |
           ruff check scripts/coretax --select E4,F
           python -m compileall -q scripts/coretax
+      - name: Audit Coretax corpus structure and source provenance
+        run: python scripts/coretax/audit_corpus.py
       - name: Ruff format check
         run: ruff format --check api scripts --exclude api/imports.py --exclude scripts/coretax
 
