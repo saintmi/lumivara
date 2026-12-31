@@ -6642,3 +6642,33 @@ All work was committed to existing `main`; no new branch was created. No product
   
 ### Explicit release boundary
 No production NeonDB changes, production migration, production ingestion, deployment, taxpayer-identifiable data submission, Coretax action, payment or filing were performed. GEMINI_API_KEY was used only as a masked GitHub Actions secret reference; its value was never read or logged. No production readiness claim is made.
+
+
+---
+
+## W1–W7 remediation checkpoint — 2026-12-31 (latest)
+
+### Defects found and corrected from live CI evidence
+- App CI #1296 failed because `scripts/check_bootstrap.py` expected 22 SQL acceptance files while the repository now contains 23. Updated the assertion to 23 (commit `cc7c6b9e48b779baece23594d45b09e4293af0b8`).
+- Coretax archive run #11 exposed two indentation defects in `scripts/coretax/collect_official_sources.py`: FAQ checkpoint and final manifest write. Corrected both and confirmed the source layout now keeps the final manifest write at module scope (commits `b0a808a8299df5b6231622bf710197ce0d1a7f9d`, `5476a131953da7f9b6ff5380a0502da24328318a`).
+- Gemini run #2 showed API quota exhaustion, not missing credentials: the secret-presence check passed; the model returned HTTP 503 high demand, HTTP 429 free-tier limit 5 requests/minute and 20 requests/day, plus one read timeout. The runner now spaces calls by 13 seconds, honors retry hints, and stops sending requests when the daily quota is exhausted (commit `7a42683b439b71284745569aff15fc7852cbba31`).
+- Gemini evaluation was changed to manual dispatch only, so ordinary source/code pushes do not automatically consume external API quota (commit `cc2a8b142db9263332791eeb8641af3bf2223419`).
+
+### Latest verified acceptance evidence
+- Coretax-specific PostgreSQL test `db/tests/026_coretax_rag_acceptance.sql` passed in App CI #1296, including legal-entity isolation and effective-date checks.
+- Backup/restore smoke runs #439, #440 and #441 passed.
+- App CI #1296 overall failed only at bootstrap count assertion; PostgreSQL migration/test job passed all listed steps, including Coretax test #026.
+- Coretax archive #13 and App CI #1299 were in progress at the last status poll; their final conclusions and artifact contents remain pending.
+- Gemini run #2 failed with 0/10 successful model requests due external quota/high demand. No model-quality acceptance can be claimed.
+
+### W1–W7 acceptance truth
+- W1 archive acquisition and integrity: code defects fixed; pending run #13 and artifact manifest verification. Do not claim complete until PDF and FAQ archived/blocked counts, SHA-256 and ZIP artifact are inspected.
+- W2 page extraction: extractor covers every archived PDF page and records physical page, character count and per-page hash; printed-page mapping, OCR and visual review for scanned/table pages remain incomplete. Actual full corpus extraction awaits W1.
+- W3 law corpus: 32-record registry and priority instrument crosswalk are linked; complete official binary corpus, full amendment/repeal graph, article/paragraph/letter/annex extraction and effective-date validation remain incomplete.
+- W4 cases: exactly 50 scenarios exist, all `scenario_draft_not_gold`, legal review pending. They are not 50 completed legal answers.
+- W5 retrieval: PostgreSQL full-text/trigram hybrid retrieval and SQL isolation/provenance tests exist. The Coretax SQL test passed in #1296. Blind holdout, semantic vector retrieval, reranking and citation-entailment evaluation remain incomplete; existing 23-case smoke and 300-case retrieval-target set are not unbiased answer-quality benchmarks.
+- W6 Gemini: API secret is configured; run #2 produced 0/10 successful requests because of quota/high demand. Runner is now quota-aware and manual-only. A successful live evaluation requires Google quota reset or a higher-quota/billed project; do not repeatedly retry a daily-quota error.
+- W7 integration: Coretax SQL test passed in #1296; end-to-end ingestion of archived corpus into disposable PostgreSQL and API-level citation/abstention checks remain incomplete. Production ingestion, production NeonDB migration and deployment remain unauthorized.
+
+### Release gate
+W1–W7 are **not yet fully accepted**. Keep the remaining gaps visible. Never convert blocked, draft, URL-only, or unreviewed sources/cases into a PASS claim.
