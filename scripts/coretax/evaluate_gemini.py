@@ -17,7 +17,7 @@ LIMIT=max(1,min(int(os.getenv("GEMINI_CASE_LIMIT","10")),25))
 SOURCE=Path("knowledge/coretax/benchmarks/gold-answers-reviewed-v0.1.jsonl")
 CHUNKS=Path("knowledge/coretax/chunks/seed-coretax-faq.jsonl")
 OUT=Path("build/coretax-gemini-evaluation.jsonl")
-KEYS=[(name, os.getenv(name, "").strip()) for name in ("GEMINI_API_KEY","GEMINI_API_KEY_1","GEMINI_API_KEY_2","GEMINI_API_KEY_3","GEMINI_API_KEY_4")]
+KEYS=[(name, os.getenv(name, "").strip()) for name in ("GEMINI_API_KEY","GEMINI_API_KEY_1","GEMINI_API_KEY_2","GEMINI_API_KEY_3","GEMINI_API_KEY_4","GEMINI_API_KEY_5","GEMINI_API_KEY_6","GEMINI_API_KEY_7","GEMINI_API_KEY_8","GEMINI_API_KEY_9")]
 KEYS=[item for item in KEYS if item[1]]
 if not KEYS:
     print("No Gemini API key secrets configured.",file=sys.stderr); sys.exit(2)
