@@ -6798,3 +6798,53 @@ Verified repository baseline on 2026-12-31:
 - App CI #1320 failed on an unused-variable lint issue in the newly added audit script; the unused variable was removed and the exact later HEAD passed #1322. The earlier failure is superseded by #1322.
 - Exact run: https://github.com/saintmi/lumivara/actions/runs/52916810107
 - Exact backup/restore run: https://github.com/saintmi/lumivara/actions/runs/52916810134
+
+
+## W1–W7 remaining-work execution update — 2026-12-31
+
+This is the latest execution overlay for the Coretax operational RAG and legal Tax Knowledge corpus. It supersedes earlier statements that only 10 legal locator records existed; the wider tax registry now contains 32 records. It does **not** claim that W1–W7 are fully accepted.
+
+### Work completed in this execution
+
+- Re-audited the official-source archive workflow and inspected the run #16 artifact manifest. It recorded 21/21 PDF downloads blocked and 31/31 HTML downloads blocked by URL timeouts; page extraction therefore had zero page records. No source was falsely marked archived.
+- Improved `scripts/coretax/collect_official_sources.py`: configurable timeout/attempt count, bounded retry/backoff, concurrent acquisition (up to 12 workers; default 8), and stable sorted manifest output. This is an acquisition-path improvement, not proof of source capture.
+- Added `scripts/coretax/audit_tax_knowledge.py` to cross-check the 32-source legal registry, legal chunks, 20 tax scenario seeds, 300 retrieval targets, 86 Coretax operational chunks, 50 Coretax scenarios, 23 Coretax gold answers and 23 smoke cases.
+- Added the legal-knowledge audit to App CI and retained its JSON report as a downloadable artifact.
+- Confirmed that SQL migration/test 026 still passes on PostgreSQL 18 CI, including provenance, effective-period and Supplier Alkes/CADAS isolation.
+- Confirmed the Gemini adapter's offline contract tests pass in App CI; no legal-review status is inferred from model execution.
+
+### Verified exact-main CI
+
+- Current code HEAD at this overlay: `a124eab8ea49c5f77c1f36aeb1869937da76e709`.
+- App CI #1334: **PASS**, exact same SHA: https://github.com/saintmi/lumivara/actions/runs/52939086400
+  - Coretax script static validation: PASS.
+  - Coretax structural/provenance audit: PASS.
+  - Legal tax corpus and benchmark coverage audit: PASS.
+  - PostgreSQL 18 migration job: PASS, including SQL test 026.
+- Backup/restore smoke #479: **PASS**, same exact SHA: https://github.com/saintmi/lumivara/actions/runs/52939086413
+- The tax knowledge audit artifact reports:
+  - 32 legal registry sources; 9 provisional legal chunks covering only 2 source IDs; 30 source IDs without chunks.
+  - 20 tax scenario seeds.
+  - 300 retrieval targets; **0/300** have all expected primary-source chunks indexed.
+  - 86 operational Coretax chunks.
+  - 50 Coretax scenarios, still draft.
+  - 23 Coretax gold answers, **0** with independent human tax-expert approval.
+  - Verdict: `STRUCTURE_PASS_WITH_SUBSTANTIVE_GAPS`, no structural errors.
+
+### W1–W7 remaining status and exit evidence
+
+| Workstream | Latest status | Remaining acceptance evidence |
+|---|---|---|
+| W1 source acquisition | **OPEN / RETRY RUN IN PROGRESS** | Workflow #18 uses the new concurrent/retry collector. Until its manifest proves verified original bytes, MIME, SHA-256 and PDF page counts, binary coverage remains 0 accepted. |
+| W2 page extraction | **OPEN** | Extraction script is wired to the verified archive manifest; full extraction cannot pass while W1 yields no archived PDFs. Require every page accounted for, page mapping, table/annex checks and visual flags. |
+| W3 legal/FAQ normalization | **OPEN** | Legal registry 32 sources, 9 provisional chunks, 2 covered source IDs; amendment graph and annex extraction remain incomplete. Coretax FAQ has 31 known URL chunks but not exhaustive portal enumeration/raw archive. |
+| W4 worked tax cases | **OPEN** | 20 tax seeds and 50 Coretax scenarios are prompts, not reviewed solutions. Require source-grounded worked analysis, effective-period law, calculations and independent legal review. |
+| W5 retrieval/citations | **BASELINE ONLY** | 23/23 lexical smoke hits are a query/chunk co-authored wiring test. 300-question tax benchmark is blocked at 0/300 by missing expected source chunks. Blind holdout, hard negatives, entailment and abstention are not accepted. |
+| W6 model evaluation | **OFFLINE CONTRACT PASS / LEGAL ACCEPTANCE OPEN** | Offline adapter tests pass. Live-model output, where run, is diagnostic only. No expert-approved gold set, full temporal-law resolution or legal correctness certification exists. |
+| W7 ingestion/integration | **DISPOSABLE SQL TEST PASS / FULL CORPUS OPEN** | PostgreSQL 18 SQL test 026 and entity-scope fixture pass. Complete primary corpus ingestion, production retrieval evaluation and production ingestion authorization remain outstanding. |
+
+### Required closure rule
+
+W1–W7 cannot be marked complete until original official source files are acquired and checksummed, every relevant page/article/annex is extracted, amendment/effective-period edges are verified, substantive answers have legal review, the 300-query benchmark has indexed expected sources and is evaluated as a held-out set, and citation/abstention/entity-isolation acceptance passes. Production ingestion remains prohibited without explicit Owner authorization.
+
+**Current verdict: technical controls and CI coverage improved and pass on the recorded SHA; substantive W1–W7 are still not final-accepted.** The external-source acquisition and independent legal-review dependencies are explicitly visible rather than silently waived.
