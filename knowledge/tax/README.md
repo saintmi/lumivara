@@ -8,7 +8,7 @@ This directory is the version-controlled source corpus for Lumivara Tax Intellig
 
 ## Corpus assets
 
-- `registry/source-registry.json`: 30 source records covering base tax laws, amendments, 2026 regulations, official court decisions and case summaries.
+- `registry/source-registry.json`: 32 source records covering base tax laws, amendments, 2026 regulations, official court decisions and case summaries.
 - `chunks/seed-official-chunks.jsonl`: 9 provisional legal chunks from two source IDs only.
 - `cases/case-index.jsonl`: 9 real official case/decision references, with source class and review status.
 - `cases/problem-solving-scenarios.jsonl`: 20 synthetic scenario seeds across common tax and dispute workflows.
@@ -24,7 +24,7 @@ PP 55/2022 is amended by PP 20/2026 (effective 22 April 2026). PMK 114/2025 repe
 
 ## Newly catalogued 2026 instruments
 
-The registry includes PMK 1/2026, 5/2026, 8/2026, 28/2026, 44/2026, 49/2026, 55/2026, 59/2026, 71/2026, PER-8/PJ/2026, and PER-12/PJ/2026, among other core laws and case sources. These cover PSIAP/Coretax, payments/refunds, preliminary refunds, taxpayer representation, tax data exchange, overseas digital VAT, administrative objections and SPT/BUPOT corrections. Most canonical binaries are not yet archived, checksummed or article-chunked. PER-12/PJ/2026 is effective 1 October 2026. Periodic KMK exchange rates and interest rates must be treated as date-effective time-series data, not timeless law chunks.
+The registry includes PMK 1/2026, 5/2026, 8/2026, 28/2026, 44/2026, 49/2026, 55/2026, 71/2026, PER-8/PJ/2026, PER-11/PJ/2026, PER-12/PJ/2026, and KMK 57/MK/EF.2/2026, among other core laws and case sources. See PRIMARY-SOURCES-2026-SUPPLEMENT.md for official locators, effective dates, amendment relationships and acquisition evidence boundaries. These cover PSIAP/Coretax, payments/refunds, preliminary refunds, taxpayer representation, tax data exchange, overseas digital VAT, administrative objections and SPT/BUPOT corrections. Most canonical binaries are not yet archived, checksummed or article-chunked. PER-12/PJ/2026 is effective 1 October 2026. Periodic KMK exchange rates and interest rates must be treated as date-effective time-series data, not timeless law chunks.
 
 ## Case-law and problem-solving coverage
 
@@ -122,3 +122,12 @@ Eleven offline adapter/route tests passed in App CI #1183. No live Gemini API re
 - Live Gemini remains pending: the workflow requires a repository secret `GEMINI_API_KEY` and explicit `confirm_live=true`. No live call or secret access was performed.
 
 **Current verdict remains NOT FINAL-ACCEPTED / NOT PRODUCTION-READY.**
+
+
+## Primary-source expansion — 2026-12-31
+
+- Registry expanded from 30 to 32 records with PER-11/PJ/2026 (digital stamp printer provider) and KMK 57/MK/EF.2/2026 (December 2026 interest-rate instrument).
+- Corrected/expanded official metadata and locators for PMK 168/2023, PMK 44/2026, PMK 49/2026, PMK 55/2026 and PER-12/PJ/2026.
+- Added a curated source supplement at `PRIMARY-SOURCES-2026-SUPPLEMENT.md`, covering primary-source hierarchy, effective dates, repeal/amendment edges and period-limited rate instruments.
+- Latest DJP index records PER-11/PJ/2026 and KMK 57/MK/EF.2/2026. The latter applies only to 1–31 December 2026; the index entry is not the signed decision/rate table.
+- These are official-source locator and metadata improvements. Canonical source binary archive/checksum verification and article-level extraction remain incomplete. Do not treat the new records as production-eligible.
