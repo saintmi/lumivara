@@ -132,7 +132,7 @@ def acquire_pdf(item):
                    archive_path=str(path.relative_to(OUT)))
         try:
             info=subprocess.run(["pdfinfo",str(path)],capture_output=True,text=True,check=True,timeout=30).stdout
-            m=re.search(r"^Pages:\\s+(\\d+)",info,re.M)
+            m=re.search(r"^Pages:\s+(\d+)",info,re.M)
             rec["page_count"]=int(m.group(1)) if m else None
         except Exception as exc:
             rec["pdfinfo_error"]=repr(exc)
@@ -152,10 +152,10 @@ def acquire_html(item):
         name=safe_name(src.get("source_id") or sha(url.encode())[:12])
         (OUT/"html"/(name+".html")).write_bytes(data)
         ex=TextExtractor(); ex.feed(data.decode("utf-8","replace")); body=ex.text()
-        (OUT/"text"/(name+".txt")).write_text(body+"\\n",encoding="utf-8")
+        (OUT/"text"/(name+".txt")).write_text(body+"\n",encoding="utf-8")
         rec.update(status="archived",content_type=ctype,bytes=len(data),sha256=sha(data),
                    extracted_chars=len(body),archive_html="html/"+name+".html",archive_text="text/"+name+".txt")
-        upd=re.search(r"Diperbarui\\s+[^\\n]+",body,re.I)
+        upd=re.search(r"Diperbarui\s+[^\n]+",body,re.I)
         if upd: rec["updated_date_text"]=upd.group(0)
     except Exception as exc:
         rec.update(status="blocked",error=repr(exc))
