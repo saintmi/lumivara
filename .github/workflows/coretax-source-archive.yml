@@ -28,9 +28,12 @@ jobs:
           sudo apt-get install -y poppler-utils
 
       - name: Acquire official DJP PDFs and Coretaxpedia HTML
+        id: collect
+        continue-on-error: true
         run: python3 scripts/coretax/collect_official_sources.py
 
-      - name: Upload acquisition artifact
+      - name: Upload acquisition artifact (including failure diagnostics)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coretax-official-source-archive
@@ -42,6 +45,7 @@ jobs:
           retention-days: 90
 
       - name: Publish durable GitHub release archive
+        if: steps.collect.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
