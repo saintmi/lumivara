@@ -6179,3 +6179,37 @@ At minimum, test:
 - No production Neon mutation, Vercel inspection/deployment, live tax submission or financial posting was performed.
 
 **Release verdict: NOT FINAL-ACCEPTED.** Migration 0024 and test 025 must first pass exact-main CI. Legal binaries, article-level amendment map, full-text substantive case law, legally reviewed worked scenarios, valid 300-question benchmark and live Gemini acceptance remain open.
+
+
+## TAX INTELLIGENCE EXECUTION CORRECTION — exact main verification (2026-12-31)
+
+This section supersedes earlier statements in this roadmap that described retrieval as lexical-only or stated that hybrid retrieval was still unimplemented. Historical entries remain preserved as historical evidence; this section is the current status.
+
+### Exact-main CI and retrieval
+
+- Verified current source SHA before this documentation update: `a6194408c6770c259bfb50b6e9505a20320fa1b9`.
+- App CI #1195: **PASS** on that SHA — https://github.com/saintmi/lumivara/actions/runs/52868324758.
+- Synthetic backup/restore #340: **PASS** on the same SHA — https://github.com/saintmi/lumivara/actions/runs/52868324710.
+- Migration `0024_knowledge_hybrid_retrieval.sql` and SQL test `025_knowledge_hybrid_retrieval.sql` are present on main. The engine combines PostgreSQL full-text rank with pg_trgm similarity/word-similarity ranking and preserves division scoping, current active version, effective-date filtering and SECURITY INVOKER.
+- Correct classification: **lexical + fuzzy-trigram hybrid retrieval**. This is not embedding-based semantic retrieval. No embedding provider, vector storage, pgvector index or semantic retrieval benchmark has been implemented or accepted.
+- The README was corrected to remove a stale contradictory paragraph that said hybrid retrieval was absent.
+
+### Official legal-source acquisition — evidence boundary
+
+- Official BPK records were rechecked for UU 7/2021, UU 6/2023, PP 55/2022, PP 20/2026, PMK 81/2024, PMK 1/2026 and PMK 71/2026. Official records provide source locators and metadata, including effective dates where explicitly stated.
+- Examples verified from official BPK metadata: UU 7/2021 official PDF locator; UU 6/2023 promulgated/effective 31 March 2023; PP 20/2026 promulgated/effective 22 April 2026 and amends PP 55/2022; PMK 1/2026 effective 22 January 2026 and amends PMK 81/2024; PMK 71/2026 effective 2 October 2026 and amends PMK 118/2024.
+- Direct binary download attempts for BPK-hosted PDFs failed in this execution environment. Therefore **no canonical binary was archived, no byte-size or SHA-256 checksum was created, and no source is promoted to binary-archived status**. Official metadata verification must not be confused with naskah acquisition.
+- The source registry still contains 30 records; the case index contains 9 references; legal seed chunks remain 9 provisional chunks from two source IDs. Full signed judgments archived/checksummed remain 0.
+
+### Remaining work and execution gates
+
+1. Acquire official UU, amendment, PP, PMK and PER source binaries using an environment with permitted download access; store originals immutably with retrieval timestamp, original filename, media type, byte size and SHA-256. Do not substitute secondary consolidations.
+2. Extract all relevant Pasal/ayat/huruf/lampiran and explanation/transitional provisions. Build paragraph-level amendment/repeal overlays with effective-from/effective-to dates and links to the exact source binary page.
+3. Obtain full signed substantive tax decisions, including complete facts, reasoning, legal ratio and disposition. Keep press releases, case digests and MA legal-rule compilations in separate source classes.
+4. Convert the 20 synthetic seeds into worked solutions only after primary-source article mapping. Each answer must show missing facts, applicable period, legal locator, assumptions, reproducible arithmetic, deadlines, exceptions/counterarguments, evidence checklist and independent legal review. No invented taxpayer facts or rates.
+5. Keep the 300-question file as retrieval targets until source readiness is satisfied. Then create separately reviewed gold answers and run Recall@k/MRR/nDCG, citation entailment, temporal validity, entity isolation and abstention tests. Do not claim benchmark completion from question count alone.
+6. Extend retrieval to true semantic/vector search only after selecting and documenting an embedding model, privacy/cost controls, vector schema/index, division/legal-entity filters, citation lineage and offline evaluation. Current pg_trgm hybrid remains a lexical baseline.
+7. Live Gemini smoke remains blocked on Owner-controlled repository secret setup and explicit manual dispatch. No key was read or changed, and no live API call was made in this execution.
+8. No production Neon migration/ingestion, production posting, Vercel inspection/deployment or secret mutation was performed.
+
+**Release decision: NOT FINAL-ACCEPTED / NOT PRODUCTION-READY.** The latest exact-main App CI and synthetic backup/restore pass; legal source acquisition, article-level temporal corpus, full-text case law, reviewed worked solutions, gold benchmark, true semantic retrieval and live Gemini acceptance remain open.
