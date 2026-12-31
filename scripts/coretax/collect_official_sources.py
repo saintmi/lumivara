@@ -19,7 +19,7 @@ def clean_url(url: str) -> str:
     p = urlsplit(url)
     return urlunsplit((p.scheme or "https", p.netloc.lower(), p.path.rstrip("/") or "/", "", ""))
 
-def fetch(url: str, timeout: int = 45) -> tuple[bytes, str]:
+def fetch(url: str, timeout: int = 20) -> tuple[bytes, str]:
     req = Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/pdf,*/*"})
     with urlopen(req, timeout=timeout) as res:
         data = res.read()
@@ -113,7 +113,8 @@ for url,src in manuals.items():
         rec.update(status="blocked",error=repr(e))
         manifest["errors"].append({"url":url,"error":repr(e)})
     manifest["pdfs"].append(rec)
-    time.sleep(0.15)
+    (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    time.sleep(0.1)
 
 for url,src in faq_sources.items():
     rec={"source_id":src.get("source_id"),"title":src.get("title"),"url":url,"retrieved_at":datetime.now(timezone.utc).isoformat()}
@@ -133,7 +134,8 @@ for url,src in faq_sources.items():
         rec.update(status="blocked",error=repr(e))
         manifest["errors"].append({"url":url,"error":repr(e)})
     manifest["html_pages"].append(rec)
-    time.sleep(0.12)
+    (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    time.sleep(0.1)
 
 manifest["pdf_archived_count"]=sum(x["status"]=="archived" for x in manifest["pdfs"])
 manifest["pdf_blocked_count"]=sum(x["status"]=="blocked" for x in manifest["pdfs"])
