@@ -16,7 +16,7 @@ Run date: 2026-12-31. Corpus currently on `main`.
 | Coretaxpedia FAQ subset | 10 | 10/10 (1.00) | 0.667 | 10/10 |
 | Combined | 23 | 23/23 (1.00) | 0.855 | 23/23 |
 
-FAQ MRR is 0.667 because the expected chunk was first for six queries, second for four? (rank distribution recorded in the execution output); all expected chunks were nevertheless within top three. The annual-manual set ranked expected chunks first.
+FAQ MRR is 0.667 (expected chunk rank distribution: first for 4 queries, second for 4, third for 2); all expected chunks were within top three. The annual-manual set ranked expected chunks first.
 
 ## Method and limitations
 
