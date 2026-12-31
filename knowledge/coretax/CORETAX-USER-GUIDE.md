@@ -334,3 +334,32 @@ Lihat `source-catalog.json` untuk daftar terstruktur. Sumber jangkar:
 - PMK 81/2024 jo. PMK 1/2026 (legal framework): https://jdih.kemenkeu.go.id/dok/pmk-81-tahun-2024
 
 **Catatan snapshot:** portal Coretaxpedia dan halaman Kenali Coretax menyatakan informasi dapat berubah mengikuti ketentuan dan penyempurnaan sistem. Jadwalkan pemeriksaan sumber berkala; jangan memperlakukan snapshot ini sebagai UI yang tidak berubah.
+
+
+## 13. FAQ operasional tambahan yang sudah ditautkan ke sumber resmi
+
+Bagian ini memperluas panduan awal dengan topik FAQ individual yang sudah ditemukan dan ditinjau dari cuplikan halaman resmi DJP. Ini belum menggantikan capture halaman lengkap.
+
+### Akses, aktivasi dan keamanan
+- Pengguna yang sudah memiliki NPWP tetapi belum memiliki akun DJP Online mengikuti aktivasi akun; alur resmi yang ditinjau mencakup pencarian NPWP, verifikasi foto, detail kontak dan OTP.
+- Jika email/nomor telepon lama tidak diketahui, FAQ 16 April 2026 menjelaskan proses permintaan akses digital untuk memperbarui detail kontak. Jangan meminta OTP atau foto identitas melalui AI.
+- FAQ pertama kali akses (2 Oktober 2025) menyebut perubahan password untuk pengguna DJP Online, aktivasi bagi pengguna baru, pembuatan kode otorisasi/sertifikat elektronik untuk OP dan verifikasi dua langkah.
+- Error `invalid_grant` (2 Oktober 2025) dijelaskan sebagai indikasi proses penerbitan akun/aktivasi yang tidak sempurna. Gunakan prosedur pemulihan resmi dan eskalasi bila berulang; jangan mengulang tindakan sensitif tanpa memeriksa status akun.
+
+### PIC, delegasi dan role
+- PIC pusat adalah perwakilan yang ditunjuk dan tercantum sebagai pihak terkait; FAQ menekankan penunjukan harus didukung kewenangan dan bukti tertulis.
+- PIC dapat memberikan role drafter/signer sesuai tugas. Gunakan least privilege dan cabut role saat tugas berakhir.
+- Error permissions 96/99/225 atau menu hilang dapat terkait role yang belum diberikan. Periksa role yang diperlukan; jangan mengatasi masalah dengan memberikan akses penuh.
+- Jika impersonate gagal, periksa relasi pihak terkait/DUK, status akun badan dan penunjukan wakil. Panduan tersebut bertanggal 2025 sehingga perlu dicocokkan dengan UI terbaru.
+
+### Faktur, XML dan SPT
+- FAQ DJP menyebut tiga skema pembuatan e-Faktur: key-in, XML massal, dan PJAP terhubung.
+- FAQ langkah XML yang diperbarui 27 November 2026 memuat template Excel, sheet Faktur/DetailFaktur, converter, impor, upload dan konfirmasi tanda tangan. Ikuti versi template terbaru dan jangan membulatkan angka secara manual.
+- FAQ SPT PPh 21/26 memuat pemilihan periode/tahun, normal/pembetulan, posting, pemeriksaan konsep, Bayar dan Lapor serta tanda tangan.
+- FAQ SPT PPN bertanggal 25 September 2025 menyebut draf otomatis tanggal 1 bulan berikutnya. Perlakukan sebagai petunjuk bertanggal, bukan jaminan perilaku sistem terkini.
+
+### TAM dan deposit
+- FAQ buku besar menjelaskan debit/kredit kumulatif dan sisa hak/kewajiban. Cocokkan transaksi, tanggal, masa, dokumen dan mutasi.
+- FAQ auto-alokasi menyatakan deposit tidak otomatis mengurangi debit tersisa; penggunaan memerlukan pembayaran SPT atau PBK.
+- FAQ kode billing deposit (8 Januari 2026) menyatakan masa/tahun mengikuti tanggal sistem, saldo dapat dipakai lintas tahun, dan alokasi FIFO. Periksa kembali panduan yang berlaku untuk tanggal transaksi.
+
