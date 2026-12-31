@@ -156,6 +156,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/024_knowledge_legal_entity_integrity.sql
       - name: Verify hybrid lexical and fuzzy retrieval
         run: psql -v ON_ERROR_STOP=1 -f db/tests/025_knowledge_hybrid_retrieval.sql
+      - name: Verify Coretax RAG provenance, effective date and legal-entity isolation
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/026_coretax_rag_acceptance.sql
       - name: Verify owner identity cleanup (no invented identity)
         run: psql -v ON_ERROR_STOP=1 -f db/tests/019_core_owner_identity_cleanup.sql
       - name: Verify MFA database privilege boundaries
