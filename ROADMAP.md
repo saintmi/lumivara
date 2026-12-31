@@ -6536,3 +6536,33 @@ Wave 3 evidence is now reflected in repository artifacts:
 
 ### Session acceptance rule
 At session close, publish a gap report with completed work and exact commit SHA; tests/workflows and exact result URLs; partial/blocked work with evidence; remaining dependency and owner action; production safety boundary. Never use complete for an item whose acceptance evidence is missing.
+
+
+## CORETAX PARALLEL MARATHON — SESSION EXECUTION EVIDENCE (2026-12-31)
+
+### Integrated changes on main
+- Roadmap consolidated into the seven workstreams W1–W7 and acceptance thresholds: commit `1283c960f65ab3103658782647fe9cd3fc624ff7`.
+- Added bounded Gemini evaluation runner `scripts/coretax/evaluate_gemini.py`: commit `3d29cc2be1b2dc1f5679cabeff2dd1a65c9fbba0`.
+- Added manual-only GitHub Actions workflow `.github/workflows/coretax-gemini-evaluation.yml`: commit `6cfc8e0555ca673916360f4235470133e37893f3`. The workflow uses the existing GEMINI_API_KEY repository secret by reference only; no secret value was read or exposed.
+- Added archive byte/hash/page validation script `scripts/coretax/validate_archive_manifest.py`: commit `f32dff699b9f209460bc15bc713b98186089a655`.
+- Added archive validator step to the existing source archive workflow: commit `eb9085b3a7f904f8f7468070031b95bfd2d16179`.
+- Updated source acquisition runbook with archive validation and Gemini run instructions: commit `7bb96b479b54beb754c5f2665966e90557199600`.
+
+### Verification performed in this session
+- Read the authoritative roadmap, ingestion manifest, source-acquisition runbook, collector and current archive workflow from main before editing.
+- Confirmed both GitHub Actions workflows exist and are enabled:
+  - Coretax official source archive workflow ID 475087324.
+  - Coretax Gemini evaluation workflow ID 475180695.
+- Confirmed the current repository secret name from the Owner's screenshot; secret value remains inaccessible and was not queried.
+- All listed changes were committed to the existing main branch; no branch was created.
+- Workflow run histories could not be queried through the available GitHub connection in this session. No Gemini API request was run, and no latest archive artifact/manifest was inspected. Therefore no new workflow PASS is claimed for these changes.
+- No production NeonDB access/write, migration, deployment, taxpayer operation or secret mutation was performed.
+
+### Session verdict
+- Roadmap consolidation: **COMMITTED**.
+- Gemini harness/workflow: **IMPLEMENTED; EXECUTION PENDING**.
+- Archive integrity validator: **IMPLEMENTED; EXECUTION PENDING**.
+- Source archive acquisition: **USER-REPORTED PASS for a prior/latest run; exact run/artifact evidence not independently inspected in this session**.
+- Full source acquisition, complete FAQ crawl, all-page extraction/image audit, full legal corpus, reviewed 50–100 gold answers, blind retrieval/citation evaluation, substantive 50–200 case suite and disposable pgvector integration: **OPEN / PARTIAL**.
+- Production integration: **NOT AUTHORIZED**.
+
