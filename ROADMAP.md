@@ -7118,3 +7118,10 @@ Required next actions, in order:
 5. **Coretax and dependency evidence:** retain unresolved official-source corpus gaps and reproducible-lock/SBOM follow-up from the gap register.
 
 **Verdict:** code and disposable PostgreSQL 18 acceptance remain green on exact main SHA; production recovery, migration, deployment and live UAT are NOT ACCEPTED. Preserve the single-main-branch rule and do not invent completion evidence.
+
+
+### Production catalog read-back — 2027-01-01 (read-only)
+- Read-only Neon transaction confirmed `core.schema_migrations` contains exactly 13 records: `0001`–`0013`. No `finance`, `tax`, or `knowledge` schema currently exists.
+- Server version: PostgreSQL `18.7 (70668ff2)`.
+- Current WAL LSN at read-back: `0/2ABDA08`; replacement snapshot LSN: `0/2ABD910`. The current LSN is slightly ahead of the snapshot LSN, so the snapshot must not be described as a byte-for-byte current database export or independent pg_dump. Reconfirm LSN/consistency immediately before any migration.
+- This was a read-only catalog check; no production DDL, DML, migration, role change or application deployment was executed.
