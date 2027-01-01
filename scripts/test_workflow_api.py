@@ -14,8 +14,10 @@ from api.workflows import (
 required = {
     ("POST", "/v1/{division}/purchase-orders"),
     ("POST", "/v1/{division}/purchase-orders/{po_id}/submit"),
+    ("POST", "/v1/{division}/purchase-orders/{po_id}/cancel"),
     ("POST", "/v1/{division}/grn-staging"),
     ("POST", "/v1/{division}/grn-staging/{grn_id}/submit"),
+    ("POST", "/v1/{division}/grn-staging/{grn_id}/cancel"),
     ("POST", "/v1/{division}/inventory/batches"),
     ("POST", "/v1/{division}/inventory/serials"),
     ("POST", "/v1/{division}/inventory/qc-inspections"),
@@ -35,6 +37,7 @@ required = {
     ("POST", "/v1/{division}/sales-orders/{order_id}/status"),
     ("POST", "/v1/{division}/picklists"),
     ("POST", "/v1/{division}/picklists/{picklist_id}/reserve"),
+    ("POST", "/v1/{division}/picklists/{picklist_id}/cancel"),
     ("PATCH", "/v1/{division}/picklists/{picklist_id}/lines/{line_id}"),
     ("POST", "/v1/{division}/delivery-runs"),
     ("POST", "/v1/{division}/delivery-runs/{run_id}/dispatch"),

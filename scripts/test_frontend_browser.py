@@ -329,7 +329,7 @@ def main() -> None:
             assert page.locator('[data-page="imports"]').is_visible()
 
             # Every Supplier Alkes operation must render without a raw JSON editor or unresolved lookup.
-            for operation_index in range(27):
+            for operation_index in range(30):
                 page.select_option("#tx-operation", index=operation_index)
                 page.wait_for_function(
                     "document.getElementById('tx-form').dataset.ready === 'true'"

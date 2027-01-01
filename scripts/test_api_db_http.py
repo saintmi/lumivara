@@ -306,6 +306,22 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 """,
                 (self.division_id, batch_product["id"], warehouse["id"], f"CI-BATCH-{suffix}"),
             ).fetchone()
+        # Quality control applies to a submitted receipt: submit the fixture
+        # purchase order and GRN before the API inspects its lines.
+        with connect_test_db(self.dsn, row_factory=dict_row) as conn:
+            conn.execute(
+                "UPDATE alkes.purchase_orders SET status='submitted',submitted_at=now() WHERE id=%s",
+                (purchase_order["id"],),
+            )
+            conn.execute(
+                """
+                UPDATE alkes.grn_staging
+                SET status='submitted',submitted_at=now(),
+                    delivery_note_object_key=%s,delivery_note_sha256=%s
+                WHERE id=%s
+                """,
+                (f"ci/evidence/{suffix}.pdf", "a" * 64, grn["id"]),
+            )
         initial_qc = self.client.post(
             f"/v1/{DIVISION}/inventory/qc-inspections",
             json={
@@ -545,6 +561,31 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
         )
         self.assertEqual(rejected_submit.status_code, 409, rejected_submit.text)
 
+        # Receiving above the open ordered quantity is rejected, so the
+        # rejected draft is withdrawn through its cancellation route first.
+        over_receipt = self.client.post(
+            f"/v1/{DIVISION}/grn-staging",
+            json={
+                "grn_number": f"HTTP-LIFE-GRN-OVER-{suffix}",
+                "purchase_order_id": po_id,
+                "lines": [
+                    {
+                        "purchase_order_line_id": str(po_line["id"]),
+                        "received_qty": 2,
+                        "serial_numbers": [],
+                    }
+                ],
+            },
+            headers={"Idempotency-Key": f"HTTP-LIFE-GRN-OVER-{suffix}"},
+        )
+        self.assertEqual(over_receipt.status_code, 422, over_receipt.text)
+        cancelled_grn = self.client.post(
+            f"/v1/{DIVISION}/grn-staging/{staged_without_evidence.json()['id']}/cancel",
+            headers={"Idempotency-Key": f"HTTP-LIFE-GRN-CANCEL-{suffix}"},
+        )
+        self.assertEqual(cancelled_grn.status_code, 200, cancelled_grn.text)
+        self.assertEqual(cancelled_grn.json()["status"], "cancelled")
+
         staged_with_evidence = self.client.post(
             f"/v1/{DIVISION}/grn-staging",
             json={
@@ -585,7 +626,7 @@ class SalesOrderHttpDatabaseTests(unittest.TestCase):
                 "SELECT count(*) AS n FROM alkes.inventory_ledger WHERE division_id=%s",
                 (self.division_id,),
             ).fetchone()["n"]
-        self.assertEqual([row["status"] for row in statuses], ["draft", "submitted"])
+        self.assertEqual([row["status"] for row in statuses], ["cancelled", "submitted"])
         self.assertEqual(
             ledger_after, ledger_before, "GRN staging/submission must not post inventory"
         )
