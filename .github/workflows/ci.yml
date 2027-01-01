@@ -155,7 +155,7 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 24
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 25
           table_count="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration','auth','finance','tax','knowledge') AND table_type='BASE TABLE';")"
           test "$table_count" -ge 49
       - name: Verify Owner membership and authorization role
@@ -182,6 +182,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/025_knowledge_hybrid_retrieval.sql
       - name: Verify Coretax RAG provenance, effective date and legal-entity isolation
         run: psql -v ON_ERROR_STOP=1 -f db/tests/026_coretax_rag_acceptance.sql
+      - name: Verify Owner TOTP replay protection and database privileges
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/027_owner_totp_replay_protection.sql
       - name: Verify owner identity cleanup (no invented identity)
         run: psql -v ON_ERROR_STOP=1 -f db/tests/019_core_owner_identity_cleanup.sql
       - name: Verify MFA database privilege boundaries
