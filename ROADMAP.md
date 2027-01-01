@@ -7247,3 +7247,14 @@ The subsequent commits in this section only record the verified closeout evidenc
 - CI success does not prove live production login, email delivery, MFA acceptance, production migration, production restore or business UAT.
 - Legal identity, tax IDs/rates, COA mapping and opening balances remain Owner-configured and must not be invented or treated as blockers for unrelated engineering.
 - Keep the single Neon production `main` branch, internal two-entity model, free recurring-cost constraint, native finance/tax engine, and retired `lumivara-api` exclusion unchanged.
+
+
+## EXECUTION CHECKPOINT — 2027-01-01 (GitHub main)
+
+- Current verified main HEAD after roadmap audit update: `5ab0c170797feedbead38f637553cfe21708f38a`.
+- App CI #1424, run `53131980785`: **SUCCESS**. Both `package-and-static` and `postgresql-18-migrations` completed successfully; 25 and 38 listed steps respectively (including setup/teardown). This validates the roadmap checkpoint SHA only, not the unlanded M0 implementation commits.
+- Backup/restore smoke #569, run `53131980897`: **SUCCESS**.
+- M0 remains **BLOCKED — NOT LANDED**. The supplied four-commit series has parent `cbcfaae2863c3e5564a11130d7c67612320defcd`, while current main is its descendant `5ab0c170797feedbead38f637553cfe21708f38a`. The bundle is thin and requires the base commit object; this runtime cannot fetch Git objects directly. No partial implementation was written, no branch/PR was created, and no force update was attempted.
+- M1–M3 source changes described in the landing package remain pending integration and must not be reported as implemented on GitHub main until exact source and commit graph are present.
+- Next action: rebase/apply the complete four-patch series against current main using a Git-aware write path, resolving the roadmap patch against this authoritative file; then push only a verified fast-forward and run both workflows on that exact SHA.
+- Production Neon and Vercel remain untouched.
