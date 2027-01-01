@@ -7166,9 +7166,11 @@ This decision supersedes earlier roadmap text that treated both Vercel projects 
 
 ## W1–W3 ENGINEERING CLOSEOUT — 2027-01-01
 
-**Current main:** `6b2367fe1541dbee3ee2645b8b90a76cd88c8910`.
+**Current main (roadmap closeout commit):** `6ed2664df82ef3b9d683a2c4bac62127efd22533`.
 
-**Verdict:** W1 Database & Accounting, W2 Identity/MFA, and W3 Authorization/Data Isolation are **CLOSED for source implementation and automated acceptance** on this exact SHA. This is not a claim that production migrations, live Owner UAT, or Production deployment have occurred.
+**Code SHA covered by App CI #1420:** `6b2367fe1541dbee3ee2645b8b90a76cd88c8910`.
+
+**Verdict:** W1 Database & Accounting, W2 Identity/MFA, and W3 Authorization/Data Isolation are **CLOSED for source implementation and automated acceptance** on the code SHA above. The current roadmap commit only records that evidence; it contains no application-code change. This is not a claim that production migrations, live Owner UAT, or Production deployment have occurred.
 
 ### W1 — Database & Accounting: ACCEPTED
 
