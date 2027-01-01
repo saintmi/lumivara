@@ -7067,3 +7067,31 @@ Parallelize independent inspection, test design and non-conflicting implementati
 7. Re-run exact-SHA CI after any code changes and verify exact deployment SHA after separately approved release.
 
 **Release verdict:** CI on audited SHA `ff5f2e3...` is green (App #1397 and synthetic backup/restore #542). This is a strong code/clean-database validation checkpoint, not production acceptance. Production deployment identity, live Owner authentication/MFA, production schema parity, complete operational UAT, accounting/tax signoff and independent backup/restore remain open. No production data, schema or deployment was changed in this audit.
+
+
+## PRODUCTION MIGRATION APPROVAL — PREFLIGHT RESULT (2027-01-01)
+
+**Owner decision:** production migration to Neon project `lumivara-standalone`, sole branch `main`, approved conditionally after preflight and backup. Vercel production deployment remains **REVIEW ONLY / NOT AUTHORIZED**. No deployment or Vercel configuration change is permitted.
+
+### Verified preflight
+
+- Production branch inventory still contains exactly one branch, `main` (PostgreSQL 18). No branch was created.
+- Production migration ledger contains `0001`–`0013` only; pending repository migrations are `0014`–`0024` (11 migrations).
+- Canonical Owner `koenbroto@gmail.com` exists, is active, has the expected auth subject, and retains Owner membership in both `supplier_alkes` and `cadas`. Migration 0018's guard matches the live identity.
+- The production database has no `finance`, `tax`, or `knowledge` tables/schemas yet. Migration 0014–0024 content was inspected from `main`; no production migration has been run.
+- The existing manual snapshot `lumivara-main-pre-marathon-2026-12-27` is dated 2026-12-26T23:42:10Z and expires 2027-01-26T00:00:00Z. Current WAL LSN readback is `0/2A8FD78`, while snapshot LSN is `0/216BEA8`; therefore the snapshot predates subsequent database writes and is not a current pre-migration recovery point.
+- Attempt to create a fresh snapshot was rejected by Neon with `snapshots limit exceeded`. Automatic snapshot schedule is empty. No independent encrypted backup/restore target is currently evidenced.
+- The migration runner's supported prepare/apply flow creates a temporary Neon branch. This is incompatible with the owner's one-branch-only production rule; no temporary branch was created and that flow was not invoked.
+
+### Gate decision
+
+**MIGRATION BLOCKED — DO NOT APPLY 0014–0024 YET.** The owner's conditional approval is recorded, but its backup/preflight condition is not satisfied. Do not use the stale 2026-12-26 snapshot as though it captures the current production state. Do not delete the existing snapshot to make quota room. Do not create temporary branches.
+
+Required next actions, in order:
+1. Resolve Neon snapshot quota without deleting the only existing recovery point, or arrange an approved independent encrypted backup/export with a verifiable restore procedure.
+2. Verify the backup is current and recoverable; record timestamp, LSN/consistency point, retention and restore evidence.
+3. Preserve the one-branch production rule. Use a migration execution method that does not create a persistent or temporary production-project branch, or obtain a separate explicit owner decision if a temporary branch is unavoidable.
+4. Re-run immediate preflight and confirm the canonical Owner, memberships, migration ledger, checksums, role grants and data-integrity checks.
+5. Only then apply the complete ordered migration set 0014–0024 and verify schema, constraints, RLS, privileges and readiness.
+
+**Deployment decision:** Vercel production remains untouched and unauthorized. Continue read-only diagnosis of canceled deployments and ignored-build-step configuration; do not promote or deploy.
