@@ -7330,3 +7330,21 @@ This checkpoint supersedes older statements in this roadmap that say the Operati
 - The separate Vercel project `lumivara-api` is retired/obsolete under the serverless architecture decision and is excluded from the completion path. Its canceled/ignored-build deployment records are not an active release blocker and must not trigger more investigation or configuration work.
 - The active Vercel production project is `lumivara-erp`. Its deployment `dpl_Bi8ZtqWBAkEXfTJHR5NA2327b4oE` is **READY** on implementation commit `96822cb69a41fcc0d20fdd06b412c09bfc6c6258`. Build logs show successful clone, dependency install, Python bytecode compilation, build completion and deployment completion.
 - Therefore the prior follow-up item to inspect/retry `lumivara-api` is withdrawn. Remaining release acceptance concerns the active `lumivara-erp` deployment and the separate production database authorization/migration boundary only.
+
+## PRODUCTION ACCEPTANCE CHECKPOINT — 2027-01-02 (live smoke and database gate)
+
+- Latest source commits on `main`: UI copy correction `67e8ccd55f08653f4b048aff74a91eec472689c8`; static test contract correction `03d320aa3777280af923f7bcd601aa4d2ce55f1f`. The latter supersedes the intermediate UI commit whose static assertion expected the old, inaccurate Finance copy.
+- The updated frontend now states that Finance API and CI acceptance exist while production database activation is pending migrations. The static test was updated to assert this truthful state.
+- App CI #1444, run `53166022143`, is running on `03d320aa3777280af923f7bcd601aa4d2ce55f1f`; backup/restore smoke #589, run `53166022157`, is also running. Do not infer PASS until both complete.
+- Active Vercel project is `lumivara-erp`; its current production deployment is READY on implementation SHA `96822cb69a41fcc0d20fdd06b412c09bfc6c6258`. Build logs confirm successful build and deployment. The separate `lumivara-api` Vercel project is retired and remains excluded.
+- Live smoke on the active production URL returned `GET /` **200** and `GET /healthz` **200**. `GET /readyz` returned **503** with `Database readiness checks failed`; this is a genuine production blocker, not a Vercel build failure.
+- Read-only Neon inspection confirms the sole production branch is `main` (PostgreSQL 18) and `core.schema_migrations` currently ends at `0013_security_privilege_boundaries`. Finance, tax and knowledge schema objects from migrations 0014–0026 are absent. The migration 0018 Owner guard precondition was verified true (canonical Owner active with both required division memberships); no personal identity data is repeated here.
+- A manual Neon snapshot already exists: `lumivara-main-pre-migration-0014-0024-2027-01-01` (snapshot `snap-divine-union-biufvkr1`). A request for a fresh pre-migration snapshot was rejected by Neon with `snapshots limit exceeded`. The existing snapshot predates subsequent WAL activity, so it is not treated as a current rollback point.
+- **Production migration gate: BLOCKED — NO FRESH BACKUP CAPACITY.** No production SQL migration was executed, no production data was changed, and the existing snapshot was not deleted. Applying migrations 0014–0026 without a current recovery point would be unsafe. Do not claim production readiness while `/readyz` is 503.
+- No branch was created. The single production Neon `main` branch remains unchanged.
+
+### Immediate continuation
+1. Allow CI #1444 and backup smoke #589 to finish; resolve any failure on the existing `main` and rerun against the resulting exact SHA.
+2. Obtain a fresh recoverable production backup/snapshot through available Neon capacity, without deleting the only existing snapshot.
+3. Apply ordered migrations 0014–0026 to the existing production `main` only after the fresh backup is verified; then verify migration ledger, role privileges, RLS and `/readyz`.
+4. Rebuild the active `lumivara-erp` production deployment from the accepted SHA and repeat `/`, `/healthz`, `/readyz`, authentication and read-only division/Finance smoke tests. No live journal posting or tax submission during smoke.
