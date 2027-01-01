@@ -7459,3 +7459,94 @@ This checkpoint supersedes earlier workflow status entries for the latest accept
 | Production migration ledger source provenance | **OPEN — no unsafe checksum rewrite** |
 | Real production authenticated Owner/MFA and Alkes/CADAS UAT | **OPEN — secure live session evidence required** |
 | Full production business acceptance | **NOT YET ACCEPTED** |
+
+
+## PRODUCTION UI AUDIT & INTEGRATED COMPLETION MARATHON — 2027-01-02
+
+**Scope and authority.** This section records the latest user-visible application audit and is binding for the next implementation cycle. It is part of this file, not a parallel plan. All changes remain on the existing `main` branch. The serverless architecture and the exclusion of the obsolete `lumivara-api` remain unchanged. No production sample identities, tax data, opening balances, COA, inventory, or transactions may be fabricated.
+
+### 1. Verified production baseline at this update
+
+- Latest UI correction commit: `fde0ec0c1db3d15b04ee8f3ae247d8e0ace3299b`, message `fix(ui): correct production finance migration status`.
+- Vercel project `lumivara-erp`, deployment `dpl_D1Loncx3nUoCM4j5c1pjurWob2UD`, source branch `main`, exact source SHA above: **READY / Production**.
+- Production aliases include `lumivara-erp.vercel.app`.
+- Finance UI copy now correctly states that production database migrations are applied through `0026`; operational posting remains gated on valid legal-entity, COA, fiscal-period, account-mapping and bank-account configuration plus authenticated UAT. It explicitly prohibits automatic sample data.
+- GitHub push CI for this SHA: Lumivara App CI #1452 (run `53175850264`) was **IN_PROGRESS** at this audit; backup/restore smoke test #597 (run `53175850235`) was **SUCCESS**. Do not mark App CI passed until its final conclusion is fetched.
+- Earlier exact-SHA App CI #1450 and backup/restore #595 were successful on the previous source SHA; those results are historical and do not replace CI for `fde0ec0`.
+- Production migration ledger and database baseline are 0001–0026; the production readiness and health checks previously returned HTTP 200. This does not prove authenticated workflows.
+- The production migration checksum/provenance issue remains **OPEN**: rows 0014–0026 have `recorded-by-ci` rather than verified source SHA-256 values. Do not overwrite them with calculated source hashes until exact source-to-production execution equivalence is established, especially for migration 0014.
+- Positive authenticated production UAT remains **NOT VERIFIED** for Supplier Alkes, CADAS, Owner read-only and Owner MFA. Missing-token 401 checks prove only that protected routes reject unauthenticated requests.
+- No real legal/tax configuration, chart of accounts, opening balances, live financial transactions or test identities were added to production.
+
+### 2. User-visible menu audit — required implementation scope
+
+The Owner's latest live application review identified that the top-level pages and notifications are not yet a complete, dependable operational ERP. The following findings are the baseline; do not downgrade them to cosmetic wording tasks.
+
+| Menu / area | Observed state | Required completion |
+|---|---|---|
+| Ringkasan | API online, but Supplier Alkes and CADAS operational data not loaded | Auth-aware dashboard cards; real API-backed counts and recent activity; clear loading, empty, unauthorized, error and retry states |
+| Supplier Alkes — master pemasok/pelanggan | Catalog API available; login required | Working list, detail, create/edit where authorized, validation, search/filter/pagination, audit trail and division/entity scope |
+| Supplier Alkes — produk/harga | Catalog API available; login required | Working product and price screens, effective dates, validation, history and permissions |
+| Pengadaan & penerimaan | Workflow API partial | Complete purchase request/order, approval, receiving, discrepancy, QC/quarantine and stock handoff lifecycle |
+| Penjualan & distribusi | Endpoint coverage incomplete/partial | Quote/order, confirmation, allocation, pick/pack, delivery, proof of delivery, returns, stock reconciliation and finance handoff |
+| CADAS — siswa/wali | Catalog API available; login required | Usable student/guardian list and detail, enrollment links, validation, search and authorized CRUD |
+| CADAS — tutor/layanan | Catalog API available; login required | Tutor/service catalog, assignment and lifecycle screens, permissions and audit trail |
+| Kelas & pendaftaran | Workflow API partial | End-to-end class scheduling, enrollment, capacity, status, cancellation and billing/subledger evidence |
+| Sesi & kehadiran | Workflow API partial | Session scheduling, attendance, amendments, audit and links to enrollment/service delivery |
+| Peralatan & layanan | Partial foundations | Asset register, installation/commissioning, warranty, preventive maintenance, calibration, service orders, evidence and 360-degree history |
+| Keuangan | Stale migration warning corrected in `fde0ec0`; API foundations and CI tests exist | Remove stale claims everywhere; complete usable finance screens and API flows while preserving production posting gate until Owner configuration and UAT |
+| Dashboard Owner | Inspection/configuration/MFA controls present but live success not established | Reliable read-only division inspection, legal/tax configuration, MFA enrollment/recovery/step-up and safe error states, verified by authenticated UAT |
+| Authentication | Prior user-reported reset and email verification failures; password visibility requested | Fix and test sign-in, verification, resend, reset, expiry, single-use, throttling, session handling and show/hide toggle on every password field |
+
+### 3. Mandatory UI/API integration design
+
+1. **Every visible menu item must have a real destination and a complete state model.** Implement list, detail, create/edit where permitted, validation, loading, empty, error, retry and success states. If a capability is not implemented, label it explicitly as unavailable and disable misleading actions; never present a decorative/static page as a functioning module.
+2. **Use the existing serverless API in this repository.** Do not create or revive a separate backend deployment. Keep API contracts, route handlers, UI and tests integrated in this repository.
+3. **Connect module screens to typed, documented API contracts.** Each screen must call the correct resource and operation; render returned records; preserve server validation errors; prevent duplicate submissions; show stable record references; and refresh the affected list/detail after successful mutations.
+4. **Authorization is server-side.** Enforce authenticated identity, role, division, legal entity and resource ownership on every read and write. Client-side hidden buttons are not an authorization boundary. Cross-division and cross-legal-entity negative tests are mandatory.
+5. **Keep the generic transaction console as a controlled fallback, not as a substitute for module UX.** Module-specific workflows must have understandable task-oriented screens. Do not expose raw JSON as the only successful result or require users to understand backend operation names.
+6. **Notifications must be actionable and diagnostic.** Surface safe, human-readable messages with correlation/reference IDs where available. Distinguish 401/403/404/409/422/429/5xx, network failures and validation errors. Never expose stack traces, SQL, tokens or secrets.
+7. **Password visibility control is required on all password inputs**, including login, reset and confirmation. Use accessible show/hide controls, preserve input values, and default to hidden.
+8. **Do not silently fabricate master data.** Empty states should direct authorized users to configure real data. No sample entities, users, suppliers, students, accounts, tax identifiers, balances or transactions in production.
+
+### 4. Integrated marathon execution waves
+
+Work may proceed in parallel across independent files/workstreams, but shared files and migrations must be integrated serially. Commit directly to `main`; never create a branch.
+
+- **Wave A — exact baseline and CI closure:** fetch final App CI #1452 result and jobs; verify the deployed SHA, production `/readyz` and `/healthz`, and confirm the corrected finance copy in the deployed HTML. Record actual results, not assumptions.
+- **Wave B — frontend interaction and auth repair:** audit every menu link, button, form and event handler; fix dead navigation and JS exceptions; repair email verification/password reset flows; add accessible password visibility controls to every password field; add consistent loading/disabled/success/error behavior.
+- **Wave C — operational master-data UX:** complete Supplier Alkes and CADAS master-data list/detail/edit/create flows against existing APIs, including server-side validation, search/filter/pagination, reference lookups and audit visibility.
+- **Wave D — operational lifecycle workflows:** complete purchasing/receiving/QC, sales/distribution/returns, CADAS enrollment/classes/sessions/attendance, and equipment/service lifecycles. Each workflow must have a task-oriented UI, valid transition rules, idempotency, audit events and explicit permissions.
+- **Wave E — finance and Owner controls:** correct any remaining stale finance status; finish finance screens over the implemented accounting APIs; maintain a hard gate on posting until actual legal entities, COA, periods, mappings and bank accounts are configured by the Owner. Complete Owner inspection and MFA flows without bypassing step-up enforcement.
+- **Wave F — security and regression acceptance:** browser tests for all menus and auth flows; API positive/negative tests; PostgreSQL 18 migration/integration tests; division/entity isolation; idempotency/concurrency; secret scan, dependency audit, lint and formatting. Include empty-data and error-state tests.
+- **Wave G — production release verification:** deploy only the tested exact `main` SHA to `lumivara-erp`; verify production health/readiness, browser navigation, non-mutating authenticated reads and safe error states. Do not perform production writes or live financial postings without explicit authorization.
+- **Wave H — closeout and evidence:** update this roadmap with exact commit SHA, CI run IDs and conclusions, deployment ID, endpoint results, menu-by-menu acceptance verdicts and remaining owner-only configuration. No blanket “complete” label while any critical menu or authenticated UAT is unverified.
+
+### 5. Acceptance checklist and current verdict
+
+| Acceptance item | Current verdict | Evidence required to close |
+|---|---|---|
+| Production finance migration status copy | **DEPLOYED** | Exact SHA `fde0ec0`, Vercel deployment READY |
+| App CI for `fde0ec0` | **IN PROGRESS at audit time** | Final run #1452 conclusion and all required jobs successful |
+| Backup/restore CI smoke #597 | **PASS** | Synthetic CI test only; not production backup rehearsal |
+| Dashboard and all menu navigation | **NOT ACCEPTED** | Browser tests prove every visible control navigates and works |
+| Supplier Alkes complete workflows | **PARTIAL / NOT ACCEPTED** | Authenticated end-to-end tests for master, procurement, receiving, QC, sales and distribution |
+| CADAS complete workflows | **PARTIAL / NOT ACCEPTED** | Authenticated end-to-end tests for students/guardians, tutor/service, classes, enrollment, sessions and attendance |
+| Equipment and service lifecycle | **PARTIAL / NOT ACCEPTED** | Full lifecycle browser/API tests and evidence handling |
+| Finance | **API/DB foundations tested; production setup pending** | Module UI tests plus Owner-provided valid configuration and authorized UAT before posting |
+| Owner dashboard and MFA | **NOT VERIFIED IN PRODUCTION** | Owner-controlled authenticated UAT, MFA/recovery/step-up evidence |
+| Email verification and password reset | **USER-REPORTED FAILURE; NOT ACCEPTED** | Real delivery and end-to-end browser tests for expiry, single-use, throttling and successful login |
+| Password visibility toggle | **REQUIRED; NOT ACCEPTED** | Browser test on every password input |
+| Migration checksum provenance | **OPEN** | Reconcile ledger values with exact executed SQL provenance without fabricating hashes |
+| Production backup/restore rehearsal | **NOT EVIDENCED** | Independent encrypted backup and isolated restore with measured RPO/RTO |
+| Production authenticated division/entity isolation | **NOT VERIFIED** | Positive and negative UAT with authorized sessions; no secrets shared in chat |
+
+### 6. Safety and release constraints
+
+- No new branch; use existing `main` only.
+- Do not change the settled serverless architecture or revive `lumivara-api`.
+- Do not mutate production legal/tax identity, accounts, balances, stock, enrollment, or financial transactions as test fixtures.
+- Do not ask the Owner to paste passwords, OTPs, recovery codes, session tokens or secret keys into chat.
+- Do not claim production authentication, MFA, module completion or cross-entity isolation based solely on static UI, 401 responses, CI fixtures or Vercel READY.
+- Do not apply new production migrations or change production ledger provenance without the required source-equivalence proof, backup/recovery controls and explicit authorization.
+- Keep the roadmap as the sole authoritative progress record. Update this section after every material implementation wave with exact evidence and honest verdicts.
