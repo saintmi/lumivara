@@ -2,6 +2,27 @@
 
 # Lumivara API Endpoint Inventory
 
+## Current source snapshot — 2027-01-01 (main, migrations 0001–0026)
+
+This section supersedes every route count or "no finance/tax routes" statement below it. Those older sections are retained as historical checkpoints only.
+
+| Family | Router | Routes | Scope |
+|---|---|---|---|
+| Health | `api/main.py` | `GET /healthz`, `GET /readyz` | Public; `readyz` now also requires the `finance.accounting_mappings`, `bank_accounts`, `subledger_documents`, `subledger_lines`, `payments`, `payment_allocations` and `bank_statement_lines` relations with SELECT privilege. |
+| Identity / catalog / imports / Owner MFA / tax ask | `api/main.py` | 14 | Unchanged; Neon JWT verified once per request through `api/jwks.py` (one cached JWKS client per issuer, identity-provider outage → 503, never 401). |
+| Operational workflows | `api/workflows.py` | 58 | Procurement, GRN, inventory, QC, quarantine, FEFO, recalls, CADAS, sales, picklists, delivery, returns, equipment, reports, Owner legal-entity/tax configuration, knowledge, accounting reports, tax calculation. Added: `POST /purchase-orders/{id}/cancel`, `POST /grn-staging/{id}/cancel`, `POST /picklists/{id}/cancel`. |
+| Native accounting | `api/accounting.py` | 8 | Journals, opening balances, post, reverse, `POST /accounting/journals/{id}/void` (draft only), period close/reopen (Owner step-up), reconciliation. |
+| Finance subledger | `api/finance.py` | 23 | Account mappings, cash/bank accounts, AP/AR documents and lines, issue/cancel/void-issue/reverse, payments and reversal, allocations, bank statement lines, reconciliation match/unmatch and report, aging. |
+
+Behaviour corrections in this snapshot (each covered by an authenticated PostgreSQL 18 test):
+
+- `POST /picklists/{id}/reserve`, `PATCH /picklists/{id}/lines/{line_id}`, `POST /delivery-runs/{id}/dispatch` and `POST /delivery-runs/{id}/complete` wrote an `updated_at` column that does not exist on `distribution_picklists`, `distribution_picklist_lines` or `delivery_runs`; every call failed with 409. They now complete; dispatch stamps `departed_at` and requires a reserved picklist; complete records `recipient_name` (required by the database).
+- Pick quantities are cumulative (may only grow up to the allocation); reservation re-validates allocation against current stock; picklists require a confirmed sales order.
+- GRN lines may not exceed the open ordered quantity; stock receipts may not exceed the GRN line; QC requires a submitted GRN; GRN/PO cancellation is blocked once stock is booked.
+- Subledger journals (`entry_kind` `subledger_document` / `payment`) are voided or reversed only through `/finance/...` endpoints; `journal_entries.status` gained `voided`.
+- `POST /knowledge/ingest` stores the request digest for idempotency, so an identical replay returns the cached response instead of 409.
+
+
 Audit basis: GitHub `main` at commit `a90eca77eed063995c906df4ed6bcc1c97c6fce4` (2026-12-26). This document inventories routes declared by `api/index.py`, `api/main.py`, and `api/workflows.py`. It is a source-code inventory, not evidence of a live deployment or successful end-to-end execution.
 
 ## Runtime contract
