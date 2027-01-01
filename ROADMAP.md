@@ -7674,3 +7674,26 @@ The proposed .test identifiers are placeholders for a controlled non-production 
 7. Update this matrix only after the accounts have been provisioned and positive/negative browser UAT has passed.
 
 **Current status:** roadmap design recorded; account provisioning and credential handoff are **BLOCKED_PENDING_ENVIRONMENT_CONFIRMATION**. No application identities or passwords were created in this update. No production identity, business data, database role, or migration was changed. Existing single-production-branch and no-new-Git-branch rules remain in force.
+
+### 13. Owner authorization: production simulation identities — 2027-01-02
+
+**Policy change explicitly authorized by Owner:** production may contain dedicated Supplier Alkes and CADAS simulation identities for Owner/developer debugging, bug reproduction and operational testing. This is a narrow exception to the earlier prohibition on synthetic production identities; it does not authorize synthetic business records, financial postings, opening balances, COA, tax identities/rates, or broad test data.
+
+#### Production identity policy
+
+- Target: the existing production Neon Auth integration on project silent-tree-90780174, branch br-sparkling-cell-bipuumhs, database lumivara; application: https://lumivara-erp.vercel.app.
+- Exactly two dedicated application identities are in scope: Supplier Alkes simulation and CADAS simulation. Keep the canonical Owner identity separate.
+- Proposed usernames: sim.alkes@lumivara.test and sim.cadas@lumivara.test. These are placeholders only and must not be provisioned until replaced/confirmed with deliverable email addresses that can receive Neon Auth verification/reset messages. The .test domain is not a deliverable mailbox.
+- Neon Auth create-user capability creates an identity without a password. Password setup must use the supported Neon Auth password-reset/invitation flow and a verified deliverable mailbox. Never fabricate a password hash, write directly to managed neon_auth tables, or claim login readiness from a user row alone.
+- No passwords, reset links, OTPs, session tokens, or recovery codes may be stored in GitHub, ROADMAP.md, source, CI output, or chat. Use the secure account recovery flow and an approved password manager/one-time secret handoff.
+- Assign only the matching division membership and legal-entity scope. Deny cross-division access by default. Never grant Owner, platform-admin, superuser, or RLS-bypass privileges to either simulation identity.
+- Owner access to each division must be auditable: retain the real Owner actor, selected simulation identity/division, reason, timestamp and affected actions. No silent impersonation or shared credentials.
+- Simulation identities may perform only the minimum actions needed for debugging. Financial posting, tax submission, destructive operations, and production business-data creation remain separately gated and require explicit approval.
+
+#### Provisioning and verification status
+
+- Neon Auth production integration was read successfully; provider is Better Auth, email/password is enabled, sign-up is disabled, email verification is required, and OTP verification is configured.
+- The Neon Auth user-creation operation available through the current connector creates a user with no password; no supported direct password-setting operation was available in this execution. Therefore do not create unusable identities or weaken production sign-up/verification settings to work around this limitation.
+- Account provisioning remains **WAITING_FOR_TWO_DELIVERABLE_EMAIL_ADDRESSES_AND_SUPPORTED_SECURE_PASSWORD_SETUP**. Owner authorization for production creation is recorded; this is not a claim that either identity has been created.
+- Before provisioning, confirm the actual mailbox for each division identity. Then create the Neon Auth users, complete verification and password setup using the supported secure flow, attach division membership, and execute positive/negative browser UAT.
+- Production policy exception does not alter the one-production-Neon-branch rule, no-new-Git-branch rule, RLS requirements, backup safeguards, or prohibition on fabricated business/finance/tax data.
