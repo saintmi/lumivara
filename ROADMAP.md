@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2026-12-31 (23-migration RAG entity integrity, historical-period abstention, Gemini offline CI)
+Last updated: 2027-01-01 (Coretax archive reconciliation, exact-main CI #1396/#541, finalization execution plan)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -6950,3 +6950,66 @@ The audit report itself has been committed to `main`, but the 575 payload files 
 - PER-12/PJ/2026 is the official amendment to PER-11/PJ/2025, with JDIH metadata showing 28 September 2026 as its effective date. Current tax rules must therefore be evaluated using PER-11/PJ/2025 as amended by PER-12/PJ/2026, subject to subsequent changes. The official JDIH and DJP links are recorded in the source follow-up note. Do not use the third-party Klikpajak copy as the canonical legal-source provenance.
 - DJP-MANUAL-011-C1 remains a distinct candidate replacement and must not be represented as original DJP-MANUAL-011. DJP-MANUAL-021 remains unresolved as a numbered Coretax manual pending exact title/series identification on the official DJP portal.
 - Archive consolidation is complete; catalogue completeness, visual legibility sampling, legal-currentness review, extraction/OCR/table remediation and post-launch RAG ingestion/evaluation remain separate acceptance tasks. No production DB change, production ingestion or deployment was performed by this source update.
+
+## FINALIZATION EXECUTION PLAN — 2027-01-01 (LATEST AUTHORITATIVE OVERLAY)
+
+This section is the current next-execution plan. It supersedes older "next action" statements and stale acquisition/deployment descriptions where they conflict with the verified state below. It does not waive any existing release gate, change product scope, authorize production operations, or create a second roadmap. Continue using F0–F12 and Wave 0–8 as the only phase vocabulary.
+
+### 1. Exact-main baseline and verified state
+
+- Repository: `saintmi/lumivara`; branch: `main` only. Latest observed HEAD before this roadmap update: `90f852447a8549efa3953fcfede1a8c4d0ec1b20`.
+- Exact-HEAD GitHub Actions push workflows for that SHA:
+  - Lumivara app CI #1396: **SUCCESS**.
+  - Lumivara backup and restore smoke #541: **SUCCESS**.
+- These runs verify the committed code/CI workflows for that exact SHA only. The backup/restore workflow is synthetic CI evidence; it is not a production backup, production restore rehearsal, or release authorization.
+- Coretax compressed archive: 22 PDF blobs are present in `knowledge/coretax/raw/djp-manuals/`, total 53,590,495 bytes. The 22-file move/consolidation is complete. Git blob identities were preserved, but remote binary SHA-256 values have not been recomputed by repository readback. Keep manifest status `PRESENT_IN_MAIN_GIT_BLOB_PRESERVED_SHA256_NOT_RECOMPUTED`.
+- Do not confuse the 22 owner-supplied archived PDFs with the separate official DJP Coretaxpedia catalogue of 21 manual PDF URLs. The latter still has 0/21 original binaries acquired in the earlier network-restricted collector. Fourteen/thirty FAQ snapshots in older sections are web-retrieval text only, not raw HTML archives. Reconcile inventories by exact title/source URL; do not merge counts.
+- Official e-Bupot 21/26 v1.4 is a historical guide, not proof of missing Coretax manual 021. DJP-MANUAL-011-C1 is not the original 011. DJP-MANUAL-021 remains unresolved.
+- PER-12/PJ/2026 amends PER-11/PJ/2025 from 28 September 2026. Tax logic/source review must use the amended instrument and verify later changes before implementation.
+- No production Neon mutation, migration, data import, opening balance, accounting posting, production RAG ingestion, or Vercel deployment was performed by the above archive/roadmap work.
+
+### 2. Finalization priorities and parallel workstreams
+
+Parallelize independent inspection, test design and non-conflicting implementation. Serialize edits to shared files/migrations and integrate every accepted change directly to the existing `main`; no new branches.
+
+| Priority | Canonical phase | Work to execute next | Exit evidence required |
+|---|---|---|---|
+| P0 — release baseline | F0 | Reconcile exact `main` HEAD, branch/PR inventory, workflow state, Vercel project-to-repo/commit mapping, Neon project/sole-branch inventory (read-only), migration catalogue/checksums, runtime env-var names and docs drift. | Timestamped baseline with exact SHAs, workflow URLs, deployment SHA, single-branch evidence, migration drift result and explicit blockers. |
+| P1 — identity and security | F1 | Close real end-to-end email verification, password reset, resend/expiry/single-use/rate-limit behavior, password visibility toggle on every password input, session invalidation, RBAC/RLS/API negative tests, audit trail and Owner MFA/recovery. Preserve the canonical Owner identity. | Browser/API E2E evidence for success and abuse/failure paths; MFA encryption/recovery/lockout/step-up tests; Owner-controlled live UAT. CI success alone does not accept production MFA. |
+| P2 — legal-entity foundation | F2/F3 | Verify exactly two legal entities (Supplier Alkes and CADAS), authoritative division-to-entity mapping, server-side entity derivation, role grants, entity-aware document/master-data ownership and RLS. | Positive and negative tests proving no cross-entity read/write, journal/account/period mismatch rejection, and audit attribution. No invented legal/tax identifiers or opening balances. |
+| P3 — operational workflows | F4/F5/F6 | Inventory/procurement/QC/quarantine/FEFO/recall, sales/distribution/equipment and CADAS operational journeys. Close API lifecycle gaps, transaction rollback, idempotency, concurrency, correction/cancellation and audit behavior. | Complete browser/API journeys on disposable PostgreSQL 18 fixtures, including failure/reversal paths and two-entity isolation. Feature/route presence is not acceptance. |
+| P4 — accounting and tax | F7/F8 | Verify native accounting contracts and composite constraints across division + legal entity; periods, journals, journal lines, accounts, reversal, AP/AR, bank reconciliation, close controls; then tax configuration, calculation provenance, effective dates and exports against official amended law. | PostgreSQL 18 migration/test evidence; balanced-ledger and negative cross-entity tests; tax golden cases with primary-source citations and independent tax review. Do not post to production. |
+| P5 — knowledge and AI | F9/F10 | Keep current RAG foundation read-only/provisional until the application is operational. Prepare provenance-safe source acquisition, extraction/OCR/table QA, temporal-law graph, retrieval/abstention benchmark and offline model contracts. | Disposable integration and held-out benchmark; citation entailment, temporal correctness, abstention and entity scope. No model output counts as legal approval. Production ingestion remains separately authorized. |
+| P6 — production readiness | F12 (release gate across F0–F10) | Verify independent encrypted durable backup destination, retention, credentials, restore to isolated PostgreSQL 18 target, measured RPO/RTO, capacity/quotas, security/dependency/SBOM review, runbooks, alerting and rollback. | Successful restore rehearsal from the independent backup, documented RPO/RTO, exact-SHA deployment proof and Owner-approved release checklist. If no compliant zero-cost backup target exists, keep F12 BLOCKED and present the exact decision needed. |
+| Deferred | F11 | External customer productization, SaaS onboarding, tenant isolation and commercial licensing. | No work unless Owner explicitly changes the internal-only scope. |
+
+### 3. Execution cadence and integration discipline
+
+1. **Wave 0 / P0 first:** establish a fresh read-only baseline from current `main`; do not rely on CI results from older SHAs or Vercel READY labels.
+2. **Parallel audit lanes:** run F1 security/auth, F2/F3 entity integrity, F4–F6 operational gap audits, F7/F8 accounting-tax contract audits, and F12 backup/deployment readiness audit in parallel. Audits may proceed independently; shared source/migration edits must be serialized.
+3. **Implementation order:** close F1 and F2/F3 acceptance contracts first; in parallel implement independent F4–F6 fixes on synthetic fixtures. Stabilize entity contracts before accepting F7/F8 postings or tax workflows.
+4. **Accounting/tax hardening:** validate all journal/account/period/reversal relationships with composite entity keys and run the complete migration suite on disposable PostgreSQL 18. Tax rules must carry source URL, instrument/version, effective interval and amendment/supersession relation.
+5. **End-to-end acceptance:** exercise complete operational journeys for both legal entities, with positive/negative authorization, idempotency, retry, concurrency, rollback, correction and audit checks. Keep test data synthetic.
+6. **Release rehearsal:** prove backup/restore independently of CI artifacts, verify production target and exact deployment SHA, and prepare rollback/runbooks. Only after all gates are green request explicit Owner approval for any named production migration or deployment.
+7. **Post-launch knowledge completion:** after the application is running, continue the broader Coretax W1–W7 corpus completion (official source bytes, complete FAQ capture, page/OCR/table remediation, legal review, blind benchmark and disposable ingestion). The 22-PDF archive is an initial archive, not a complete legal corpus. No production RAG ingestion without separate explicit authorization.
+
+### 4. Stop conditions — non-negotiable
+
+- Never create a new Git branch; use the existing `main` and serial commits.
+- Never create a second roadmap or duplicate `lumivara-api` workstream; backend/API remains inside this repository and Vercel project `lumivara-api` remains a deployment target only.
+- Never mutate production Neon, apply migrations, import legal/master data or opening balances, post journals, run production ingestion, change production secrets, or deploy without explicit authorization for that specific action.
+- Never replace/delete the canonical Owner identity. Abort if its active record or either required legal-entity Owner membership is missing.
+- Never treat CI PASS, synthetic restore, route counts, source locators, search snippets, Git blob preservation or Vercel READY as proof of production acceptance.
+- Keep legal names, tax IDs, rates, effective dates and opening balances unset until supplied/verified by the Owner and primary sources.
+- If a required source, credential, owner-controlled UAT action or backup destination is unavailable, mark the gate BLOCKED with evidence and continue independent work; do not fabricate completion.
+
+### 5. Immediate next execution batch
+
+1. Run the P0 read-only baseline against the then-current `main` and verify the post-roadmap commit's exact-SHA CI.
+2. Audit the live authentication journey end-to-end from browser/API evidence, prioritizing the previously reported email verification, password reset and password-visibility failures; fix all password fields consistently.
+3. Re-audit F1–F3 authorization and entity isolation, preserving the canonical Owner and both legal-entity memberships.
+4. Build a single prioritized F4–F8 defect matrix from code, migrations and existing CI; implement independent fixes in parallel worktrees only if they do not create Git branches or concurrent writes (otherwise use isolated analysis and serial commits).
+5. Re-run full PostgreSQL 18 CI and synthetic backup smoke on the final integrated `main` SHA; capture job-level evidence and resolve every failure.
+6. Audit F12 independent backup feasibility and deployment configuration read-only. Do not deploy until the Owner approves after the evidence pack is complete.
+
+**Current verdict:** exact-main App CI #1396 and synthetic backup/restore #541 are green on pre-roadmap SHA `90f852447a8549efa3953fcfede1a8c4d0ec1b20`. This is a clean code/CI checkpoint, not final product acceptance. F1–F8 end-to-end/UAT gates and F12 production recovery/release gates remain to be re-proven from the latest integrated SHA. Coretax archive consolidation is complete, while catalogue completeness and substantive RAG W1–W7 remain open. Production remains unchanged and unauthorized.
