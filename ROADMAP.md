@@ -7095,3 +7095,26 @@ Required next actions, in order:
 5. Only then apply the complete ordered migration set 0014–0024 and verify schema, constraints, RLS, privileges and readiness.
 
 **Deployment decision:** Vercel production remains untouched and unauthorized. Continue read-only diagnosis of canceled deployments and ignored-build-step configuration; do not promote or deploy.
+
+
+## FINALIZATION EXECUTION UPDATE — 2027-01-01 (SNAPSHOT + EXACT-SHA CI)
+
+**Current main:** `75add841b9e2dfef68c2bb032293cf3e74a4acfb`.
+
+### Verified evidence
+- App CI #1399: PASS on the exact current main SHA. PostgreSQL 18 job applied the complete ordered migration set to a clean disposable database and passed schema, Owner-preservation, division/legal-entity isolation, accounting integrity, MFA enforcement, tax/RAG and operational integration checks. Package/static job also passed security scan, dependency/SBOM, browser acceptance and Coretax corpus checks. This is CI evidence, not production migration or live Owner UAT.
+- Synthetic backup/restore #544: PASS. It dumped, encrypted, decrypted and restored synthetic PostgreSQL 18 data. It is not a production database dump.
+- Neon production project `silent-tree-90780174`: exactly one branch, `main` (`br-sparkling-cell-bipuumhs`), PostgreSQL 18.
+- Current manual snapshot: `snap-divine-union-biufvkr1`, name `lumivara-main-pre-migration-0014-0024-2027-01-01`, LSN `0/2ABD910`, created 2027-01-01T06:45:29Z, expires 2027-02-01T00:00:00Z, full size 37,568,512 bytes. The prior stale snapshot was replaced. This snapshot is a recovery point but is not an independent encrypted pg_dump or a restore rehearsal.
+
+### Deployment status
+- Vercel `lumivara-api` and `lumivara-erp` latest deployments for current main SHA are both CANCELED. The project metadata reports `live: false`. Build-event query returned no events, so the ignored-build-step cause remains unverified. No redeploy, environment mutation or production promotion was performed; production deployment remains NOT AUTHORIZED.
+
+### Remaining blockers — do not mark final acceptance
+1. **G-04 backup:** no production `pg_dump` artifact, independent encrypted object, checksum/read-back, or isolated production restore has been evidenced. The repository workflow `.github/workflows/backup.yml` is configured for manual/scheduled encrypted S3-compatible backup, but a production run is not evidenced. Synthetic CI #544 does not close this gate.
+2. **Production migration:** migrations 0014–0024 remain pending. Do not apply until current backup and isolated restore are verified and the approved direct execution method is confirmed without creating any production-project branch.
+3. **Vercel:** both current-SHA deployments canceled; root cause is still unknown. Production deployment remains unauthorized.
+4. **Live acceptance:** Owner email verification, password reset/login, MFA/recovery, and two-entity end-to-end operational/finance/tax UAT remain outstanding. CI browser flows are not a substitute for live UAT.
+5. **Coretax and dependency evidence:** retain unresolved official-source corpus gaps and reproducible-lock/SBOM follow-up from the gap register.
+
+**Verdict:** code and disposable PostgreSQL 18 acceptance remain green on exact main SHA; production recovery, migration, deployment and live UAT are NOT ACCEPTED. Preserve the single-main-branch rule and do not invent completion evidence.
