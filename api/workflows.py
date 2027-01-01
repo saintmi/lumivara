@@ -703,6 +703,64 @@ def submit_purchase_order(
         raise HTTPException(status_code=409, detail="Purchase order submission failed") from exc
 
 
+@router.post("/purchase-orders/{po_id}/cancel")
+def cancel_purchase_order(
+    division: str,
+    po_id: UUID,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
+    body = {"po_id": str(po_id)}
+    operation = "purchase-order:cancel"
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            # A draft or submitted order can be cancelled only while no
+            # non-cancelled receipt is staged against it.
+            row = conn.execute(
+                """
+                UPDATE alkes.purchase_orders SET status='cancelled',updated_at=now()
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                  AND status IN ('draft','submitted')
+                  AND NOT EXISTS (SELECT 1 FROM alkes.grn_staging gs
+                                  WHERE gs.division_id=alkes.purchase_orders.division_id
+                                    AND gs.purchase_order_id=alkes.purchase_orders.id
+                                    AND gs.status<>'cancelled')
+                RETURNING id,po_number,status
+                """,
+                (division, str(po_id)),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Purchase order not found, closed or already received",
+                )
+            response = {
+                "id": str(row["id"]),
+                "po_number": row["po_number"],
+                "status": row["status"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "purchase_order.cancelled",
+                "alkes.purchase_orders",
+                str(po_id),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Purchase order cancellation failed") from exc
+
+
 @router.post("/grn-staging", status_code=201)
 def create_grn(
     division: str,
@@ -746,6 +804,28 @@ def create_grn(
                     raise HTTPException(
                         status_code=422,
                         detail="GRN line must belong to the selected purchase order",
+                    )
+                # Receiving above the ordered quantity is a business error:
+                # compare against what remains after other non-cancelled GRNs.
+                remaining = conn.execute(
+                    """
+                    SELECT pol.ordered_qty - coalesce((
+                        SELECT sum(other.received_qty) FROM alkes.grn_staging_lines other
+                        JOIN alkes.grn_staging other_header
+                          ON other_header.division_id=other.division_id
+                         AND other_header.id=other.grn_staging_id
+                        WHERE other.division_id=pol.division_id
+                          AND other.purchase_order_line_id=pol.id
+                          AND other_header.status<>'cancelled'),0) AS remaining
+                    FROM alkes.purchase_order_lines pol WHERE pol.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                      AND pol.id=%s
+                    """,
+                    (division, str(line.purchase_order_line_id)),
+                ).fetchone()
+                if remaining is None or line.received_qty > remaining["remaining"]:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="GRN line received quantity exceeds the open ordered quantity",
                     )
                 conn.execute(
                     """
@@ -839,6 +919,66 @@ def submit_grn(
         raise
     except psycopg.Error as exc:
         raise HTTPException(status_code=409, detail="GRN submission failed") from exc
+
+
+@router.post("/grn-staging/{grn_id}/cancel")
+def cancel_grn_staging(
+    division: str,
+    grn_id: UUID,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
+    body = {"grn_id": str(grn_id)}
+    operation = "grn-staging:cancel"
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            # A receipt can be withdrawn only while no stock was booked
+            # against its lines.
+            row = conn.execute(
+                """
+                UPDATE alkes.grn_staging SET status='cancelled',updated_at=now()
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                  AND status IN ('draft','submitted')
+                  AND NOT EXISTS (SELECT 1 FROM alkes.grn_staging_lines gl
+                                  JOIN alkes.inventory_ledger il
+                                    ON il.division_id=gl.division_id
+                                   AND il.source_type='grn_staging_line'
+                                   AND il.source_id=gl.id::text
+                                  WHERE gl.division_id=alkes.grn_staging.division_id
+                                    AND gl.grn_staging_id=alkes.grn_staging.id)
+                RETURNING id,grn_number,status
+                """,
+                (division, str(grn_id)),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(
+                    status_code=409, detail="GRN not found or already booked into stock"
+                )
+            response = {
+                "id": str(row["id"]),
+                "grn_number": row["grn_number"],
+                "status": row["status"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "grn_staging.cancelled",
+                "alkes.grn_staging",
+                str(grn_id),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="GRN cancellation failed") from exc
 
 
 @router.post("/inventory/batches", status_code=201)
@@ -969,6 +1109,20 @@ def create_qc_inspection(
             )
             if isinstance(digest, dict):
                 return digest
+            # Quality inspection applies to a submitted receipt, never to a
+            # draft or cancelled GRN line.
+            grn_state = conn.execute(
+                """
+                SELECT gs.status FROM alkes.grn_staging_lines gl
+                JOIN alkes.grn_staging gs ON gs.division_id=gl.division_id AND gs.id=gl.grn_staging_id
+                WHERE gl.division_id=(SELECT id FROM core.divisions WHERE code=%s) AND gl.id=%s
+                """,
+                (division, str(request.grn_line_id)),
+            ).fetchone()
+            if grn_state is None or grn_state["status"] != "submitted":
+                raise HTTPException(
+                    status_code=409, detail="QC inspection requires a submitted GRN line"
+                )
             row = conn.execute(
                 """
                 INSERT INTO alkes.qc_inspections(division_id,grn_line_id,batch_id,serial_unit_id,inspection_number,
@@ -1806,6 +1960,22 @@ def record_qc_released_receipt(
                 raise HTTPException(
                     status_code=422, detail="Serial receipt quantity must equal one per serial"
                 )
+            # Cumulative stock receipts for one GRN line may not exceed what the
+            # supplier delivered on that line.
+            already = conn.execute(
+                """
+                SELECT coalesce(sum(quantity_delta),0) AS received
+                FROM alkes.inventory_ledger
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                  AND source_type='grn_staging_line' AND source_id=%s
+                  AND movement_type='receipt'
+                """,
+                (division, str(request.grn_line_id)),
+            ).fetchone()["received"]
+            if already + request.quantity > eligible["received_qty"]:
+                raise HTTPException(
+                    status_code=422, detail="Stock receipt exceeds the GRN line received quantity"
+                )
             row = conn.execute(
                 """
                 INSERT INTO alkes.inventory_ledger
@@ -1978,17 +2148,28 @@ def change_sales_order_status(
             digest = _idempotency(conn, division, idempotency_key, operation, body)
             if isinstance(digest, dict):
                 return digest
+            # Confirmation needs a draft order. Cancellation additionally
+            # accepts a confirmed order that has no reserved or picked picklist,
+            # so stock already allocated for it can never be orphaned.
             row = conn.execute(
                 """
                 UPDATE alkes.sales_orders SET status=%s,updated_at=now()
                 WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
-                  AND status='draft'
+                  AND (status='draft'
+                       OR (status='confirmed' AND %s='cancelled' AND NOT EXISTS (
+                             SELECT 1 FROM alkes.distribution_picklists p
+                             WHERE p.division_id=alkes.sales_orders.division_id
+                               AND p.sales_order_id=alkes.sales_orders.id
+                               AND p.status IN ('reserved','picked'))))
                 RETURNING id,order_number,status
                 """,
-                (request.status, division, str(order_id)),
+                (request.status, division, str(order_id), request.status),
             ).fetchone()
             if row is None:
-                raise HTTPException(status_code=409, detail="Sales order not found or not draft")
+                raise HTTPException(
+                    status_code=409,
+                    detail="Sales order not found, not draft, or has reserved picklists",
+                )
             response = {
                 "id": str(row["id"]),
                 "order_number": row["order_number"],
@@ -2052,6 +2233,20 @@ def create_picklist(
             digest = _idempotency(conn, division, idempotency_key, operation, body)
             if isinstance(digest, dict):
                 return digest
+            # Only a confirmed sales order can be picked; draft, cancelled,
+            # dispatched or delivered orders have no pickable demand.
+            order = conn.execute(
+                """
+                SELECT status FROM alkes.sales_orders
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                FOR UPDATE
+                """,
+                (division, str(request.sales_order_id)),
+            ).fetchone()
+            if order is None or order["status"] != "confirmed":
+                raise HTTPException(
+                    status_code=409, detail="Sales order not found or not confirmed"
+                )
             header = conn.execute(
                 """
                 INSERT INTO alkes.distribution_picklists
@@ -2124,9 +2319,31 @@ def reserve_picklist(
             digest = _idempotency(conn, division, idempotency_key, operation, body)
             if isinstance(digest, dict):
                 return digest
+            # Lock the header; only a draft picklist can be reserved. The table
+            # has no updated_at column, so no such column is written here.
+            header = conn.execute(
+                """
+                SELECT id,picklist_number,status FROM alkes.distribution_picklists
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                FOR UPDATE
+                """,
+                (division, str(picklist_id)),
+            ).fetchone()
+            if header is None or header["status"] != "draft":
+                raise HTTPException(status_code=409, detail="Picklist not found or not draft")
+            # Re-run allocation validation against current stock: the
+            # no-change touch fires trg_validate_picklist_allocation on every
+            # line, so stock consumed by another reserved picklist is caught.
+            conn.execute(
+                """
+                UPDATE alkes.distribution_picklist_lines SET warehouse_id=warehouse_id
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND picklist_id=%s
+                """,
+                (division, str(picklist_id)),
+            )
             row = conn.execute(
                 """
-                UPDATE alkes.distribution_picklists SET status='reserved',updated_at=now()
+                UPDATE alkes.distribution_picklists SET status='reserved'
                 WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
                   AND status='draft'
                 RETURNING id,picklist_number,status
@@ -2157,6 +2374,62 @@ def reserve_picklist(
         raise HTTPException(status_code=409, detail="Picklist reservation rejected") from exc
 
 
+@router.post("/picklists/{picklist_id}/cancel")
+def cancel_picklist(
+    division: str,
+    picklist_id: UUID,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _write_context(division, claims, "supplier_alkes")
+    body = {"picklist_id": str(picklist_id)}
+    operation = "picklist:cancel"
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            # A reserved picklist can be released only while nothing was picked
+            # from it, so issued stock is never orphaned.
+            row = conn.execute(
+                """
+                UPDATE alkes.distribution_picklists SET status='cancelled'
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                  AND (status='draft'
+                       OR (status='reserved' AND NOT EXISTS (
+                             SELECT 1 FROM alkes.distribution_picklist_lines pl
+                             WHERE pl.division_id=alkes.distribution_picklists.division_id
+                               AND pl.picklist_id=alkes.distribution_picklists.id
+                               AND pl.picked_qty>0)))
+                RETURNING id,picklist_number,status
+                """,
+                (division, str(picklist_id)),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=409, detail="Picklist not found or already picked")
+            response = {
+                "id": str(row["id"]),
+                "picklist_number": row["picklist_number"],
+                "status": row["status"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "picklist.cancelled",
+                "alkes.distribution_picklists",
+                str(picklist_id),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Picklist cancellation failed") from exc
+
+
 @router.patch("/picklists/{picklist_id}/lines/{line_id}")
 def pick_picklist_line(
     division: str,
@@ -2179,15 +2452,37 @@ def pick_picklist_line(
             digest = _idempotency(conn, division, idempotency_key, operation, body)
             if isinstance(digest, dict):
                 return digest
+            # The request carries the cumulative picked quantity of the line.
+            # It may only grow up to the allocation; the ledger trigger posts
+            # the difference. The table has no updated_at column.
+            header = conn.execute(
+                """
+                SELECT status FROM alkes.distribution_picklists
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                FOR UPDATE
+                """,
+                (division, str(picklist_id)),
+            ).fetchone()
+            if header is None or header["status"] != "reserved":
+                raise HTTPException(
+                    status_code=409, detail="Picklist must be reserved before picking"
+                )
             row = conn.execute(
                 """
-                UPDATE alkes.distribution_picklist_lines SET picked_qty=%s,updated_at=now()
+                UPDATE alkes.distribution_picklist_lines SET picked_qty=%s
                 WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND picklist_id=%s AND id=%s
-                  AND picked_qty+%s <= allocated_qty
+                  AND %s >= picked_qty AND %s <= allocated_qty
                 RETURNING id,picked_qty,allocated_qty
                 """,
-                (request.picked_qty, division, str(picklist_id), str(line_id), request.picked_qty),
+                (
+                    request.picked_qty,
+                    division,
+                    str(picklist_id),
+                    str(line_id),
+                    request.picked_qty,
+                    request.picked_qty,
+                ),
             ).fetchone()
             if row is None:
                 raise HTTPException(
@@ -2236,6 +2531,9 @@ class DeliveryDispatch(StrictModel):
 class DeliveryComplete(StrictModel):
     proof_object_key: str = Field(min_length=1, max_length=500)
     proof_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    # Name of the person who received the goods; required by the database
+    # before an order may be recorded as delivered.
+    recipient_name: str = Field(min_length=1, max_length=200)
 
 
 @router.post("/delivery-runs", status_code=201)
@@ -2310,9 +2608,10 @@ def dispatch_delivery_run(
             digest = _idempotency(conn, division, idempotency_key, operation, body)
             if isinstance(digest, dict):
                 return digest
+            # The table has no updated_at column; dispatch stamps departed_at.
             run_row = conn.execute(
                 """
-                UPDATE alkes.delivery_runs SET status='in_transit',updated_at=now()
+                UPDATE alkes.delivery_runs SET status='in_transit',departed_at=now()
                 WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
                   AND status='planned'
                 RETURNING id,run_number
@@ -2322,18 +2621,25 @@ def dispatch_delivery_run(
             if run_row is None:
                 raise HTTPException(status_code=409, detail="Delivery run not found or not planned")
             for so_id in request.sales_order_ids:
+                # An order can only ship once at least one of its picklists is
+                # reserved or picked; a confirmed order with no allocation is not
+                # dispatchable.
                 cur = conn.execute(
                     """
                     UPDATE alkes.sales_orders SET status='dispatched',updated_at=now()
                     WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
                       AND status='confirmed'
+                      AND EXISTS (SELECT 1 FROM alkes.distribution_picklists p
+                                  WHERE p.division_id=alkes.sales_orders.division_id
+                                    AND p.sales_order_id=alkes.sales_orders.id
+                                    AND p.status IN ('reserved','picked'))
                     """,
                     (division, str(so_id)),
                 )
                 if cur.rowcount == 0:
                     raise HTTPException(
                         status_code=409,
-                        detail=f"Sales order {so_id} not found or not confirmed",
+                        detail=f"Sales order {so_id} not found, not confirmed, or has no reserved picklist",
                     )
                 conn.execute(
                     """
@@ -2377,7 +2683,12 @@ def complete_delivery_run(
 ):
     user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "delivery-run:complete"
-    body = {"run_id": str(run_id), "proof_object_key": request.proof_object_key}
+    body = {
+        "run_id": str(run_id),
+        "proof_object_key": request.proof_object_key,
+        "proof_sha256": request.proof_sha256,
+        "recipient_name": request.recipient_name,
+    }
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
@@ -2387,7 +2698,7 @@ def complete_delivery_run(
             row = conn.execute(
                 """
                 UPDATE alkes.delivery_runs SET status='completed',completed_at=now(),
-                  proof_object_key=%s,proof_sha256=%s,updated_at=now()
+                  proof_object_key=%s,proof_sha256=%s
                 WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
                   AND status='in_transit'
                 RETURNING id,run_number,status
@@ -2400,11 +2711,12 @@ def complete_delivery_run(
                 )
             cur = conn.execute(
                 """
-                UPDATE alkes.delivery_run_orders SET delivery_status='delivered',delivered_at=now()
+                UPDATE alkes.delivery_run_orders
+                SET delivery_status='delivered',delivered_at=now(),recipient_name=%s
                 WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND delivery_run_id=%s AND delivery_status='pending'
                 """,
-                (division, str(run_id)),
+                (request.recipient_name, division, str(run_id)),
             )
             if cur.rowcount == 0:
                 raise HTTPException(
@@ -2415,7 +2727,8 @@ def complete_delivery_run(
                 UPDATE alkes.sales_orders SET status='delivered',updated_at=now()
                 WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND id IN (SELECT sales_order_id FROM alkes.delivery_run_orders
-                             WHERE division_id=%s AND delivery_run_id=%s)
+                             WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                               AND delivery_run_id=%s)
                 """,
                 (division, division, str(run_id)),
             )
@@ -2648,7 +2961,9 @@ def create_equipment_lifecycle_event(
 ):
     user, dsn, role = _write_context(division, claims, "supplier_alkes")
     operation = "equipment:lifecycle:event"
-    body = request.model_dump(mode="json")
+    # The path identifies the asset; include it so the same body on another
+    # asset can never replay this asset's cached response.
+    body = {"asset_id": str(asset_id), **request.model_dump(mode="json")}
     try:
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
             conn.execute(f"SET ROLE {role}")
@@ -4287,9 +4602,9 @@ def knowledge_ingest(
                 "chunk_no": request.chunk_no,
                 "status": "draft",
             }
-            _save_idempotency(
-                conn, division, idempotency_key, "knowledge_ingest", content_hash, response
-            )
+            # Store the request digest, not the content hash: a replay of the same
+            # request must return the cached response instead of a 409.
+            _save_idempotency(conn, division, idempotency_key, "knowledge_ingest", cached, response)
             return response
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Knowledge ingestion failed") from exc
