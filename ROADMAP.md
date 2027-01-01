@@ -7163,3 +7163,48 @@ Owner confirms that the separate Vercel project `lumivara-api` was created for t
 - This is an Owner architecture decision, not an assistant-proposed change. Do not revisit or request reconfirmation.
 
 This decision supersedes earlier roadmap text that treated both Vercel projects as active deployment targets or called for investigating `lumivara-api` Ignored Build Step.
+
+## W1–W3 ENGINEERING CLOSEOUT — 2027-01-01
+
+**Current main:** `6b2367fe1541dbee3ee2645b8b90a76cd88c8910`.
+
+**Verdict:** W1 Database & Accounting, W2 Identity/MFA, and W3 Authorization/Data Isolation are **CLOSED for source implementation and automated acceptance** on this exact SHA. This is not a claim that production migrations, live Owner UAT, or Production deployment have occurred.
+
+### W1 — Database & Accounting: ACCEPTED
+
+- Ordered migration set now contains 25 migrations. Migration `0025_owner_totp_replay_protection.sql` adds the persisted TOTP replay marker; the disposable PostgreSQL 18 CI applies the full ordered set and verifies the migration catalog.
+- Composite division/legal-entity foreign keys and journal lifecycle protections remain covered by SQL acceptance tests, including cross-entity account/journal-line rejection, balanced posting, immutable posted records, linked reversal, and opening-balance uniqueness.
+- Added `scripts/test_accounting_http_db.py` and wired it into PostgreSQL 18 CI. Authenticated API E2E now exercises both Supplier Alkes and CADAS: draft creation, idempotent replay, changed-payload conflict, posting, reversal, opening-balance posting, reconciliation, period close/reopen, and rejection of the other legal entity's account.
+- The new API E2E exposed and fixed a real defect in `api/accounting.py`: fiscal-period draft count used positional `fetchone()[0]` despite `dict_row`; it now reads the named `count` field.
+- Cash-flow report remains explicitly `NOT_CONFIGURED` pending Owner-defined cash/bank COA classification. No account mapping was invented.
+
+### W2 — Identity, Authentication & MFA: ACCEPTED FOR SOURCE/CI
+
+- Owner MFA TOTP replay is rejected: confirmation and verification lock the credential row, compare the matched TOTP time-step with `last_totp_step`, and atomically persist only a newer accepted step.
+- Added unit coverage for replay rejection and SQL privilege coverage proving only the Owner authentication runtime can update the replay marker.
+- Existing controls remain covered: encrypted TOTP secret, HMAC-protected recovery codes, single-use recovery update, failed-attempt lockout, subject-bound five-minute step-up token, canonical Owner identity and membership preservation, and protected Owner MFA runtime grants.
+- Read-only Neon Auth configuration readback confirms email/password sign-in enabled, sign-up disabled, email OTP verification required on sign-in, automatic sign-in after verification disabled, and session revocation on password reset enabled. The configured sender is Neon shared email. No Neon Auth setting or secret was changed.
+- Automated tests are green. Actual Owner email OTP, password-reset, sign-in, MFA enrollment and recovery UAT against the live account are not represented as CI evidence and have not been claimed as completed.
+
+### W3 — Authorization & Data Isolation: ACCEPTED
+
+- PostgreSQL 18 acceptance passed for cross-division SQL rejection, RLS/FORCE RLS, runtime role boundaries, Owner read-only access, audit immutability, and entity-integrity constraints.
+- API tests passed for route allowlists, server-side division role enforcement, idempotency requirements, Owner step-up protection on sensitive operations, inactive/unauthorized membership rejection, and cross-division path rejection.
+- Accounting API E2E now independently verifies that Supplier Alkes cannot use a CADAS account and CADAS cannot use a Supplier Alkes account.
+
+### Exact-SHA CI evidence
+
+- App CI **#1420 — PASS**: https://github.com/saintmi/lumivara/actions/runs/53106950418
+  - PostgreSQL 18 migration/integration job: **43 steps PASS**.
+  - Package/static job: **28 steps PASS**, including Owner/auth tests, browser acceptance, API route tests, security/dependency audit, Ruff lint and format.
+- Backup/restore smoke **#565 — PASS**: https://github.com/saintmi/lumivara/actions/runs/53106950433. This is a synthetic PostgreSQL 18 restore test, not a production-dump restore claim.
+
+### Production boundary
+
+- No production Neon DDL/DML or migration was executed.
+- No production Vercel setting was changed and no deployment was performed.
+- No Git branch was created; all repository changes were committed sequentially to the existing `main`.
+- The Owner-managed local production dump handoff remains as previously directed; it was not turned into new setup work or used as a reason to stop these independent W1–W3 tasks.
+- The retired `lumivara-api` project remains excluded from active scope and acceptance.
+
+**W1–W3 source and automated acceptance: COMPLETE on the exact SHA above.** Production migration and live Owner UAT remain separate controlled activities; they are not retroactively inferred from CI.
