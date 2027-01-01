@@ -14,8 +14,8 @@ def test_frontend_is_publishable_and_honest():
         'fetch("/healthz"',
         "Neon Auth",
         "Finance &amp; Accounting Lumivara",
-        "GL/AP/AR native belum tersedia",
-        "Ledger native Lumivara",
+        "Aktivasi database production menunggu migration",
+        "Finance API, GL, AP/AR, pembayaran, alokasi, dan rekonsiliasi bank telah lulus acceptance otomatis pada PostgreSQL 18 di CI.",
     ):
         assert marker in html
     assert "Odoo" not in html
