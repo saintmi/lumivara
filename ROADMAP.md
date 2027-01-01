@@ -7641,3 +7641,36 @@ This entry records evidence only; it does not close the five operational accepta
 6. Complete an encrypted production backup and restore rehearsal on an isolated PostgreSQL 18 target, then verify schema, roles/RLS, application readiness and representative read-only recovery checks. Never restore over production as part of rehearsal.
 
 **Overall status:** all five Owner-requested workstreams remain **OPEN**. The latest verified CI evidence is partial (PostgreSQL 18 PASS; static/package FAIL before the assertion correction; synthetic backup/restore PASS). No claim of full completion, production UAT, or production restore is made.
+
+### 12. Simulated division access for Owner — 2027-01-02
+
+**Owner request:** prepare simulation identities so the canonical Owner can enter and inspect each division, and document complete usernames/password handling.
+
+#### Identity model and current evidence
+
+- A PostgreSQL LOGIN/runtime role is not a Neon Auth application user. Existing database roles lumivara_alkes_login, lumivara_cadas_login, lumivara_owner_login and lumivara_owner_auth_login establish database connectivity/privilege scaffolding only; they do not prove that Supplier Alkes and CADAS can authenticate in the application.
+- Non-Owner application identities for Supplier Alkes and CADAS remain **NOT VERIFIED**. Do not represent database roles as working UI login accounts.
+- Owner must use a dedicated, auditable division-switch/impersonation workflow or explicitly provisioned test identities. Do not silently grant Owner a division runtime credential or bypass division RLS.
+- The intended simulation scope is the two existing divisions: Supplier Alkes and CADAS. Owner's canonical identity remains separate and retains only its approved Owner permissions.
+
+#### Required account matrix
+
+| Identity | Intended login | Application scope | Current status |
+|---|---|---|---|
+| Owner | Existing canonical Owner identity | Owner read-only/configuration/MFA according to current policy | Existing; production UAT still open |
+| Supplier Alkes simulation | sim.alkes@lumivara.test (proposed, not provisioned) | Supplier Alkes division only | NOT CREATED / NOT VERIFIED |
+| CADAS simulation | sim.cadas@lumivara.test (proposed, not provisioned) | CADAS division only | NOT CREATED / NOT VERIFIED |
+
+The proposed .test identifiers are placeholders for a controlled non-production environment, not deliverable production usernames. Passwords must be generated at provisioning time with a cryptographically secure generator, unique per account, stored only in the approved secret manager/password vault, and delivered through a secure one-time channel. Never commit credentials to this repository, roadmap, CI logs, chat, source code, or database seed files. Require password change on first use where supported.
+
+#### Execution and acceptance gates
+
+1. Confirm the target is a disposable/non-production Neon Auth environment and that its application URL is explicitly configured for simulation. Production remains excluded from synthetic identities unless the Owner separately changes the existing no-production-seed policy with an explicit environment-specific authorization.
+2. Inspect Neon Auth user/account schema and the app's authorization/membership model; implement idempotent provisioning using supported Neon Auth APIs, not direct inserts into managed auth tables.
+3. Provision exactly one Supplier Alkes and one CADAS simulation identity in the non-production environment, each with least-privilege membership and division/legal-entity mapping. Do not grant cross-division membership.
+4. Provide Owner an audited way to enter each division: explicit Owner-authorized read-only inspection or separately authenticated simulation sessions. Preserve actor identity, selected division, reason, timestamp and audit trail; never impersonate silently.
+5. Verify successful login, logout, reset, email verification, session expiry, division-scoped reads, forbidden cross-division reads/writes, and Owner audit visibility in browser tests and PostgreSQL 18 CI.
+6. Produce the credential handoff only through a secure one-time delivery mechanism. The repository roadmap must contain usernames/status only, never passwords or secret material.
+7. Update this matrix only after the accounts have been provisioned and positive/negative browser UAT has passed.
+
+**Current status:** roadmap design recorded; account provisioning and credential handoff are **BLOCKED_PENDING_ENVIRONMENT_CONFIRMATION**. No application identities or passwords were created in this update. No production identity, business data, database role, or migration was changed. Existing single-production-branch and no-new-Git-branch rules remain in force.
