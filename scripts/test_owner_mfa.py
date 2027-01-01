@@ -16,6 +16,8 @@ from api.owner_mfa import (
     _step_up_signing_key,
     _totp_generate_code,
     _totp_generate_secret,
+    _totp_matching_step,
+    _totp_step_is_fresh,
     _totp_verify,
     _verify_step_up,
     mfa_confirm,
@@ -92,6 +94,16 @@ class TotpTests(unittest.TestCase):
         secret = _totp_generate_secret()
         code_now = _totp_generate_code(secret)
         self.assertTrue(_totp_verify(secret, code_now))
+
+    def test_totp_replay_marker_accepts_only_a_newer_time_step(self):
+        secret = _totp_generate_secret()
+        code = _totp_generate_code(secret, step=100)
+        matched = _totp_matching_step(secret, code, now_step=100)
+        self.assertEqual(matched, 100)
+        self.assertTrue(_totp_step_is_fresh(matched, None))
+        self.assertFalse(_totp_step_is_fresh(matched, 100))
+        self.assertFalse(_totp_step_is_fresh(matched, 101))
+        self.assertTrue(_totp_step_is_fresh(102, 101))
 
     def test_backup_code_hash_roundtrip(self):
         codes = _backup_codes()
