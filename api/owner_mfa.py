@@ -12,8 +12,9 @@ import jwt
 import psycopg
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import Header, HTTPException
-from jwt import PyJWKClient
 from psycopg.rows import dict_row
+
+from api.jwks import verify_neon_token
 
 # Owner identity is read from protected deployment configuration. It is
 # intentionally NOT hard-coded in source. When the deployment secret is absent
@@ -217,24 +218,7 @@ def owner_mfa_claims(authorization: Annotated[str | None, Header()] = None) -> d
     """
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Bearer token required")
-    token = authorization.removeprefix("Bearer ").strip()
-    jwks_url = os.environ.get("JWT_JWKS_URL")
-    issuer = os.environ.get("JWT_ISSUER")
-    audience = os.environ.get("JWT_AUDIENCE")
-    if not jwks_url or not issuer or not audience:
-        raise HTTPException(status_code=503, detail="Authentication is not configured")
-    try:
-        signing_key = PyJWKClient(jwks_url).get_signing_key_from_jwt(token)
-        claims = jwt.decode(
-            token,
-            signing_key.key,
-            algorithms=["EdDSA"],
-            issuer=issuer,
-            audience=audience,
-            options={"require": ["exp", "iat", "sub", "iss", "aud"]},
-        )
-    except jwt.PyJWTError as exc:
-        raise HTTPException(status_code=401, detail="Invalid access token") from exc
+    claims = verify_neon_token(authorization)
     with _owner_auth_connection() as conn:
         _owner_user(conn, claims)
     return claims

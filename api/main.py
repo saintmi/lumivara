@@ -8,15 +8,14 @@ import re
 from datetime import date
 from typing import Annotated, Any
 
-import jwt
 import psycopg
 from fastapi import Depends, FastAPI, Header, HTTPException
-from jwt import PyJWKClient
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
 from api.gemini_tax import GeminiTaxError, generate_grounded_tax_answer
 from api.imports import ImportValidationError, apply_validated_import, stage_csv_import
+from api.jwks import verify_neon_token
 from api.owner_mfa import (
     mfa_confirm,
     mfa_enforce,
@@ -44,28 +43,7 @@ OWNER_CONFIG = ("DATABASE_URL_OWNER_READONLY", "lumivara_owner_readonly")
 def verified_claims(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Bearer token required")
-    jwks_url = os.environ.get("JWT_JWKS_URL")
-    issuer = os.environ.get("JWT_ISSUER")
-    audience = os.environ.get("JWT_AUDIENCE")
-    if not jwks_url or not issuer or not audience:
-        raise HTTPException(status_code=503, detail="Authentication is not configured")
-    try:
-        signing_key = PyJWKClient(jwks_url).get_signing_key_from_jwt(
-            authorization.removeprefix("Bearer ").strip()
-        )
-        claims = jwt.decode(
-            authorization.removeprefix("Bearer ").strip(),
-            signing_key.key,
-            algorithms=["EdDSA"],
-            issuer=issuer,
-            audience=audience,
-            options={"require": ["exp", "iat", "sub", "iss", "aud"]},
-        )
-    except jwt.PyJWTError as exc:
-        raise HTTPException(status_code=401, detail="Invalid access token") from exc
-    if not isinstance(claims.get("sub"), str) or not claims["sub"]:
-        raise HTTPException(status_code=401, detail="Token subject is missing")
-    return claims
+    return verify_neon_token(authorization)
 
 
 @app.get("/healthz")
@@ -89,6 +67,13 @@ RUNTIME_READINESS_CONFIG = (
             "finance.fiscal_periods",
             "finance.journal_entries",
             "finance.journal_lines",
+            "finance.accounting_mappings",
+            "finance.bank_accounts",
+            "finance.subledger_documents",
+            "finance.subledger_lines",
+            "finance.payments",
+            "finance.payment_allocations",
+            "finance.bank_statement_lines",
             "tax.tax_profiles",
             "tax.tax_categories",
             "tax.tax_periods",
@@ -117,6 +102,13 @@ RUNTIME_READINESS_CONFIG = (
             "finance.fiscal_periods",
             "finance.journal_entries",
             "finance.journal_lines",
+            "finance.accounting_mappings",
+            "finance.bank_accounts",
+            "finance.subledger_documents",
+            "finance.subledger_lines",
+            "finance.payments",
+            "finance.payment_allocations",
+            "finance.bank_statement_lines",
             "tax.tax_profiles",
             "tax.tax_categories",
             "tax.tax_periods",
@@ -143,6 +135,13 @@ RUNTIME_READINESS_CONFIG = (
             "finance.fiscal_periods",
             "finance.journal_entries",
             "finance.journal_lines",
+            "finance.accounting_mappings",
+            "finance.bank_accounts",
+            "finance.subledger_documents",
+            "finance.subledger_lines",
+            "finance.payments",
+            "finance.payment_allocations",
+            "finance.bank_statement_lines",
             "tax.tax_profiles",
             "tax.tax_categories",
             "tax.tax_periods",

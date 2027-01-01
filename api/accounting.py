@@ -358,7 +358,7 @@ def reverse_journal(
                 return digest
             source = conn.execute(
                 """
-                SELECT id,legal_entity_id,period_id,entry_date,status
+                SELECT id,legal_entity_id,period_id,entry_date,status,entry_kind
                 FROM finance.journal_entries
                 WHERE id=%s AND division_id=(SELECT id FROM core.divisions WHERE code=%s)
                 FOR UPDATE
@@ -369,6 +369,14 @@ def reverse_journal(
                 raise HTTPException(status_code=404, detail="Journal not found")
             if source["status"] != "posted":
                 raise HTTPException(status_code=409, detail="Only posted journals can be reversed")
+            # Journals owned by subledger documents and payments carry allocation
+            # and reconciliation state; they are reversed through the finance
+            # endpoints only.
+            if source["entry_kind"] in ("subledger_document", "payment"):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Subledger-linked journals are reversed through the finance endpoint of their document or payment",
+                )
             period = _period(conn, division, source["period_id"], lock=True)
             if period["is_closed"]:
                 raise HTTPException(
@@ -471,6 +479,81 @@ def reverse_journal(
     except psycopg.Error as exc:
         raise HTTPException(
             status_code=409, detail="Journal reversal rejected by accounting constraints"
+        ) from exc
+
+
+class JournalVoid(AccountingStrictModel):
+    reason: str = Field(min_length=5, max_length=2000)
+
+
+@router.post("/accounting/journals/{journal_id}/void")
+def void_journal(
+    division: str,
+    journal_id: UUID,
+    request: JournalVoid,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> dict[str, Any]:
+    """Void a draft journal so an abandoned draft no longer blocks a period close.
+
+    Posted journals are immutable: they are corrected by a linked reversal, never
+    voided. Journals owned by subledger records are voided through the finance
+    endpoints.
+    """
+    user, dsn, role = _write_context(division, claims, division)
+    operation = "accounting:journal:void"
+    body = {"journal_id": str(journal_id), **request.model_dump(mode="json")}
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                SELECT status,entry_kind,journal_number FROM finance.journal_entries
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                FOR UPDATE
+                """,
+                (division, journal_id),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Journal not found")
+            if row["status"] != "draft":
+                raise HTTPException(
+                    status_code=409,
+                    detail="Only draft journals can be voided; posted journals need a reversal",
+                )
+            if row["entry_kind"] in ("subledger_document", "payment"):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Subledger-linked journals are voided through the finance endpoint of their document or payment",
+                )
+            voided = conn.execute(
+                """
+                UPDATE finance.journal_entries SET status='voided'
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s AND status='draft'
+                RETURNING id,journal_number,status
+                """,
+                (division, journal_id),
+            ).fetchone()
+            response = {"division": division, "journal": {**voided, "id": str(voided["id"])}}
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "accounting.journal.voided",
+                "finance.journal_entries",
+                str(journal_id),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=409, detail="Journal void rejected by database constraints"
         ) from exc
 
 
