@@ -7431,3 +7431,31 @@ The exact migration source files under `db/migrations/` were fetched from `main`
 - Positive authenticated UAT remains unverified because no live Owner/Alkes/CADAS session token or MFA proof was available to the audit runner. No passwords, OTPs, recovery codes, or identity secrets were requested or changed.
 - Production deployment/readiness and CI are PASS. Full production acceptance is still **NOT CLOSED** until source-to-schema provenance is reconciled and authenticated UAT is executed with valid account sessions.
 - No production business data, schema, roles, or migration rows were changed in this finalization attempt. No branch was created.
+
+
+## CI ACCEPTANCE RECONCILIATION — 2027-01-02 (latest main HEAD)
+
+This checkpoint supersedes earlier workflow status entries for the latest accepted CI only. It does not supersede production migration provenance or production-authenticated UAT gates.
+
+- Exact current main HEAD checked: `89ef9ab86d8ea84db267beef186f6d0a7b585c38`.
+- App CI #1450, run `53171152034`: **SUCCESS** on this exact HEAD. `package-and-static` and `postgresql-18-migrations` both passed.
+- Package/static acceptance includes Neon Managed Auth EdDSA JWT validation, Owner authorization primitives, Chromium, authenticated Owner/division browser flows, division-scoped catalog API allowlist, transactional workflow/idempotency routes, RAG entity-scope checks, tax AI consent/abstention/data-minimisation, tax source-registry checks, secret scan, dependency audit/SBOM, lint and formatting.
+- PostgreSQL 18 acceptance includes ordered migrations, schema inventory, Owner membership, negative cross-division SQL authorization, accounting double-entry/idempotency, tax and RAG isolation, MFA replay/privilege enforcement, composite entity integrity, finance lifecycle and two-entity business journeys.
+- Backup/Restore #595, run `53171151928`: **SUCCESS**. Synthetic PostgreSQL 18 dump/encrypt/decrypt/restore passed. This is not a production backup/restore rehearsal.
+- This closes the exact-HEAD CI regression gate and establishes authenticated browser/two-entity flows in the CI fixture. It does **not** prove successful login or MFA for the real production Owner, nor live production division isolation.
+- Production deployment/readiness remains PASS based on the active deployment and prior live `/readyz` and `/healthz` checks.
+- Production migration ledger checksum provenance remains **OPEN**: versions 0014–0026 still record `recorded-by-ci`. Do not substitute source digests until source-to-production equivalence is proven. No production ledger metadata was altered.
+- Real authenticated production UAT remains **OPEN**. Do not request or expose passwords, OTPs, recovery codes, or bearer tokens in chat; complete this gate through a secure owner-controlled browser/session workflow and record only non-secret evidence.
+- No new branch was created; all work remains on the existing `main`.
+
+### Updated closure classification
+
+| Gate | Current result |
+|---|---|
+| Exact-main App CI and PostgreSQL 18 migration/integration suite | **PASS — #1450** |
+| Exact-main synthetic backup/restore | **PASS — #595** |
+| CI authenticated Owner/division browser acceptance | **PASS — test fixture only** |
+| Production Vercel deployment and readiness | **PASS — previously live-verified** |
+| Production migration ledger source provenance | **OPEN — no unsafe checksum rewrite** |
+| Real production authenticated Owner/MFA and Alkes/CADAS UAT | **OPEN — secure live session evidence required** |
+| Full production business acceptance | **NOT YET ACCEPTED** |
