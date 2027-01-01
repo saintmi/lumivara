@@ -15,7 +15,7 @@ def test_frontend_is_publishable_and_honest():
         "Neon Auth",
         "Finance &amp; Accounting Lumivara",
         "Database production sudah termigrasi sampai 0026.",
-        "Finance API, GL, AP/AR, pembayaran, alokasi, dan rekonsiliasi bank telah lulus acceptance otomatis pada PostgreSQL 18 di CI.",
+        "Penggunaan transaksi tetap memerlukan konfigurasi awal yang sah",
     ):
         assert marker in html
     assert "Odoo" not in html
