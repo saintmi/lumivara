@@ -7,10 +7,10 @@ Product: Standalone Lumivara operational application for Supplier Alkes and CADA
 
 ## KEPUTUSAN ARSITEKTUR & BATAS PROGRESS PLAN — AUTORITATIF
 
-- **Tidak ada repository atau workstream progress terpisah bernama `lumivara-api`.** Source code backend/API merupakan bagian dari repository utama `saintmi/lumivara` pada folder `api/` dan seluruh implementasi, audit, CI, perbaikan, serta pelaporannya wajib dicatat di roadmap ini sebagai bagian dari workstream backend/API Lumivara.
-- **Proyek Vercel `lumivara-api` bukan repository kedua dan bukan item progress plan mandiri.** Ia adalah target hosting/deployment backend yang terhubung ke repository `saintmi/lumivara`. Aktivitas yang menyangkut proyek Vercel tersebut hanya dicatat di workstream deployment/runtime Vercel yang sudah ada (misalnya konfigurasi, domain, environment-variable *names*, health/readiness, deployment SHA, dan release gate); jangan membuat wave, milestone, daftar pekerjaan, atau laporan progres duplikat khusus `lumivara-api`.
-- Jangan menghapus, menonaktifkan, mengganti nama, memindahkan, atau mengubah konfigurasi proyek Vercel `lumivara-api` hanya berdasarkan keputusan pengelompokan ini. Perubahan runtime/deployment tetap memerlukan pemeriksaan dependensi dan otorisasi release yang berlaku.
-- Semua penyebutan `lumivara-api` pada bagian historis di bawah merupakan catatan historis/evidence deployment, **bukan** instruksi untuk membuat repo/workstream terpisah atau menambahkannya sebagai item progress plan. Jika status terkini perlu diperbarui, perbarui hanya workstream backend/API atau deployment/runtime yang relevan.
+- **Keputusan Owner: arsitektur Lumivara saat ini adalah serverless.** Proyek Vercel terpisah `lumivara-api` berasal dari desain lama ketika Frappe dan beberapa komponen open-source membutuhkan backend yang terus berjalan. Setelah perubahan arsitektur ke serverless, proyek deployment `lumivara-api` tidak lagi diperlukan dan dikeluarkan dari scope, release gate, dan kriteria penerimaan.
+- **Jangan jadikan status, build, atau Ignored Build Step `lumivara-api` sebagai blocker.** Tidak perlu tracing, investigasi, perbaikan, redeploy, atau pekerjaan tambahan untuk proyek tersebut. Riwayatnya dipertahankan hanya sebagai catatan historis.
+- Deployment dan penerimaan Vercel yang masih relevan berfokus pada proyek `lumivara-erp` sesuai arsitektur serverless yang diputuskan Owner. Jangan menghidupkan kembali backend terpisah atau mengubah keputusan arsitektur tanpa instruksi Owner.
+- Source code dan API routes yang memang masih menjadi bagian dari aplikasi serverless tetap dikelola dalam repository utama `saintmi/lumivara`; penghapusan target hosting lama tidak berarti menghapus kode aplikasi yang masih digunakan.
 - **Sumber kebenaran:** satu repository `saintmi/lumivara`, satu branch kerja `main`, dan satu dokumen roadmap ini. Tidak membuat roadmap paralel untuk API.
 
 ## LATEST REMEDIATION EXECUTION — P0/P1 (2026-12-30)
@@ -7149,3 +7149,17 @@ Required next actions, in order:
 - Vercel deployment metadata for both `lumivara-api` and `lumivara-erp` identifies the latest deployment state as `CANCELED` and links to the **Ignored Build Step** documentation. This is a Vercel project setting / deployment-trigger diagnosis, not a source compilation failure. Do not claim the current commit is live.
 - No Vercel project settings were changed and no deployment was promoted. Production deployment remains a separate controlled action.
 - Continue implementation and validation from `main`; retain the single-branch Neon rule and Owner-managed local pg_dump handoff. Do not reintroduce S3/GitHub-secret setup as an Owner task.
+
+
+## OWNER ARCHITECTURE DECISION — RETIRE LEGACY VERCEL API PROJECT (2027-01-01)
+
+Owner confirms that the separate Vercel project `lumivara-api` was created for the earlier Frappe/open-source backend-running architecture. The architecture was subsequently changed to serverless by Owner decision. Therefore:
+
+- `lumivara-api` is obsolete and out of current deployment scope.
+- Its Ignored Build Step / CANCELED deployment status is **NOT A BLOCKER**, not an open gap, and not part of release acceptance.
+- No further tracing, diagnosis, configuration changes, redeployment, or work items are required for `lumivara-api`.
+- Do not include `lumivara-api` in current deployment status tables, blocker registers, release gates, or completion criteria. Older references are historical only.
+- Continue deployment acceptance only for `lumivara-erp` and the Owner-approved serverless architecture.
+- This is an Owner architecture decision, not an assistant-proposed change. Do not revisit or request reconfirmation.
+
+This decision supersedes earlier roadmap text that treated both Vercel projects as active deployment targets or called for investigating `lumivara-api` Ignored Build Step.
