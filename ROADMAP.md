@@ -7324,3 +7324,9 @@ This checkpoint supersedes older statements in this roadmap that say the Operati
 1. Confirm the latest Vercel production deployment for `lumivara-api` and `lumivara-erp`, inspect build logs for any API build-rate-limit failure, and retry only when platform capacity permits.
 2. Keep production database untouched until the production migration gate is explicitly authorized.
 3. After a successful production deployment and authorized migration, run health/readiness, authentication, division isolation, Finance read-only checks and a non-posting operational smoke test. Never create test financial postings in production.
+
+### Deployment scope correction — 2027-01-02
+
+- The separate Vercel project `lumivara-api` is retired/obsolete under the serverless architecture decision and is excluded from the completion path. Its canceled/ignored-build deployment records are not an active release blocker and must not trigger more investigation or configuration work.
+- The active Vercel production project is `lumivara-erp`. Its deployment `dpl_Bi8ZtqWBAkEXfTJHR5NA2327b4oE` is **READY** on implementation commit `96822cb69a41fcc0d20fdd06b412c09bfc6c6258`. Build logs show successful clone, dependency install, Python bytecode compilation, build completion and deployment completion.
+- Therefore the prior follow-up item to inspect/retry `lumivara-api` is withdrawn. Remaining release acceptance concerns the active `lumivara-erp` deployment and the separate production database authorization/migration boundary only.
