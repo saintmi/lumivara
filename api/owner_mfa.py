@@ -164,6 +164,12 @@ def _totp_matching_step(secret: str, code: str, now_step: int | None = None) -> 
     return None
 
 
+def _totp_step_is_fresh(matched_step: int | None, last_accepted_step: int | None) -> bool:
+    return matched_step is not None and (
+        last_accepted_step is None or matched_step > last_accepted_step
+    )
+
+
 def _totp_verify(secret: str, code: str) -> bool:
     return _totp_matching_step(secret, code) is not None
 
@@ -329,7 +335,7 @@ def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
                 status_code=429, detail="MFA enrollment confirmation is temporarily locked"
             )
         matched_step = _totp_matching_step(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
-        valid = matched_step is not None and (row["last_totp_step"] is None or matched_step > row["last_totp_step"])
+        valid = _totp_step_is_fresh(matched_step, row["last_totp_step"])
         if valid:
             conn.execute(
                 "UPDATE auth.owner_mfa_credentials SET enabled=true,last_totp_step=%s,failed_attempts=0,locked_until=NULL,updated_at=now() WHERE user_id=%s",
