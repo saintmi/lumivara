@@ -7396,3 +7396,38 @@ The earlier FOLLOW-UP PRODUCTION AUDIT release-blocked status is superseded for 
 - This is a deployment/readiness recovery confirmation, not full business UAT. Authenticated production acceptance for Alkes, CADAS, Owner read-only and Owner Auth (including division isolation and MFA) remains to be evidenced.
 - Migration checksum provenance remains a separate audit item: production ledger entries 0014–0026 still need exact source SHA-256 reconciliation and schema/source equivalence verification. Do not rewrite ledger metadata until that verification is complete.
 - No production schema/data changes were made during this verification. No branch was created.
+
+
+## FINALIZATION ATTEMPT — 2027-01-02 (source digest and unauthenticated production checks)
+
+### Fresh production evidence
+- Active deployment `dpl_AEqvj6n6zPP1NCbd5FFXS4euUCKe`, source commit `e7c4d69d6c5c7663f7dcdd34ae9a426e2a93c657`, remains READY.
+- Production `/readyz` and `/healthz`: HTTP 200.
+- Exact deployed commit workflows: App CI #1447 (run `53169951596`) and Backup/Restore #592 (run `53169951558`) both SUCCESS.
+- Live unauthenticated calls to `/v1/supplier_alkes/me`, `/v1/cadas/me`, `/v1/owner/mfa/status`, `/v1/supplier_alkes/legal-entity`, and `/v1/cadas/legal-entity` all returned HTTP 401 `Bearer token required`. This confirms the routes are reachable and reject missing credentials; it does NOT prove successful authentication, role claims, MFA, or cross-division isolation.
+
+### Source SHA-256 digests calculated from GitHub main
+The exact migration source files under `db/migrations/` were fetched from `main` and their UTF-8 content digests calculated:
+
+| Migration | Source SHA-256 |
+|---|---|
+| 0014_core_legal_entity | `f0a44beb400b8317bd5bdf164c0a2be751d2d95096f7ec66fa4d5747f08e8b14` |
+| 0015_core_native_accounting | `251d26fa08c78b117b75f32a903ef0e1c6abe31096290ce3a875dd41e36813e9` |
+| 0016_core_tax_engine | `c6932386981ec86f60a5349d1b8de77fcbae49b41894dcde62969c0bdc524bf3` |
+| 0017_core_knowledge_rag | `27940a88564e41f0d17a0df9bcecfee086a1739eacb592ab92fe05b0cba85c95` |
+| 0018_core_owner_identity_cleanup | `265ed74751945522d0f9de4b83da98b68876cfd6963d79e0cdee09e2a864a791` |
+| 0019_core_mfa_privilege_restore | `39478cdaaaae67ece7f0ec443edf284a633a9395e498c7050797dc4af26a569e` |
+| 0020_entity_integrity_mfa_enforcement | `3fdd496dec4d3db66fa0b8271e2a41496d582d4a803bcd0d9d18da5be6f5bab2` |
+| 0021_finance_journal_legal_entity_integrity | `99bec4421113f37c34fc1cf972f8189ec5268d86f136b6b027933ee71f258adc` |
+| 0022_accounting_lifecycle | `95aefc73bc8a1cf39bca1926cd178c72100ff74b125a7c7e70de9b65b232260e` |
+| 0023_knowledge_legal_entity_integrity | `4a7a995d1509b089089d8ecc482d2020bc0dc671791a3b882a107b386ab4aaa2` |
+| 0024_knowledge_hybrid_retrieval | `ef85d677ae98f665ba2ad3ed30d8e19b8ec49171442149af6f2cf10d48ed8813` |
+| 0025_owner_totp_replay_protection | `4ef827c09aa62ade7e525ce77b824116e29602a7478781876f96771fa76f82b7` |
+| 0026_finance_subledger_billing | `2915a3b6133839de434e0ca165067f79ea4fc5e91e2fd397207604807c150fcb` |
+
+### Remaining integrity/authentication gates
+- Read-only production ledger inspection confirms versions 0014–0026 are present, but all 13 `checksum_sha256` values remain `recorded-by-ci`; none matches a calculated source digest yet.
+- No ledger metadata was rewritten: migration 0014 was applied through manually constructed SQL rather than byte-identical source, and source-to-production schema equivalence has not been proven for all 13 files. Writing source hashes into the ledger without that proof would create false provenance.
+- Positive authenticated UAT remains unverified because no live Owner/Alkes/CADAS session token or MFA proof was available to the audit runner. No passwords, OTPs, recovery codes, or identity secrets were requested or changed.
+- Production deployment/readiness and CI are PASS. Full production acceptance is still **NOT CLOSED** until source-to-schema provenance is reconciled and authenticated UAT is executed with valid account sessions.
+- No production business data, schema, roles, or migration rows were changed in this finalization attempt. No branch was created.
