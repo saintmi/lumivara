@@ -7383,3 +7383,16 @@ This checkpoint supersedes older statements in this roadmap that say the Operati
 - Once Vercel permits deployment, deploy current `main` (HEAD above) so it loads the refreshed production environment variables.
 - Recheck `/readyz` to HTTP 200 and run authenticated production acceptance for Alkes, CADAS, Owner read-only and Owner Auth, including division isolation and MFA.
 - Until those conditions pass, production acceptance remains **BLOCKED**; do not mark Lumivara production-ready.
+
+
+## RAPID RECOVERY VERIFICATION — 2027-01-02
+
+The earlier FOLLOW-UP PRODUCTION AUDIT release-blocked status is superseded for deployment/readiness only by the following fresh checks:
+
+- Active Vercel production deployment `dpl_AEqvj6n6zPP1NCbd5FFXS4euUCKe` is **READY**, target `production`, source branch `main`, commit `e7c4d69d6c5c7663f7dcdd34ae9a426e2a93c657`. Aliases include `lumivara-erp.vercel.app`.
+- The deployment-specific URL and production alias both returned `GET /readyz` **HTTP 200** with `{"status":"ready"}`, and `GET /healthz` **HTTP 200** with `{"status":"ok"}`.
+- GitHub push workflows for exact deployed commit `e7c4d69d6c5c7663f7dcdd34ae9a426e2a93c657`: App CI #1447 (run `53169951596`) **SUCCESS**; Backup/Restore #592 (run `53169951558`) **SUCCESS**.
+- The earlier 402 deployment quota and 503 readiness result are historical, not current. Do not continue treating them as active blockers unless a new check reproduces them.
+- This is a deployment/readiness recovery confirmation, not full business UAT. Authenticated production acceptance for Alkes, CADAS, Owner read-only and Owner Auth (including division isolation and MFA) remains to be evidenced.
+- Migration checksum provenance remains a separate audit item: production ledger entries 0014–0026 still need exact source SHA-256 reconciliation and schema/source equivalence verification. Do not rewrite ledger metadata until that verification is complete.
+- No production schema/data changes were made during this verification. No branch was created.
