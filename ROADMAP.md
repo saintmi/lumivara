@@ -7348,3 +7348,16 @@ This checkpoint supersedes older statements in this roadmap that say the Operati
 2. Obtain a fresh recoverable production backup/snapshot through available Neon capacity, without deleting the only existing snapshot.
 3. Apply ordered migrations 0014–0026 to the existing production `main` only after the fresh backup is verified; then verify migration ledger, role privileges, RLS and `/readyz`.
 4. Rebuild the active `lumivara-erp` production deployment from the accepted SHA and repeat `/`, `/healthz`, `/readyz`, authentication and read-only division/Finance smoke tests. No live journal posting or tax submission during smoke.
+
+
+## PRODUCTION ACCEPTANCE CHECKPOINT — 2027-01-02 (snapshot, migrations 0014–0026)
+
+- The prior manual snapshot was replaced at the Owner's explicit direction. The new Neon snapshot is `lumivara-main-pre-migration-0014-0026-2027-01-02` (`snap-lively-sunset-bik41grm`) on production branch `main`, LSN `0/2BA6598`. The old snapshot was deleted only after explicit instruction; the new snapshot was verified in the snapshot list before migration work.
+- Applied migrations `0014_core_legal_entity` through `0026_finance_subledger_billing` sequentially to the existing Neon production `main` branch. No new branch was created. No legal/tax identity, opening balances, COA, tax rates, or live accounting/tax transactions were fabricated or posted.
+- Production migration ledger now contains **26/26** ordered versions, ending at `0026_finance_subledger_billing`.
+- Post-migration audit: Finance 11 tables, Tax 5 tables, Knowledge 3 tables; all checked Finance journal/account/period/entity and Knowledge document composite foreign keys are validated; all tables in Alkes, CADAS, Integration, Finance, Tax and Knowledge have RLS enabled and forced.
+- Runtime-role audit: Supplier Alkes, CADAS, Owner read-only and Owner Auth login roles can assume their intended least-privilege runtime roles; required schema USAGE, relation SELECT and RLS checks passed. Owner read-only role passed SELECT-only check across 70 application tables (no write privileges, schema CREATE or database CREATE).
+- Vercel project environment variables `DATABASE_URL_ALKES`, `DATABASE_URL_CADAS`, `DATABASE_URL_OWNER_READONLY`, and `DATABASE_URL_OWNER_AUTH` were refreshed with Neon connection strings for the matching login roles on production branch `main`. Values remain secret and are not recorded in this roadmap.
+- Active Vercel project `lumivara-erp` deployment `dpl_6ScjbAmwNw99UvhcCfhA6oRZVaVx` reached **READY** on source SHA `78f0ff7ac7a1ea02e7df33b02e8e471c7a1b1d0f`. However, production `/readyz` still returned **503 Database readiness checks failed** during this session. Runtime logs did not expose a corresponding error.
+- A further deployment was requested to load the refreshed production environment variables, but Vercel rejected it with **402 payment_required: api-deployments-free-per-day** (retry after 24 hours). Do not claim production acceptance or readiness until a permitted deployment is completed and `/readyz` returns 200.
+- Current classification: DB migrations 26/26 **APPLIED**; schema/RLS/constraint/role audits **PASS**; active deployment **READY**; environment refresh **SAVED**; production readiness **BLOCKED** by Vercel deployment quota and unresolved live readiness 503.
