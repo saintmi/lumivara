@@ -1,7 +1,7 @@
 # Lumivara — Internal Operations Platform
 
 **Authoritative roadmap:** [ROADMAP.md](ROADMAP.md) — the single source of truth  
-**Current product status:** NOT PRODUCTION-READY  
+**Current product status:** DEPLOYED — production readiness checks PASS; authenticated business acceptance and migration provenance reconciliation remain open  
 **Runtime target:** Vercel serverless + existing Neon PostgreSQL 18 + GitHub `main`  
 **Cost constraint:** zero recurring service/licence cost; no paid dependency without explicit owner decision.
 
@@ -43,7 +43,7 @@ F11 customer productization is **DEFERRED/INACTIVE** and is not part of the curr
 
 ## Current acceptance status
 
-The repository contains 26 ordered SQL migrations and CI coverage for PostgreSQL 18, division RLS, role boundaries, procurement/GRN and distribution lifecycle, inventory/QC/recall/FEFO, CADAS tutoring operations, native accounting, Finance AP/AR, payments, allocations, bank reconciliation, two-entity journeys, workflow APIs and idempotency. App CI #1439 and backup/restore smoke #584 passed on commit `96822cb69a41fcc0d20fdd06b412c09bfc6c6258`. These automated results do not by themselves prove production migration, live authentication, production backup recovery or business UAT.
+The repository contains 26 ordered SQL migrations and CI coverage for PostgreSQL 18, division RLS, role boundaries, procurement/GRN and distribution lifecycle, inventory/QC/recall/FEFO, CADAS tutoring operations, native accounting, Finance AP/AR, payments, allocations, bank reconciliation, two-entity journeys, workflow APIs and idempotency. The latest recorded App CI #1447 and backup/restore smoke #592 passed on commit `e7c4d69d6c5c7663f7dcdd34ae9a426e2a93c657`. The active `lumivara-erp` production deployment is READY; `/healthz` and `/readyz` both return HTTP 200. Authenticated production UAT and migration source-to-ledger provenance reconciliation remain incomplete, so full production acceptance is not yet closed.
 
 CI success and Vercel READY do not prove live authentication, end-to-end production workflows, native accounting, tax correctness, independent backup/restore or free-tier capacity. Those remain explicit roadmap gates. See [ROADMAP.md](ROADMAP.md) for exact-SHA evidence and current blockers.
 
