@@ -6924,3 +6924,17 @@ The audit report itself has been committed to `main`, but the 575 payload files 
 - After the application is running, continue adding the remaining authoritative DJP/Coretax documents and FAQs, validate each source's official provenance and original-byte integrity, and expand coverage by topic and workflow.
 - Establish routine document maintenance: periodically check official DJP/Coretax source changes, detect new/removed/updated documents, archive new source bytes, recompute checksums, version extraction outputs, record source timestamps and change notes, and refresh the RAG index only through the approved post-app-running workflow.
 - Until that later completion phase, treat this corpus as an initial source archive and provisional knowledge base, not as a complete or legally exhaustive Coretax reference. RAG must preserve provenance and abstain/escalate when sources are missing, ambiguous, stale, or unresolved.
+
+
+## Coretax PDF compression and repository handoff — 2027-01-01
+
+- Owner supplied `pdf24_compressed.zip` (SHA-256 `9c6ed11dd1d8cbf3d8dcbf6cf7fb02ece7bd2d72f54cf92c2c73c9dd54783033`). ZIP integrity passed and it contains 22 PDF files.
+- Compared against the 22 PDFs in the previously supplied full W1 archive: all 22 compressed PDFs open; page counts are unchanged; normalized extracted text matches page-by-page with zero mismatch pages.
+- PDF payload total reduced from 182,313,643 bytes to 53,590,495 bytes (70.6% reduction; 128,723,148 bytes saved). Full per-file sizes and SHA-256 values are recorded in `knowledge/coretax/acquisition/pdf-compression-manifest-2027-01-01.csv`; validation details are in `knowledge/coretax/acquisition/pdf-compression-validation-2027-01-01.md`.
+- **Binary repository status remains PENDING.** The current GitHub connector path supports text and Git metadata writes but does not provide a safe transfer of the 22 local PDF byte streams from this conversation attachment. Do not mark the PDF files as present in `knowledge/coretax/raw/djp-manuals/` until each file is committed and its repository readback SHA-256 matches the manifest.
+- The owner-uploaded commit `b4715a9` had eight acquisition support files under an accidental repeated path `knowledge/coretax/acquisition/acquisition/`. They were moved without byte changes to `knowledge/coretax/acquisition/source-bundle-2027-01-01/` in commit `edf7ef1`; the prior canonical acquisition files were preserved and not overwritten. This is a path normalization, not a claim that the complete archive payload is integrated.
+- No exact-content deletion was made based solely on similar names. Older canonical acquisition files remain preserved until a content-level reconciliation identifies which are superseded. The nested duplicate directory is removed.
+- The 22 PDF candidates still require visual sampling of diagrams, screenshots, tables and small print; text/page equality does not prove image legibility. DJP-MANUAL-011-C1 remains a distinct approved candidate replacement, not the original DJP-MANUAL-011.
+- Continue the broader RAG completion work (HTML/FAQ normalization, OCR/table remediation, source cross-reference resolution, metadata, deduplication and retrieval-quality evaluation) after the Lumivara application is running. Continue routine official DJP/Coretax change checks, source-byte archiving, checksum/version updates and RAG refresh under the post-launch workflow.
+- No production database, production ingestion or deployment was changed by this handoff.
+
