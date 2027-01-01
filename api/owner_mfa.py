@@ -152,15 +152,20 @@ def _totp_generate_code(secret: str, step: int | None = None) -> str:
     return f"{truncated % (10**MFA_CODE_DIGITS):0{MFA_CODE_DIGITS}d}"
 
 
-def _totp_verify(secret: str, code: str) -> bool:
+def _totp_matching_step(secret: str, code: str, now_step: int | None = None) -> int | None:
     if not code.isdigit() or len(code) != MFA_CODE_DIGITS:
-        return False
-    now_step = _totp_time_step()
+        return None
+    if now_step is None:
+        now_step = _totp_time_step()
     # Accept current step plus/minus one step to tolerate clock skew.
     for step in (now_step - 1, now_step, now_step + 1):
         if hmac.compare_digest(_totp_generate_code(secret, step), code):
-            return True
-    return False
+            return step
+    return None
+
+
+def _totp_verify(secret: str, code: str) -> bool:
+    return _totp_matching_step(secret, code) is not None
 
 
 def _backup_codes() -> list[str]:
@@ -282,10 +287,10 @@ def mfa_enroll(claims: dict[str, Any]) -> dict[str, Any]:
         if current and current["enabled"]:
             raise HTTPException(status_code=409, detail="MFA is already enabled")
         conn.execute(
-            """INSERT INTO auth.owner_mfa_credentials(user_id,secret_ciphertext,enabled,enforcement_enabled,failed_attempts,locked_until)
-               VALUES(%s,%s,false,false,0,NULL)
+            """INSERT INTO auth.owner_mfa_credentials(user_id,secret_ciphertext,enabled,enforcement_enabled,failed_attempts,locked_until,last_totp_step)
+               VALUES(%s,%s,false,false,0,NULL,NULL)
                ON CONFLICT(user_id) DO UPDATE SET secret_ciphertext=EXCLUDED.secret_ciphertext,
-                 enabled=false,enforcement_enabled=false,failed_attempts=0,locked_until=NULL,updated_at=now()""",
+                 enabled=false,enforcement_enabled=false,failed_attempts=0,locked_until=NULL,last_totp_step=NULL,updated_at=now()""",
             (user["id"], ciphertext),
         )
         conn.execute(
@@ -314,7 +319,7 @@ def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
     with _owner_auth_connection() as conn:
         user = _owner_user(conn, claims)
         row = conn.execute(
-            "SELECT secret_ciphertext,failed_attempts,locked_until FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
+            "SELECT secret_ciphertext,failed_attempts,locked_until,last_totp_step FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
             (user["id"],),
         ).fetchone()
         if row is None:
@@ -323,11 +328,12 @@ def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
             raise HTTPException(
                 status_code=429, detail="MFA enrollment confirmation is temporarily locked"
             )
-        valid = _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
+        matched_step = _totp_matching_step(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
+        valid = matched_step is not None and (row["last_totp_step"] is None or matched_step > row["last_totp_step"])
         if valid:
             conn.execute(
-                "UPDATE auth.owner_mfa_credentials SET enabled=true,failed_attempts=0,locked_until=NULL,updated_at=now() WHERE user_id=%s",
-                (user["id"],),
+                "UPDATE auth.owner_mfa_credentials SET enabled=true,last_totp_step=%s,failed_attempts=0,locked_until=NULL,updated_at=now() WHERE user_id=%s",
+                (matched_step, user["id"]),
             )
         else:
             attempts = int(row["failed_attempts"]) + 1
@@ -346,14 +352,15 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
     with _owner_auth_connection() as conn:
         user = _owner_user(conn, claims)
         row = conn.execute(
-            "SELECT secret_ciphertext,enabled,failed_attempts,locked_until FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
+            "SELECT secret_ciphertext,enabled,failed_attempts,locked_until,last_totp_step FROM auth.owner_mfa_credentials WHERE user_id=%s FOR UPDATE",
             (user["id"],),
         ).fetchone()
         if row is None or not row["enabled"]:
             raise HTTPException(status_code=403, detail="MFA is not active for this owner")
         if row["locked_until"] and row["locked_until"].timestamp() > time.time():
             raise HTTPException(status_code=429, detail="MFA is temporarily locked")
-        valid = _totp_verify(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
+        matched_step = _totp_matching_step(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
+        valid = matched_step is not None and (row["last_totp_step"] is None or matched_step > row["last_totp_step"])
         method = "totp"
         if not valid:
             code_hash = _hash_backup_code(totp_code)
@@ -376,8 +383,8 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
             )
         else:
             conn.execute(
-                "UPDATE auth.owner_mfa_credentials SET failed_attempts=0,locked_until=NULL,last_verified_at=now(),updated_at=now() WHERE user_id=%s",
-                (user["id"],),
+                "UPDATE auth.owner_mfa_credentials SET failed_attempts=0,locked_until=NULL,last_verified_at=now(),last_totp_step=COALESCE(%s,last_totp_step),updated_at=now() WHERE user_id=%s",
+                (matched_step, user["id"]),
             )
     if not valid:
         raise HTTPException(status_code=400, detail="Invalid TOTP or recovery code")
