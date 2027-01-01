@@ -7568,3 +7568,45 @@ Work may proceed in parallel across independent files/workstreams, but shared fi
 - A direct job-rerun request was rejected by GitHub with HTTP 403 because the containing workflow run was reported as already running. Do not interpret that as a test result. Recheck the run state and rerun once GitHub exposes a terminal/cancellable state or a new eligible run.
 - Roadmap-only commit `e56f0721c9b4c0f007ee6ef98ad0d7c0141e7298` records the regression and remediation; no workflow run was returned for this documentation-only commit.
 - Current release verdict remains: production finance copy **DEPLOYED**; application CI **PENDING**; backup/restore #599 **CANCELLED**; full module UX and authenticated production UAT **NOT ACCEPTED**.
+
+
+### 9. Follow-up audit and execution status — 2027-01-02
+
+#### Verified repository state after the previous update
+
+- Latest roadmap commit before this entry: `ed7b3d91b82d273f4ca3ba9280346e33caef38e7`.
+- Frontend source on `main`: `public/index.html`, blob SHA `1610585b6d3b7701bb2f6c2f64c7cab86542a735`, 71,849 characters.
+- Current frontend shell exposes 11 navigation buttons: Ringkasan, Supplier Alkes, CADAS, Persediaan, Pengadaan, Distribusi, Peralatan, Keuangan, Dashboard Owner, Transaksi and Import Data. Owner, Transaksi and Import Data are hidden until authorization.
+- The HTML has module sections for Alkes, CADAS, inventory, purchasing, distribution, equipment, finance, Owner, transactions and imports. Presence of a section or nav button is not proof that its end-to-end module is implemented.
+- The four purchasing/distribution/equipment/finance content areas remain static callout-style pages, while the generic guided transaction console is a separate shared form. This is a confirmed UX integration gap and remains open.
+- Password visibility implementation exists in the frontend: `installPasswordVisibility()` attaches to existing password inputs and a `MutationObserver` handles dynamically inserted password inputs. Login and both reset password fields are covered by the shared installer. This is source-level evidence only; browser acceptance has not yet been demonstrated.
+- Password reset UI calls Neon Auth `/request-password-reset` and `/reset-password`; email verification UI has send/resend/verify controls. The earlier user-reported production failures remain **NOT ACCEPTED** until real browser UAT demonstrates email delivery, successful token/code verification, reset completion, and subsequent login. Do not infer successful flows from source presence.
+
+#### Latest CI state — reconcile previous entries
+
+- App CI #1454, run `53176089879`, for source commit `1ba517c5932deb9c19897591e58728543004f7f1`, has alternated between pending/in-progress and a cancelled job state in connector observations. The latest workflow-list response reported **IN_PROGRESS**, while a jobs-list response reported both jobs cancelled. Treat this run as **INDETERMINATE / NOT ACCEPTED**, not success.
+- Backup/restore #599, run `53176089885`, remains **CANCELLED**.
+- Attempts to rerun the cancelled jobs returned GitHub HTTP 403, stating that the containing workflow run was already running. Do not claim a rerun occurred.
+- No successful CI evidence has yet been retrieved for the corrected frontend assertion commit. A new successful run on the exact tested source SHA is required.
+- CI must be checked by exact SHA and terminal job conclusions. A green deployment, an empty job list, or an inconsistent status response is not a substitute.
+
+#### Execution changes completed in this continuation
+
+- Re-read the current roadmap and frontend source directly from GitHub `main`.
+- Reconciled the frontend shell inventory and the actual static-page/generic-form split.
+- Verified that password visibility is wired for dynamically inserted password fields, but left it open for browser acceptance.
+- Rechecked workflow #1454 and backup/restore #599. Neither can be accepted as passed.
+- No production database writes, identity creation, financial postings, schema migrations, or sample data were performed.
+- No new branch was created and no separate API service was introduced.
+
+#### Next implementation gates — remain mandatory, do not mark complete
+
+1. **CI recovery:** obtain a fresh terminal App CI and backup/restore result for the exact source SHA. If GitHub continues returning contradictory run/job states, inspect the workflow run and Actions service state before making further source changes; do not mask CI failure by weakening assertions.
+2. **Module-specific UX:** replace the static callout content with real task-oriented screens for purchasing, distribution, equipment and finance. Each needs list/detail/create-or-edit where authorized, server validation, status transitions, loading/empty/error/retry/success states and record references. Keep the shared transaction console only as a fallback.
+3. **Catalog UX:** build real Supplier Alkes and CADAS master-data list/detail/edit/create views against existing catalog endpoints, with search/filter/pagination, server-side authorization, audit and division/entity scoping.
+4. **Lifecycle UX:** connect purchase/receiving/QC, sales/delivery/returns, inventory/recall/FEFO, CADAS class/enrollment/session/attendance, and equipment maintenance/calibration lifecycle screens to existing workflow operations.
+5. **Auth UAT:** complete email verification, resend, reset, expiry/single-use, rate-limit and login regression in browser. Keep every password field on the shared visibility installer and add browser assertions for all fields.
+6. **Owner and finance:** complete Owner read-only inspection, legal/tax configuration and MFA/step-up browser UAT. Finance posting remains blocked until real Owner-supplied configuration is present and approved.
+7. **Release acceptance:** run full browser and PostgreSQL 18 CI; verify positive and negative role/division/entity cases; deploy the exact tested SHA; perform non-mutating production UAT. No live mutation without explicit authorization.
+
+**Current honest overall status:** production infrastructure/database baseline and corrected finance copy are deployed; frontend shell and several API foundations exist; module-specific operational UX, authenticated production UAT, complete workflow browser acceptance, CI recovery and production backup/restore rehearsal remain open. The ERP is **not yet release-accepted as a complete operational product**.
