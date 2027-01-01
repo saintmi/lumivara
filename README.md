@@ -9,7 +9,7 @@
 
 Lumivara is one internal application for the owner's two distinct legal entities: **Supplier Alkes** and **CADAS**. It is not a public SaaS or a commercial ERP currently onboarding unrelated customers. Do not implement customer self-service onboarding, customer tenants, per-customer deployments, commercial licensing or productization unless the owner explicitly changes this decision.
 
-One application and one shared operational database serve both entities. Their legal, accounting and tax records must remain strictly separate inside that application. Operational divisions are not legal entities: F3 must create the legal-entity master and server-enforced division-to-entity mapping. Never infer registered legal names, tax identifiers or opening balances.
+One application and one shared operational database serve both entities. Their legal, accounting and tax records must remain strictly separate inside that application. Operational divisions are not legal entities. The legal-entity master and server-enforced division-to-entity mapping are implemented in the migration and API source; registered legal names, tax identifiers, COA mappings and opening balances remain Owner-configured and must never be inferred.
 
 ## Binding runtime and infrastructure
 
@@ -17,7 +17,7 @@ One application and one shared operational database serve both entities. Their l
 - Database: existing Neon PostgreSQL 18 project `silent-tree-90780174`, database `lumivara`, sole operational branch `main` (`br-sparkling-cell-bipuumhs`).
 - Source, migrations and CI: GitHub `main` only. Never create branches or PRs.
 - Current implementation baseline: Python/FastAPI API and static HTML/JavaScript frontend.
-- Finance/accounting: Lumivara-native double-entry ledger implemented as schema foundation (F7), not yet live or accepted.
+- Finance/accounting: Lumivara-native double-entry accounting and Finance AP/AR subledger are implemented in source, including migration 0026, authenticated API routes, payment/allocation and bank reconciliation flows. Automated PostgreSQL 18 CI acceptance is recorded separately from production activation; production migration and live financial posting remain controlled Owner-authorized operations.
 - Tax: native deterministic, versioned Indonesian tax rules and document preparation; Coretax/DJP submission is manual by default.
 - Odoo, ERPNext/Frappe and MariaDB: legacy/reference only, not runtime dependencies or active ledgers.
 - CADAS academic content, assessment and learning engine remain in `saintmi/cadas-cara-cerdas`; Lumivara CADAS is tutoring operations/administration only.
@@ -43,7 +43,7 @@ F11 customer productization is **DEFERRED/INACTIVE** and is not part of the curr
 
 ## Current acceptance status
 
-The repository contains migrations 0001–0019 and CI coverage for PostgreSQL 18, division RLS, role boundaries, procurement/GRN evidence, inventory/QC/recall/FEFO, CADAS tutoring operations, workflow APIs and idempotency. These foundations do not mean the corresponding phases are accepted.
+The repository contains 26 ordered SQL migrations and CI coverage for PostgreSQL 18, division RLS, role boundaries, procurement/GRN and distribution lifecycle, inventory/QC/recall/FEFO, CADAS tutoring operations, native accounting, Finance AP/AR, payments, allocations, bank reconciliation, two-entity journeys, workflow APIs and idempotency. App CI #1439 and backup/restore smoke #584 passed on commit `96822cb69a41fcc0d20fdd06b412c09bfc6c6258`. These automated results do not by themselves prove production migration, live authentication, production backup recovery or business UAT.
 
 CI success and Vercel READY do not prove live authentication, end-to-end production workflows, native accounting, tax correctness, independent backup/restore or free-tier capacity. Those remain explicit roadmap gates. See [ROADMAP.md](ROADMAP.md) for exact-SHA evidence and current blockers.
 
