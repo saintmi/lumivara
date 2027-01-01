@@ -152,9 +152,7 @@ def _totp_generate_code(secret: str, step: int | None = None) -> str:
     return f"{truncated % (10**MFA_CODE_DIGITS):0{MFA_CODE_DIGITS}d}"
 
 
-def _totp_matching_step(
-    secret: str, code: str, now_step: int | None = None
-) -> int | None:
+def _totp_matching_step(secret: str, code: str, now_step: int | None = None) -> int | None:
     if not code.isdigit() or len(code) != MFA_CODE_DIGITS:
         return None
     if now_step is None:
@@ -166,9 +164,7 @@ def _totp_matching_step(
     return None
 
 
-def _totp_step_is_fresh(
-    matched_step: int | None, last_accepted_step: int | None
-) -> bool:
+def _totp_step_is_fresh(matched_step: int | None, last_accepted_step: int | None) -> bool:
     return matched_step is not None and (
         last_accepted_step is None or matched_step > last_accepted_step
     )
