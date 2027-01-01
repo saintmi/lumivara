@@ -7293,3 +7293,34 @@ The subsequent commits in this section only record the verified closeout evidenc
 - Verified on current `main` SHA `74294641c3952bc6962b67185e603a17e52382c4`: `api/finance.py`, `db/migrations/0026_finance_subledger_billing.sql`, and `api/jwks.py` are absent (GitHub Contents API 404); `api/workflows.py` remains at the pre-patch blob. This confirms the four supplied implementation patches have not landed.
 - **M0 status: BLOCKED — source landing not completed.** The GitHub connector can create blobs, trees and commits, but the patch series still needs to be applied against its exact base source before a safe tree can be constructed. Do not mark M0 complete merely because its prerequisite commit is now confirmed.
 - No branch, pull request, production database mutation, migration, or deployment was created/performed.
+
+## EXECUTION CHECKPOINT — 2027-01-02 (Finance landing, CI and documentation reconciliation)
+
+This checkpoint supersedes older statements in this roadmap that say the Operations/Finance/JWKS implementation is not landed, migration 0026 is absent from GitHub, or the landing gate remains blocked. Those statements describe earlier snapshots and are retained only as historical audit records.
+
+- Verified implementation baseline on GitHub `main`: `96822cb69a41fcc0d20fdd06b412c09bfc6c6258`.
+- The five Operations files, Finance API, migration `0026_finance_subledger_billing.sql`, JWKS API, Finance integration files, CI updates, bootstrap check, SQL/HTTP Finance acceptance tests, two-entity journey test, endpoint inventory and README are present in the repository.
+- App CI #1439, run `53165211066`, exact implementation SHA `96822cb69a41fcc0d20fdd06b412c09bfc6c6258`: **SUCCESS**. Both `package-and-static` and `postgresql-18-migrations` completed successfully. Package/static completed bootstrap, dependency/security audit, JWT/MFA, frontend static and browser acceptance, API tests, lint and formatting. PostgreSQL 18 job applied the ordered 26-migration set; finance lifecycle SQL, authenticated Finance HTTP/database lifecycle, two-entity journeys and PostgreSQL-backed workflow integration completed successfully.
+- Backup/restore smoke #584, run `53165211055`: **SUCCESS**.
+- The endpoint inventory now records the Finance and Accounting routes and the current migration 0001–0026 snapshot. The README was reconciled after this CI run in commit `6dd7c0b59313a38f773930246ca542044fcb20d2`; it now reflects 26 migrations and the Finance implementation while keeping production activation separate.
+- Vercel status previously attached to the implementation SHA reported `lumivara-api` failure with a build-rate-limit URL and `lumivara-erp` success. This is not a production smoke-test pass. The latest deployment records must be checked before any production promotion.
+- Production Neon remains a separate gate: CI uses a disposable PostgreSQL 18 service. No production migration, destructive DDL, live journal posting, tax submission, or production data mutation is authorized or claimed by this checkpoint.
+- Do not create branches or PRs. Continue only on the existing `main`.
+
+### Current gate status
+| Gate | Status | Evidence / remaining action |
+|---|---|---|
+| Operations source integration | PASS | Files present on implementation SHA; workflow integration tests passed in CI #1439. |
+| Finance source integration | PASS | API, migration 0026 and all required integration tests present; Finance PG18 tests passed. |
+| JWKS/auth source checks | PASS | JWT/MFA checks passed in package/static job; live Owner login/OTP/MFA UAT remains distinct. |
+| PostgreSQL 18.7-compatible CI service | PASS | Workflow uses PostgreSQL 18 image and validates server major version >=18; database migration and acceptance steps passed. |
+| Browser acceptance in CI | PASS | Chromium install and authenticated Owner/division browser job completed within package/static PASS. |
+| Backup/restore synthetic smoke | PASS | Run #584. Not a production dump restore. |
+| Vercel API deployment | NOT ACCEPTED | Previous status showed build-rate-limit failure; inspect latest production deployment and logs. |
+| Production Neon migration | NOT RUN | Requires separate explicit Owner authorization and reviewed rollback/backup plan. |
+| Production smoke / business UAT | NOT RUN | Must follow a successful authorized production deployment and migration. |
+
+### Follow-up
+1. Confirm the latest Vercel production deployment for `lumivara-api` and `lumivara-erp`, inspect build logs for any API build-rate-limit failure, and retry only when platform capacity permits.
+2. Keep production database untouched until the production migration gate is explicitly authorized.
+3. After a successful production deployment and authorized migration, run health/readiness, authentication, division isolation, Finance read-only checks and a non-posting operational smoke test. Never create test financial postings in production.
