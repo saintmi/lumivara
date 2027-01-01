@@ -24,7 +24,9 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
         cls.dsn = get_test_dsn()
         validate_test_env(cls.dsn)
         if cls.dsn is None:
-            raise unittest.SkipTest("BLOCKED_ENV: LUMIVARA_TEST_DATABASE_URL is not configured.")
+            raise unittest.SkipTest(
+                "BLOCKED_ENV: LUMIVARA_TEST_DATABASE_URL is not configured."
+            )
 
         os.environ["DATABASE_URL_ALKES"] = cls.dsn
         cls.admin_subject = f"ci-accounting-admin-{uuid4().hex}"
@@ -50,7 +52,8 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
                 )
 
             legal_entity_id = conn.execute(
-                "SELECT id FROM core.legal_entities WHERE division_id=%s", (division_id,)
+                "SELECT id FROM core.legal_entities WHERE division_id=%s",
+                (division_id,),
             ).fetchone()["id"]
             cls.period_id = str(
                 conn.execute(
@@ -126,7 +129,9 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
         cls.previous_verified = app.dependency_overrides.get(verified_claims)
         cls.previous_owner = app.dependency_overrides.get(owner_sensitive_claims)
         app.dependency_overrides[verified_claims] = lambda: {"sub": cls.admin_subject}
-        app.dependency_overrides[owner_sensitive_claims] = lambda: {"sub": cls.owner_subject}
+        app.dependency_overrides[owner_sensitive_claims] = lambda: {
+            "sub": cls.owner_subject
+        }
         cls.client = TestClient(app)
 
     @classmethod
@@ -181,7 +186,9 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
 
         changed_payload = {**payload, "description": "Changed request"}
         conflict = self.client.post(
-            f"{base}/journals", json=changed_payload, headers={"Idempotency-Key": create_key}
+            f"{base}/journals",
+            json=changed_payload,
+            headers={"Idempotency-Key": create_key},
         )
         self.assertEqual(conflict.status_code, 409, conflict.text)
 
@@ -257,7 +264,9 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
 
     def test_cadas_accounting_api_and_cross_entity_rejection(self):
         previous = app.dependency_overrides[verified_claims]
-        app.dependency_overrides[verified_claims] = lambda: {"sub": self.cadas_admin_subject}
+        app.dependency_overrides[verified_claims] = lambda: {
+            "sub": self.cadas_admin_subject
+        }
         try:
             base = "/v1/cadas/accounting"
             payload = self._journal_payload(
