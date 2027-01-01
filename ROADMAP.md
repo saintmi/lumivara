@@ -7138,3 +7138,14 @@ Required next actions, in order:
 - Keep the production Neon project to its single existing `main` branch. Do not create temporary branches. Do not deploy to Vercel without separate authorization.
 
 **Priority correction:** No further report should present "configure S3/GitHub secrets" as a P0 owner blocker. Continue all work that can be completed without the local dump, and report only concrete implementation/test results and any action that genuinely requires the Owner.
+
+## MARATHON EXECUTION UPDATE — CI #1402 AND DEPLOYMENT DIAGNOSIS (2027-01-01)
+
+- GitHub Actions App CI run **#1402** for commit `b9fe8a5874e251d72e71e099c58c20af3d67dae5` completed **SUCCESS**:
+  - `postgresql-18-migrations`: SUCCESS; migrations 0001–0024 and the PostgreSQL-backed integration tests completed.
+  - `package-and-static`: SUCCESS; static validation, browser acceptance, security/dependency audit, Coretax corpus checks and formatting completed.
+- Backup/restore smoke run **#547** completed **SUCCESS** for synthetic PostgreSQL 18 test data. This is CI evidence only, not the Owner's production dump.
+- Frontend static and browser checks include password visibility controls for password fields and reset flow. This confirms implementation/test coverage in the repository; it does not claim live production login or email delivery acceptance.
+- Vercel deployment metadata for both `lumivara-api` and `lumivara-erp` identifies the latest deployment state as `CANCELED` and links to the **Ignored Build Step** documentation. This is a Vercel project setting / deployment-trigger diagnosis, not a source compilation failure. Do not claim the current commit is live.
+- No Vercel project settings were changed and no deployment was promoted. Production deployment remains a separate controlled action.
+- Continue implementation and validation from `main`; retain the single-branch Neon rule and Owner-managed local pg_dump handoff. Do not reintroduce S3/GitHub-secret setup as an Owner task.
