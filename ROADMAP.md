@@ -7550,3 +7550,12 @@ Work may proceed in parallel across independent files/workstreams, but shared fi
 - Do not claim production authentication, MFA, module completion or cross-entity isolation based solely on static UI, 401 responses, CI fixtures or Vercel READY.
 - Do not apply new production migrations or change production ledger provenance without the required source-equivalence proof, backup/recovery controls and explicit authorization.
 - Keep the roadmap as the sole authoritative progress record. Update this section after every material implementation wave with exact evidence and honest verdicts.
+
+
+### 7. CI regression found and corrected — 2027-01-02
+
+- App CI #1452 for `fde0ec0` failed in `package-and-static` at `scripts/test_frontend_static.py`: the static frontend acceptance test still asserted the obsolete string `Aktivasi database production menunggu migration`, even though the deployed UI correctly says production is migrated through `0026`.
+- This was a stale test expectation, not a production API or database failure. The frontend publishability test failed before browser acceptance; subsequent browser/API steps were skipped. PostgreSQL 18 migration job completed the ordered migrations and earlier SQL checks successfully, but its final finance lifecycle step was cancelled and later steps skipped after the package job failed. Therefore this run is **NOT PASS**.
+- Corrected the assertion on existing `main`: commit `1ba517c5932deb9c19897591e58728543004f7f1`, `test(ui): align finance status assertion with production migration`. The assertion now checks `Database production sudah termigrasi sampai 0026.`.
+- The production UI already serves the corrected finance statement; live HTML fetch returned HTTP 200 and contained the exact corrected text. `/readyz` returned HTTP 200 `{"status":"ready"}`; `/healthz` returned HTTP 200 `{"status":"ok","service":"lumivara-api"}`. The health response service label is a legacy internal identifier; it does not change the settled serverless architecture decision or justify reviving the obsolete separate Vercel project.
+- **Next gate:** verify CI on the latest exact `main` SHA after `1ba517c`. Do not claim CI acceptance from the earlier cancelled run. If CI exposes another stale expectation, repair the test or source based on the actual failure and rerun on `main`.
