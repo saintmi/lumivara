@@ -7361,3 +7361,25 @@ This checkpoint supersedes older statements in this roadmap that say the Operati
 - Active Vercel project `lumivara-erp` deployment `dpl_6ScjbAmwNw99UvhcCfhA6oRZVaVx` reached **READY** on source SHA `78f0ff7ac7a1ea02e7df33b02e8e471c7a1b1d0f`. However, production `/readyz` still returned **503 Database readiness checks failed** during this session. Runtime logs did not expose a corresponding error.
 - A further deployment was requested to load the refreshed production environment variables, but Vercel rejected it with **402 payment_required: api-deployments-free-per-day** (retry after 24 hours). Do not claim production acceptance or readiness until a permitted deployment is completed and `/readyz` returns 200.
 - Current classification: DB migrations 26/26 **APPLIED**; schema/RLS/constraint/role audits **PASS**; active deployment **READY**; environment refresh **SAVED**; production readiness **BLOCKED** by Vercel deployment quota and unresolved live readiness 503.
+
+
+## FOLLOW-UP PRODUCTION AUDIT — 2027-01-02
+
+### Verified
+- Neon manual snapshot `snap-lively-sunset-bik41grm` remains present as the only manual snapshot on production branch `main`.
+- Production migration ledger contains 26 ordered entries (0001–0026).
+- GitHub push CI for current HEAD `98a6b7814d5854275d62a57782d70af4ea75a275`: App CI #1446 and Backup/Restore #591 both completed successfully; all jobs/steps passed.
+- Direct database readiness-equivalent checks using the four production login roles and their intended runtime roles passed: PostgreSQL 18.7; required schema USAGE and relation SELECT; RLS enabled and forced on every scoped table; no elevated runtime-role privileges. Owner read-only role has SELECT on all 70 application tables and no table write, schema CREATE or database CREATE privilege.
+- All four production Vercel environment variables are sensitive, production-targeted, and their update timestamps are after the current production deployment creation time.
+
+### Audit findings — release remains blocked
+1. **Migration checksum provenance is incomplete.** Production ledger entries 0014–0026 contain literal `recorded-by-ci`, not SHA-256 digests. The repository CI workflow applies each migration file and then records `sha256sum "$migration"`. Therefore the production ledger does not currently provide the same source-integrity evidence as CI. Do not label migration checksum verification PASS until the 13 source-file digests are independently calculated and matched/recorded after verifying the deployed schema corresponds to those files. This is a metadata/provenance gap; it does not by itself show that the DDL is absent.
+2. **Vercel deployment is stale relative to environment refresh.** Latest production deployment `dpl_6ScjbAmwNw99UvhcCfhA6oRZVaVx` is READY but built from source SHA `78f0ff7ac7a1ea02e7df33b02e8e471c7a1b1d0f`, not current HEAD `98a6b7814d5854275d62a57782d70af4ea75a275`. The four database environment variables were updated after that deployment was created, so that deployment cannot be assumed to contain the refreshed values.
+3. **Production readiness is still failing.** `/healthz` returns HTTP 200, while `/readyz` returns HTTP 503. Runtime error aggregation found no recorded error cluster; the public endpoint intentionally masks the individual failing check. Database-side equivalents of all four readiness role checks passed, which points to the deployed environment being stale as the leading explanation, not proof of a specific failed check.
+4. **Deployment quota prevents immediate remediation.** Vercel rejected a new production deployment with `402 payment_required`, resource `api-deployments-free-per-day`, retry after 24 hours.
+
+### Required closure criteria
+- Calculate and reconcile the exact SHA-256 values for migration files 0014–0026 against the production ledger; retain an auditable record and correct ledger metadata only after schema/source equivalence is established.
+- Once Vercel permits deployment, deploy current `main` (HEAD above) so it loads the refreshed production environment variables.
+- Recheck `/readyz` to HTTP 200 and run authenticated production acceptance for Alkes, CADAS, Owner read-only and Owner Auth, including division isolation and MFA.
+- Until those conditions pass, production acceptance remains **BLOCKED**; do not mark Lumivara production-ready.
