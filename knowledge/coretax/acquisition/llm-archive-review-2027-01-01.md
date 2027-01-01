@@ -36,3 +36,14 @@ The 575 entries in `knowledge/coretax/acquisition/checksums.sha256` were indepen
 ## Required integration gate
 
 Only mark repository integration complete after the exact files are present on existing `main`, the branch head is confirmed, all 575 listed checksums pass from a clean checkout, existing FAQ-001–030 and unrelated assets are unchanged, and the manifest/ROADMAP current-state sections are reconciled. No force push, no new branch, no production DB changes.
+
+
+## Addendum — staging helper compatibility check
+
+The repository's current `scripts/coretax/stage_and_push_acquisition.py` was inspected after this review was committed. It is **not compatible with this ZIP as delivered** without modification:
+
+- It reads the checksum list from the repository checkout, not from the supplied bundle. The current main checksum file is the earlier 302-entry version, whereas this ZIP supplies a 575-entry version. Therefore it will not enumerate the 273 additional extraction/log/state files from this archive.
+- It looks for `ROADMAP.updated.md` inside the bundle, but the ZIP contains `ROADMAP.md`. Its roadmap base-hash gate also expects the base hash in the report to match the checkout exactly.
+- It expects a directory tree as `--bundle`; it does not extract a ZIP itself.
+
+Do not run the existing helper against this ZIP and assume that it stages all 575 payload files. A corrected helper must validate the supplied 575-entry checksum file, compare destination files without clobbering unrelated content, explicitly reconcile the ROADMAP base hash, and then stage the exact verified file set. The 575/575 integrity result above is a source-archive check, not a repository-integration result.
