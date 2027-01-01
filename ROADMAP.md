@@ -7610,3 +7610,10 @@ Work may proceed in parallel across independent files/workstreams, but shared fi
 7. **Release acceptance:** run full browser and PostgreSQL 18 CI; verify positive and negative role/division/entity cases; deploy the exact tested SHA; perform non-mutating production UAT. No live mutation without explicit authorization.
 
 **Current honest overall status:** production infrastructure/database baseline and corrected finance copy are deployed; frontend shell and several API foundations exist; module-specific operational UX, authenticated production UAT, complete workflow browser acceptance, CI recovery and production backup/restore rehearsal remain open. The ERP is **not yet release-accepted as a complete operational product**.
+
+
+### 10. CI resumed — latest observation
+
+- A fresh poll of App CI #1454 (run `53176089879`) now reports the workflow **IN_PROGRESS**. Its `package-and-static` job is running (job `164669848467`); the current active step is the Python vulnerability/SBOM audit. The PostgreSQL 18 job currently reports **CANCELLED**. Therefore the overall run remains **NOT ACCEPTED** and the PostgreSQL 18 acceptance suite must be rerun successfully.
+- Backup/restore #599 (run `53176089885`) still reports **CANCELLED**.
+- This observation supersedes only the earlier "pending" wording; it does not change any pass/fail verdict. Continue polling the exact run and capture final job conclusions. Do not count partial job progress as a pass.
