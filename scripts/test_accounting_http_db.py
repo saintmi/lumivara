@@ -28,6 +28,7 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
 
         os.environ["DATABASE_URL_ALKES"] = cls.dsn
         cls.admin_subject = f"ci-accounting-admin-{uuid4().hex}"
+        cls.cadas_admin_subject = f"ci-accounting-cadas-admin-{uuid4().hex}"
         cls.owner_subject = f"ci-accounting-owner-{uuid4().hex}"
         with connect_test_db(cls.dsn, row_factory=dict_row) as conn:
             division_id = conn.execute(
@@ -84,13 +85,41 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
             cadas_entity_id = conn.execute(
                 "SELECT id FROM core.legal_entities WHERE division_id=%s", (cadas_id,)
             ).fetchone()["id"]
+            cadas_user = conn.execute(
+                """INSERT INTO core.app_users(auth_subject,email,display_name,is_active)
+                   VALUES (%s,%s,'CI CADAS Accounting Admin',true) RETURNING id""",
+                (cls.cadas_admin_subject, f"{cls.cadas_admin_subject}@example.invalid"),
+            ).fetchone()
+            conn.execute(
+                """INSERT INTO core.division_memberships(user_id,division_id,role_code)
+                   VALUES (%s,%s,'division_admin')""",
+                (cadas_user["id"], cadas_id),
+            )
+            cls.cadas_period_id = str(
+                conn.execute(
+                    """INSERT INTO finance.fiscal_periods
+                         (division_id,legal_entity_id,period_code,start_date,end_date)
+                       VALUES (%s,%s,%s,DATE '2026-01-01',DATE '2027-12-31')
+                       RETURNING id""",
+                    (cadas_id, cadas_entity_id, f"CI-CADAS-API-{uuid4().hex[:10]}"),
+                ).fetchone()["id"]
+            )
             cls.cadas_account_id = str(
                 conn.execute(
                     """INSERT INTO finance.accounts
                          (division_id,legal_entity_id,code,name,type,normal_side)
-                       VALUES (%s,%s,%s,'CI CADAS account','asset','debit')
+                       VALUES (%s,%s,%s,'CI CADAS cash account','asset','debit')
                        RETURNING id""",
                     (cadas_id, cadas_entity_id, f"CI-CADAS-{uuid4().hex[:12]}"),
+                ).fetchone()["id"]
+            )
+            cls.cadas_equity_account_id = str(
+                conn.execute(
+                    """INSERT INTO finance.accounts
+                         (division_id,legal_entity_id,code,name,type,normal_side)
+                       VALUES (%s,%s,%s,'CI CADAS equity account','equity','credit')
+                       RETURNING id""",
+                    (cadas_id, cadas_entity_id, f"CI-CADAS-EQ-{uuid4().hex[:10]}"),
                 ).fetchone()["id"]
             )
 
@@ -109,11 +138,17 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
         if cls.previous_owner is not None:
             app.dependency_overrides[owner_sensitive_claims] = cls.previous_owner
 
-    def _journal_payload(self, number: str, account_id: str | None = None):
+    def _journal_payload(
+        self,
+        number: str,
+        account_id: str | None = None,
+        period_id: str | None = None,
+        equity_account_id: str | None = None,
+    ):
         return {
             "journal_number": number,
             "entry_date": date.today().isoformat(),
-            "period_id": self.period_id,
+            "period_id": period_id or self.period_id,
             "description": "Authenticated API lifecycle acceptance",
             "lines": [
                 {
@@ -122,7 +157,7 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
                     "credit": "0",
                 },
                 {
-                    "account_id": self.equity_account_id,
+                    "account_id": equity_account_id or self.equity_account_id,
                     "debit": "0",
                     "credit": "125.00",
                 },
@@ -219,6 +254,50 @@ class AccountingHttpDatabaseTests(unittest.TestCase):
             headers={"Idempotency-Key": f"CI-API-CROSS-{uuid4().hex}"},
         )
         self.assertEqual(response.status_code, 422, response.text)
+
+    def test_cadas_accounting_api_and_cross_entity_rejection(self):
+        previous = app.dependency_overrides[verified_claims]
+        app.dependency_overrides[verified_claims] = lambda: {"sub": self.cadas_admin_subject}
+        try:
+            base = "/v1/cadas/accounting"
+            payload = self._journal_payload(
+                f"CI-CADAS-JE-{uuid4().hex[:12]}",
+                account_id=self.cadas_account_id,
+                period_id=self.cadas_period_id,
+                equity_account_id=self.cadas_equity_account_id,
+            )
+            created = self.client.post(
+                f"{base}/journals",
+                json=payload,
+                headers={"Idempotency-Key": f"CI-CADAS-CREATE-{uuid4().hex}"},
+            )
+            self.assertEqual(created.status_code, 201, created.text)
+            journal_id = created.json()["journal"]["id"]
+            posted = self.client.post(
+                f"{base}/journals/{journal_id}/post",
+                headers={"Idempotency-Key": f"CI-CADAS-POST-{uuid4().hex}"},
+            )
+            self.assertEqual(posted.status_code, 200, posted.text)
+            reconciliation = self.client.get(
+                f"{base}/reconciliation", params={"period_id": self.cadas_period_id}
+            )
+            self.assertEqual(reconciliation.status_code, 200, reconciliation.text)
+            self.assertTrue(reconciliation.json()["trial_balance"]["balanced"])
+
+            cross_payload = self._journal_payload(
+                f"CI-CADAS-CROSS-{uuid4().hex[:12]}",
+                account_id=self.cash_account_id,
+                period_id=self.cadas_period_id,
+                equity_account_id=self.cadas_equity_account_id,
+            )
+            cross = self.client.post(
+                f"{base}/journals",
+                json=cross_payload,
+                headers={"Idempotency-Key": f"CI-CADAS-CROSS-{uuid4().hex}"},
+            )
+            self.assertEqual(cross.status_code, 422, cross.text)
+        finally:
+            app.dependency_overrides[verified_claims] = previous
 
 
 if __name__ == "__main__":
