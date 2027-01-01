@@ -7013,3 +7013,57 @@ Parallelize independent inspection, test design and non-conflicting implementati
 6. Audit F12 independent backup feasibility and deployment configuration read-only. Do not deploy until the Owner approves after the evidence pack is complete.
 
 **Current verdict:** exact-main App CI #1396 and synthetic backup/restore #541 are green on pre-roadmap SHA `90f852447a8549efa3953fcfede1a8c4d0ec1b20`. This is a clean code/CI checkpoint, not final product acceptance. F1–F8 end-to-end/UAT gates and F12 production recovery/release gates remain to be re-proven from the latest integrated SHA. Coretax archive consolidation is complete, while catalogue completeness and substantive RAG W1–W7 remain open. Production remains unchanged and unauthorized.
+
+## GAP REPORT — LIVE REPOSITORY / CI / HOSTING RECONCILIATION (2027-01-01)
+
+**Audited source SHA:** `ff5f2e3e065a6fa7e623dcafbdefa1704c343a60` (main).  
+**Scope:** GitHub repository/PRs, exact-SHA Actions, Neon project/branch/snapshot inventory, Vercel project/deployment/environment metadata and runtime-error summaries. Read-only inspection only. No production database or deployment mutation.
+
+### A. Verified passes
+
+| Area | Evidence | Status | Boundary |
+|---|---|---|---|
+| GitHub governance | Repository default branch `main`; connected GitHub permissions include push; no open PRs returned. | PASS | No branch protection or all-PR inventory claim inferred. |
+| Application CI | [Run #1397](https://github.com/saintmi/lumivara/actions/runs/53100234295), exact SHA above; both `package-and-static` and `postgresql-18-migrations` completed SUCCESS. | PASS | Disposable CI only; does not prove production user workflows. |
+| PostgreSQL 18 migration suite | CI applied ordered migrations to an empty PostgreSQL 18 database, checked 24 migration records and >=49 tables, then passed Owner, quarantine, security, entity isolation, accounting, tax, RAG, MFA, procurement, CADAS, inventory, distribution, import and accounting lifecycle tests. | PASS | Does not apply or validate migrations against production Neon. |
+| Browser/UI contract suite | App CI #1397 passed Chromium/browser test and static UI assertions. | PASS (mocked) | `scripts/test_frontend_browser.py` intercepts `/v1/**` with mocked responses, including password reset and email OTP. It proves front-end behavior against fixtures, not real Neon Auth email delivery, real reset token lifecycle, production account login or live MFA recovery. |
+| Synthetic backup/restore | [Run #542](https://github.com/saintmi/lumivara/actions/runs/53100234268) SUCCESS. | PASS (synthetic) | Uses disposable PostgreSQL 18 data and ephemeral age keys; not a durable production backup. |
+| Neon production project branch count | Project `lumivara-standalone` (PostgreSQL 18) has exactly one branch: `main`, ready/default/primary. | PASS | Read-only branch inventory. |
+| Vercel runtime error summary | Both `lumivara-api` and `lumivara-erp` returned no runtime-error clusters in the selected seven-day window. | PASS (limited signal) | Absence of clustered errors is not a synthetic transaction or availability test. |
+| Coretax source archive | 22 PDFs remain in canonical archive; earlier manifest status accurately says Git blob preserved, SHA-256 not recomputed remotely. | PASS (archive placement) | Corpus completeness, visual readability and substantive legal review remain open. |
+
+### B. Open gaps / release blockers
+
+| ID | Severity | Gap | Evidence / why open | Required closure |
+|---|---|---|---|---|
+| G-01 | **CRITICAL** | Current `main` SHA is not proven deployed to Production. | Latest Vercel production deployment records for both `lumivara-api` and `lumivara-erp` at `ff5f2e3...` are CANCELED (Vercel points to ignored-build-step configuration). Most recent READY deployment observed for both projects is older, at commit `4589e284f3589141b5b2a56581c9c243bac31fd9`. | Inspect ignored-build-step/project settings and deployment events; establish intended production alias mapping; deploy exact accepted SHA only after owner approval; verify live health/readiness and commit identity. |
+| G-02 | **CRITICAL** | Real account authentication and email workflows remain unaccepted. | Browser test mocks the API. No live owner-controlled test evidence for email verification delivery/OTP, resend/expiry, password reset token use, actual password change and subsequent login. | Owner performs real-account UAT; capture redacted request/result evidence and test invalid/expired/reused token, rate limits and successful login after reset. Do not use production credentials in CI. |
+| G-03 | **HIGH** | Owner MFA production activation and recovery remain unproven. | MFA encryption/signing/database env-var names exist on both Vercel projects, but secret values were intentionally not read. Unit/SQL tests pass; browser test mocks legacy TOTP endpoints as 404 and does not exercise live MFA enrollment, confirmation, enforcement or recovery. | Verify secret configuration presence privately without disclosing values; complete live Owner enrollment, step-up, enforcement, lockout, single-use recovery and session invalidation tests. |
+| G-04 | **CRITICAL** | No independent durable production backup and isolated restore evidence. | Neon `lumivara-standalone` has a manual snapshot `lumivara-main-pre-marathon-2026-12-27`, expiring 2027-01-26. CI #542 is synthetic. No independent encrypted backup destination, retention policy or measured restore RPO/RTO is evidenced. | Configure/verify compliant independent encrypted destination and retention; perform isolated restore with measured RPO/RTO. Keep F12 BLOCKED until accepted. |
+| G-05 | **HIGH** | Production database schema parity and migration state are not established. | Empty-database migration suite passes, but no production Neon schema/catalog/checksum readback or deployment-to-database compatibility evidence was performed in this audit. | Read-only inspect production migration ledger, schema inventory, role grants and checksums; compare with exact `main`. Any production DDL remains separately approval-gated. |
+| G-06 | **HIGH** | Live two-entity business acceptance is not demonstrated. | PostgreSQL 18 CI validates entity mapping, cross-division denial, accounting relations and business fixtures, but no live Owner/admin UAT of complete Supplier Alkes and CADAS journeys. | Run controlled synthetic/pre-production journeys and Owner acceptance for both entities; prove cross-entity denial and audit attribution. |
+| G-07 | **HIGH** | F7/F8 business/accounting acceptance is broader than current CI evidence. | Migration and SQL tests for double-entry, idempotency, finance entity integrity, tax engine and reversal pass. No accepted full AP/AR/period-close/bank-reconciliation journey, tax golden-case pack with reviewed current legal citations, or business-owner signoff is recorded. | Build full lifecycle and tax golden-case acceptance suite; verify PER-11/PJ/2025 as amended by PER-12/PJ/2026 and later changes; obtain independent tax review. |
+| G-08 | **HIGH** | Production RAG corpus and legal source completeness are incomplete. | CI audits structure/provenance and tax knowledge coverage; official source archive has 22 owner-supplied PDFs, while missing Coretax manual 021, original 011 and full official catalogue binary capture remain unresolved. | Finish source catalogue and exact-byte acquisition, extraction/OCR/table QA, effective-date/supersession graph, citation entailment and blind benchmark before any production ingestion. |
+| G-09 | **MEDIUM** | Dependency reproducibility / security evidence needs periodic refresh. | App CI runs pip-audit and SBOM generation successfully; prior evidence says dependencies are range-pinned and no fully hashed committed lockfile. Current workflow artifact is generated, not a deterministic committed lock. | Decide and implement reproducible lock strategy, review license/security findings, retain current SBOM and artifact provenance. |
+| G-10 | **MEDIUM** | Neon POC project contains multiple experimental branches. | Separate project `lumivara-balaka-poc-20261223` contains `main` plus multiple Wave 2/3 POC branches. Production project itself has only `main`. | Confirm POC project is non-production and not referenced by Vercel production envs; preserve evidence. Do not delete branches/projects without explicit owner direction. |
+
+### C. Additional configuration observations
+
+- Vercel has two Git-linked projects, `lumivara-api` and `lumivara-erp`, both connected to `saintmi/lumivara`. Their latest deployment records for the audited SHA are CANCELED; no deployment was started by this audit.
+- Both projects have the expected names of database and Owner MFA environment variables in Production target metadata. Values were not decrypted or inspected. Presence of a variable name is not proof that its value is valid or points to the intended database.
+- Some public Neon Auth endpoint/JWKS variables are classified by Vercel metadata as readable-secret despite being public endpoint values. This is not evidence of credential exposure; avoid treating this metadata classification as a confirmed vulnerability.
+- Vercel security-findings endpoint returned 404 in this inspection; vulnerability findings are **NOT VERIFIED**, not zero.
+- A manual Neon snapshot exists but is not a substitute for independent encrypted backup and restore.
+- The Vercel deployment cancellation response links to ignored-build-step documentation; root cause/configuration has not yet been inspected. Do not assume build failure or intentionally accepted skip until verified.
+
+### D. Prioritized execution order
+
+1. **G-01 deployment pipeline:** inspect Vercel ignored-build-step settings and latest deployment events; resolve why current SHA deployments are canceled; no production deployment until explicit approval.
+2. **G-02/G-03 identity:** real Owner UAT for email verification, password reset, login, MFA and recovery; browser tests remain mock-based.
+3. **G-05 database parity:** read-only production migration/catalog/roles/checksum audit and compare to the passing PostgreSQL 18 clean-install CI.
+4. **G-06/G-07 operations and finance:** controlled two-entity full journeys, accounting lifecycle, tax golden cases and approvals.
+5. **G-04 recovery:** independent encrypted backup, retention and isolated restore with measured RPO/RTO.
+6. **G-08/G-09 knowledge and supply chain:** complete official Coretax corpus and reproducible dependency/SBOM evidence.
+7. Re-run exact-SHA CI after any code changes and verify exact deployment SHA after separately approved release.
+
+**Release verdict:** CI on audited SHA `ff5f2e3...` is green (App #1397 and synthetic backup/restore #542). This is a strong code/clean-database validation checkpoint, not production acceptance. Production deployment identity, live Owner authentication/MFA, production schema parity, complete operational UAT, accounting/tax signoff and independent backup/restore remain open. No production data, schema or deployment was changed in this audit.
