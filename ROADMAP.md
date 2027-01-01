@@ -6904,3 +6904,23 @@ W1–W7 cannot be marked complete until original official source files are acqui
 - Attempted direct retrieval of one official DJP PDF using the exact URL recorded in the 21-manual catalog; the download failed in this execution environment. The PDF catalog remains 21/21 locators and 0/21 original binaries. No PDF content is to be inferred from filenames, search snippets, or locator metadata.
 - Current W1 accounting: **30 FAQ article snapshots/records, 0 raw HTML bytes; 21 official PDF URLs, 0 original PDF bytes**. The only acquired content in this path is web-extracted text. It may support provisional operational FAQ preparation with provenance, but it cannot satisfy the original-byte archive gate or statutory legal-source requirements.
 - Final acquisition acceptance remains blocked on a source-capable retrieval environment or authorized source-file transfer. The required handoff must provide original HTML/PDF bytes plus response metadata; then validate HTTP status/final URL, MIME/signature, byte count, SHA-256, update metadata, PDF page count, and extraction completeness before changing archive status. No production ingestion, deployment, or production database change was performed.
+
+
+## Coretax W1 — repository integration and RAG completion sequencing (2027-01-01)
+
+**Current repository state (verified 2027-01-01):**
+- The independent archive audit is recorded at `knowledge/coretax/acquisition/llm-archive-review-2027-01-01.md`.
+- The delivered archive contains 583 files. Its supplied 575-entry SHA-256 manifest was independently recomputed against the archive: 575/575 match, with no missing or mismatched payload file.
+- This checksum result proves integrity of the delivered archive payload only. It does **not** prove that the 575 payload files have been committed to this repository.
+- The current repository's `scripts/coretax/stage_and_push_acquisition.py` is not compatible with the delivered ZIP as-is: it reads the repository's older checksum file rather than the archive's 575-entry checksum file, expects `ROADMAP.updated.md` rather than the delivered `ROADMAP.md`, and accepts a directory tree rather than extracting the ZIP.
+- The 22 acquired PDFs include the distinct candidate replacement DJP-MANUAL-011-C1. The original DJP-MANUAL-011 and DJP-MANUAL-021 remain unavailable; D01 remains blocked at the source endpoint. Do not represent 011-C1 as the original 011.
+- Extraction quality remains a follow-up: the extraction register flags 265 table-review pages, 4 scan-like/empty-text pages, and 1 low-text page. FAQ snapshots also require normalization of page chrome and resolution/recording of unresolved references such as `[#REF]`.
+
+**Integration status: PARTIAL — archive verified, full repository payload push still pending.**
+The audit report itself has been committed to `main`, but the 575 payload files (PDF, raw HTML, Markdown extractions and supporting acquisition artifacts) have not yet been verified as present in GitHub `main`. Do not mark W1 repository integration complete until the exact payload is committed and read back from `main`, all 575 checksums pass from a clean checkout, pre-existing FAQ-001–030 and unrelated repository assets are preserved, and the manifest is reconciled to the observed repository state. No force push, branch creation, production DB change, or production ingestion is permitted.
+
+**RAG completeness and maintenance sequencing:**
+- The acquisition and archival foundation is being prepared now; comprehensive RAG corpus completion, extraction normalization, table/OCR remediation, source cross-reference resolution, metadata enrichment, deduplication, and retrieval-quality evaluation will continue **after the Lumivara application is running**.
+- After the application is running, continue adding the remaining authoritative DJP/Coretax documents and FAQs, validate each source's official provenance and original-byte integrity, and expand coverage by topic and workflow.
+- Establish routine document maintenance: periodically check official DJP/Coretax source changes, detect new/removed/updated documents, archive new source bytes, recompute checksums, version extraction outputs, record source timestamps and change notes, and refresh the RAG index only through the approved post-app-running workflow.
+- Until that later completion phase, treat this corpus as an initial source archive and provisional knowledge base, not as a complete or legally exhaustive Coretax reference. RAG must preserve provenance and abstain/escalate when sources are missing, ambiguous, stale, or unresolved.
