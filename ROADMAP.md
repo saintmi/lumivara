@@ -7210,3 +7210,40 @@ The subsequent commits in this section only record the verified closeout evidenc
 - The retired `lumivara-api` project remains excluded from active scope and acceptance.
 
 **W1–W3 source and automated acceptance: COMPLETE on the exact SHA above.** Production migration and live Owner UAT remain separate controlled activities; they are not retroactively inferred from CI.
+
+
+## DIRECT REPOSITORY AUDIT & NEXT MARATHON PLAN — 2027-01-01
+
+### Verified GitHub baseline (read-only audit)
+- Repository checked directly: `saintmi/lumivara`; active branch: `main`; exact HEAD at audit: `cbcfaae2863c3e5564a11130d7c67612320defcd`.
+- The supplied finalization landing package declares the same base SHA and target local bundle head `ad294bf46bf93daab9c40fa548fae132479916d8`.
+- The landing series contains four ordered commits: operations lifecycle repair (`b4ec96e`), native finance AP/AR and bank reconciliation plus migration `0026` (`941501e`), JWKS/auth hardening (`1cfa82f`), and this roadmap closeout (`ad294bf`).
+- The patch series is present in the supplied landing archive and the Git bundle declares `cbcfaae2863c3e5564a11130d7c67612320defcd` as its prerequisite. The bundle cannot be verified in an empty runtime repository because the prerequisite Git object is not present locally. The repository base itself has been verified directly through GitHub.
+- GitHub Actions currently associated with this baseline SHA:
+  - App CI #1423, run `53107261569`: completed **success**.
+  - Backup/restore smoke #568, run `53107261556`: completed **success**.
+- These two runs validate the baseline only. They are not evidence for the four unlanded finalization commits.
+- No commit from the landing bundle has been pushed; no GitHub Actions run exists yet for its target SHA. Do not mark the four commits as merged or CI-accepted until the repository tree and exact pushed SHA prove it.
+
+### Landing gate and safe execution
+- Continue using GitHub `main` as the sole source of truth; never use a stale laptop clone as the authoritative source.
+- The complete four-commit series must land atomically as a fast-forward on the existing `main`. Do not land a partial subset because `api/workflows.py`, finance API/migration/test files, auth files, and the roadmap are interdependent.
+- Current execution limitation: the available GitHub connector can inspect repository trees, blobs and workflows, but the supplied binary Git bundle is not directly importable through the connector. The bundle's prerequisite commit object is not locally available in this runtime. Do not fabricate equivalent source files, manually reconstruct partial patches, force-update the ref, or create a branch/PR as a workaround.
+- Next implementation action is to make the complete patch/bundle objects available to a Git-aware repository write path, verify the exact parent and commit graph, then fast-forward `main` with an expected-SHA lease. If that write path is unavailable, report the specific access limitation rather than claiming a push.
+- Production Neon remains read-only and unchanged. No production migration, journal posting, Vercel environment change, deployment or promotion is authorized by this landing task.
+
+### Next finalization marathon — execution order
+| Wave | Scope | Required work and acceptance evidence | Gate |
+|---|---|---|---|
+| M0 | Baseline and source integrity | Confirm `main` HEAD; verify bundle prerequisite and four-commit parent chain; compare every touched path and patch; reject any stale or unrelated change. | Exact base and clean fast-forward only. |
+| M1 | Procurement/distribution lifecycle | Land and test PO/GRN cancellation, QC/receipt bounds, picklist reserve/pick/dispatch/complete, cancellation and idempotency guards; verify negative and replay cases. | PostgreSQL 18 CI and HTTP/API tests pass. |
+| M2 | Native finance subledger | Land migration `0026`; validate AP/AR documents, payments, allocations, bank reconciliation, journal void/reversal, entity/division integrity, balanced postings and duplicate/concurrency handling. | Migration from empty PG18 database and all finance/two-entity tests pass. |
+| M3 | Authentication/JWKS | Reuse one JWKS client per issuer; enforce IdP outage as 503; test invalid issuer/audience/signature/key rotation, negative auth and Owner MFA boundaries. | JWT/auth tests and static checks pass. |
+| M4 | Integrated CI and regression | Run both CI workflows on the exact pushed SHA; inspect every failed step/log; fix regressions serially on `main`; rerun until all required jobs pass. | Exact-SHA GitHub Actions PASS, no local-mirror substitution. |
+| M5 | Roadmap and readiness | Record pushed SHA, commit URLs, workflow run URLs, step totals, migration count, test outcomes, known gaps and safety boundary in this file. | Evidence linked to exact SHA. |
+| M6 | Production-readiness preflight (no execution) | Review migration ledger/checksums, Owner preservation, roles/RLS, backup/restore evidence, environment config and rollback plan using read-only checks. | Produce a go/no-go report only; production migration/deploy requires separate Owner authorization. |
+
+### Remaining acceptance boundaries
+- CI success does not prove live production login, email delivery, MFA acceptance, production migration, production restore or business UAT.
+- Legal identity, tax IDs/rates, COA mapping and opening balances remain Owner-configured and must not be invented or treated as blockers for unrelated engineering.
+- Keep the single Neon production `main` branch, internal two-entity model, free recurring-cost constraint, native finance/tax engine, and retired `lumivara-api` exclusion unchanged.
