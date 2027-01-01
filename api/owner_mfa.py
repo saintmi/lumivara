@@ -152,7 +152,9 @@ def _totp_generate_code(secret: str, step: int | None = None) -> str:
     return f"{truncated % (10**MFA_CODE_DIGITS):0{MFA_CODE_DIGITS}d}"
 
 
-def _totp_matching_step(secret: str, code: str, now_step: int | None = None) -> int | None:
+def _totp_matching_step(
+    secret: str, code: str, now_step: int | None = None
+) -> int | None:
     if not code.isdigit() or len(code) != MFA_CODE_DIGITS:
         return None
     if now_step is None:
@@ -164,7 +166,9 @@ def _totp_matching_step(secret: str, code: str, now_step: int | None = None) -> 
     return None
 
 
-def _totp_step_is_fresh(matched_step: int | None, last_accepted_step: int | None) -> bool:
+def _totp_step_is_fresh(
+    matched_step: int | None, last_accepted_step: int | None
+) -> bool:
     return matched_step is not None and (
         last_accepted_step is None or matched_step > last_accepted_step
     )
@@ -367,7 +371,9 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
             raise HTTPException(status_code=403, detail="MFA is not active for this owner")
         if row["locked_until"] and row["locked_until"].timestamp() > time.time():
             raise HTTPException(status_code=429, detail="MFA is temporarily locked")
-        matched_step = _totp_matching_step(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
+        matched_step = _totp_matching_step(
+            _secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code
+        )
         valid = _totp_step_is_fresh(matched_step, row["last_totp_step"])
         method = "totp"
         if not valid:
