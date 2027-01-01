@@ -334,7 +334,9 @@ def mfa_confirm(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
             raise HTTPException(
                 status_code=429, detail="MFA enrollment confirmation is temporarily locked"
             )
-        matched_step = _totp_matching_step(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
+        matched_step = _totp_matching_step(
+            _secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code
+        )
         valid = _totp_step_is_fresh(matched_step, row["last_totp_step"])
         if valid:
             conn.execute(
@@ -366,7 +368,7 @@ def mfa_verify(claims: dict[str, Any], totp_code: str) -> dict[str, Any]:
         if row["locked_until"] and row["locked_until"].timestamp() > time.time():
             raise HTTPException(status_code=429, detail="MFA is temporarily locked")
         matched_step = _totp_matching_step(_secret_ciphertext_to_b32(row["secret_ciphertext"]), totp_code)
-        valid = matched_step is not None and (row["last_totp_step"] is None or matched_step > row["last_totp_step"])
+        valid = _totp_step_is_fresh(matched_step, row["last_totp_step"])
         method = "totp"
         if not valid:
             code_hash = _hash_backup_code(totp_code)
