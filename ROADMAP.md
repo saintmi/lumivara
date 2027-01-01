@@ -7258,3 +7258,18 @@ The subsequent commits in this section only record the verified closeout evidenc
 - M1–M3 source changes described in the landing package remain pending integration and must not be reported as implemented on GitHub main until exact source and commit graph are present.
 - Next action: rebase/apply the complete four-patch series against current main using a Git-aware write path, resolving the roadmap patch against this authoritative file; then push only a verified fast-forward and run both workflows on that exact SHA.
 - Production Neon and Vercel remain untouched.
+
+
+## EXECUTION CHECKPOINT — 2027-01-01 (M0–M6 follow-up)
+
+- Verified branch head before this checkpoint: `7579d7f98a0f049dc3896c2d4fdd4c7a0816e678` on `main`.
+- App CI #1425, run `53132171113`, exact head `7579d7f98a0f049dc3896c2d4fdd4c7a0816e678`: **SUCCESS**. `package-and-static` and `postgresql-18-migrations` both completed successfully. PostgreSQL job includes the ordered migration application and SQL/API integration steps through the existing migration set; it does not establish that the unlanded patch series was included.
+- Backup/restore smoke #570, run `53132171070`, same checkpoint window: **SUCCESS**. Synthetic PostgreSQL 18 dump, encryption, decryption and restore steps completed.
+- M0: **BLOCKED — NOT LANDED**. The landing archive is now confirmed readable and contains four patch files. The accompanying bundle remains thin and depends on unavailable parent object `cbcfaae2863c3e5564a11130d7c67612320defcd`. Direct Git transport from this runtime fails DNS resolution for github.com. The GitHub connector can read/write individual repository files but cannot import the supplied Git bundle or apply local patch files as a Git commit series. No unsafe reconstruction, partial source write, branch creation, PR, or force update was performed.
+- M1: **NOT RUN** against the implementation patch. PO/GRN/QC/picklist/dispatch/cancellation patch is not on main; current CI success is baseline/checkpoint evidence only.
+- M2: **NOT RUN** against migration 0026 and its AP/AR/payment/allocation/reconciliation/reversal implementation. The migration 0026 patch is not on main; existing migration workflow success must not be attributed to it.
+- M3: **NOT RUN** against the JWKS/MFA/auth patch. Existing CI checks on the checkpoint SHA are not proof of the proposed JWKS cache, IdP outage behavior, recovery-code semantics, or new negative JWT tests.
+- M4: **PARTIAL**. Both required workflows passed on checkpoint SHA `7579d7f...`, but not on an implementation SHA because M0 is blocked.
+- M5: **RECORDED** here with exact workflow IDs, SHA and evidence boundary.
+- M6: **NO-GO / NOT ACCEPTED FOR PRODUCTION**. Read-only evidence confirms CI and synthetic backup/restore at the checkpoint SHA only. The intended implementation is not landed or tested; live production auth/email/MFA, production migration readiness, environment secrets/configuration, and business UAT are not proven by these runs. No production Neon data/migrations or Vercel deployment were touched. Production migration/deploy remains separately unauthorized.
+- Required next step to unblock M0: provide the four extracted patch files as individually readable conversation attachments, or a complete non-thin Git bundle including the prerequisite commit. Then apply the series to current `main`, reconcile the roadmap patch against this file (do not overwrite newer roadmap checkpoints), verify the resulting diff and commit graph, and run both workflows on the resulting implementation SHA.
