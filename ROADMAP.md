@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2027-01-01 (Coretax archive reconciliation, exact-main CI #1396/#541, finalization execution plan)
+Last updated: 2027-01-01 (owner local pg_dump handoff; continued finalization)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -7125,3 +7125,16 @@ Required next actions, in order:
 - Server version: PostgreSQL `18.7 (70668ff2)`.
 - Current WAL LSN at read-back: `0/2ABDA08`; replacement snapshot LSN: `0/2ABD910`. The current LSN is slightly ahead of the snapshot LSN, so the snapshot must not be described as a byte-for-byte current database export or independent pg_dump. Reconfirm LSN/consistency immediately before any migration.
 - This was a read-only catalog check; no production DDL, DML, migration, role change or application deployment was executed.
+
+## OWNER DECISION — LOCAL PRODUCTION PG_DUMP HANDOFF (2027-01-01)
+
+**Owner direction:** The Owner will download/export the production PostgreSQL dump and retain it locally on their laptop. Do not add a new cloud-backup destination, S3 credentials, secret-configuration task, backup workflow setup task, or restore-drill setup burden to the Owner. Do not keep asking the Owner to configure GitHub secrets for this purpose.
+
+**Execution treatment:**
+- G-04 is no longer an owner-action blocker for obtaining the dump. It is **OWNER-HANDLED / LOCAL BACKUP IN PROGRESS** until the Owner confirms the export is complete and provides the artifact or its verification details.
+- The assistant's next work must continue on independent repository, CI, application, deployment-diagnosis, security, and UAT-preparation tasks. Do not stop the marathon or repeatedly surface the backup item as a P0 blocker.
+- The local dump is an owner-held recovery artifact. Do not claim checksum verification, successful restore, measured RPO/RTO, or independent off-device durability until those are actually evidenced. These are evidence/acceptance distinctions, not requests for additional setup work from the Owner.
+- Production migrations remain subject to the previously approved migration safety conditions and explicit action authorization. Do not execute production DDL merely because the Owner is downloading the dump.
+- Keep the production Neon project to its single existing `main` branch. Do not create temporary branches. Do not deploy to Vercel without separate authorization.
+
+**Priority correction:** No further report should present "configure S3/GitHub secrets" as a P0 owner blocker. Continue all work that can be completed without the local dump, and report only concrete implementation/test results and any action that genuinely requires the Owner.
