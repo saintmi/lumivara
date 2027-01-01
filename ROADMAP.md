@@ -7559,3 +7559,12 @@ Work may proceed in parallel across independent files/workstreams, but shared fi
 - Corrected the assertion on existing `main`: commit `1ba517c5932deb9c19897591e58728543004f7f1`, `test(ui): align finance status assertion with production migration`. The assertion now checks `Database production sudah termigrasi sampai 0026.`.
 - The production UI already serves the corrected finance statement; live HTML fetch returned HTTP 200 and contained the exact corrected text. `/readyz` returned HTTP 200 `{"status":"ready"}`; `/healthz` returned HTTP 200 `{"status":"ok","service":"lumivara-api"}`. The health response service label is a legacy internal identifier; it does not change the settled serverless architecture decision or justify reviving the obsolete separate Vercel project.
 - **Next gate:** verify CI on the latest exact `main` SHA after `1ba517c`. Do not claim CI acceptance from the earlier cancelled run. If CI exposes another stale expectation, repair the test or source based on the actual failure and rerun on `main`.
+
+
+### 8. Latest CI rerun status — 2027-01-02
+
+- Commit `1ba517c5932deb9c19897591e58728543004f7f1` corrected the stale frontend assertion. Its App CI #1454 (run `53176089879`) was observed as **PENDING** during the latest check; the job list was not yet available. Do not mark the correction CI-accepted until this run reaches a terminal success state.
+- Backup/restore smoke test #599 (run `53176089885`) was observed **CANCELLED**. This is not a pass and must be rerun or superseded by a successful exact-source run.
+- A direct job-rerun request was rejected by GitHub with HTTP 403 because the containing workflow run was reported as already running. Do not interpret that as a test result. Recheck the run state and rerun once GitHub exposes a terminal/cancellable state or a new eligible run.
+- Roadmap-only commit `e56f0721c9b4c0f007ee6ef98ad0d7c0141e7298` records the regression and remediation; no workflow run was returned for this documentation-only commit.
+- Current release verdict remains: production finance copy **DEPLOYED**; application CI **PENDING**; backup/restore #599 **CANCELLED**; full module UX and authenticated production UAT **NOT ACCEPTED**.
