@@ -505,7 +505,7 @@ def close_fiscal_period(
                   AND period_id=%s AND status='draft'
                 """,
                 (division, period_id),
-            ).fetchone()[0]
+            ).fetchone()["count"]
             totals = conn.execute(
                 """
                 SELECT coalesce(sum(jl.debit),0) AS debit,coalesce(sum(jl.credit),0) AS credit
