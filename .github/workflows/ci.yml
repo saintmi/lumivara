@@ -71,6 +71,10 @@ jobs:
         run: PYTHONPATH=scripts python scripts/test_rag_ingest.py
       - name: Verify Gemini 3.8 Flash adapter without external API calls
         run: PYTHONPATH=. python scripts/test_gemini_tax.py
+      - name: Verify tax AI route consent, abstention and data-minimisation
+        run: PYTHONPATH=. python scripts/test_tax_ai_route.py
+      - name: Verify tax source registry integrity
+        run: PYTHONPATH=. python scripts/test_tax_registry.py
       - name: Ruff lint for application and shared scripts
         run: ruff check api scripts --extend-exclude scripts/coretax
       - name: Coretax script static validation
@@ -155,7 +159,7 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 25
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 26
           table_count="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration','auth','finance','tax','knowledge') AND table_type='BASE TABLE';")"
           test "$table_count" -ge 49
       - name: Verify Owner membership and authorization role
@@ -212,6 +216,12 @@ jobs:
         run: PYTHONPATH=. python scripts/test_accounting_http_db.py
       - name: Verify accounting lifecycle and reversal integrity
         run: psql -v ON_ERROR_STOP=1 -f db/tests/023_accounting_lifecycle.sql
+      - name: Verify finance subledger, payments, reconciliation and journal void integrity
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/028_finance_subledger_lifecycle.sql
+      - name: Verify authenticated finance lifecycle over PostgreSQL 18
+        run: PYTHONPATH=. python scripts/test_finance_http_db.py
+      - name: Verify two-entity business journeys over PostgreSQL 18
+        run: PYTHONPATH=. python scripts/test_two_entity_journey_db.py
       - name: Verify PostgreSQL-backed workflow integration tests
         run: |
           set -euo pipefail
