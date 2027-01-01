@@ -6938,3 +6938,15 @@ The audit report itself has been committed to `main`, but the 575 payload files 
 - Continue the broader RAG completion work (HTML/FAQ normalization, OCR/table remediation, source cross-reference resolution, metadata, deduplication and retrieval-quality evaluation) after the Lumivara application is running. Continue routine official DJP/Coretax change checks, source-byte archiving, checksum/version updates and RAG refresh under the post-launch workflow.
 - No production database, production ingestion or deployment was changed by this handoff.
 
+
+
+
+## Coretax source archive reconciliation — 2027-01-01 (latest correction)
+
+- The owner has uploaded the compressed PDF set into temporary folders `knowledge/coretax/pdf-part-1/` and `knowledge/coretax/pdf-part-2/`. All **22 PDFs** were moved to the canonical `knowledge/coretax/raw/djp-manuals/` directory on `main`; the two temporary folders and their test files were removed. The verified consolidation commit is `fe929db1a004bc9b3dfd74b09f43539188575cbb`.
+- This supersedes the earlier statements in this roadmap that the 22 PDF binary push was still pending. The current Git tree contains 22 PDF blobs totaling 53,590,495 bytes in the canonical directory and no remaining `pdf-part-1` or `pdf-part-2` paths.
+- The Git blob object IDs were preserved during the move. The manifest at `knowledge/coretax/acquisition/pdf-compression-manifest-2027-01-01.csv` now records all 22 files as `PRESENT_IN_MAIN_GIT_BLOB_PRESERVED_SHA256_NOT_RECOMPUTED`. The original local compression SHA-256 values remain recorded, but this GitHub connector readback did not stream remote binary contents to recompute them. Do not claim remote SHA-256 re-verification.
+- Source follow-up findings are recorded in `knowledge/coretax/acquisition/official-source-followup-2027-01-01.md`. The official DJP e-Bupot 21/26 v1.4 guide (edition 20240319; non-government withholding agents; applied from January 2024) is a historical/legacy e-Bupot guide, not proof of the missing numbered Coretax manual DJP-MANUAL-021. Its official landing page and PDF locator are recorded, but binary retrieval failed; it remains LOCATOR VERIFIED / BINARY NOT ACQUIRED.
+- PER-12/PJ/2026 is the official amendment to PER-11/PJ/2025, with JDIH metadata showing 28 September 2026 as its effective date. Current tax rules must therefore be evaluated using PER-11/PJ/2025 as amended by PER-12/PJ/2026, subject to subsequent changes. The official JDIH and DJP links are recorded in the source follow-up note. Do not use the third-party Klikpajak copy as the canonical legal-source provenance.
+- DJP-MANUAL-011-C1 remains a distinct candidate replacement and must not be represented as original DJP-MANUAL-011. DJP-MANUAL-021 remains unresolved as a numbered Coretax manual pending exact title/series identification on the official DJP portal.
+- Archive consolidation is complete; catalogue completeness, visual legibility sampling, legal-currentness review, extraction/OCR/table remediation and post-launch RAG ingestion/evaluation remain separate acceptance tasks. No production DB change, production ingestion or deployment was performed by this source update.
