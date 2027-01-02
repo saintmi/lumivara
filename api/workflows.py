@@ -421,6 +421,17 @@ def get_tax_configuration(
                 """,
                 (division,),
             ).fetchall()
+            rule_versions = conn.execute(
+                """
+                SELECT id,tax_category_id,rule_code,version_no,effective_from,effective_thru,
+                       rate,formula,source_document_id,source_version_no,source_locator,status,
+                       source_verified_at,practitioner_reviewed_at,approved_at
+                FROM tax.tax_rule_versions
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                ORDER BY rule_code,version_no DESC
+                """,
+                (division,),
+            ).fetchall()
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Tax configuration lookup failed") from exc
     return {
@@ -434,6 +445,29 @@ def get_tax_configuration(
                 "rate": str(row["rate"]) if row["rate"] is not None else None,
             }
             for row in categories
+        ],
+        "rule_versions": [
+            {
+                **row,
+                "id": str(row["id"]),
+                "tax_category_id": str(row["tax_category_id"]),
+                "source_document_id": str(row["source_document_id"]),
+                "rate": str(row["rate"]) if row["rate"] is not None else None,
+                "effective_from": row["effective_from"].isoformat(),
+                "effective_thru": (
+                    row["effective_thru"].isoformat() if row["effective_thru"] else None
+                ),
+                "source_verified_at": (
+                    row["source_verified_at"].isoformat() if row["source_verified_at"] else None
+                ),
+                "practitioner_reviewed_at": (
+                    row["practitioner_reviewed_at"].isoformat()
+                    if row["practitioner_reviewed_at"]
+                    else None
+                ),
+                "approved_at": row["approved_at"].isoformat() if row["approved_at"] else None,
+            }
+            for row in rule_versions
         ],
     }
 
