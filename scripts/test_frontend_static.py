@@ -99,7 +99,10 @@ for marker in (
     'id="page-owner"',
 ):
     assert marker in html, marker
-assert ':division==="supplier_alkes"?["alkes","inventory","purchasing","distribution","equipment"]:["cadas"]' in html
+assert (
+    ':division==="supplier_alkes"?["alkes","inventory","purchasing","distribution","equipment"]:["cadas"]'
+    in html
+)
 assert '"/v1/"+activeDivision+"/"+path+encodeURIComponent(resource)+"?limit=100"' in html
 assert 'button.disabled=role!=="division_admin"' in html
 print("Lumivara dedicated Alkes/CADAS operational dashboards and role-gated quick actions: PASS")
