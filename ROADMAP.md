@@ -7814,3 +7814,23 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - App CI run `53228699413` and Backup/Restore run `53228699354`: **QUEUED** at the time of this update.
 - Production deployment for exact commit: **BUILDING** at the time of this update.
 - Browser navigation, visible portal forms, successful login, and cross-division denial: **PENDING**. Do not mark complete until production browser tests pass.
+
+
+### 19. Dedicated Alkes and CADAS dashboards — 2027-01-02
+
+**UX correction:** The prior shared workspace navigation exposed both division pages after a division login. The division login route was being checked by the backend, but the UI still rendered shared navigation and allowed a user to click the other division's static page. This is a dashboard isolation defect and must not be confused with a proven backend RLS bypass.
+
+**Implemented directly on existing `main`:**
+- Commit `f0e8aae4bc789a93309377f3e72ef02d54dc84f3`.
+- Supplier Alkes users now receive an Alkes-only navigation set: Ringkasan, Supplier Alkes, Persediaan, Pengadaan, Distribusi, Peralatan; transaction/import entries are shown only for the corresponding permitted roles.
+- CADAS users receive a CADAS-only navigation set: Ringkasan and CADAS; transaction/import entries are shown only for the corresponding permitted roles.
+- Owner retains cross-division navigation, Owner dashboard, and finance oversight.
+- A division login now lands on its own division dashboard (Alkes or CADAS), not the shared generic transaction console.
+- No division page should be shown in another division's navigation after authentication.
+
+**Verification state:**
+- Source read-back assertions: **PASS** — separate Alkes/CADAS navigation sets, correct landing page, Owner cross-division set.
+- App CI run `53231173858` and Backup/Restore run `53231173835`: **QUEUED** at the time of update.
+- Production deployment for commit `f0e8aae4bc789a93309377f3e72ef02d54dc84f3`: **BUILDING** at the time of update.
+- Browser acceptance and direct cross-division API negative tests: **PENDING**.
+- Backend membership check remains mandatory for every division endpoint. UI navigation isolation is not a substitute for backend authorization.
