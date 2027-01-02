@@ -325,8 +325,13 @@ def main() -> None:
             page.fill("#auth-email", "division.admin@example.com")
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
-            page.wait_for_selector("#page-transactions.active")
+            page.wait_for_selector("#page-alkes.active")
+            assert page.locator("#alkes-suppliers-count").inner_text() == "1"
+            assert page.locator("#alkes-products-count").inner_text() == "1"
+            assert page.locator('[data-page="cadas"]').is_hidden()
             assert page.locator('[data-page="imports"]').is_visible()
+            page.click('[data-page="transactions"]')
+            page.wait_for_selector("#page-transactions.active")
 
             # Every Supplier Alkes operation must render without a raw JSON editor or unresolved lookup.
             for operation_index in range(30):
@@ -400,6 +405,11 @@ def main() -> None:
             page.fill("#auth-email", "cadas.admin@example.com")
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
+            page.wait_for_selector("#page-cadas.active")
+            assert page.locator("#cadas-students-count").inner_text() == "1"
+            assert page.locator("#cadas-tutors-count").inner_text() == "0"
+            assert page.locator('[data-page="alkes"]').is_hidden()
+            page.click('[data-page="transactions"]')
             page.wait_for_selector("#page-transactions.active")
             for operation_index in range(4):
                 page.select_option("#tx-operation", index=operation_index)
