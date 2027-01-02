@@ -7793,3 +7793,24 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - External browser CORS response test: **PENDING** (the current execution environment could not resolve the Neon Auth hostname for an independent HTTP probe).
 - User must hard-refresh the portal and retry. If the browser still reports CORS, capture a fresh console/network response; verify the active origin and preflight headers before changing further configuration.
 - This correction addresses the reported preview-origin CORS failure only. It does not itself prove OTP verification, login, or division authorization acceptance.
+
+
+### 18. Login portal startup bug — 2027-01-02
+
+**User-reported symptom:** Clicking Supplier Alkes, CADAS, or Owner portal choice did not reveal a login page; browser Network showed no page request/navigation.
+
+**Root cause confirmed in source:**
+- `configureLoginPortal()` was defined but never called during startup, so the chooser/login visibility state was never initialized from the `division` query parameter.
+- A stale duplicate `restoreSession()` definition also overrode the new strict portal-aware implementation and could route a restored session using the old cross-portal fallback.
+
+**Fix committed directly to existing `main`:**
+- Commit `997b313e2df6f25bf7906b2ef146efe5a8ad7d2a`.
+- Invoke `configureLoginPortal()` during page startup before reset/session restoration.
+- Remove the stale duplicate `restoreSession()`; exactly one portal-aware implementation remains.
+- Source read-back confirmed: initializer present, exactly one restoreSession definition, and three explicit portal links.
+
+**Acceptance state:**
+- Source inspection: **PASS**.
+- App CI run `53228699413` and Backup/Restore run `53228699354`: **QUEUED** at the time of this update.
+- Production deployment for exact commit: **BUILDING** at the time of this update.
+- Browser navigation, visible portal forms, successful login, and cross-division denial: **PENDING**. Do not mark complete until production browser tests pass.
