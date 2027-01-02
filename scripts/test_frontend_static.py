@@ -87,6 +87,12 @@ for marker in (
     'id="cadas-students-count"',
     'id="cadas-tutors-count"',
     'id="cadas-services-count"',
+    'id="cadas-progress-enrollment"',
+    'id="cadas-progress-load"',
+    'id="cadas-progress-table"',
+    'id="cadas-action-progress"',
+    "function loadCadasProgressReport()",
+    "Catat progress belajar",
     "function loadAlkesDashboard()",
     "function loadCadasDashboard()",
     "function loadAlkesCatalog()",
@@ -96,6 +102,7 @@ for marker in (
     "function openDivisionOperation(",
     'wire("alkes-action-po"',
     'wire("cadas-action-enrollment"',
+    'wire("cadas-action-progress"',
     'id="page-owner"',
 ):
     assert marker in html, marker
