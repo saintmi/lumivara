@@ -7834,3 +7834,39 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Production deployment for commit `f0e8aae4bc789a93309377f3e72ef02d54dc84f3`: **BUILDING** at the time of update.
 - Browser acceptance and direct cross-division API negative tests: **PENDING**.
 - Backend membership check remains mandatory for every division endpoint. UI navigation isolation is not a substitute for backend authorization.
+
+
+### 20. Functional division dashboards — 2027-01-02
+
+**Implementation committed directly to existing `main`:**
+- `58c2b73724affa37686944be528a8b626d3b0f2c`: replaced the Alkes and CADAS static module cards with operational dashboard layouts.
+- `5e81321a8f6df31718d709dc0f020485a24692c6`: removed the Owner overview from division navigation; Owner retains the cross-division overview.
+- `bb5ef1df4a4e879beb2d234615193784c00f93bc`: added operational quick actions that open the existing guided transaction forms.
+- `a77738ef8910697cc1ffb50d26af1531d23745e1`: gated quick-action buttons to `division_admin`; read-only operators see disabled actions.
+
+**Supplier Alkes dashboard now includes:**
+- Live API-backed counters for suppliers, products, warehouses, purchase orders, inventory batches, and sales orders.
+- Selectable live catalog tables for suppliers, products, warehouses, units, and product categories.
+- Selectable workflow tables for purchase orders, GRN, batches, inventory balances, FEFO, sales orders, picklists, delivery runs, equipment assets, and service orders.
+- Quick links to guided forms for purchase order, GRN, sales order, and equipment registration.
+
+**CADAS dashboard now includes:**
+- Live API-backed counters for students, tutors, services, class groups, enrollments, and class sessions.
+- Selectable live catalog tables for students, tutors, services, and class groups.
+- Selectable workflow tables for enrollments, class sessions, and attendance.
+- Quick links to guided forms for enrollment, class scheduling, and attendance.
+
+**Shared UX and safety:**
+- Both division dashboards reuse the existing Owner visual system, cards, status indicators, panels, tables, and form conventions while presenting division-specific content.
+- Data is fetched through the authenticated division API using the active division token. No sample/demo business records or fabricated KPI values are inserted.
+- Division landing pages are independent; division users do not see the Owner overview or the other division's navigation.
+- Quick actions reuse existing guided forms; backend role checks remain authoritative. UI button state is not a security boundary.
+- Owner dashboard remains a separate cross-division workspace.
+
+**Acceptance status:**
+- Source read-back assertions: **PASS** for separate dashboards, API-backed loaders, quick-action handlers, and Owner dashboard retention.
+- App CI run `53231587502`: **QUEUED** at time of update.
+- Backup/restore run `53231587563`: **QUEUED** at time of update.
+- Production deployment for latest frontend commit: **PENDING**; the latest observed READY deployment still points to an earlier commit, not these dashboard changes.
+- Authenticated browser UAT and cross-division negative API tests: **PENDING**.
+- Current scope is a functional read dashboard plus quick-action entry points. Full inline CRUD, rich charts, complete module-specific workflows, and acceptance of all business processes remain open and must not be represented as complete.
