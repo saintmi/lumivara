@@ -161,7 +161,7 @@ jobs:
           done
       - name: Verify migration catalog and schema inventory
         run: |
-          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 26
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM core.schema_migrations;" | grep -qx 27
           table_count="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('core','alkes','cadas','integration','auth','finance','tax','knowledge') AND table_type='BASE TABLE';")"
           test "$table_count" -ge 49
       - name: Verify Owner membership and authorization role
