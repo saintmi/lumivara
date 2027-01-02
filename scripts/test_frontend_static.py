@@ -74,3 +74,32 @@ assert 'id="tx-payload"' not in html
 assert 'id="tx-path-params"' not in html
 assert "catalog/" in html and "workflows/" in html
 print("Lumivara guided transaction form shell and lookup contract: PASS")
+
+# Dedicated division dashboards must be API-backed and keep their own navigation.
+for marker in (
+    'id="page-alkes"',
+    'id="page-cadas"',
+    'Dashboard Supplier Alkes',
+    'Dashboard CADAS',
+    'id="alkes-suppliers-count"',
+    'id="alkes-products-count"',
+    'id="alkes-warehouses-count"',
+    'id="cadas-students-count"',
+    'id="cadas-tutors-count"',
+    'id="cadas-services-count"',
+    'function loadAlkesDashboard()',
+    'function loadCadasDashboard()',
+    'function loadAlkesCatalog()',
+    'function loadCadasCatalog()',
+    'function loadAlkesWorkflow()',
+    'function loadCadasWorkflow()',
+    'function openDivisionOperation(',
+    'wire("alkes-action-po"',
+    'wire("cadas-action-enrollment"',
+    'id="page-owner"',
+):
+    assert marker in html, marker
+assert ':division==="supplier_alkes"?["alkes","inventory","purchasing","distribution","equipment"]:["cadas"]' in html
+assert '"/v1/"+activeDivision+"/"+path+encodeURIComponent(resource)+"?limit=100"' in html
+assert 'button.disabled=role!=="division_admin"' in html
+print("Lumivara dedicated Alkes/CADAS operational dashboards and role-gated quick actions: PASS")
