@@ -4626,6 +4626,10 @@ def accounting_ledger(
 
 class TaxCalculateResponse(StrictModel):
     tax_category_code: str
+    rule_code: str
+    version_no: int
+    effective_from: str
+    effective_thru: str | None
     rate: str
     dpp: str
     tax_amount: str
@@ -4635,39 +4639,61 @@ class TaxCalculateResponse(StrictModel):
 def tax_calculate(
     division: str,
     tax_category_code: str,
+    rule_code: str,
     dpp: Decimal = 0,
+    as_of: date | None = None,
     claims: dict[str, Any] = VERIFIED_CLAIMS,
 ) -> dict[str, Any]:
+    """Calculate only from one approved, effective-dated, source-backed rule version."""
     current_user(division, claims)
     if dpp < 0:
         raise HTTPException(status_code=422, detail="dpp must be non-negative")
+    applicable_date = as_of or date.today()
     dsn, role, _ = _division_connection(division)
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
             conn.execute(f"SET ROLE {role}")
             row = conn.execute(
                 """
-                SELECT tc.code, tc.rate
-                FROM tax.tax_categories tc
-                WHERE tc.division_id=(SELECT id FROM core.divisions WHERE code=%s)
+                SELECT tc.code, tr.rule_code, tr.version_no, tr.effective_from,
+                       tr.effective_thru, tr.rate
+                FROM tax.tax_rule_versions tr
+                JOIN tax.tax_categories tc
+                  ON tc.division_id=tr.division_id
+                 AND tc.legal_entity_id=tr.legal_entity_id
+                 AND tc.id=tr.tax_category_id
+                WHERE tr.division_id=(SELECT id FROM core.divisions WHERE code=%s)
                   AND tc.code=%s
+                  AND tr.rule_code=%s
+                  AND tr.status='approved'
                   AND tc.is_active
+                  AND tr.effective_from <= %s
+                  AND (tr.effective_thru IS NULL OR tr.effective_thru >= %s)
+                ORDER BY tr.version_no DESC
+                LIMIT 1
                 """,
-                (division, tax_category_code),
+                (division, tax_category_code, rule_code, applicable_date, applicable_date),
             ).fetchone()
     except psycopg.Error as exc:
-        raise HTTPException(status_code=503, detail="Tax category lookup failed") from exc
+        raise HTTPException(status_code=503, detail="Approved tax rule lookup failed") from exc
     if row is None:
-        raise HTTPException(status_code=404, detail="Tax category not found")
+        raise HTTPException(
+            status_code=422,
+            detail="No approved source-backed tax rule version applies to the requested date",
+        )
     if row["rate"] is None:
         raise HTTPException(
             status_code=422,
-            detail="Tax rate is not configured for this category; owner must supply verified rate",
+            detail="The approved rule has no deterministic rate; calculation is unavailable",
         )
     rate = row["rate"]
     tax_amount = (dpp * rate) / Decimal("100")
     return {
         "tax_category_code": row["code"],
+        "rule_code": row["rule_code"],
+        "version_no": row["version_no"],
+        "effective_from": row["effective_from"].isoformat(),
+        "effective_thru": row["effective_thru"].isoformat() if row["effective_thru"] else None,
         "rate": str(rate),
         "dpp": str(dpp),
         "tax_amount": str(tax_amount),
