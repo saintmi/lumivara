@@ -7870,3 +7870,14 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Production deployment for latest frontend commit: **PENDING**; the latest observed READY deployment still points to an earlier commit, not these dashboard changes.
 - Authenticated browser UAT and cross-division negative API tests: **PENDING**.
 - Current scope is a functional read dashboard plus quick-action entry points. Full inline CRUD, rich charts, complete module-specific workflows, and acceptance of all business processes remain open and must not be represented as complete.
+
+
+### 21. Dashboard regression coverage — 2027-01-02
+
+- Added static frontend regression assertions in `scripts/test_frontend_static.py` for the dedicated Alkes and CADAS dashboards, their API-backed loaders, separate navigation allowlists, role-gated quick actions, and preservation of the Owner dashboard.
+- Commit: `490f5dc72f29148709eeb274f0441639d9725df4`.
+- Read-only runtime error aggregation for the latest 24h returned no Vercel runtime error clusters. This does not replace browser UAT or authenticated endpoint tests.
+- Latest App CI run `53231798479`: **PENDING**.
+- Latest Backup/Restore run `53231798471`: **IN_PROGRESS**.
+- Latest READY production deployment remains commit `78f59930b7d98667dd762ea24899c331ec8633fa`; it does **not** yet contain the dashboard implementation commits.
+- Production activation and real-user login/role-isolation acceptance remain **PENDING**.
