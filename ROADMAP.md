@@ -7697,3 +7697,20 @@ The proposed .test identifiers are placeholders for a controlled non-production 
 - Account provisioning remains **WAITING_FOR_TWO_DELIVERABLE_EMAIL_ADDRESSES_AND_SUPPORTED_SECURE_PASSWORD_SETUP**. Owner authorization for production creation is recorded; this is not a claim that either identity has been created.
 - Before provisioning, confirm the actual mailbox for each division identity. Then create the Neon Auth users, complete verification and password setup using the supported secure flow, attach division membership, and execute positive/negative browser UAT.
 - Production policy exception does not alter the one-production-Neon-branch rule, no-new-Git-branch rule, RLS requirements, backup safeguards, or prohibition on fabricated business/finance/tax data.
+
+
+### 14. Production simulation identities provisioned — 2027-01-02
+
+The Owner supplied two deliverable email addresses and explicitly authorized the narrow production simulation exception recorded in §13.
+
+| Division | Neon Auth email | Neon Auth user ID | App membership | Status |
+|---|---|---|---|---|
+| Supplier Alkes | lumivaraberkatamaaurea@gmail.com | 01b3c1f7-56cd-479f-bc4d-874f1e8b90ad | operator; Supplier Alkes only | Identity and division membership created; password/email verification and browser login UAT pending |
+| CADAS | bugurupuji@googlemail.com | d41a927b-9814-4579-980f-1b56b68cceeb | operator; CADAS only | Identity and division membership created; password/email verification and browser login UAT pending |
+
+- Both users were created through the supported Neon Auth create-user operation on production branch `br-sparkling-cell-bipuumhs`; no direct writes were made to managed `neon_auth` tables.
+- Corresponding active `core.app_users` records and exactly one matching `core.division_memberships` record per identity were created. Both received the least-privilege `operator` application role; neither received Owner/platform-admin privileges.
+- Read-back confirmed the two distinct division memberships. The canonical Owner identity and its two memberships were not changed.
+- **No passwords were generated or set by the Neon Auth create-user operation.** No password is available to report. Do not claim either account can log in yet. Complete the supported password-reset/verification flow using each mailbox, then verify successful login and negative cross-division access in browser UAT.
+- Do not place passwords, OTPs, reset tokens or session tokens in this roadmap or chat. User must set and retain each unique password in a password manager.
+- Production simulation identities exist, but end-to-end authentication, email delivery, password setup, and browser acceptance remain **PENDING**. This does not close any of the five overall operational acceptance gates in §11.
