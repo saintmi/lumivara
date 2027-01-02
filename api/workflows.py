@@ -612,7 +612,9 @@ def create_tax_rule_draft(
     if user["role"] != "owner":
         raise HTTPException(status_code=403, detail="Owner role required")
     if request.effective_thru is not None and request.effective_thru < request.effective_from:
-        raise HTTPException(status_code=422, detail="effective_thru must not precede effective_from")
+        raise HTTPException(
+            status_code=422, detail="effective_thru must not precede effective_from"
+        )
     operation = "tax-rule-draft:create"
     body = request.model_dump(mode="json")
     dsn, role, _ = _division_connection(division)
@@ -683,10 +685,13 @@ def create_tax_rule_draft(
     except HTTPException:
         raise
     except psycopg.errors.UniqueViolation as exc:
-        raise HTTPException(status_code=409, detail="Tax rule code/version already exists") from exc
+        raise HTTPException(
+            status_code=409, detail="Tax rule code/version already exists"
+        ) from exc
     except psycopg.errors.ForeignKeyViolation as exc:
         raise HTTPException(
-            status_code=422, detail="Tax category or source document version is not valid for this entity"
+            status_code=422,
+            detail="Tax category or source document version is not valid for this entity",
         ) from exc
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Tax rule draft creation failed") from exc
