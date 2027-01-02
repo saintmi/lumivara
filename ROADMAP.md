@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2027-01-02 (Wave 1 and Wave 2 CI audit recorded)
+Last updated: 2027-01-02 (Wave 3 isolation hardening started; comprehensive CI acceptance pending)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -8155,3 +8155,58 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Wave 2: **IMPLEMENTATION + AUTOMATED CI PASS; LIVE PRODUCTION UAT OPEN.**
 - Overall production acceptance: **NOT CLAIMED**.
 - No new branch, no production migration, no production journal posting, no production secrets mutation and no live account/mailbox test were performed.
+
+
+### 28. Wave 3 — Division isolation and authorization hardening — 2027-01-02
+
+**Execution authority and guardrails**
+- Repository: \`saintmi/lumivara\`; write target: existing \`main\` only. No branch creation.
+- Preserve the approved internal architecture: one Lumivara application, two separate legal entities (Supplier Alkes and CADAS), server-enforced division/legal-entity boundaries, and one production Neon branch. No production database mutation, migration, role grant, secret change or deployment is authorized by this Wave 3 work.
+- All database tests must use the disposable PostgreSQL 18 CI database protected by \`lumivara_test_guard\`. Never point a test at production Neon.
+- Owner read-only cross-division inspection is intentional and must remain read-only. A division role must never inherit or assume the other division's runtime role.
+
+**Baseline audit**
+- Existing API runtime configuration maps \`supplier_alkes\` to \`DATABASE_URL_ALKES\` / \`lumivara_supplier_alkes_runtime\` and \`cadas\` to \`DATABASE_URL_CADAS\` / \`lumivara_cadas_runtime\`.
+- \`current_user(division, claims)\` resolves an active user and active membership against the requested division after assuming its fixed server-side runtime role. Unknown divisions fail with 404; missing/inactive membership fails with 403.
+- Existing workflow write paths use server-side division checks and require \`division_admin\`; operators are read-only for those mutation routes. Catalog table/column names are selected from server-side allowlists.
+- Existing PostgreSQL RLS policies and FORCE RLS were already present for the initial and later division-scoped tables. Existing tests covered selected cross-schema denials, Owner read-only boundaries, API role checks and a subset of RLS relations.
+- **Audit gap identified:** prior RLS tests were table-specific and did not dynamically inspect every division-scoped table in \`alkes\`, \`cadas\`, \`integration\`, \`finance\`, \`tax\` and \`knowledge\`. Existing HTTP tests also did not provide a dedicated symmetric proof that an Alkes-only membership is denied on CADAS identity/catalog routes and vice versa.
+
+**Implemented in this Wave 3 start**
+1. Added \`db/tests/029_comprehensive_division_isolation.sql\`.
+   - Checks required division runtime and Owner read-only roles exist and are not superuser / BYPASSRLS.
+   - Enumerates application tables across the six scoped schemas and requires RLS plus FORCE RLS.
+   - Enumerates every table with a \`division_id\` column and requires at least one RLS policy.
+   - Under each division runtime role, dynamically checks that rows owned by the opposite division are invisible in every division-scoped table the role can SELECT.
+   - Confirms the Owner read-only role has no INSERT, UPDATE, DELETE or TRUNCATE privileges on scoped tables.
+   - Runs inside a transaction and rolls back; it does not alter production or persistent CI data.
+2. Added \`scripts/test_division_isolation_http.py\`.
+   - Uses the guarded disposable PostgreSQL test DSN, creates isolated synthetic membership fixtures, and exercises the actual FastAPI app with database-backed membership lookup.
+   - Tests both directions: Alkes-only user can access Alkes identity/catalog but is denied CADAS identity/catalog; CADAS-only user can access CADAS identity/catalog but is denied Alkes identity/catalog.
+   - Tests inactive membership denial and unknown-division rejection.
+   - Uses no real user credentials or production account.
+3. Updated \`.github/workflows/ci.yml\` to run both new checks in the existing CI jobs. No new migration was added; no production migration was applied.
+
+**Source commits**
+- SQL acceptance test: \`4e43d1ddb733f1f24b68f83f496c00c54c9433fa\`.
+- Authenticated HTTP acceptance test: \`6627a0c935598d40e5faa579e75ae22c1bebe1ea\`.
+- CI workflow integration: \`9945bd65b80b001dcd3a94330e7a7b673cf110ba\`.
+- These are sequential commits on \`main\`; no branch was created.
+
+**Acceptance status**
+- [x] Baseline API and PostgreSQL role/RLS architecture inspected.
+- [x] Dynamic SQL-level RLS/FORCE RLS and opposite-division visibility test added.
+- [x] Symmetric authenticated HTTP membership-denial test added.
+- [x] New tests wired into App CI.
+- [ ] Execute the new SQL test against PostgreSQL 18 and resolve any real schema/policy failures.
+- [ ] Execute the authenticated HTTP test against PostgreSQL 18 and resolve any API/runtime failures.
+- [ ] Run the complete App CI on the exact final \`main\` SHA and inspect both job results.
+- [ ] Expand object-level authorization coverage for guessed IDs, exports, downloads, RAG document/chunk retrieval and Owner inspection.
+- [ ] Verify all division-scoped query paths and background/async jobs enforce the same division/legal-entity scope.
+- [ ] Complete real-account token-specific UAT for Alkes, CADAS and Owner. CI fixtures are not production UAT.
+- [ ] Complete a read-only production privilege/RLS preflight only after Owner-approved access; no production DDL/DML is part of this work.
+
+**Current Wave 3 verdict**
+- **IN PROGRESS — first hardening tests and CI wiring implemented.**
+- **NOT YET ACCEPTED.** The new tests have not yet produced a CI result. Do not claim comprehensive RLS or HTTP isolation PASS until the exact-main PostgreSQL 18 CI run succeeds.
+- Production identity UAT and production role/RLS inspection remain separate external acceptance gates.
