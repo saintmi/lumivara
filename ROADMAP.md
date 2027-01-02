@@ -8281,3 +8281,77 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - **WAVE 4 TAX EXPORT SUBGATE: OPEN** pending verified official workflow-specific format fixture. Odoo integration is superseded/out of active scope by the approved native-ledger architecture.
 - **LIVE PRODUCTION ACCEPTANCE: OPEN** pending real-account UAT and Owner-authorized production gates. CI fixtures are not production UAT.
 - No production DDL/DML, finance posting, inventory movement, external Odoo transaction, Coretax submission, secret change, production deployment, or new branch was performed.
+
+### 30. Next parallel marathon plan — Waves 5–8 / F7–F12 — 2027-01-02
+
+**Purpose and authority**
+
+This section is the next execution plan after Wave 4. It is additive to the canonical F0–F12 phase map above and does not create a second roadmap. Wave numbers remain delivery cadence; F7/F8/F9/F10/F12 remain the canonical product phases.
+
+- Repository: `saintmi/lumivara`; all implementation and documentation commits go directly to the existing `main` branch. **Never create a branch**, including for parallel work, experiments, fixes, or CI.
+- One Lumivara serverless application, Neon PostgreSQL 18, exactly two legal entities (Supplier Alkes and CADAS), native Lumivara accounting ledger, manual Coretax/DJP handoff.
+- Keep exactly one production Neon branch. No production DDL/DML, migration, role/privilege change, secret mutation, live posting, tax submission, restore, or deployment without explicit Owner authorization for the named action.
+- Parallelize independent discovery, tests, threat reviews, contracts and isolated implementation. Serialize shared-file integration, migration numbering, ROADMAP edits and commits to `main`.
+- CI must run on disposable PostgreSQL 18 and synthetic identities. Exact-main SHA and both relevant CI jobs must be inspected before any source/CI acceptance claim.
+- Never fabricate legal facts, tax rules, official templates, balances, credentials, production evidence, RPO/RTO or UAT outcomes. Mark unavailable external inputs as blocked without stopping unrelated development.
+
+**Current baseline entering the marathon**
+
+- Wave 0: closed for deployment/CI reconciliation only.
+- Wave 1: source + automated CI closed; production migration, Owner MFA and real-mailbox UAT remain Owner-gated.
+- Wave 2: implementation + automated CI pass; real mailbox and canonical Owner MFA UAT remain open.
+- Wave 3: source + exact-main CI closed; real-account UAT and read-only production privilege/RLS preflight remain open.
+- Wave 4: core operational workflows + CADAS learning progress closed for source/automated CI; official Coretax export fixture and real-account Alkes/CADAS UAT remain open.
+- Latest recorded Wave 4 closeout: App CI #1525 run `53289154059` and Backup/Restore #670 run `53289153946` passed on main SHA `e48b493ee5e5dd6561052d8aa31b8ed74a60cee9`. Backup/Restore is synthetic CI evidence only.
+- No production migration or business data mutation is implied by these statuses.
+
+**Parallel workstreams**
+
+| Lane | Scope | Can run in parallel with | Hard dependency / exit evidence |
+|---|---|---|---|
+| A — F7 accounting integrity | Audit native COA, journal, AP/AR, cash/bank, reconciliation, fiscal close, reversal and reports. Add missing invariant/negative/concurrency tests and verify every financial record's division + legal-entity binding. | B, C, D, E, G | Stable F4–F6 source-event contracts; balanced double-entry; immutable posted journals; exact entity isolation; complete PostgreSQL 18 and HTTP/API CI. |
+| B — Operational-to-ledger contracts | Inventory all F4/F5/F6 billable/stock/cash events and define immutable source IDs, event types, legal entity, currency, effective date, idempotency, reversal/correction and reconciliation state. | A, C, D, E | Contract matrix + deterministic golden fixtures; prove duplicate/reordered/replayed events cannot double-post. No production posting. |
+| C — F8 legal/tax source registry | Collect and classify current official DJP/Coretax sources, tax effective dates, entity profile fields, tax categories and unresolved legal interpretation. | A, B, D, E | Cite authoritative source, publication/effective date and checksum where available; practitioner/Owner approval for interpretation. Unknown legal/tax facts remain unset. |
+| D — Official export fixture acquisition | Identify exact official workflow, form, template/schema version, checksum, sample and validation rules for each intended export. | A, B, C, E | **External gate:** verified official fixture and approval. Until supplied, exporter must not claim official compatibility or invent XLSX columns/layout. |
+| E — F9 knowledge/RAG provenance | Audit ingestion, chunk lifecycle, document versioning, source ownership, effective dates, citations, supersession, retention and division/entity access. | A, B, C, D, F, G | Source-provenance and cross-division negative tests; no production indexing until access and source policy accepted. |
+| F — F10 AI safety and read-only insights | Audit provider configuration and model availability; define read-only tools, prompt-injection defenses, data minimization, citation/abstention, output validation and approval boundary. | E, A, B, C, G | No write-capable AI tool by default; no claim of live provider integration without verified provider/model and end-to-end tests. |
+| G — Security, auth and access UAT pack | Prepare role/permission matrix for Owner, Alkes and CADAS; real mailbox/MFA UAT scripts; session expiry/revocation, rate limits, audit-log review and cross-entity negative scenarios. | A–F | Automated tests can close source gaps; production identity tests require Owner-controlled sessions and explicit authorization. |
+| H — F12 recovery and release engineering | Review migration inventory/checksums, deployment provenance, SBOM/dependency audit, secret inventory, backup destination options, retention, restore target, monitoring and rollback plan. | A–G | Independent encrypted off-host backup and isolated restore proof with measured RPO/RTO; no production restore or deployment without approval. |
+| I — Integration and evidence control | Maintain acceptance matrix, dependency graph, exact-SHA evidence, CI job inspection, risk register and this roadmap. | All lanes, but writes are serialized | One integrator owns shared files and migration sequence; merge/commit only to existing main; each status backed by exact evidence. |
+
+**Marathon execution order**
+
+1. **Stage 0 — Freeze baseline and map ownership.** Re-read current `main`, ROADMAP, architecture, migration inventory and workflow tests. Record exact starting SHA. Assign file/schema ownership per lane. Confirm there are no branch, production database or deployment actions hidden in scripts/workflows. Stop if main has advanced since the baseline read; re-fetch and rebase the plan on the new main without creating a branch.
+2. **Stage 1 — Parallel audits and contract freeze.** Lanes A–H perform read-only audits in parallel. Lane B publishes operational event contract candidates; Lane C/D publish official-source and fixture requirements; Lane E/F publish RAG/AI threat and provenance matrices; Lane G/H publish UAT and recovery checklists. No overlapping edits to shared files.
+3. **Stage 2 — F7 implementation sprint.** Integrate lane A and B in dependency order. Implement only verified gaps: entity-safe posting contracts, idempotent source-event ingestion, balanced journal generation, correction/reversal semantics, reconciliation and close controls. Add SQL + API positive, negative, replay, concurrency and cross-entity tests. Use new sequential migration numbers only if a schema change is necessary; never rewrite an applied migration. No opening balances or live posting.
+4. **Stage 3 — F8 tax sprint.** Lane C builds effective-dated rules from authoritative sources. Lane D validates the official fixture before any export code is treated as compatible. Implement deterministic calculations, rounding, tax register, correction trail, tax-to-GL reconciliation and export validation only against verified fixtures. If the fixture is unavailable, close all independent source/rule work and leave only the exporter subgate BLOCKED_OFFICIAL_FIXTURE.
+5. **Stage 4 — F9/F10 parallel sprint.** Lane E hardens document provenance, lifecycle, division scope and citation tests. Lane F hardens read-only AI, prompt-injection boundaries, abstention and provider configuration. AI must not infer tax/legal truth or perform writes. Run synthetic tests with adversarial cross-entity and poisoned-document fixtures.
+6. **Stage 5 — integrated two-entity marathon.** Run complete Alkes and CADAS synthetic journeys, including operational event → subledger/GL mapping, returns/reversals, payments, bank reconciliation, tax registers, RAG source retrieval and read-only insights. Test duplicate/reordered requests, stale versions, guessed IDs, inactive membership, cross-division and cross-legal-entity access, concurrency and rollback. Verify all records reconcile by source ID and legal entity.
+7. **Stage 6 — security/recovery/release rehearsal.** Complete dependency/SBOM and secret scanning, role matrix, migration-from-empty and upgrade tests, isolated migration rollback/compensating recovery, backup encryption/decryption/restore, monitoring/alert tests and deployment rollback rehearsal. The CI backup job is not a substitute for independent durable backup.
+8. **Stage 7 — exact-main acceptance and handoff.** Commit sequentially to main, trigger App CI and Backup/Restore CI, inspect every relevant job/step on the exact final SHA, update this roadmap with links and evidence, then produce a gate-by-gate verdict. Do not promote to production automatically.
+
+**Required acceptance matrix for each lane**
+
+Every work item must record: requirement/ID; responsible lane; affected files and schemas; prerequisite; implementation commit; positive test; negative/security test; replay/concurrency/rollback test where relevant; exact-main SHA; CI run and job result; external evidence; status; remaining owner action.
+
+Allowed statuses: `IMPLEMENTED`, `TESTED`, `CI-ACCEPTED`, `OWNER UAT REQUIRED`, `BLOCKED_OFFICIAL_FIXTURE`, `BLOCKED_EXTERNAL`, `PRODUCTION APPROVAL REQUIRED`, `NOT STARTED`. Do not collapse these into a generic PASS.
+
+**Hard stop / non-negotiable gates**
+
+- Do not apply migrations to production, change production roles/grants, change secrets, create identities, alter balances, post finance/inventory transactions, submit tax returns, restore production data or deploy production without explicit Owner approval for that specific operation.
+- Do not use live production credentials in tests or paste secrets, OTPs, reset links, tokens, private keys or database URLs into chat, logs, commits or roadmap.
+- Do not treat mock Neon Auth endpoints as real mailbox UAT; do not treat CI database as production; do not treat a READY deployment as business acceptance.
+- Do not enable legacy Odoo integrations. Current native-ledger/manual-Coretax architecture governs.
+- Do not fabricate an official Coretax/DJP format. The exact exporter acceptance gate stays open until the official workflow-specific fixture and its version/checksum are verified.
+- Do not mark F12 accepted until an independent durable encrypted backup destination, isolated restore and measured RPO/RTO are demonstrated. If no compliant no-cost destination exists, report the exact cost/Owner decision rather than silently weakening the gate.
+- F11 external-customer productization remains deferred and out of current scope.
+
+**Expected outputs and exit criteria**
+
+- Wave 5 / F7: native accounting invariants and operational event contracts accepted by SQL/API/E2E exact-main CI; no live posting.
+- Wave 6 / F8: source-backed effective-dated tax rules and tax-to-GL reconciliation accepted; official export subgate accepted only with verified official fixture and round-trip validation.
+- Wave 7 / F9 + F10: entity-scoped provenance/citations and read-only AI safety accepted by adversarial tests; live provider status explicitly evidenced.
+- Wave 8 / F12: security, independent backup/restore, recovery, rollback, production UAT and exact-SHA deployment evidence accepted. Production release remains a separate Owner-authorized decision.
+- Overall product acceptance remains OPEN until all required gates above are evidenced. Completion of the engineering marathon does not itself authorize production actions.
+
+**Immediate next action:** start Stage 0 and Stage 1 read-only parallel audits, then prioritize the F7 event-contract and ledger-invariant gap review. Do not begin production actions.
