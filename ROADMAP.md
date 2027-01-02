@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2027-01-02 (Wave 3 automated/source acceptance closed; production UAT and read-only preflight remain open)
+Last updated: 2027-01-02 (Wave 4 core business workflows and CADAS learning progress passed exact-main CI; official tax export and live UAT remain open)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -8219,3 +8219,65 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - **Production/live acceptance remains OPEN** for real-account Alkes/CADAS/Owner UAT and the Owner-approved read-only production privilege/RLS preflight. No production migration, DDL/DML, role grant, secret mutation or deployment was performed.
 - Exact CI evidence: App CI #1501 https://github.com/saintmi/lumivara/actions/runs/53285364740; Backup/Restore #646 https://github.com/saintmi/lumivara/actions/runs/53285364686.
 - All commits remain on existing main; no branch was created.
+
+### 29. Wave 4 — core business workflow hardening and CADAS learning progress — 2027-01-02
+
+**Execution scope and architecture reconciliation**
+- Repository: `saintmi/lumivara`; all changes were made directly on the existing `main` branch. No branch was created.
+- Wave 4 was executed against the active standalone/serverless architecture in `docs/APP_ARCHITECTURE.md`: Neon PostgreSQL 18, one Lumivara application, two legal entities, native Lumivara accounting ledger, and manual Coretax handoff.
+- The older Wave 4 wording that describes Odoo as an active accounting/tax dependency is superseded by the current architecture decision. Odoo is not an active runtime dependency and no Odoo service, endpoint, credential or posting was used. Historical Odoo addon/outbox artefacts must remain disabled and must not be enabled as part of this release.
+- Coretax/DJP submission remains manual. No official workflow-specific machine-readable fixture was available in the active standalone runtime, so no synthetic Excel/XLSX format was invented and no export was represented as officially accepted. This is an explicit tax-export gate, not a reason to block unrelated operational development.
+
+**Baseline and gap closed**
+- The existing PostgreSQL 18 two-entity integration suite already covered Alkes procurement, GRN, batch/serial traceability, QC, stock ledger, FEFO, sales order, picking, dispatch, delivery evidence, returns, equipment lifecycle/service, AP/AR, payments, allocation, bank reconciliation and GL posting.
+- The existing CADAS journey covered student enrollment, class session, attendance, tuition billing, receivable, GL and reporting.
+- The baseline gap was that CADAS had no persisted learning-progress record, no authenticated progress write/read API, and no dashboard action/report for progress.
+
+**Implemented on main**
+1. Added migration `db/migrations/0027_cadas_learning_progress.sql`.
+   - Creates `cadas.learning_progress`, uniquely keyed by division + enrollment + stable progress key.
+   - Binds progress to the same division, student and enrollment; optional class session must belong to the enrollment class group and fall within its enrollment period.
+   - Enforces allowed progress states and percentage consistency: `not_started=0`, `completed=100`, and `in_progress=1..99`.
+   - Adds forced RLS, a CADAS runtime write policy, Owner read-only policy and least-privilege grants.
+   - This migration is additive and was applied only to the disposable PostgreSQL 18 CI database; it was not applied to production Neon.
+2. Added authenticated API operations in `api/workflows.py`.
+   - `PUT /v1/cadas/enrollments/{enrollment_id}/progress`: division-admin write context, database-backed enrollment/student binding, idempotency key, audited upsert and fail-closed session/enrollment constraints.
+   - `GET /v1/cadas/reports/learning-progress`: division-scoped report with optional enrollment/student filters and bounded pagination.
+3. Added CADAS dashboard functionality in `public/index.html`.
+   - Progress recording is available through the guided transaction form, with enrollment/session lookups and controlled progress states.
+   - A progress report panel lists saved progress by enrollment.
+   - The session lookup remains optional as required by the API contract.
+4. Expanded automated business-journey coverage.
+   - `scripts/test_two_entity_journey_db.py` now tests progress creation, exact idempotent replay, changed-payload conflict, progress update/completion, report read-back and missing-enrollment rejection.
+   - The same end-to-end Alkes journey now exercises quarantine, fresh accepted QC, recall containment, rejection of quarantine release while recall is active, recall closure after containment, and successful quarantine release after the recall closes.
+   - `scripts/test_workflow_api.py` verifies both progress routes and mutation idempotency requirements.
+   - `scripts/test_frontend_static.py` and `scripts/test_frontend_browser.py` verify the progress dashboard, report, guided form, and authenticated transaction flow.
+5. Updated bootstrap and CI migration inventory from 26 to 27 ordered migrations.
+
+**Exact-main CI evidence**
+- Final code SHA: `5365a39324a6a6e8635273b5e4b2dbed11d0c9db`.
+- App CI #1524, run `53288948730`: **SUCCESS**, both `package-and-static` and `postgresql-18-migrations` jobs passed on the exact SHA.
+  - PostgreSQL 18 job applied all 27 ordered migrations to an empty disposable database and passed the migration catalog/schema inventory.
+  - Passed native accounting API, accounting lifecycle, finance subledger/payment/reconciliation, comprehensive RLS/division isolation, finance HTTP lifecycle, expanded two-entity business journey, and the PostgreSQL-backed workflow integration suite.
+  - Package/static job passed authenticated Owner/division browser acceptance including CADAS learning-progress UI, workflow route/idempotency contract, division isolation, RAG/tax checks, lint, Coretax corpus audit and Ruff format.
+- Backup/Restore #669, run `53288948718`: **SUCCESS**, synthetic PostgreSQL 18 dump/encrypt/decrypt/restore smoke test only. This is not a production backup or restore rehearsal.
+- Earlier App CI #1523 on SHA `226fec5808d3a4efb1176d2bf88d45ae2c1e9bf2` passed PostgreSQL 18 and browser/E2E tests but failed only Ruff formatting in the new API handlers. The formatting was corrected in `5365a39324a6a6e8635273b5e4b2dbed11d0c9db`; exact-main rerun #1524 passed both jobs.
+
+**Wave 4 acceptance status**
+- [x] Alkes procurement → GRN → QC → stock → FEFO → sales → pick/dispatch → delivery proof → returns automated journey.
+- [x] Alkes batch/serial and equipment lifecycle/service-order automated coverage.
+- [x] Alkes quarantine/recall containment and release-blocking automated journey.
+- [x] Native finance lifecycle, AP/AR, payment allocation, bank reconciliation, journal posting/reversal, reporting and entity/period controls covered by PostgreSQL 18/API integration tests.
+- [x] CADAS master data, enrollment, class/session, attendance, attendance reporting, tuition billing and GL journey.
+- [x] CADAS learning-progress migration, authenticated API, report, idempotency and dashboard UI.
+- [x] Transaction boundaries, audit trail, idempotency and relevant concurrency/negative-path checks passed in the exact-main CI suite.
+- [x] App CI #1524 and synthetic Backup/Restore #669 passed on exact final code SHA.
+- [ ] Official Coretax/Excel export: remains **OPEN / BLOCKED_OFFICIAL_FIXTURE** until the workflow-specific official DJP/Coretax schema/template is supplied or verified, checksum recorded, and the exact fixture approved. No fabricated export format is allowed.
+- [ ] Real-account operational UAT for Alkes and CADAS, including representative Owner-approved business scenarios, remains **OWNER UAT REQUIRED**.
+- [ ] Production migration approval and live production configuration remain separate Owner-controlled gates. No production migration or data mutation was performed.
+
+**Final Wave 4 verdict**
+- **CORE BUSINESS WORKFLOWS: CLOSED — SOURCE + AUTOMATED CI ACCEPTANCE.**
+- **WAVE 4 TAX EXPORT SUBGATE: OPEN** pending verified official workflow-specific format fixture. Odoo integration is superseded/out of active scope by the approved native-ledger architecture.
+- **LIVE PRODUCTION ACCEPTANCE: OPEN** pending real-account UAT and Owner-authorized production gates. CI fixtures are not production UAT.
+- No production DDL/DML, finance posting, inventory movement, external Odoo transaction, Coretax submission, secret change, production deployment, or new branch was performed.
