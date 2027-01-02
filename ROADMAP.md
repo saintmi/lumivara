@@ -7725,3 +7725,25 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Source commit: `874a549e506153e2f14a5dbeda37841277cb6ef5`.
 - **Important:** this is a confirmed UI clarity/stale-code prevention correction, not proof that the underlying `INVALID_OTP` has been eliminated. The production log confirms the backend rejected the submitted OTP. A fresh send-and-verify attempt using the latest code for the displayed exact email is still required. Do not reuse or share OTPs in chat.
 - Deployment, browser acceptance, successful email verification and successful login remain **PENDING** until verified against the deployed exact commit. No auth policy, OTP expiry, or production identity data was changed.
+
+
+### 15. OTP verification remediation — 2027-01-02
+
+**Incident evidence (Neon Auth production logs):**
+- `POST /email-otp/send-verification-otp` returned HTTP 200 / `otp_send succeeded` at 2027-01-02 00:50:00Z.
+- `POST /email-otp/verify-email` returned HTTP 400 / `INVALID_OTP` at 2027-01-02 00:50:14Z.
+- The failed verification occurred about 14 seconds after the successful send. This proves the prior OTP verification attempt failed; it does not identify the underlying cause by itself.
+- Neon Auth config is Better Auth, email/password enabled, verification method OTP, verification required, and sign-up disabled. No production auth policy was weakened.
+
+**Source remediation committed directly to existing `main`:**
+- `65c148890fabd54485656f70c47ba1a3b4389f0c` — bind the OTP verification flow to the exact email captured when the code was requested; display that same address; use that same address for resend and verify; normalize whitespace in the six-digit code; clear the pending state after successful verification; remove the stale duplicate submit handler.
+- The UI no longer labels all verification messages as Owner-only. It identifies the actual destination email.
+- Neon Auth API contract remains `send-verification-otp` with `type: email-verification` and `verify-email` with `email, otp`, consistent with the managed Better Auth Email OTP contract.
+
+**Acceptance state:**
+- Source review: **PASS** — one submit handler, one resend handler, pending email is the single source for both operations, six-digit validation and normalized code.
+- App CI #1468, run `53226601052`: **IN PROGRESS** at the time of this update; its static/package job includes source parsing.
+- Vercel production deployment `dpl_8mCtEUmERxLeiANpipdm3biJRMUq` for the exact commit: **BUILDING** at the time of this update.
+- Live positive OTP verification: **PENDING**. A real mailbox OTP must be requested after the deployment is READY and verified through the live UI; no OTP is stored in the roadmap or chat.
+- Negative OTP, expiry, replay, resend invalidation, and post-verification sign-in tests: **PENDING**. Do not mark OTP closed until live acceptance evidence confirms these behaviors.
+- Do not expose OTPs, passwords, reset tokens, session tokens, or user IP addresses in this roadmap.
