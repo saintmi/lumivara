@@ -189,9 +189,14 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
 </script>
 
 <div class="auth-overlay" id="auth-overlay"><div class="auth-card">
-  <div class="eyebrow">LUMIVARA · PRIVATE ACCESS</div><h2>Masuk ke Lumivara</h2>
-  <p>Email dan password diverifikasi oleh Neon Auth. Akses Owner diberikan setelah pemeriksaan identitas dan role Owner aktif.</p>
-  <div id="auth-login-step">
+  <div class="eyebrow">LUMIVARA · PRIVATE ACCESS</div><h2 id="auth-title">Pilih halaman login</h2>
+  <p id="auth-description">Pilih portal sesuai akun. Login Owner terpisah dari login divisi dan tidak digunakan untuk akun operasional.</p>
+  <div id="auth-portal-chooser" class="auth-actions">
+    <a class="action-btn" href="/?division=supplier_alkes">Login Supplier Alkes</a>
+    <a class="action-btn" href="/?division=cadas">Login CADAS</a>
+    <a class="action-btn secondary" href="/?division=owner">Login Owner</a>
+  </div>
+  <div id="auth-login-step" hidden>
     <div class="auth-field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="username" required></div>
     <div class="auth-field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" required></div>
     <div class="auth-actions"><button class="action-btn" id="auth-login">Masuk</button><button class="action-btn secondary" id="auth-reset">Kirim tautan reset password</button><button class="action-btn secondary" id="auth-verify-email">Kirim verifikasi email</button></div>
@@ -407,8 +412,12 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   async function loadImportHistory(){const data=await apiRequest("/v1/"+activeDivision+"/imports?limit=50",divisionToken);renderTable($("import-history-list"),data.items);}
   async function showOwnerDashboard(token,email){ownerToken=token;activeRole="owner";activeDivision=null;revealPrivateNav("owner");$("active-user").textContent=email;$("active-avatar").textContent="O";$("auth-overlay").hidden=true;populateOwnerResources();showPage("owner");await loadOwnerRecords();await loadOwnerConfiguration();await loadOwnerMfaStatus();}
   async function showDivisionWorkspace(token,division,role,email){divisionToken=token;activeDivision=division;activeRole=role;revealPrivateNav(role);$("active-user").textContent=email;$("active-avatar").textContent=division==="cadas"?"C":"A";$("auth-overlay").hidden=true;$("tx-division").value=division;$("tx-status").textContent=role==="division_admin"?"Akses transaksi tersedia setelah konfirmasi.":"Akses baca saja. Division admin diperlukan untuk perubahan.";$("tx-role-note").textContent=role==="division_admin"?"Division admin · dapat mengajukan perubahan setelah konfirmasi.":"Operator · hanya-baca.";showPage("transactions");await populateWorkflowResources();await loadWorkflowRecords();}
-  async function routeAfterLogin(token,email){try{await apiRequest("/v1/owner/mfa/status",token);await showOwnerDashboard(token,email);return;}catch(error){if(!String(error.message).includes("403")&&!String(error.message).toLowerCase().includes("owner"))throw error;}for(const d of ["supplier_alkes","cadas"]){try{const me=await apiRequest("/v1/"+d+"/me",token);await showDivisionWorkspace(token,d,me.role,email);return;}catch(error){}}throw new Error("Akun belum memiliki keanggotaan Owner atau divisi Lumivara.");}
-  async function login(){setMessage("Memverifikasi email dan password…");const email=$("auth-email").value.trim().toLowerCase(),password=$("auth-password").value;await neonRequest("/sign-in/email",{email,password});const session=await getNeonToken();await routeAfterLogin(session.token,email);}
+  const requestedPortal=new URLSearchParams(location.search).get("division");
+  const portalConfig={supplier_alkes:{title:"Login Supplier Alkes",description:"Akses khusus operasional Supplier Alkes.",division:"supplier_alkes"},cadas:{title:"Login CADAS",description:"Akses khusus operasional CADAS.",division:"cadas"},owner:{title:"Login Owner",description:"Akses Owner lintas divisi. Gunakan hanya identitas Owner yang terdaftar.",division:null}};
+  function configureLoginPortal(){const cfg=portalConfig[requestedPortal];$("auth-portal-chooser").hidden=!!cfg;$("auth-login-step").hidden=!cfg;$("auth-title").textContent=cfg?cfg.title:"Pilih halaman login";$("auth-description").textContent=cfg?cfg.description:"Pilih portal sesuai akun. Login Owner terpisah dari login divisi dan tidak digunakan untuk akun operasional.";}
+  async function routeAfterLogin(token,email){const cfg=portalConfig[requestedPortal];if(!cfg)throw new Error("Pilih portal login terlebih dahulu.");if(requestedPortal==="owner"){const data=await apiRequest("/v1/owner/mfa/status",token);await showOwnerDashboard(token,email);return data;}const me=await apiRequest("/v1/"+cfg.division+"/me",token);if(me.division!==cfg.division)throw new Error("Server mengembalikan divisi yang tidak sesuai portal.");await showDivisionWorkspace(token,cfg.division,me.role,email);}
+  async function login(){setMessage("Memverifikasi identitas untuk portal "+(portalConfig[requestedPortal]?.title||"yang dipilih")+"…");const email=$("auth-email").value.trim().toLowerCase(),password=$("auth-password").value;if(!portalConfig[requestedPortal])throw new Error("Pilih halaman login Owner atau divisi terlebih dahulu.");await neonRequest("/sign-in/email",{email,password});$("auth-password").value="";const session=await getNeonToken();await routeAfterLogin(session.token,email);}
+  async function restoreSession(){try{const session=await getNeonToken(),email=session.data.user?.email||session.data.session?.user?.email||"";if(email&&portalConfig[requestedPortal])await routeAfterLogin(session.token,email);else if(email){await neonRequest("/sign-out",{});neonToken=null;}}catch(error){neonToken=null;}}
   async function restoreSession(){try{const session=await getNeonToken(),email=session.data.user?.email||session.data.session?.user?.email||"";if(email)await routeAfterLogin(session.token,email);}catch(error){}}
   function wire(id,fn){$(id).addEventListener("click",async()=>{try{await fn();}catch(error){setMessage(error.message||"Permintaan gagal.",true);}});}
   wire("auth-login",login);
