@@ -7936,3 +7936,43 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Backup/restore #639, run `53272181328`, is pending against the same SHA. No terminal conclusion yet.
 - The #1492 formatter failure is superseded as a source defect by this commit, but the fix remains **CI-UNVERIFIED** until #1494 completes successfully.
 - The §22 audit reconciliation records the prior HEAD `c98b8ba`; current source HEAD is now `261df773`. This addendum preserves chronology and does not claim CI, Vercel deployment, live auth, cross-division browser UAT or production restore acceptance.
+
+
+### 24. Backend/frontend production alignment and live endpoint verification — 2027-01-02
+
+**Exact production source alignment**
+- Repository branch: `main`.
+- Accepted source SHA for this verification: `da4bda3dbcfa37015415e179c5ab251fe412f6a8`.
+- Vercel frontend project `lumivara-erp`: deployment `dpl_EdRQYsBjExiep6HtoTGhoqDrp7Hj`, state **READY**, production target, exact SHA above.
+- Frontend production alias `lumivara-erp.vercel.app` read-back maps to that deployment.
+- Vercel backend project `lumivara-api`: deployment `dpl_5CsFjShMnSxm5A5tSVNiWrU5ctfz`, state **READY**, production target, exact SHA above.
+- Backend production alias `lumivara-api.vercel.app` read-back maps to that deployment.
+- Both deployments therefore run the same repository commit. The previous stale backend alias was replaced by the current exact-SHA production deployment.
+
+**Live backend endpoint checks**
+- `GET https://lumivara-api.vercel.app/healthz`: HTTP **200**, body `{"status":"ok","service":"lumivara-api"}`.
+- `GET https://lumivara-api.vercel.app/readyz`: HTTP **200**, body `{"status":"ready"}`. This verifies the configured runtime database/role/schema/RLS readiness probes succeeded at check time.
+- Unauthenticated `GET /v1/supplier_alkes/me`, `/v1/cadas/me`, and `/v1/owner/mfa/status`: HTTP **401 Bearer token required**. This confirms these protected routes do not permit anonymous access; it does not prove positive login or token-specific cross-division denial.
+- Vercel runtime error aggregation for the latest 24 hours: no runtime error clusters returned. Runtime log query for the last 30 minutes returned no entries; absence of logs is not treated as a successful request test.
+
+**CI and recovery evidence for exact SHA**
+- App CI run `53272229923` (#1495): **SUCCESS**.
+  - `package-and-static`: PASS, including Ruff lint/format, browser acceptance, API authorization/static checks, source/security checks.
+  - `postgresql-18-migrations`: PASS; all 42 workflow steps succeeded, including migration, RLS, accounting, MFA and workflow integration checks.
+- Backup/restore run `53272229818` (#640): **SUCCESS**; synthetic PostgreSQL 18 dump/encrypt/decrypt/restore checks all passed.
+- Synthetic restore does not constitute a production backup restore rehearsal.
+
+**Remaining acceptance gates — OPEN**
+- Live email OTP send/verify and subsequent sign-in using the real provisioned Owner, Supplier Alkes and CADAS accounts.
+- Password reset with real mailbox and subsequent sign-in.
+- Token-specific negative API tests: Alkes token → CADAS endpoints; CADAS token → Alkes endpoints; both division tokens → Owner endpoints; Owner positive cross-division oversight. Verify exact 403/no-data behavior.
+- Real-user role and read-only/transaction restrictions in production browser.
+- Production backup/restore rehearsal and recovery timing evidence.
+- Do not share passwords, OTPs, reset links, JWTs, or session tokens in chat or roadmap.
+
+**Verdict**
+- Backend deployment alignment: **PASS**.
+- Frontend/backend exact-SHA deployment alignment: **PASS**.
+- Public health and database readiness probes: **PASS at verification time**.
+- Anonymous access rejection on protected routes: **PASS**.
+- Production acceptance: **OPEN / NOT YET ACCEPTED** until the live identity, cross-division, business UAT and production recovery gates above are evidenced.
