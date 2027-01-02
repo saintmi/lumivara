@@ -240,7 +240,10 @@ def main() -> None:
             page.route("**/v1/**", api_mock)
             page.route("**/healthz", lambda route: fulfill(route, {"status": "ok"}))
             base_url = f"http://127.0.0.1:{server.server_port}"
-            page.goto(base_url + "/?division=owner&token=browser-reset-token", wait_until="domcontentloaded")
+            page.goto(
+                base_url + "/?division=owner&token=browser-reset-token",
+                wait_until="domcontentloaded",
+            )
             page.wait_for_selector("#auth-reset-step:not([hidden])")
             password_inputs = page.locator('input[type="password"]')
             assert password_inputs.count() == 3
@@ -280,9 +283,14 @@ def main() -> None:
             page.fill("#auth-email", "owner@example.test")
             page.click("#auth-verify-email")
             page.wait_for_selector("#auth-email-verify-step:not([hidden])")
-            assert state["email_otp_payload"] == {"email": "owner@example.test", "type": "email-verification"}
+            assert state["email_otp_payload"] == {
+                "email": "owner@example.test",
+                "type": "email-verification",
+            }
             page.click("#auth-email-verify-resend")
-            page.wait_for_function("document.getElementById('auth-message').textContent.includes('Permintaan kode baru')")
+            page.wait_for_function(
+                "document.getElementById('auth-message').textContent.includes('Permintaan kode baru')"
+            )
             assert len(state["email_otp_requests"]) == 2
             assert state["email_otp_payload"] == {
                 "email": "owner@example.test",
@@ -296,7 +304,7 @@ def main() -> None:
             page.fill("#email-verification-code", "654321")
             page.click("#auth-email-verify-submit")
             page.wait_for_function(
-                "document.getElementById('auth-message').textContent.includes('Email berhasil diverifikasi')"
+                "document.getElementById('auth-message').textContent.includes('berhasil diverifikasi. Silakan masuk.')"
             )
             assert state["email_verified"] is True
 
