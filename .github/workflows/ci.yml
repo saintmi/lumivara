@@ -67,6 +67,8 @@ jobs:
         run: PYTHONPATH=. python scripts/test_catalog_api.py
       - name: Verify transactional workflow API routes and idempotency
         run: PYTHONPATH=. python scripts/test_workflow_api.py
+      - name: Verify division isolation through authenticated HTTP
+        run: PYTHONPATH=.:scripts python scripts/test_division_isolation_http.py
       - name: Verify RAG ingestion source resolution and entity scope
         run: PYTHONPATH=scripts python scripts/test_rag_ingest.py
       - name: Verify Gemini 3.8 Flash adapter without external API calls
@@ -218,6 +220,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/tests/023_accounting_lifecycle.sql
       - name: Verify finance subledger, payments, reconciliation and journal void integrity
         run: psql -v ON_ERROR_STOP=1 -f db/tests/028_finance_subledger_lifecycle.sql
+      - name: Verify comprehensive RLS and division isolation across scoped schemas
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/029_comprehensive_division_isolation.sql
       - name: Verify authenticated finance lifecycle over PostgreSQL 18
         run: PYTHONPATH=. python scripts/test_finance_http_db.py
       - name: Verify two-entity business journeys over PostgreSQL 18
