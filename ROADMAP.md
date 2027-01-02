@@ -7747,3 +7747,29 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Live positive OTP verification: **PENDING**. A real mailbox OTP must be requested after the deployment is READY and verified through the live UI; no OTP is stored in the roadmap or chat.
 - Negative OTP, expiry, replay, resend invalidation, and post-verification sign-in tests: **PENDING**. Do not mark OTP closed until live acceptance evidence confirms these behaviors.
 - Do not expose OTPs, passwords, reset tokens, session tokens, or user IP addresses in this roadmap.
+
+
+### 16. Login portal separation — 2027-01-02
+
+**Clarified incident interpretation:** The Owner observed the Supplier Alkes identity in the shared Owner-access login/workspace flow. The Owner portal is intentionally authorized for cross-division oversight. The screenshot alone is not proof that the Supplier Alkes identity bypassed CADAS RLS. Do not classify it as a cross-division data leak without a token-specific API test.
+
+**Implemented directly on `main`:**
+- Commit `f5b5db3291b4896f455ae2a4e438b872e82e440b`.
+- Added distinct login entry routes:
+  - `/?division=supplier_alkes` — Supplier Alkes portal.
+  - `/?division=cadas` — CADAS portal.
+  - `/?division=owner` — Owner portal.
+- Portal title and description identify the intended access context.
+- Owner login now calls only the Owner authorization endpoint.
+- Division login now calls only the selected division's `/v1/{division}/me` endpoint and checks that the returned division matches the requested portal.
+- Removed automatic fallback that tried Owner and then both division memberships.
+- Session restoration no longer silently chooses a portal. If no portal is selected, it signs out the restored session rather than guessing.
+- Backend Owner authorization remains enforced independently by configured Owner email and active Owner membership in `api/owner_mfa.py`; division API membership checks remain in `api/main.py`.
+
+**Verification:**
+- Source inspection: PASS — three explicit portal routes present; strict Owner/selected-division routing; no cross-portal fallback.
+- App CI run `53227412915`: QUEUED at time of update.
+- Backup/restore smoke test `53227412927`: QUEUED at time of update.
+- Production deployment and browser acceptance: PENDING.
+- Required live negative tests: Supplier Alkes identity must receive 403 on CADAS `/v1/cadas/me`; CADAS identity must receive 403 on Supplier Alkes `/v1/supplier_alkes/me`; both must receive 403 on Owner `/v1/owner/mfa/status`. Owner identity must continue to access Owner portal and permitted division oversight.
+- Do not claim login portal separation is production-accepted until deployment is READY and those tests pass.
