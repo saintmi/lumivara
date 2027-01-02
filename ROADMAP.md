@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2027-01-01 (owner local pg_dump handoff; continued finalization)
+Last updated: 2027-01-02 (Wave 0 closeout evidence recorded)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -8054,3 +8054,48 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Previous source SHA `da4bda3`: backend/frontend deployment alignment and basic health/readiness probes were verified.
 - New source SHA `2089cf6`: deployment and CI reconciliation still pending at last observation; Wave 0 remains OPEN.
 - Accounting integrity, real email/MFA UAT, token-specific cross-division production checks, business workflow UAT, and production restore rehearsal remain OPEN until individually evidenced.
+
+
+### 26. Wave 0 closeout — serverless production release reconciliation — 2027-01-02
+
+**Architecture scope correction (authoritative)**
+- Wave 0 follows the serverless architecture decision at the top of this roadmap. The standalone Vercel project `lumivara-api` is historical/out of scope and is not a production release gate.
+- Do not require a separate backend deployment, backend alias alignment, or health/readiness checks on the retired project to accept the serverless release.
+- The previous Wave 0 wording in section 25 that asked for both Vercel projects to align is superseded by this section.
+- The `lumivara-api.vercel.app` alias was restored to its prior historical deployment mapping after the scope correction; no new backend release is being accepted or promoted.
+
+**Production frontend deployment**
+- Vercel project: `lumivara-erp` (`prj_mjM5OSqnNfCBqoevjqAfZ6YoJgYQ`).
+- Production deployment: `dpl_q5RWgW5ZEyCszeoapFxBGfaoaeQt`.
+- Deployment state: **READY**.
+- Deployment source SHA: `2089cf6ff23e42327c3de9bfe6302b4f9eab186a` (`main`).
+- Production alias `lumivara-erp.vercel.app` was read back and confirmed mapped to `dpl_q5RWgW5ZEyCszeoapFxBGfaoaeQt`.
+- Live request to `https://lumivara-erp.vercel.app/` returned HTTP 200 and the Lumivara ERP HTML application shell.
+- This confirms production deployment and shell availability only; it does not prove real-account login, email verification, password reset, role authorization, or transaction workflows.
+
+**CI evidence on current roadmap commit**
+- Current `main` roadmap commit: `96bd3323964023532ae06bcc1fbf8352f600b892`.
+- App CI #1497, run `53279622990`: **SUCCESS**, head SHA exactly `96bd3323964023532ae06bcc1fbf8352f600b892`.
+  - `package-and-static`: SUCCESS, including browser acceptance and authenticated Owner/division browser-flow checks in the CI test environment.
+  - `postgresql-18-migrations`: SUCCESS; PostgreSQL 18 migration/integration suite completed, including accounting integrity, MFA, division/RLS isolation, Supplier Alkes, CADAS, finance, and two-entity workflow checks.
+- Backup/Restore #642, run `53279622962`: **SUCCESS**, head SHA exactly `96bd3323964023532ae06bcc1fbf8352f600b892`.
+  - Synthetic PostgreSQL 18 dump, encryption, decryption, and restore smoke test passed.
+  - This remains synthetic CI evidence, not a production database restore rehearsal.
+
+**Wave 0 exit criteria**
+- [x] Serverless architecture scope applied; retired standalone API project removed from the release gate.
+- [x] Production frontend deployment READY on `lumivara-erp`.
+- [x] Production frontend alias read-back maps to the READY deployment.
+- [x] Production frontend root returns HTTP 200 and serves the application shell.
+- [x] App CI #1497 passes on current `main`.
+- [x] Backup/Restore CI #642 passes on current `main` (synthetic only).
+- [x] No new branch created; all roadmap changes remain on `main`.
+- [ ] Real-account production UAT for Owner, Supplier Alkes, and CADAS.
+- [ ] Live email verification and password-reset end-to-end tests with real mailboxes.
+- [ ] Token-specific cross-division authorization checks against real provisioned accounts.
+- [ ] Production backup/restore rehearsal and measured RPO/RTO.
+
+**Wave 0 verdict**
+- **CLOSED — deployment/CI reconciliation scope complete.**
+- **NOT production acceptance.** The unchecked identity, authorization, real business UAT, and production recovery gates remain open and continue in Waves 2, 3, 4, and 5.
+- CI browser tests and synthetic PostgreSQL restore are regression evidence only; they do not replace live-user UAT or production recovery evidence.
