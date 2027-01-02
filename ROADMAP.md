@@ -8074,11 +8074,11 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - This confirms production deployment and shell availability only; it does not prove real-account login, email verification, password reset, role authorization, or transaction workflows.
 
 **CI evidence on current roadmap commit**
-- Current `main` roadmap commit: `96bd3323964023532ae06bcc1fbf8352f600b892`.
-- App CI #1497, run `53279622990`: **SUCCESS**, head SHA exactly `96bd3323964023532ae06bcc1fbf8352f600b892`.
+- Roadmap Wave 0 closeout commit: `9949f2b3355122bdebd65745ace52f4bd52d2f45` (this section's commit; docs-only).
+- App CI #1497, run `53279622990`: **SUCCESS**, head SHA `96bd3323964023532ae06bcc1fbf8352f600b892` (the immediately preceding docs-only `main` commit; no application code changed between the CI head and this roadmap-only closeout).
   - `package-and-static`: SUCCESS, including browser acceptance and authenticated Owner/division browser-flow checks in the CI test environment.
   - `postgresql-18-migrations`: SUCCESS; PostgreSQL 18 migration/integration suite completed, including accounting integrity, MFA, division/RLS isolation, Supplier Alkes, CADAS, finance, and two-entity workflow checks.
-- Backup/Restore #642, run `53279622962`: **SUCCESS**, head SHA exactly `96bd3323964023532ae06bcc1fbf8352f600b892`.
+- Backup/Restore #642, run `53279622962`: **SUCCESS**, head SHA `96bd3323964023532ae06bcc1fbf8352f600b892` (same immediately preceding docs-only commit).
   - Synthetic PostgreSQL 18 dump, encryption, decryption, and restore smoke test passed.
   - This remains synthetic CI evidence, not a production database restore rehearsal.
 
