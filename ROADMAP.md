@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2027-01-02 (Wave 0 closeout evidence recorded)
+Last updated: 2027-01-02 (Wave 1 and Wave 2 CI audit recorded)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -8099,3 +8099,59 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - **CLOSED — deployment/CI reconciliation scope complete.**
 - **NOT production acceptance.** The unchecked identity, authorization, real business UAT, and production recovery gates remain open and continue in Waves 2, 3, 4, and 5.
 - CI browser tests and synthetic PostgreSQL restore are regression evidence only; they do not replace live-user UAT or production recovery evidence.
+
+
+### 27. Wave 1 + Wave 2 parallel execution audit and CI acceptance — 2027-01-02
+
+**Execution context**
+- Repository: `saintmi/lumivara`; existing branch only: `main`.
+- Source audited: current application code at commit `2089cf6ff23e42327c3de9bfe6302b4f9eab186a`; latest roadmap-only commit before this section: `502c893db95184d5430a59b72317bb2190edaaf3`.
+- The application source did not require a new code patch during this audit: the required Wave 1 and Wave 2 implementation was already present in the current `main` source and its automated test suite. This entry records verification, not a claim that new application code was written in this turn.
+- Waves were audited in parallel. Shared migration order remains serialized and unchanged; no migration was added or applied to production.
+
+**Wave 1 — Accounting integrity**
+- Existing migration `0020_entity_integrity_mfa_enforcement.sql` establishes division/legal-entity composite relations for accounts, fiscal periods, journals and finance relations.
+- Existing migration `0021_finance_journal_legal_entity_integrity.sql` adds a legal-entity identity to each journal line, backfills from its parent journal, fails closed on orphaned/cross-division lines or account/entity mismatch, and adds composite FKs binding each journal line to both its journal and account by division + legal entity.
+- Existing migration `0022_accounting_lifecycle.sql` adds journal lifecycle state, posted/reversed immutability, single reversal/opening-balance constraints, period reopen evidence and controlled update grants.
+- Existing SQL acceptance tests:
+  - `db/tests/022_finance_journal_legal_entity_integrity.sql`: same-division wrong-entity and cross-division account references rejected.
+  - `db/tests/023_accounting_lifecycle.sql`: posting, reversal linkage, immutable posted/reversed journals and lines, net-zero reversal effect, duplicate opening-balance rejection.
+  - `db/tests/028_finance_subledger_lifecycle.sql`: finance subledger/payment/reconciliation/journal void lifecycle.
+- Existing authenticated API integration test `scripts/test_accounting_http_db.py` covers journal create, idempotent replay and conflict, post, reversal, opening balance, reconciliation, period close/reopen and cross-entity rejection for both Supplier Alkes and CADAS.
+- CI evidence: App CI #1499, run `53280816874`, exact head SHA `502c893db95184d5430a59b72317bb2190edaaf3`, **SUCCESS**. PostgreSQL 18 job completed migration application and accounting SQL/API lifecycle tests, including steps 27, 36–40.
+- **Wave 1 source + disposable PostgreSQL 18 CI: CLOSED / PASS.**
+- Production migration, live journal posting and legal-entity/account configuration remain separately gated by backup, preflight and explicit Owner approval. No production database mutation occurred.
+
+**Wave 2 — Authentication, password reset and MFA**
+- Existing frontend uses Neon Auth for email/password login, email OTP verification/resend, password-reset request and reset callback. Browser acceptance verifies request payloads, six-digit OTP input validation, resend flow, successful mocked verification, reset callback and post-reset login flow.
+- Existing frontend installs a password visibility toggle for every dynamically rendered `input[type=password]` using `MutationObserver`; browser tests verify login and both password-reset fields toggle between text/password.
+- Existing Owner MFA implementation in `api/owner_mfa.py` includes:
+  - encrypted TOTP secret persistence using Fernet;
+  - independent step-up signing key;
+  - HMAC-peppered recovery-code hashes and atomic single-use consumption;
+  - TOTP replay protection through `last_totp_step` and row locking;
+  - persisted failed-attempt counters and 15-minute lockout after threshold;
+  - five-minute subject-bound step-up token;
+  - enforcement checks for sensitive Owner routes.
+- Existing tests include `scripts/test_owner_mfa.py`, `db/tests/020_core_mfa_privilege_restore.sql`, `db/tests/021_entity_integrity_mfa_enforcement.sql`, and `db/tests/027_owner_totp_replay_protection.sql`.
+- CI evidence: App CI #1499, run `53280816874`, exact head SHA `502c893db95184d5430a59b72317bb2190edaaf3`, **SUCCESS**. Static/browser job passed Owner authorization primitives and browser acceptance; PostgreSQL 18 job passed MFA privilege boundaries, enforcement schema and TOTP replay marker tests.
+- **Wave 2 implementation + automated CI regression: PASS.**
+- **Wave 2 production/live acceptance: OPEN.** Browser email OTP/reset tests use mocked Neon Auth endpoints and do not prove delivery/verification against the real mailbox. MFA unit/SQL tests do not prove the production secrets are configured or the canonical Owner has completed real authenticator enrollment and step-up UAT.
+
+**Parallel CI and backup evidence**
+- App CI #1499: `https://github.com/saintmi/lumivara/actions/runs/53280816874` — **SUCCESS**, both `package-and-static` and `postgresql-18-migrations` jobs.
+- Backup/Restore #644: `https://github.com/saintmi/lumivara/actions/runs/53280816848` — **SUCCESS**, synthetic PostgreSQL 18 dump/encrypt/decrypt/restore smoke test only.
+- Both workflows were triggered from push of docs-only commit `502c893db95184d5430a59b72317bb2190edaaf3`; application code under test remained the existing `main` source. No new code commit or migration checksum change is claimed in this entry.
+
+**Remaining Owner actions / external gates**
+1. Configure and verify production MFA secrets in the secret manager: encryption key, separate step-up signing key and separate recovery-code pepper. Never paste them into chat or commit them.
+2. Confirm the dedicated Owner-auth database runtime role has the exact required grants in production after the approved migration set is applied.
+3. Run real mailbox UAT for email verification, resend/expiry/replay behavior, password-reset delivery, one-time reset link and login with the new password.
+4. Run canonical Owner authenticator enrollment, TOTP confirmation, step-up verification, recovery-code single use, lockout and sensitive-route enforcement against production after explicit authorization.
+5. Apply production migrations only after Owner-approved backup, restore preflight, checksum/catalog review and explicit migration authorization. Do not treat CI's disposable database as production evidence.
+
+**Combined verdict**
+- Wave 1: **CLOSED — source and PostgreSQL 18 CI acceptance.**
+- Wave 2: **IMPLEMENTATION + AUTOMATED CI PASS; LIVE PRODUCTION UAT OPEN.**
+- Overall production acceptance: **NOT CLAIMED**.
+- No new branch, no production migration, no production journal posting, no production secrets mutation and no live account/mailbox test were performed.
