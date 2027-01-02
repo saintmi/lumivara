@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2027-01-02 (Wave 4 core business workflows and CADAS learning progress passed exact-main CI; official tax export and live UAT remain open)
+Last updated: 2027-01-02 (Stages 0–7 executed; tax rule hardening and exact-main CI passed; external production gates remain open)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -8355,3 +8355,124 @@ Allowed statuses: `IMPLEMENTED`, `TESTED`, `CI-ACCEPTED`, `OWNER UAT REQUIRED`, 
 - Overall product acceptance remains OPEN until all required gates above are evidenced. Completion of the engineering marathon does not itself authorize production actions.
 
 **Immediate next action:** start Stage 0 and Stage 1 read-only parallel audits, then prioritize the F7 event-contract and ledger-invariant gap review. Do not begin production actions.
+
+### 31. Marathon execution report — Stages 0–7 — 2027-01-02
+
+**Execution baseline and final source**
+
+- Stage 0 baseline SHA at start: `924a0f932cfb8ef09794b7bc435ed069d12fff44`.
+- Final implementation SHA before this report: `c5a93e9930f152e36c58555f5b701fdcf97a3ece`.
+- The mainline advanced by 21 commits, with zero commits behind the recorded baseline. All work was committed directly to the existing `main`; no branch or PR was created.
+- Final source inventory: **28 ordered migrations** (`0001`–`0028`) and **27 SQL acceptance tests**. Bootstrap count and CI migration count were updated and tested.
+- Binding architecture reconfirmed: Vercel serverless + Neon PostgreSQL 18, one internal Lumivara application, exactly two legal entities (Supplier Alkes and CADAS), native ledger, manual Coretax/DJP handoff. No Odoo runtime integration was enabled.
+- `main` branch protection was observed disabled during baseline audit. This report does not change repository administration settings.
+
+**Stage 0 — Baseline freeze: COMPLETE**
+
+- Confirmed main SHA, ordered migration inventory, SQL test inventory, API/workflow inventory, architecture docs, CI workflow and current roadmap.
+- Found and corrected stale README claims: the old migration count and obsolete CI run references were replaced with the current inventory and Wave 4 baseline.
+- Confirmed that CI uses disposable PostgreSQL 18 and that the backup workflow is a synthetic smoke test, not a production restore rehearsal.
+- No production Neon branch, production migration, production data or secret was changed.
+
+**Stage 1 — Parallel lane audit: COMPLETE (source audit)**
+
+| Lane | Audit result | Remaining acceptance boundary |
+|---|---|---|
+| A — F7 accounting integrity | Existing native GL, legal-entity journal integrity, immutable posted journals/reversals, AP/AR, payment allocation and bank reconciliation paths audited. SQL tests 016, 022, 023 and 028 plus accounting/finance HTTP and two-entity CI tests pass. | Opening balances, live posting, close/reopen UAT and full source-to-ledger provenance remain Owner-gated. |
+| B — operational event contracts | Existing F4–F6 source types/IDs, idempotency keys, source-state validation, invoiceable quantity checks and subledger lifecycle were traced through API + database tests. | Polymorphic source references remain API-validated rather than a single native FK; do not imply a separate durable event bus/outbox has been introduced. |
+| C — tax source registry | Existing official-source registry, source metadata, effective dates, case index and tax knowledge audit were reviewed; CI source-registry and corpus checks pass. | No statutory rates or tax identity values are inferred or seeded. Practitioner/Owner legal review remains necessary. |
+| D — official export fixture | Existing export record supports prepared/validated/manual handoff state. | **BLOCKED_OFFICIAL_FIXTURE:** no verified workflow-specific official Coretax/DJP template/schema/version/checksum and round-trip fixture was available. |
+| E — F9 RAG provenance | Existing source registry, document/version/chunk lineage, legal-entity scope, hybrid lexical/fuzzy retrieval and 300-question retrieval-target benchmark were audited. | Historical as-of legal-version retrieval is not implemented; historical tax-period AI questions continue to abstain. |
+| F — F10 AI safety | Gemini adapter is read-only, prompt-injection aware, citation-checked and data-minimized; route consent and abstention tests pass. | Tests use mocked/offline provider calls. Live Gemini model/account/quota acceptance was not performed. |
+| G — security/auth/UAT | JWT, Owner MFA primitives, TOTP replay protection, role boundaries, RLS and browser auth flows are in CI. | Browser Neon Auth flow is mocked; real mailbox verification/reset and Owner authenticator enrollment/step-up UAT remain open. |
+| H — recovery/release | Gitleaks, pip-audit, SBOM/license inventory, PostgreSQL 18 migration CI and synthetic backup/restore CI run. | Independent durable off-host backup, isolated recovery target, measured RPO/RTO and production rollback drill remain open. |
+
+**Stage 2 — F7 implementation/integration: SOURCE + CI ACCEPTED**
+
+- Confirmed existing migration 0026 and accounting APIs cover legal-entity-bound subledger documents, source types/IDs, account mappings, payments, allocations, bank accounts and statement reconciliation.
+- Confirmed accounting journal/entity integrity from migration 0021 and posted-journal/reversal lifecycle from migration 0022.
+- Re-ran the integrated Alkes/CADAS business journey on PostgreSQL 18. The final exact-main run includes procurement-to-accounting, CADAS enrollment-to-accounting, period isolation, concurrency, audit/immutability and synthetic tax separation.
+- No opening balance, live GL posting, real payment or production journal was created.
+
+**Stage 3 — F8 tax implementation: CORE SOURCE + CI ACCEPTED; LEGAL/EXPORT SUBGATES OPEN**
+
+Added migration `0028_tax_entity_integrity_and_rule_versions.sql`:
+
+1. Added composite division + legal-entity foreign-key integrity for tax profiles, categories, periods, transactions and export records.
+2. Added `tax.tax_rule_versions`, bound to one legal entity, tax category and exact knowledge document version.
+3. Added effective-from/effective-through dates, rule version, optional rate/formula, source locator and source document/version provenance.
+4. Added approval metadata requirements, immutable approved rule versions and overlap rejection for approved effective periods.
+5. Added tax transaction rule-version linkage, calculation trace and rounding-mode storage.
+6. Applied ENABLE/FORCE RLS and division-runtime policies to the new rule table.
+7. Added SQL acceptance test `db/tests/030_tax_rule_entity_integrity.sql` for cross-entity category/period/source/export rejection, approved-rule overlap, approved-rule immutability, rule linkage and RLS isolation.
+
+API changes:
+
+- `GET /tax/calculate` now requires `tax_category_code` and `rule_code`, accepts optional `as_of`, selects only an approved rule effective on that date and fails closed when no approved rule or deterministic rate exists. Default date uses Asia/Jakarta.
+- `GET /owner/tax-configuration` returns rule-version provenance and review state.
+- `POST /owner/tax-rules/drafts` creates an Owner-only, idempotent source-backed draft. It does **not** auto-approve the rule.
+- Added `scripts/test_tax_calculate_api.py`; updated the two-entity journey to use synthetic approved rule fixtures rather than the old unversioned category-rate calculation.
+- Updated bootstrap inventory, PostgreSQL 18 CI, API inventory and README.
+
+**Important F8 limitation:** the draft creation route exists, but a separately authorized source/practitioner approval workflow and approved production rule configuration are not complete. No real tax rates, legal interpretation, tax IDs or Coretax file layouts were seeded. The exporter and statutory calculation acceptance therefore remain open.
+
+**Stage 4 — F9/F10: EXISTING SOURCE + AUTOMATED TESTS VERIFIED; ADVANCED ACCEPTANCE OPEN**
+
+- Existing RAG ingestion, source provenance, entity isolation, hybrid retrieval and adversarial prompt/data-minimization checks remain in CI and passed.
+- AI remains read-only. No AI write, journal posting, tax submission or external provider action was added.
+- Historical tax-period legal-version resolution and live Gemini provider acceptance remain explicitly open.
+
+**Stage 5 — integrated two-entity business marathon: SYNTHETIC E2E ACCEPTED**
+
+- Updated `scripts/test_two_entity_journey_db.py` to create synthetic source-document versions and approved synthetic tax-rule versions for both legal entities, then verify date-effective calculations and fail-closed unknown/unconfigured cases.
+- The test uses synthetic rates solely for test arithmetic; these are not Indonesian statutory rates.
+- The exact-main PostgreSQL 18 suite passed the Alkes and CADAS journeys, period isolation, tax entity separation, idempotency/concurrency and audit immutability.
+- Real-account UAT remains separate and open.
+
+**Stage 6 — security and recovery: CI BASELINE ACCEPTED; PRODUCTION RECOVERY OPEN**
+
+- Gitleaks secret-history scan passed.
+- Runtime/development dependency audit and CycloneDX SBOM/license inventory steps passed.
+- RLS, runtime-role boundaries, SQL migration tests, authenticated HTTP isolation and browser tests passed in CI.
+- Synthetic PostgreSQL 18 dump/encrypt/decrypt/restore passed. This is not evidence of a durable independent production backup, an off-host restore rehearsal or measured RPO/RTO.
+- No production secrets, grants, backup destination or production database state were changed.
+
+**Stage 7 — exact-main acceptance: PASS**
+
+Final exact-main SHA: `c5a93e9930f152e36c58555f5b701fdcf97a3ece`.
+
+- App CI #1547 — run `53304835420`: **SUCCESS** on the exact final SHA. `package-and-static`: 32/32 steps success. `postgresql-18-migrations`: 48/48 steps success, including all 28 migrations, 27 SQL acceptance tests, versioned tax-rule entity integrity, authenticated HTTP tests and two-entity journeys.
+- Backup/Restore #692 — run `53304835395`: **SUCCESS** on the exact same SHA. Synthetic backup/restore job: 9/9 steps success.
+- Earlier App CI #1540 failed because the two-entity tax test still called the old unversioned API. The test was migrated to synthetic approved-rule fixtures; App CI #1542 passed, and the final App CI #1547 passed after adding the Owner-only draft route and formatting correction. The failed run is superseded diagnostic evidence, not hidden.
+- No production deployment, production migration, production restore, secret change, real tax submission, opening-balance import or live financial posting was performed.
+
+**Commit/evidence pointers**
+
+- Migration 0028: `747aee5ca60dffcf8702a840a829c2e4b79299f2` (migration creation/follow-up fix sequence began at `3885c51bebcf84ccb6d1a91cddeb2ec839482910`).
+- SQL rule-integrity test: `9ed2c98d50c5491bc95bb836a19b77c857b0cbb9`.
+- API effective-dated calculation: `01bed50aebe4e56acb1eefdac6452e4a541ce64f`; Jakarta date correction: `42b2a63461b2273244c13acc2bf92fc11bb74fa2`.
+- Two-entity synthetic tax-rule journey: `e968feb9e521de931945c2c9a693d1949135762e`.
+- Owner draft API + route test: `cdc2b2bad6f8f7aaa4af52342c8990beacd5a6f0`, `1733ee928176bdd7b1415aedc2309f465830f9b4`.
+- Final formatting commit: `c5a93e9930f152e36c58555f5b701fdcf97a3ece`.
+- [App CI #1547](https://github.com/saintmi/lumivara/actions/runs/53304835420) and [Backup/Restore #692](https://github.com/saintmi/lumivara/actions/runs/53304835395).
+
+**Remaining gates before production acceptance**
+
+1. Define and implement an independently authorized source/practitioner approval workflow for tax rules; obtain reviewed legal facts and configure real entity-specific rules only from verified evidence.
+2. Obtain and verify each official Coretax/DJP workflow fixture, schema/template version, checksum and round-trip acceptance. Until then, official export compatibility is not claimed.
+3. Implement historical as-of RAG retrieval and test superseded provisions against period-correct official source versions.
+4. Perform live Gemini provider/model/quota acceptance only after explicit data-processing approval; do not send identifiable taxpayer data by default.
+5. Complete real mailbox verification/reset and Owner MFA enrollment/step-up UAT.
+6. Prove an independent durable encrypted backup destination, isolated restore, measured RPO/RTO, monitoring and rollback rehearsal.
+7. Complete real-account Alkes/CADAS business UAT and source-to-ledger provenance reconciliation.
+8. Obtain explicit Owner authorization before any production migration, live posting, restore, tax submission or deployment.
+
+**Final verdict**
+
+- **STAGES 0–2: CLOSED — baseline, source audit and F7 source/automated CI acceptance.**
+- **STAGE 3: CORE TAX RULE SCHEMA + CALCULATION CONTRACT CLOSED FOR SOURCE/CI; APPROVAL, LEGAL RULES AND OFFICIAL EXPORT OPEN.**
+- **STAGE 4: EXISTING RAG/AI SAFETY TESTS VERIFIED; HISTORICAL RETRIEVAL AND LIVE PROVIDER ACCEPTANCE OPEN.**
+- **STAGE 5: CLOSED FOR SYNTHETIC TWO-ENTITY E2E CI; REAL UAT OPEN.**
+- **STAGE 6: SECURITY/DEPENDENCY CI AND SYNTHETIC BACKUP SMOKE CLOSED; INDEPENDENT PRODUCTION RECOVERY OPEN.**
+- **STAGE 7: CLOSED — EXACT-MAIN APP CI AND BACKUP/RESTORE CI PASS.**
+- **OVERALL PRODUCTION ACCEPTANCE: OPEN.** No CI result or code completion authorizes production actions.
