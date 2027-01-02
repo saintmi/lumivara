@@ -32,6 +32,8 @@ required = {
     ("PATCH", "/v1/{division}/enrollments/{enrollment_id}/status"),
     ("POST", "/v1/{division}/class-sessions"),
     ("PUT", "/v1/{division}/class-sessions/{session_id}/attendance"),
+    ("PUT", "/v1/{division}/enrollments/{enrollment_id}/progress"),
+    ("GET", "/v1/{division}/reports/learning-progress"),
     ("POST", "/v1/{division}/inventory/receipts"),
     ("POST", "/v1/{division}/sales-orders"),
     ("POST", "/v1/{division}/sales-orders/{order_id}/status"),
