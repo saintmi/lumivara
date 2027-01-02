@@ -127,14 +127,30 @@ def main() -> None:
             fulfill(route, {"detail": "Obsolete TOTP endpoint"}, 404)
         elif path == "/v1/supplier_alkes/me":
             if state["email"] == "division.admin@example.com":
-                fulfill(route, {"role": "division_admin", "subject": "division-admin", "division": "supplier_alkes"})
+                fulfill(
+                    route,
+                    {
+                        "role": "division_admin",
+                        "subject": "division-admin",
+                        "division": "supplier_alkes",
+                    },
+                )
             elif state["email"] == "operator@example.com":
-                fulfill(route, {"role": "operator", "subject": "division-operator", "division": "supplier_alkes"})
+                fulfill(
+                    route,
+                    {
+                        "role": "operator",
+                        "subject": "division-operator",
+                        "division": "supplier_alkes",
+                    },
+                )
             else:
                 fulfill(route, {"detail": "Division membership required"}, 403)
         elif path == "/v1/cadas/me":
             if state["email"] == "cadas.admin@example.com":
-                fulfill(route, {"role": "division_admin", "subject": "cadas-admin", "division": "cadas"})
+                fulfill(
+                    route, {"role": "division_admin", "subject": "cadas-admin", "division": "cadas"}
+                )
             else:
                 fulfill(route, {"detail": "Division membership required"}, 403)
         elif path == "/v1/supplier_alkes/recalls/RCL-1/targets/TGT-1" and request.method == "PATCH":
