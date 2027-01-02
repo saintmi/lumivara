@@ -162,6 +162,36 @@ def main() -> None:
                 fulfill(route, {"id": "TGT-1", "containment_state": "customer_notified"})
         elif path == "/v1/cadas/class-sessions/SESSION-1/attendance" and request.method == "PUT":
             fulfill(route, {"session_id": "SESSION-1", "updated": 1})
+        elif path == "/v1/cadas/enrollments/ENR-1/progress" and request.method == "PUT":
+            fulfill(
+                route,
+                {
+                    "id": "PROG-1",
+                    "enrollment_id": "ENR-1",
+                    "student_id": "STU-1",
+                    "progress_key": "fractions/unit-01",
+                    "title": "Pecahan dasar",
+                    "status": "in_progress",
+                    "progress_percent": 25,
+                },
+            )
+        elif path == "/v1/cadas/reports/learning-progress" and request.method == "GET":
+            fulfill(
+                route,
+                {
+                    "items": [
+                        {
+                            "id": "PROG-1",
+                            "enrollment_code": "ENR-1",
+                            "student_name": "Test Student",
+                            "progress_key": "fractions/unit-01",
+                            "title": "Pecahan dasar",
+                            "status": "in_progress",
+                            "progress_percent": 25,
+                        }
+                    ]
+                },
+            )
         elif path.startswith("/v1/supplier_alkes/owner/inspect/catalog/"):
             fulfill(
                 route,
@@ -458,6 +488,27 @@ def main() -> None:
                 "document.getElementById('tx-result').textContent.includes('SESSION-1')"
             )
             assert state["mutation_requests"][-1]["method"] == "PUT"
+            assert state["mutation_requests"][-1]["key"]
+
+            page.click('[data-page="cadas"]')
+            page.click("#cadas-progress-load")
+            page.wait_for_function(
+                "document.getElementById('cadas-progress-table').textContent.includes('fractions/unit-01')"
+            )
+            page.click('[data-page="transactions"]')
+            page.select_option("#tx-operation", index=4)
+            page.wait_for_function("document.getElementById('tx-form').dataset.ready === 'true'")
+            page.select_option('#tx-path-form [data-path="enrollment_id"]', "ENR-1")
+            page.fill('#tx-form [data-path="progress_key"]', "fractions/unit-01")
+            page.fill('#tx-form [data-path="title"]', "Pecahan dasar")
+            page.select_option('#tx-form [data-path="status"]', "in_progress")
+            page.fill('#tx-form [data-path="progress_percent"]', "25")
+            page.check("#tx-confirm")
+            page.click("#tx-submit")
+            page.wait_for_function(
+                "document.getElementById('tx-result').textContent.includes('PROG-1')"
+            )
+            assert state["mutation_requests"][-1]["path"] == "/v1/cadas/enrollments/ENR-1/progress"
             assert state["mutation_requests"][-1]["key"]
 
             state["signed_in"] = False
