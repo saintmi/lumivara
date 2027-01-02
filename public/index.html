@@ -418,7 +418,6 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   async function routeAfterLogin(token,email){const cfg=portalConfig[requestedPortal];if(!cfg)throw new Error("Pilih portal login terlebih dahulu.");if(requestedPortal==="owner"){const data=await apiRequest("/v1/owner/mfa/status",token);await showOwnerDashboard(token,email);return data;}const me=await apiRequest("/v1/"+cfg.division+"/me",token);if(me.division!==cfg.division)throw new Error("Server mengembalikan divisi yang tidak sesuai portal.");await showDivisionWorkspace(token,cfg.division,me.role,email);}
   async function login(){setMessage("Memverifikasi identitas untuk portal "+(portalConfig[requestedPortal]?.title||"yang dipilih")+"…");const email=$("auth-email").value.trim().toLowerCase(),password=$("auth-password").value;if(!portalConfig[requestedPortal])throw new Error("Pilih halaman login Owner atau divisi terlebih dahulu.");await neonRequest("/sign-in/email",{email,password});$("auth-password").value="";const session=await getNeonToken();await routeAfterLogin(session.token,email);}
   async function restoreSession(){try{const session=await getNeonToken(),email=session.data.user?.email||session.data.session?.user?.email||"";if(email&&portalConfig[requestedPortal])await routeAfterLogin(session.token,email);else if(email){await neonRequest("/sign-out",{});neonToken=null;}}catch(error){neonToken=null;}}
-  async function restoreSession(){try{const session=await getNeonToken(),email=session.data.user?.email||session.data.session?.user?.email||"";if(email)await routeAfterLogin(session.token,email);}catch(error){}}
   function wire(id,fn){$(id).addEventListener("click",async()=>{try{await fn();}catch(error){setMessage(error.message||"Permintaan gagal.",true);}});}
   wire("auth-login",login);
   wire("auth-reset",async()=>{const email=$("auth-email").value.trim().toLowerCase();if(!email)throw new Error("Masukkan email akun terlebih dahulu.");await neonRequest("/request-password-reset",{email,redirectTo:location.origin+"/?reset-password=1"});setMessage("Jika akun terdaftar, tautan reset password akan dikirim ke email. Buka tautan pada perangkat/browser yang sama.");});
@@ -438,6 +437,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
   wire("tx-refresh-lookups",refreshTransactionLookups);
   wire("tx-load",loadWorkflowRecords);wire("tx-submit",submitTransaction);wire("import-preview",previewImport);wire("import-apply",applyImport);wire("import-history",loadImportHistory);
   wire("logout-button",async()=>{try{await neonRequest("/sign-out",{});}catch(error){}neonToken=null;ownerToken=null;divisionToken=null;activeDivision=null;activeRole=null;ownerStepUpToken=null;$("auth-overlay").hidden=false;showStep("login");$("logout-button").hidden=true;document.querySelectorAll('[data-page="owner"],[data-page="transactions"],[data-page="imports"]').forEach(x=>x.hidden=true);showPage("overview");setMessage("Anda telah keluar. Token sesi dibersihkan dari memori halaman.");});
+  configureLoginPortal();
   inspectResetLink();
   if(!new URLSearchParams(location.search).has("token"))restoreSession();
 })();
