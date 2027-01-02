@@ -9,7 +9,7 @@ BEGIN
   SELECT id INTO le_cd FROM core.legal_entities WHERE division_id=cd;
   IF sa IS NULL OR cd IS NULL OR le_sa IS NULL OR le_cd IS NULL THEN RAISE EXCEPTION 'division/legal entity seed invalid'; END IF;
   SELECT count(*) INTO n FROM information_schema.tables WHERE table_schema='tax' AND table_type='BASE TABLE';
-  IF n <> 5 THEN RAISE EXCEPTION 'expected 5 tax tables, found %',n; END IF;
+  IF n <> 6 THEN RAISE EXCEPTION 'expected 6 tax tables, found %',n; END IF;
   SELECT count(*) INTO n FROM tax.tax_profiles;
   IF n <> 0 THEN RAISE EXCEPTION 'tax profiles must remain owner-configured; found %',n; END IF;
   SELECT count(*) INTO n FROM tax.tax_categories WHERE rate IS NOT NULL;
