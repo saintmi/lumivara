@@ -116,6 +116,16 @@ class AttendanceBatch(StrictModel):
     records: list[AttendanceItem] = Field(min_length=1, max_length=200)
 
 
+class LearningProgressUpdate(StrictModel):
+    progress_key: str = Field(min_length=1, max_length=100)
+    title: str = Field(min_length=1, max_length=200)
+    status: str = Field(pattern=r"^(not_started|in_progress|completed|needs_support)$")
+    progress_percent: int = Field(ge=0, le=100)
+    session_id: UUID | None = None
+    evidence_reference: str | None = Field(default=None, max_length=500)
+    notes: str | None = Field(default=None, max_length=2000)
+
+
 class BatchCreate(StrictModel):
     product_id: UUID
     warehouse_id: UUID
@@ -1910,6 +1920,156 @@ def record_attendance(
             status_code=409,
             detail="Attendance rejected; session and active enrollment are required",
         ) from exc
+
+
+@router.put("/enrollments/{enrollment_id}/progress")
+def upsert_learning_progress(
+    division: str,
+    enrollment_id: UUID,
+    request: LearningProgressUpdate,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    user, dsn, role = _write_context(division, claims, "cadas")
+    operation = "cadas:learning-progress:upsert"
+    body = {"enrollment_id": str(enrollment_id), **request.model_dump(mode="json")}
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            enrollment = conn.execute(
+                """
+                SELECT student_id FROM cadas.student_enrollments
+                WHERE division_id=(SELECT id FROM core.divisions WHERE code=%s) AND id=%s
+                """,
+                (division, str(enrollment_id)),
+            ).fetchone()
+            if enrollment is None:
+                raise HTTPException(status_code=404, detail="Enrollment not found")
+            row = conn.execute(
+                """
+                INSERT INTO cadas.learning_progress
+                  (division_id,enrollment_id,student_id,session_id,progress_key,title,status,
+                   progress_percent,evidence_reference,notes,recorded_by_subject)
+                VALUES
+                  ((SELECT id FROM core.divisions WHERE code=%s),%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT (division_id,enrollment_id,progress_key) DO UPDATE
+                SET session_id=EXCLUDED.session_id,
+                    title=EXCLUDED.title,
+                    status=EXCLUDED.status,
+                    progress_percent=EXCLUDED.progress_percent,
+                    evidence_reference=EXCLUDED.evidence_reference,
+                    notes=EXCLUDED.notes,
+                    recorded_by_subject=EXCLUDED.recorded_by_subject,
+                    recorded_at=now(),
+                    updated_at=now()
+                RETURNING id,progress_key,title,status,progress_percent,session_id,
+                          evidence_reference,notes,recorded_by_subject,recorded_at,updated_at
+                """,
+                (
+                    division,
+                    str(enrollment_id),
+                    enrollment["student_id"],
+                    str(request.session_id) if request.session_id else None,
+                    request.progress_key,
+                    request.title,
+                    request.status,
+                    request.progress_percent,
+                    request.evidence_reference,
+                    request.notes,
+                    user["subject"],
+                ),
+            ).fetchone()
+            response = {
+                **row,
+                "id": str(row["id"]),
+                "enrollment_id": str(enrollment_id),
+                "student_id": str(enrollment["student_id"]),
+                "session_id": str(row["session_id"]) if row["session_id"] else None,
+                "recorded_at": row["recorded_at"].isoformat(),
+                "updated_at": row["updated_at"].isoformat(),
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "cadas.learning_progress.upserted",
+                "cadas.learning_progress",
+                str(row["id"]),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=409, detail="Learning progress rejected by enrollment/session constraints") from exc
+
+
+@router.get("/reports/learning-progress")
+def report_cadas_learning_progress(
+    division: str,
+    claims: dict[str, Any] = VERIFIED_CLAIMS,
+    enrollment_id: UUID | None = None,
+    student_id: UUID | None = None,
+    limit: int = 100,
+    offset: int = 0,
+):
+    _context(division, claims, "cadas")
+    if limit < 1 or limit > 200 or offset < 0:
+        raise HTTPException(status_code=422, detail="Invalid pagination")
+    dsn, role, _ = _division_connection(division)
+    clauses = ["lp.division_id=(SELECT id FROM core.divisions WHERE code=%s)"]
+    params: list[Any] = [division]
+    if enrollment_id is not None:
+        clauses.append("lp.enrollment_id=%s")
+        params.append(str(enrollment_id))
+    if student_id is not None:
+        clauses.append("lp.student_id=%s")
+        params.append(str(student_id))
+    params.extend([limit, offset])
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            rows = conn.execute(
+                f"""
+                SELECT lp.id,lp.enrollment_id,lp.student_id,lp.session_id,lp.progress_key,
+                       lp.title,lp.status,lp.progress_percent,lp.evidence_reference,
+                       lp.recorded_by_subject,lp.recorded_at,lp.updated_at,
+                       e.enrollment_code,s.student_code,s.full_name AS student_name
+                FROM cadas.learning_progress lp
+                JOIN cadas.student_enrollments e
+                  ON e.division_id=lp.division_id AND e.id=lp.enrollment_id
+                JOIN cadas.students s
+                  ON s.division_id=lp.division_id AND s.id=lp.student_id
+                WHERE {" AND ".join(clauses)}
+                ORDER BY lp.updated_at DESC,lp.id
+                LIMIT %s OFFSET %s
+                """,
+                params,
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Learning progress report query failed") from exc
+    return {
+        "division": division,
+        "report": "learning-progress",
+        "items": [
+            {
+                **row,
+                "id": str(row["id"]),
+                "enrollment_id": str(row["enrollment_id"]),
+                "student_id": str(row["student_id"]),
+                "session_id": str(row["session_id"]) if row["session_id"] else None,
+                "recorded_at": row["recorded_at"].isoformat(),
+                "updated_at": row["updated_at"].isoformat(),
+            }
+            for row in rows
+        ],
+        "limit": limit,
+        "offset": offset,
+    }
 
 
 @router.post("/inventory/receipts", status_code=201)
