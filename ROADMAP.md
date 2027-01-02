@@ -7926,3 +7926,13 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 6. Complete production backup restore rehearsal before production acceptance.
 
 **Audit verdict:** production acceptance remains **OPEN / NOT ACCEPTED**. The previously reported missing email-verification handler is no longer the current CI blocker; the current deterministic App CI blocker is one Ruff formatting assertion, while deployment provenance, live auth UAT, token-specific cross-division acceptance and production restore remain outstanding.
+
+
+### 23. Post-audit Ruff correction and CI rerun — 2027-01-02
+
+- Fixed the single Ruff formatter failure from App CI #1492 in `scripts/test_frontend_static.py` by wrapping the long division navigation assertion in a parenthesized expression.
+- Commit on existing `main`: `261df7738aa2e36d6fd7e8e08e3a52b5857e1115`.
+- App CI #1494, run `53272181272`, is running against that exact SHA; latest observed state: `in_progress` with `package-and-static` and `postgresql-18-migrations` active. No terminal conclusion yet.
+- Backup/restore #639, run `53272181328`, is pending against the same SHA. No terminal conclusion yet.
+- The #1492 formatter failure is superseded as a source defect by this commit, but the fix remains **CI-UNVERIFIED** until #1494 completes successfully.
+- The §22 audit reconciliation records the prior HEAD `c98b8ba`; current source HEAD is now `261df773`. This addendum preserves chronology and does not claim CI, Vercel deployment, live auth, cross-division browser UAT or production restore acceptance.
