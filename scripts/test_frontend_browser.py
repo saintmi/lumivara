@@ -46,6 +46,7 @@ def main() -> None:
         "reset_payload": None,
         "email_verified": False,
         "email_otp_payload": None,
+        "email_otp_requests": [],
         "mutation_requests": [],
         "po_payload": None,
         "patch_attempts": 0,
@@ -79,6 +80,7 @@ def main() -> None:
             fulfill(route, {"status": True}, cors=True)
         elif path.endswith("/email-otp/send-verification-otp"):
             state["email_otp_payload"] = request.post_data_json or {}
+            state["email_otp_requests"].append(state["email_otp_payload"])
             state["email"] = state["email_otp_payload"].get("email", "")
             fulfill(route, {"success": True}, cors=True)
         elif path.endswith("/email-otp/verify-email"):
@@ -125,14 +127,14 @@ def main() -> None:
             fulfill(route, {"detail": "Obsolete TOTP endpoint"}, 404)
         elif path == "/v1/supplier_alkes/me":
             if state["email"] == "division.admin@example.com":
-                fulfill(route, {"role": "division_admin", "subject": "division-admin"})
+                fulfill(route, {"role": "division_admin", "subject": "division-admin", "division": "supplier_alkes"})
             elif state["email"] == "operator@example.com":
-                fulfill(route, {"role": "operator", "subject": "division-operator"})
+                fulfill(route, {"role": "operator", "subject": "division-operator", "division": "supplier_alkes"})
             else:
                 fulfill(route, {"detail": "Division membership required"}, 403)
         elif path == "/v1/cadas/me":
             if state["email"] == "cadas.admin@example.com":
-                fulfill(route, {"role": "division_admin", "subject": "cadas-admin"})
+                fulfill(route, {"role": "division_admin", "subject": "cadas-admin", "division": "cadas"})
             else:
                 fulfill(route, {"detail": "Division membership required"}, 403)
         elif path == "/v1/supplier_alkes/recalls/RCL-1/targets/TGT-1" and request.method == "PATCH":
@@ -238,7 +240,7 @@ def main() -> None:
             page.route("**/v1/**", api_mock)
             page.route("**/healthz", lambda route: fulfill(route, {"status": "ok"}))
             base_url = f"http://127.0.0.1:{server.server_port}"
-            page.goto(base_url + "/?token=browser-reset-token", wait_until="domcontentloaded")
+            page.goto(base_url + "/?division=owner&token=browser-reset-token", wait_until="domcontentloaded")
             page.wait_for_selector("#auth-reset-step:not([hidden])")
             password_inputs = page.locator('input[type="password"]')
             assert password_inputs.count() == 3
@@ -278,6 +280,10 @@ def main() -> None:
             page.fill("#auth-email", "owner@example.test")
             page.click("#auth-verify-email")
             page.wait_for_selector("#auth-email-verify-step:not([hidden])")
+            assert state["email_otp_payload"] == {"email": "owner@example.test", "type": "email-verification"}
+            page.click("#auth-email-verify-resend")
+            page.wait_for_function("document.getElementById('auth-message').textContent.includes('Permintaan kode baru')")
+            assert len(state["email_otp_requests"]) == 2
             assert state["email_otp_payload"] == {
                 "email": "owner@example.test",
                 "type": "email-verification",
@@ -294,7 +300,7 @@ def main() -> None:
             )
             assert state["email_verified"] is True
 
-            page.goto(base_url, wait_until="domcontentloaded")
+            page.goto(base_url + "/?division=owner", wait_until="domcontentloaded")
             page.fill("#auth-email", "owner@example.test")
             page.fill("#auth-password", "browser-test-password")
             login_toggle = (
@@ -321,7 +327,7 @@ def main() -> None:
 
             state["signed_in"] = False
             state["email"] = ""
-            page.reload(wait_until="domcontentloaded")
+            page.goto(base_url + "/?division=supplier_alkes", wait_until="domcontentloaded")
             page.fill("#auth-email", "division.admin@example.com")
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
@@ -401,7 +407,7 @@ def main() -> None:
 
             state["signed_in"] = False
             state["email"] = ""
-            page.reload(wait_until="domcontentloaded")
+            page.goto(base_url + "/?division=cadas", wait_until="domcontentloaded")
             page.fill("#auth-email", "cadas.admin@example.com")
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
@@ -432,7 +438,7 @@ def main() -> None:
 
             state["signed_in"] = False
             state["email"] = ""
-            page.reload(wait_until="domcontentloaded")
+            page.goto(base_url + "/?division=supplier_alkes", wait_until="domcontentloaded")
             page.fill("#auth-email", "operator@example.com")
             page.fill("#auth-password", "browser-test-password")
             page.click("#auth-login")
