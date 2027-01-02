@@ -332,6 +332,19 @@ class TaxCategoryCreate(StrictModel):
     rate: Decimal | None = Field(default=None, ge=0, le=100)
 
 
+class TaxRuleDraftCreate(StrictModel):
+    tax_category_id: UUID
+    rule_code: str = Field(min_length=1, max_length=80)
+    version_no: int = Field(gt=0)
+    effective_from: date
+    effective_thru: date | None = None
+    rate: Decimal | None = Field(default=None, ge=0)
+    formula: dict[str, Any] = Field(default_factory=dict)
+    source_document_id: UUID
+    source_version_no: int = Field(gt=0)
+    source_locator: str = Field(min_length=1, max_length=300)
+
+
 @router.put("/owner/legal-entity")
 def update_legal_entity(
     division: str,
@@ -586,6 +599,97 @@ def create_tax_category(
         raise HTTPException(status_code=409, detail="Tax category code already exists") from exc
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Tax category creation failed") from exc
+
+
+@router.post("/owner/tax-rules/drafts", status_code=201)
+def create_tax_rule_draft(
+    division: str,
+    request: TaxRuleDraftCreate,
+    claims: dict[str, Any] = OWNER_SENSITIVE_CLAIMS,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> dict[str, Any]:
+    user = current_user(division, claims)
+    if user["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner role required")
+    if request.effective_thru is not None and request.effective_thru < request.effective_from:
+        raise HTTPException(status_code=422, detail="effective_thru must not precede effective_from")
+    operation = "tax-rule-draft:create"
+    body = request.model_dump(mode="json")
+    dsn, role, _ = _division_connection(division)
+    try:
+        with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            conn.execute(f"SET ROLE {role}")
+            digest = _idempotency(conn, division, idempotency_key, operation, body)
+            if isinstance(digest, dict):
+                return digest
+            row = conn.execute(
+                """
+                INSERT INTO tax.tax_rule_versions(
+                  division_id,legal_entity_id,tax_category_id,rule_code,version_no,
+                  effective_from,effective_thru,rate,formula,source_document_id,
+                  source_version_no,source_locator,created_by_subject
+                )
+                SELECT d.id,le.id,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s
+                FROM core.divisions d
+                JOIN core.legal_entities le ON le.division_id=d.id AND le.is_active
+                WHERE d.code=%s
+                RETURNING id,tax_category_id,rule_code,version_no,effective_from,
+                          effective_thru,rate,formula,source_document_id,source_version_no,
+                          source_locator,status
+                """,
+                (
+                    request.tax_category_id,
+                    request.rule_code,
+                    request.version_no,
+                    request.effective_from,
+                    request.effective_thru,
+                    request.rate,
+                    json.dumps(request.formula),
+                    request.source_document_id,
+                    request.source_version_no,
+                    request.source_locator,
+                    claims["sub"],
+                    division,
+                ),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Legal entity mapping not found")
+            response = {
+                "division": division,
+                "rule_version": {
+                    **row,
+                    "id": str(row["id"]),
+                    "tax_category_id": str(row["tax_category_id"]),
+                    "source_document_id": str(row["source_document_id"]),
+                    "effective_from": row["effective_from"].isoformat(),
+                    "effective_thru": (
+                        row["effective_thru"].isoformat() if row["effective_thru"] else None
+                    ),
+                    "rate": str(row["rate"]) if row["rate"] is not None else None,
+                },
+                "created_by": claims["sub"],
+            }
+            _audit(
+                conn,
+                division,
+                user["user_id"],
+                "tax_rule.draft_created",
+                "tax.tax_rule_versions",
+                str(row["id"]),
+                idempotency_key,
+            )
+            _save_idempotency(conn, division, idempotency_key, operation, digest, response)
+            return response
+    except HTTPException:
+        raise
+    except psycopg.errors.UniqueViolation as exc:
+        raise HTTPException(status_code=409, detail="Tax rule code/version already exists") from exc
+    except psycopg.errors.ForeignKeyViolation as exc:
+        raise HTTPException(
+            status_code=422, detail="Tax category or source document version is not valid for this entity"
+        ) from exc
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Tax rule draft creation failed") from exc
 
 
 @router.get("/knowledge/search")
