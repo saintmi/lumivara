@@ -685,9 +685,7 @@ def create_tax_rule_draft(
     except HTTPException:
         raise
     except psycopg.errors.UniqueViolation as exc:
-        raise HTTPException(
-            status_code=409, detail="Tax rule code/version already exists"
-        ) from exc
+        raise HTTPException(status_code=409, detail="Tax rule code/version already exists") from exc
     except psycopg.errors.ForeignKeyViolation as exc:
         raise HTTPException(
             status_code=422,
