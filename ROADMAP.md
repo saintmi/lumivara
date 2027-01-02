@@ -7976,3 +7976,81 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Public health and database readiness probes: **PASS at verification time**.
 - Anonymous access rejection on protected routes: **PASS**.
 - Production acceptance: **OPEN / NOT YET ACCEPTED** until the live identity, cross-division, business UAT and production recovery gates above are evidenced.
+
+### 25. P0 closeout and continuation marathon plan — 2027-01-02
+
+**Execution policy**
+- Work directly on the existing `main` branch. Do not create branches for implementation, CI repair, experiments, or deployment work.
+- This roadmap remains the single source of truth. Update it after each completed workstream with exact commit SHA, workflow run, deployment ID, test evidence, and explicit unresolved gates.
+- Execute independent workstreams in parallel; serialize only tasks that share migrations, schema dependencies, or production state.
+- Do not claim production acceptance from mocked browser tests, synthetic data, successful builds, or HTTP health checks alone.
+- Keep the single production Neon branch policy. Do not create a second production database branch.
+- Never place passwords, OTPs, reset URLs, JWTs, session cookies, private keys, or database credentials in issues, logs, commits, or this roadmap.
+
+**Wave 0 — finish current deployment and CI reconciliation (P0, in progress)**
+- Source commit currently recorded: `2089cf6ff23e42327c3de9bfe6302b4f9eab186a`.
+- The preceding source commit `da4bda3dbcfa37015415e179c5ab251fe412f6a8` was verified deployed to both Vercel projects: backend `lumivara-api` and frontend `lumivara-erp`; both production aliases were read back against those deployments.
+- Live backend checks on that preceding deployment: `GET /healthz` returned HTTP 200; `GET /readyz` returned HTTP 200; unauthenticated protected routes returned HTTP 401.
+- Commit `2089cf6ff23e42327c3de9bfe6302b4f9eab186a` adds this roadmap update. Its new Vercel deployments were observed as backend `dpl_BE2MyiWkAvFiVZKrDjKRKm6u7zpy` (QUEUED at last observation) and frontend `dpl_q5RWgW5ZEyCszeoapFxBGfaoaeQt` (BUILDING at last observation).
+- App CI #1496 (run `53276602402`) and Backup/Restore #641 (run `53276602394`) were IN_PROGRESS at last observation.
+- Required closeout: poll both deployments and workflows to terminal states; resolve failures; confirm both production aliases point to the exact same latest `main` SHA; repeat health/readiness and protected-route checks. Do not mark Wave 0 complete until evidence is recorded.
+
+**Wave 1 — Accounting integrity P0**
+- Add and verify composite foreign-key constraints ensuring `division_id` and `legal_entity_id` consistency across journal headers, journal lines, accounts, and every related accounting reference.
+- Ensure journal entries cannot reference accounts belonging to another division or legal entity, including through indirect relationships.
+- Add migration upgrade/downgrade safety checks and confirm constraints are validated against existing data before being marked valid.
+- Test balanced and unbalanced journals, posting, reversal, period locks, idempotency, rollback, duplicate requests, and concurrent posting.
+- Include positive and negative tests for mismatched division/legal-entity pairs and cross-entity account references.
+- Completion evidence: PostgreSQL 18 migration/integration CI PASS; database constraints inspected as active/validated; all accounting unit and integration tests PASS.
+
+**Wave 2 — Authentication, password recovery and MFA P0**
+- Verify real email OTP delivery, expiry, resend throttling, replay rejection, single-use consumption, and successful sign-in using provisioned test accounts.
+- Verify password-reset end-to-end from real mailbox delivery through token validation, password update, and successful subsequent login; test expiry, reuse, invalidation, and rate limits.
+- Verify MFA encrypted-secret persistence, recovery-code hashing/storage, single-use recovery, rotation, lockout, rate limiting, and enforcement on sensitive operations.
+- Verify password visibility toggles on every password field and ensure toggles do not weaken password handling or form validation.
+- Completion evidence: live mailbox/account UAT plus automated negative/positive tests. Do not expose credentials, OTPs, or reset links in chat or repository.
+
+**Wave 3 — Division isolation and authorization P0**
+- Exercise real token/session authorization for Supplier Alkes, CADAS, and Owner roles.
+- Verify Supplier Alkes credentials cannot access CADAS resources; CADAS credentials cannot access Supplier Alkes resources; neither division role can access Owner-only resources.
+- Verify Owner cross-division access only where explicitly authorized and audited.
+- Test RLS policies, backend membership checks, object-level authorization, query filters, exports, background jobs, and file/download endpoints.
+- Verify denied requests return the intended 401/403 behavior and disclose no cross-division records or metadata.
+- Completion evidence: token-specific integration tests and production UAT with redacted evidence; mocks alone are insufficient.
+
+**Wave 4 — Business workflow end-to-end hardening**
+- Accounting/finance: journal lifecycle, payment, reconciliation, reversal, reporting, legal-entity and period controls.
+- Supplier Alkes: procurement, goods receipt, inventory ledger, batch/serial traceability, QC, quarantine, FEFO, recall, distribution, and equipment lifecycle.
+- CADAS: master data, enrollment, class/session scheduling, attendance, learning progress, billing, and reporting.
+- Integrations: Odoo accounting/tax workflow and Coretax/Excel export; validate mapping and reconciliation without blocking unrelated development when legal identity configuration is not yet supplied.
+- Apply transaction boundaries, idempotency, audit trail, retry safety, concurrency controls, and rollback coverage to each workflow.
+- Completion evidence: automated API/database integration tests and end-to-end role-based workflow tests for each critical business journey.
+
+**Wave 5 — Backup, recovery and production acceptance**
+- Run an encrypted backup from the production database using approved credentials and retention policy.
+- Restore into an isolated recovery environment; verify schema/migration level, row counts, referential integrity, RLS, journal consistency, and application compatibility.
+- Measure actual RPO and RTO; record restore duration and evidence without exposing backup credentials or sensitive data.
+- Run production UAT for Owner, Supplier Alkes, and CADAS roles, including authentication, division isolation, accounting and critical inventory/learning workflows.
+- Obtain explicit owner approval for production acceptance after all required evidence is complete.
+- Synthetic backup/restore CI is useful regression evidence but is not a substitute for a production backup restore rehearsal.
+
+**Parallel execution and dependency rules**
+- Wave 1 accounting constraints and Wave 2 authentication/MFA may proceed in parallel when migrations are isolated and reviewed for conflicts.
+- Wave 3 authorization tests may be developed in parallel, but final verification depends on stable Wave 2 identity/session behavior.
+- Wave 4 business workflow testing may proceed by bounded domain workstreams; shared schema changes must be coordinated before merging to `main`.
+- Wave 5 production restore and acceptance follows completion of relevant schema/security work and requires owner-approved access.
+- Every workstream must report: changed files, commit SHA, migration IDs, tests run, exact CI run IDs and conclusions, deployment IDs, runtime evidence, and remaining external gates.
+
+**Release status definitions**
+- `IMPLEMENTED`: code or configuration exists.
+- `TESTED`: automated tests passed in the stated environment.
+- `DEPLOYED`: exact commit is deployed to the stated target.
+- `RUNTIME VERIFIED`: endpoint/behavior was observed in the deployed environment.
+- `OWNER UAT REQUIRED`: depends on real owner-provided account/mailbox/business validation.
+- `BLOCKED_ENV`: required infrastructure or credentials are unavailable; do not convert this to PASS.
+- `PRODUCTION ACCEPTED`: only after all required technical evidence, real-user UAT, recovery evidence, and explicit owner approval.
+
+**Current overall verdict at the time this section was added**
+- Previous source SHA `da4bda3`: backend/frontend deployment alignment and basic health/readiness probes were verified.
+- New source SHA `2089cf6`: deployment and CI reconciliation still pending at last observation; Wave 0 remains OPEN.
+- Accounting integrity, real email/MFA UAT, token-specific cross-division production checks, business workflow UAT, and production restore rehearsal remain OPEN until individually evidenced.
