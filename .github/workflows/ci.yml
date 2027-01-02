@@ -73,6 +73,8 @@ jobs:
         run: PYTHONPATH=scripts python scripts/test_rag_ingest.py
       - name: Verify Gemini 3.8 Flash adapter without external API calls
         run: PYTHONPATH=. python scripts/test_gemini_tax.py
+      - name: Verify effective-dated approved tax rule calculation
+        run: PYTHONPATH=. python scripts/test_tax_calculate_api.py
       - name: Verify tax AI route consent, abstention and data-minimisation
         run: PYTHONPATH=. python scripts/test_tax_ai_route.py
       - name: Verify tax source registry integrity
