@@ -7773,3 +7773,23 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Production deployment and browser acceptance: PENDING.
 - Required live negative tests: Supplier Alkes identity must receive 403 on CADAS `/v1/cadas/me`; CADAS identity must receive 403 on Supplier Alkes `/v1/supplier_alkes/me`; both must receive 403 on Owner `/v1/owner/mfa/status`. Owner identity must continue to access Owner portal and permitted division oversight.
 - Do not claim login portal separation is production-accepted until deployment is READY and those tests pass.
+
+
+### 17. Neon Auth CORS allowlist correction — 2027-01-02
+
+**Reported browser failure:** Division login from origin `https://lumivara-erp-git-main-appmi.vercel.app` could not read Neon Auth `/get-session`; browser reported missing `Access-Control-Allow-Origin` while the network request showed `200 (OK)`.
+
+**Root cause identified:** The exact Vercel main-branch origin used for the login portal was absent from the production Neon Auth trusted-origin list. The existing list contained the canonical production aliases but not this branch deployment origin. The request reached Neon Auth, but the browser was not allowed to expose the response to the application.
+
+**Remediation applied directly to production Neon Auth config:**
+- Added exact origin `https://lumivara-erp-git-main-appmi.vercel.app` using Neon Auth Better Auth trusted-domain configuration.
+- Read-back confirmed the origin is now in `trusted_origins`.
+- Existing email/password, required email verification, OTP, and sign-up-disabled settings were preserved.
+- No wildcard origin and no localhost allowance were added.
+
+**Verification state:**
+- Config write: **SUCCESS**.
+- Trusted-origin read-back: **PASS**; exact origin present.
+- External browser CORS response test: **PENDING** (the current execution environment could not resolve the Neon Auth hostname for an independent HTTP probe).
+- User must hard-refresh the portal and retry. If the browser still reports CORS, capture a fresh console/network response; verify the active origin and preflight headers before changing further configuration.
+- This correction addresses the reported preview-origin CORS failure only. It does not itself prove OTP verification, login, or division authorization acceptance.
