@@ -7881,3 +7881,48 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - Latest Backup/Restore run `53231798471`: **IN_PROGRESS**.
 - Latest READY production deployment remains commit `78f59930b7d98667dd762ea24899c331ec8633fa`; it does **not** yet contain the dashboard implementation commits.
 - Production activation and real-user login/role-isolation acceptance remain **PENDING**.
+
+
+### 22. Current-main audit reconciliation — 2027-01-02 (HEAD c98b8ba3)
+
+**Repository and source baseline**
+- Current audited branch: `main`.
+- Audited HEAD: `c98b8ba3a9b34c9c3c33b3df9dc09169aeffefb6` (2027-01-02 05:19:05 UTC).
+- The prior audit snapshot at `b5d168a44bec643a056b5e09fae396fb03549cc3` is no longer HEAD. Since then, commits `354afd7` and subsequent authentication/test commits added the email verification request handler, aligned portal fixtures, updated the success-message expectation and cleared pending email state on cancellation.
+
+**Latest CI evidence for exact HEAD**
+- App CI #1492, run `53253310175`, exact HEAD above: **FAIL**.
+- Job `package-and-static` completed browser acceptance and the listed API/security/static checks successfully, but failed at the final Ruff format check.
+- Exact Ruff failure: `scripts/test_frontend_static.py:102`; Ruff 0.17.8 says one file would be reformatted while 42 files are already formatted. The required formatting is to wrap the long division-navigation assertion in parentheses. No application/runtime failure was reported by this step.
+- Browser acceptance step in this run: **PASS**. Log summary states password-reset callback, email OTP verification flow, Neon Auth Owner dashboard without TOTP, transactions and import passed. This is fixture-driven browser acceptance, not proof that real production mail delivery, OTP verification and sign-in work for the provisioned users.
+- PostgreSQL 18 migrations/integration job: **PASS**. All 42 listed steps completed, including division SQL authorization, accounting, MFA privilege, Alkes inventory/recall/FEFO, CADAS sessions/attendance and two-entity journeys.
+- Backup/restore smoke #637, run `53253310204`: **PASS** for a synthetic database recovery. This is not a production backup restoration rehearsal.
+- Commit statuses for Vercel – lumivara-erp and Vercel – lumivara-api report **FAIL** with target reason `build-rate-limit`. A READY deployment of this exact HEAD was not established in this audit.
+
+**Authentication and portal reconciliation**
+- Source now contains the email-verification request flow; the earlier missing `auth-verify-email` handler finding is superseded by commits after `b5d168a`.
+- Browser test asserts the OTP send and verify payloads against the same stored email and a six-digit test code; this is a mocked Neon Auth flow. Live delivery, real OTP acceptance, reset, resend invalidation, expiry/single-use and subsequent login remain **NOT VERIFIED IN PRODUCTION**.
+- Three explicit portal entry points and division-aware `/me` response checks are present. Backend `/v1/{division}/me` enforces active membership in the requested division; Owner routes separately enforce configured Owner email and active Owner membership.
+- SQL-level negative authorization tests exist and the PostgreSQL 18 job passed. The current browser E2E proves each portal's dashboard visibility and operator read-only affordances, but does not demonstrate all required live account-to-endpoint negative cases (Alkes→CADAS, CADAS→Alkes, both divisions→Owner) using real production sessions. Cross-division browser UAT therefore remains **OPEN**.
+- Browser logs include unauthenticated Neon Auth `/get-session` 401 responses and a deliberately injected first-attempt recall PATCH 503 followed by an idempotent retry. Those are expected test-path responses, not evidence by themselves of a production outage.
+
+**Dashboard scope and acceptance**
+- Dedicated Alkes, CADAS and Owner dashboard shells, separate division navigation, API-backed dashboard loaders, catalog/workflow tables and quick-action entry points are present in source and static assertions.
+- Operator quick actions are disabled in the UI; backend role checks remain the security boundary. Browser test covers the division admin/operator UI distinction and selected Alkes/CADAS flows.
+- Scope is not full business-process acceptance: complete inline CRUD and end-to-end business workflows across all modules are not proven by the dashboard-shell tests. No live production data reconciliation was completed in this audit.
+
+**Production/deployment and recovery gates**
+- Production frontend/backend deployment provenance and alias-to-exact-commit mapping: **NOT VERIFIED** for this HEAD because Vercel checks returned build-rate-limit failures.
+- Real-user Owner, Supplier Alkes and CADAS login; successful production email verification/password reset; token-specific cross-division negative tests; production read-only/transaction restrictions: **OPEN**.
+- Synthetic backup restore: **PASS**. Production backup restore and disaster-recovery timing/evidence: **OPEN**.
+- Do not infer production readiness from green PostgreSQL tests or mocked browser flow.
+
+**Next closure sequence**
+1. Format `scripts/test_frontend_static.py` with Ruff (only the one reported assertion), commit to existing `main`, and rerun App CI on the resulting exact SHA.
+2. Require App CI's package/static/browser checks and PostgreSQL 18 job to finish successfully; verify each job's terminal conclusion, not merely the workflow label.
+3. Resolve Vercel build-rate-limit and verify production frontend/API alias provenance against the exact accepted SHA. Do not claim a deployment was updated unless the deployment record shows that SHA as READY.
+4. Perform live mailbox OTP and password-reset/login acceptance for Owner and both division identities; never put credentials or OTPs into this file or chat.
+5. Execute token-specific negative tests for Alkes→CADAS, CADAS→Alkes, Alkes→Owner, CADAS→Owner and positive Owner cross-division oversight. Verify backend 403 responses and ensure no data is returned.
+6. Complete production backup restore rehearsal before production acceptance.
+
+**Audit verdict:** production acceptance remains **OPEN / NOT ACCEPTED**. The previously reported missing email-verification handler is no longer the current CI blocker; the current deterministic App CI blocker is one Ruff formatting assertion, while deployment provenance, live auth UAT, token-specific cross-division acceptance and production restore remain outstanding.
