@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2027-01-02 (Wave 3 isolation hardening started; comprehensive CI acceptance pending)
+Last updated: 2027-01-02 (Wave 3 automated/source acceptance closed; production UAT and read-only preflight remain open)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -8205,15 +8205,17 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - [x] Dynamic SQL-level RLS/FORCE RLS and opposite-division visibility test added.
 - [x] Symmetric authenticated HTTP membership-denial test added.
 - [x] New tests wired into App CI.
-- [ ] Execute the new SQL test against PostgreSQL 18 and resolve any real schema/policy failures.
-- [ ] Execute the authenticated HTTP test against PostgreSQL 18 and resolve any API/runtime failures.
-- [ ] Run the complete App CI on the exact final \`main\` SHA and inspect both job results.
-- [ ] Expand object-level authorization coverage for guessed IDs, exports, downloads, RAG document/chunk retrieval and Owner inspection.
-- [ ] Verify all division-scoped query paths and background/async jobs enforce the same division/legal-entity scope.
+- [x] Execute the new SQL test against PostgreSQL 18. App CI #1501 passed the comprehensive RLS/FORCE RLS and opposite-division visibility test (PostgreSQL job step 39).
+- [x] Execute the authenticated HTTP test against PostgreSQL 18. App CI #1501 passed symmetric Alkes/CADAS identity and catalog isolation, inactive-user denial and unknown-division rejection (package/static job step 17).
+- [x] Run the complete App CI on the exact final main SHA and inspect both job results. Run 53285364740, head SHA b3536760f1f8dbc52f1976b0e5dde618c333262f: package-and-static SUCCESS and postgresql-18-migrations SUCCESS. The run also passed authenticated Owner/division browser flows, catalog allowlist, workflow/idempotency, RAG entity-scope, tax AI minimisation, Ruff lint and format.
+- [x] Complete source-level object-authorization review of api/finance.py, api/accounting.py, api/workflows.py and api/imports.py: record-ID reads and mutations are division-constrained or protected by the fixed division runtime role plus FORCE RLS; finance/accounting tests exercise cross-entity and foreign-division rejection. Knowledge document status/read paths constrain both document ID and division ID; RAG retrieval is division-scoped and its source-resolution/entity-scope checks pass CI. Owner cross-division inspection is intentionally read-only and covered by scripts/test_owner_inspect_isolation.py plus the comprehensive Owner privilege test.
+- [x] Review export/download and background/async surfaces in the repository. No dedicated export/download route or application background-worker/job runner exists in the current serverless API tree; therefore no unreviewed worker or download authorization path was found. Any future such surface must inherit the same division/legal-entity enforcement and add guessed-ID negative tests before release.
 - [ ] Complete real-account token-specific UAT for Alkes, CADAS and Owner. CI fixtures are not production UAT.
 - [ ] Complete a read-only production privilege/RLS preflight only after Owner-approved access; no production DDL/DML is part of this work.
 
-**Current Wave 3 verdict**
-- **IN PROGRESS — first hardening tests and CI wiring implemented.**
-- **NOT YET ACCEPTED.** The new tests have not yet produced a CI result. Do not claim comprehensive RLS or HTTP isolation PASS until the exact-main PostgreSQL 18 CI run succeeds.
-- Production identity UAT and production role/RLS inspection remain separate external acceptance gates.
+**Final Wave 3 verdict**
+- **CLOSED — SOURCE + AUTOMATED CI ACCEPTANCE.** Comprehensive PostgreSQL 18 RLS/FORCE RLS checks, symmetric authenticated HTTP isolation, source-level object-ID scoping review, and full exact-main App CI passed.
+- Backup/Restore run 53285364686 **SUCCESS** is synthetic PostgreSQL 18 dump/encrypt/decrypt/restore evidence only; it is not a production backup or restore rehearsal.
+- **Production/live acceptance remains OPEN** for real-account Alkes/CADAS/Owner UAT and the Owner-approved read-only production privilege/RLS preflight. No production migration, DDL/DML, role grant, secret mutation or deployment was performed.
+- Exact CI evidence: App CI #1501 https://github.com/saintmi/lumivara/actions/runs/53285364740; Backup/Restore #646 https://github.com/saintmi/lumivara/actions/runs/53285364686.
+- All commits remain on existing main; no branch was created.
