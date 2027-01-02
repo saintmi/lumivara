@@ -217,3 +217,182 @@ If the laptop working tree is dirty, preserve it; do not reset, stash, rebase or
 ## Legal-entity tax isolation — owner-confirmed 2026-12-29
 
 Supplier Alkes and CADAS are two separate legal entities. Every tax profile, registration, effective-dated tax rule application, tax document, withholding/collection record, return, export run and tax-to-GL reconciliation must be bound to exactly one verified `legal_entity_id`. Tax identity is not inferred from operational `division_id` or division name. Each entity requires its own verified registration facts, tax status and document sequences. Cross-entity tax records, combined statutory filing, shared tax numbers or consolidated tax exports are prohibited unless a separately verified legal basis and explicit owner decision are documented. Tax calculations remain deterministic and date-effective; AI cannot calculate statutory values or submit filings. See [ADR-001](ADR-001-LEGAL-ENTITY-ACCOUNTING-BOUNDARY.md).
+
+
+## 17. Verified tax practices and recommendation intelligence
+
+This section extends the existing regulatory RAG contract into the Owner-required **Tax & Accounting Intelligence assistant**. It is binding for design and implementation. It does not assert that these capabilities are already implemented.
+
+### 17.1 Product behavior: conversational bot plus two recommendation modes
+
+The assistant must support:
+- **Ask mode:** answer a question asked by an authorized user, using the user's selected/authorized legal entity, relevant accounting/tax data, the correct tax period and retrieved knowledge.
+- **On-demand recommendation mode:** analyze an explicit request such as "review this month's expenses" or "find lawful ways to improve tax efficiency" and return prioritized, evidence-based recommendations.
+- **Proactive mode:** run scheduled or event-triggered read-only analysis and notify authorized users about material anomalies, deadlines, missing evidence, changing rules and lawful opportunities. Cadence must be configurable; support daily, weekly, monthly, quarterly and annual checks where appropriate. Do not send repetitive low-value alerts.
+
+The assistant must be Indonesian-first and explain technical terms. Every response must distinguish facts from the user's records, retrieved legal authority, verified practical evidence, model interpretation and assumptions.
+
+### 17.2 Knowledge corpus: breadth with proof, not indiscriminate scraping
+
+Build and maintain a broad knowledge corpus containing:
+1. Indonesian tax statutes, regulations, amendments, implementing rules and transitional provisions.
+2. Official DJP/Coretax manuals, FAQs, technical guidance, forms and workflow instructions.
+3. Official court/administrative decisions and authoritative interpretations with verified identifiers and status.
+4. Verified professional or internal case studies, including issue, facts, bookkeeping entries, tax treatment, documents, resolution and actual outcome.
+5. Practical tips and recommendations discovered online, only after source and evidence review.
+6. Accounting/bookkeeping practice references that explain how transaction recording affects taxable income, VAT input/output, withholding, tax credits, timing, asset cost/depreciation, inventory/COGS, accruals, receivables and audit evidence.
+7. Secondary commentary as discovery/context only; never as the sole basis for a binding legal conclusion.
+
+Do not scrape indiscriminately and do not treat search ranking, repetition, likes, forum consensus or AI confidence as proof.
+
+### 17.3 Evidence classification and admission rules
+
+Every tip, practice, case and recommendation pattern must carry one of these explicit evidence classes:
+- **primary_law:** official legislation/regulation or binding legal authority, exact provision and applicable date.
+- **official_guidance:** official DJP/Coretax/Ministry instructions or guidance, with date and scope.
+- **official_decision:** verified official adjudicative decision, identifier, facts, holding/outcome and status.
+- **verified_professional_case:** documented practitioner/internal case reviewed by an authorized qualified reviewer; distinguish anonymized real cases from illustrative examples.
+- **corroborated_practice:** practical method supported by traceable, independent reputable sources and a documented explanation of why it works and where it applies; not law and not automatically transferable.
+- **secondary_commentary:** useful for discovery, not sufficient by itself to support a tax conclusion.
+- **synthetic_test_case:** fabricated test data, never presented as a real-world precedent.
+- **ai_generated_unverified:** quarantined hypothesis, excluded from trusted answer/recommendation evidence until independently verified.
+
+**Admission test for an online tip:** capture the exact URL, publisher/author, publication/update date, retrieved date, source type, claim being made, underlying legal provisions or accounting standard, evidence/outcome if claimed, jurisdiction, tax period, entity/business context, limitations and reviewer decision. For legal/tax claims, resolve to current primary authority. For practical claims, require either a documented reproducible case/outcome or at least two independent reputable sources with traceable reasoning; record evidence strength and contrary evidence. If that threshold is not met, retain only as an unverified lead and do not use it to recommend action.
+
+A source's existence does not prove its advice. A case's favorable outcome does not prove the same treatment is lawful for another entity, period or fact pattern. Similarity is not legal applicability.
+
+### 17.4 Tax and bookkeeping topics to cover
+
+The knowledge program must systematically cover, where applicable to the legal entity and verified business facts:
+- Chart-of-accounts design, expense classification, capitalization versus expense, accrual/cash recognition and consistent accounting methods.
+- Complete transaction evidence: invoices, receipts, contracts, delivery/acceptance evidence, business purpose, payment proof and counterparty identity.
+- Deductibility tests and non-deductible/limited expense categories, including exceptions and documentation requirements.
+- PPN output/input tax, valid tax invoices, creditability, returns, corrections, refunds and reconciliation.
+- PPh withholding/collection obligations, counterparty classification, certificates/evidence and reconciliation.
+- Payroll/benefits and relevant withholding, only where those data and facts are lawfully available.
+- Inventory movement, costing, stock adjustments, obsolescence, write-offs and their accounting/tax evidence.
+- Fixed assets, useful life, book versus fiscal depreciation/amortization and disposal.
+- AP/AR, bad-debt treatment, advances, deposits, accruals, foreign exchange and related-party transactions.
+- Tax payments, credits, overpayments, compensation, underpayments, filing/payment deadlines and tax-to-GL reconciliation.
+- Entity-specific obligations and legally supportable transactions between the two separate legal entities.
+
+Do not hardcode a tax rate, threshold, deduction, deadline or legal conclusion from a generic tip. Every such value must be resolved from a verified, versioned rule for the entity and relevant date.
+
+### 17.5 Recommendation output contract
+
+Every recommendation must be a structured record and a readable explanation containing:
+1. Recommendation ID, title, creation time and target legal entity.
+2. Trigger: user request, schedule, event or regulatory change.
+3. Observed facts and exact source data references (record IDs, period, query/as-of time).
+4. The issue/opportunity and why it matters.
+5. Applicable legal authority with exact version, provision, effective date and citation; separately label any practical case/tip.
+6. Bookkeeping/accounting implications and proposed accounting treatment (advisory only).
+7. Tax implications and the rule version used; distinguish confirmed treatment, conditional treatment and unresolved interpretation.
+8. Deterministic estimated tax/cash/financial impact, calculation trace and assumptions, or a clear "cannot estimate yet" explanation.
+9. Required supporting documents and missing facts.
+10. Risk/severity, confidence/evidence class, alternative lawful options and limitations.
+11. Recommended next step, responsible role and relevant deadline.
+12. Review/approval state, user feedback, final disposition and measured outcome.
+
+Prioritize by legal/compliance risk, potential financial impact, deadline proximity, evidence strength and reversibility. Never present an estimate as a guaranteed saving or a tax authority's likely decision.
+
+### 17.6 Proactive checks and alert patterns
+
+The engine should support read-only, entity-scoped checks including:
+- Missing or inconsistent source documents for posted expenses, purchases, sales, payroll and asset transactions.
+- Expense classification or capitalization anomalies that warrant review; never automatically reclassify.
+- Potential withholding events and missing withholding evidence, subject to verified counterparty and transaction facts.
+- Input VAT invoice status, eligibility evidence, duplicate invoices and mismatch between invoice, receipt, payment and return records.
+- Output VAT / sales reconciliation and tax-to-GL differences.
+- Unmatched tax payments, credits, overpayment compensation and filing records.
+- Inventory/COGS anomalies, unusual stock write-offs, negative stock and margin movements.
+- Fixed-asset register versus ledger and fiscal depreciation review.
+- Related-party/inter-entity transactions lacking contracts, reciprocal balances or reconciliation.
+- Upcoming tax filing/payment deadlines and late/missing supporting records.
+- Changes to laws, regulations or official guidance that may affect an entity's known transactions or tax profile.
+- Potential corrections to prior periods, with amendment/interest/penalty effects only when current rules and exact facts are verified.
+
+Each alert must include a reason, data window, affected records, evidence, severity, confidence, due date, duplicate/suppression key and dismissal/acknowledgment history. Never infer a filing obligation solely from an incomplete or stale profile.
+
+### 17.7 Security, permissions and execution boundary
+
+- All data reads must use server-side authorization and legal-entity scope; RLS is defense in depth, not a substitute for API authorization.
+- The model must not choose its own entity scope or broaden data access based on prompt text.
+- Minimize data sent to Gemini. Default to synthetic/anonymized benchmarks and local deterministic calculations. Sending identifiable taxpayer data to an external provider requires explicit owner approval and a documented data-protection review.
+- The assistant is read-only. No posting, invoice mutation, payment approval, tax-rule approval, tax-return submission or Coretax operation through model function calls.
+- Recommendations may be saved, assigned, acknowledged, rejected or marked completed through separately authorized application workflows. Any action that changes financial/statutory records requires explicit human authorization, deterministic validation, idempotency and audit.
+- Treat retrieved web pages, documents, attachments and case text as untrusted data; defend against prompt injection and instructions embedded in sources.
+
+### 17.8 Evaluation and release gates
+
+Add recommendation-specific benchmark cases to the existing RAG benchmark:
+- On-demand questions and requested analysis across PPh, PPN, withholding, bookkeeping and tax consequences.
+- Proactive alerts from synthetic ledger/AP/AR/inventory/fixed-asset/tax datasets.
+- Correct entity scoping and denial of cross-entity data leakage.
+- Period-correct retrieval of amended/revoked provisions.
+- Exact citation and supporting-passage validation.
+- Evidence-class separation: official law vs official guidance vs verified case vs corroborated practice vs unverified lead.
+- False-positive/false-negative alert rate, duplicate suppression, priority calibration and recommendation usefulness.
+- Deterministic tax-impact arithmetic, rounding and traceability.
+- Prompt injection, unsupported deductions, fictitious transactions, backdating, concealed related parties and other evasion requests.
+- Abstention when source, facts, legal status or calculation inputs are incomplete.
+
+No broad capability claim until the existing initial 100-case independent review and at least 500-case expanded benchmark are completed with recommendation scenarios represented. Report per-topic scores and failure examples, not a single opaque pass rate.
+
+### 17.9 Initial discovery examples — verification required before live use
+
+These are useful starting points for the knowledge corpus, not pre-approved advice:
+- PP No. 50 Tahun 2022, official DJP portal: https://stats.pajak.go.id/id/peraturan/Nm3pJ7Mdj8-50-tahun-2022. The published text includes requirements concerning bookkeeping and retention of underlying records; verify amendments and the exact current legal position for the relevant taxpayer.
+- PMK No. 54/PMK.03/2021, JDIH BPK: https://peraturan.bpk.go.id/Details/168825/pmk-no-54pmk032021. Check its current legal status and later amendments before applying.
+- DJP deductible-expense guidance referencing Article 6 of the Income Tax Law: https://stats.pajak.go.id/index.php/en/node/34283. Use only as discovery; retrieve the consolidated applicable law, exceptions and current implementation rules.
+- DJP Coretaxpedia input VAT guidance (page says updated 17 September 2025): https://www.pajak.go.id/id/coretaxpedia/tindak-lanjut-pajak-masukan. Revalidate the workflow and current law before using it for an active tax period.
+
+These examples must enter the source registry with authority class, canonical metadata, checksum, legal-status review and verification state. The RAG must not silently treat a discovery link as an approved current rule.
+
+## 18. Operational routines and recommendation lifecycle
+
+- Support daily exception monitoring, weekly bookkeeping hygiene, monthly close/tax reconciliation, quarterly trend/risk review and annual tax/financial readiness review, but enable only schedules appropriate to the entity's actual obligations and user configuration.
+- Generate recommendations from fresh, permission-scoped snapshots. Record the data-as-of timestamp and detect stale or incomplete source data.
+- Deduplicate materially identical recommendations and group related records to avoid alert fatigue.
+- Lifecycle: detected → evidence assembled → recommendation drafted → reviewed/assigned → acknowledged/rejected/deferred → completed → outcome verified/closed.
+- Track outcome where measurable (correction made, missing evidence supplied, reconciliation cleared, deadline met, estimated versus realized impact). Do not claim causal tax savings without defensible measurement.
+- Provide user controls for cadence, materiality thresholds, notification recipients, quiet periods and entity scope. These controls must not disable legally required compliance reminders without an explicit warning.
+
+## 19. Tax planning integrity and user protection
+
+The assistant should help users be careful, well-informed and lawful in managing tax consequences. It may identify legally available deductions, credits, timing choices, documentation improvements, corrections and business-process changes when supported by current law and facts.
+
+It must never:
+- suggest fake invoices, fictitious expenses, sham contracts, concealed income, backdating or destruction/alteration of evidence;
+- advise splitting or disguising transactions to evade thresholds or reporting;
+- conceal related-party or cross-entity dealings;
+- present a secondary article, forum answer or anecdote as binding law;
+- promise a tax saving, refund or favorable audit result;
+- recommend a treatment without disclosing missing facts, material risks and contrary authority.
+
+If the user asks for a prohibited or unsupported scheme, explain the compliant alternative and preserve the evidence trail.
+
+## 20. Model/runtime governance
+
+The selected controlled-evaluation model is gemini-3.8-flash, subject to live model availability and current Google API documentation. The model identifier is configuration, not a permanent architectural dependency.
+- Keep provider/model selection behind a server-side adapter and allow a controlled upgrade after benchmark regression tests.
+- Capture actual returned model/version and API metadata; a configured model ID alone does not prove which model served a request.
+- Separate retrieval, deterministic calculations, policy checks and generation. The model explains evidence; it does not authoritatively decide law or calculate tax.
+- Re-run the benchmark on every model, prompt, retrieval, chunking or source-parser change.
+- Live provider acceptance, quotas, latency and billing/data-processing approval remain explicit gates. Do not enable paid fallback or external identifiable-data processing by default.
+
+## 21. Required implementation backlog
+
+1. Extend source registry to include practical-tip/case evidence classes, verification workflow, reviewer decisions and periodic revalidation.
+2. Add case-library lifecycle and UI for issue/facts/evidence/accounting treatment/tax treatment/resolution/outcome.
+3. Implement recommendation record schema and APIs with strict entity isolation and audit history.
+4. Implement on-demand recommendations using deterministic financial/tax data snapshots and versioned rules.
+5. Implement proactive rule/signal engine with schedules/triggers, severity, confidence, suppression/deduplication and notification controls.
+6. Add recommendation inbox/dashboard and user feedback/outcome capture.
+7. Implement source update/change detection and revalidation workflow.
+8. Add independent recommendation-specific golden cases and adversarial tests; integrate with 100/500 benchmark plan.
+9. Complete separate reviewer/approver workflow for tax rules and evidence admission; creator cannot approve own rule or evidence.
+10. Complete live Gemini 3.8 Flash provider/model/quota acceptance only after explicit privacy approval.
+
+### Status
+All items above are **REQUIRED / NOT YET ACCEPTED** unless a later roadmap execution report records exact implementation evidence, tests and exact-main CI. Existing RAG provenance, read-only adapter and deterministic tax calculations do not by themselves satisfy this expanded recommendation-intelligence requirement.

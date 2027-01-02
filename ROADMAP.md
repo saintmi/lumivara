@@ -1,6 +1,6 @@
 # Lumivara ERP — Master Roadmap
 
-Last updated: 2027-01-02 (Stages 0–7 executed; tax rule hardening and exact-main CI passed; external production gates remain open)
+Last updated: 2027-01-02 (Owner requirement added: verified Tax & Accounting Intelligence, proactive recommendations and Gemini 3.8 Flash RAG; implementation gates remain open)
 Status: **Authoritative project control document**  
 Repository: `saintmi/lumivara` (sole authoritative roadmap; `saintmi/lumivara-erp` retains historical supporting documents, architecture/fit-gap/ADR records, issue tracking and P1/P2-era CI evidence only; it is not a parallel roadmap and receives no further status updates.)  
 Product: Standalone Lumivara operational application for Supplier Alkes and CADAS on Neon PostgreSQL 18
@@ -8476,3 +8476,46 @@ Final exact-main SHA: `c5a93e9930f152e36c58555f5b701fdcf97a3ece`.
 - **STAGE 6: SECURITY/DEPENDENCY CI AND SYNTHETIC BACKUP SMOKE CLOSED; INDEPENDENT PRODUCTION RECOVERY OPEN.**
 - **STAGE 7: CLOSED — EXACT-MAIN APP CI AND BACKUP/RESTORE CI PASS.**
 - **OVERALL PRODUCTION ACCEPTANCE: OPEN.** No CI result or code completion authorizes production actions.
+
+
+### 32. Owner requirement — Tax & Accounting Intelligence, verified knowledge and proactive recommendations — 2027-01-02
+
+**Binding product requirement:** Lumivara must provide an internal, conversational **Tax & Accounting Intelligence assistant** backed by RAG and the native accounting/tax records of the two separately isolated legal entities (Supplier Alkes and CADAS). The assistant must answer user questions and proactively produce useful, evidence-grounded recommendations from financial, accounting, operational and tax data. This is a product requirement, not an optional chatbot enhancement.
+
+**Canonical detailed contract:** [docs/TAX_INTELLIGENCE_RAG_SPEC.md](docs/TAX_INTELLIGENCE_RAG_SPEC.md), especially sections 2–7 and 17–21. Do not create a second competing AI/tax specification. Keep this roadmap as the authoritative delivery/status control and extend the existing specification.
+
+**Required capabilities**
+1. **Broad, curated knowledge corpus:** current and historical Indonesian tax laws/regulations, implementing rules, DJP/Coretax official instructions, official forms/workflow guidance, authoritative court/administrative decisions where published, verified professional practice, and documented tax/accounting cases with their facts, resolution and outcome. Include useful online tips and suggestions only after provenance, legal applicability and evidence quality have been checked.
+2. **Evidence before use:** no internet tip, blog, forum post, vendor article, AI-generated answer or anecdote may be treated as proven merely because it is online or frequently repeated. Every reusable tip/case must be classified by evidence level, source authority, date, facts, legal period, entity/type applicability, reviewer status, outcome and limitations. A legal conclusion must be grounded in applicable primary authority; practical tips must be labeled as practical evidence, not law.
+3. **Case-and-solution library:** capture the issue, facts, transaction pattern, bookkeeping treatment, tax treatment, supporting documents, relevant rules, alternatives, resolution, verified result, risks and transferability limits. Keep official decisions, verified professional/internal cases, secondary commentary, synthetic tests and unverified AI hypotheses separate.
+4. **Question-answering bot:** conversational Indonesian-first interface; retrieves relevant sources and entity-scoped accounting/tax facts; gives citations down to exact article/paragraph/source passage and applicable tax period; explains assumptions and abstains where evidence is missing or conflicting.
+5. **User-requested recommendations:** analyze the authorized entity's books, journals, ledger, AP/AR, procurement, sales, inventory, fixed assets, payroll/withholding data where available, tax transactions, tax payments, tax credits and filing status to identify lawful options, risks, missing documents, anomalies, timing issues and financial/tax consequences.
+6. **Routine proactive recommendations:** scheduled or event-triggered checks (daily/weekly/monthly/quarterly/annual as relevant), such as incomplete transaction evidence, unusual expense classification, unreconciled tax invoices, possible withholding obligations, unmatched tax payments/credits, VAT input invoice status, overdue receivables, inventory/COGS anomalies, asset depreciation review, tax-to-GL differences, upcoming filing/payment deadlines, changes in relevant regulations and opportunities to correct errors before filing. Frequency and thresholds must be configurable and must avoid noisy or unsupported alerts.
+7. **Explain consequences, not just tips:** each recommendation must separately explain the bookkeeping/accounting impact, tax treatment/possible tax impact, cash-flow impact, supporting evidence needed, risks/penalties where supported, lawful alternatives and action deadline. Quantitative estimates must use deterministic, versioned calculation rules, never LLM arithmetic or invented rates.
+8. **Two-entity isolation:** every retrieval, recommendation, benchmark and stored case must be scoped to one verified legal_entity_id. Cross-entity analysis is denied by default and requires explicit authorization and audit logging. No blending of tax identities, rates, ledgers or statutory positions.
+9. **Human control:** AI is advisory and read-only by default. It may prepare a proposed action or checklist, but may not create/alter/post journals, change invoices, approve tax rules, pay suppliers, submit returns or operate Coretax without a separately designed, explicitly authorized human-controlled workflow.
+10. **Model:** use the selected Gemini 3.8 Flash model identifier gemini-3.8-flash for controlled provider acceptance, subject to model availability, provider terms, quota, cost and data-protection approval. Keep model/provider configurable; log actual served model/version, prompt version, retrieved source IDs, citations, response/run ID, usage and timestamp. No identifiable taxpayer data is sent externally by default.
+
+**Lawful tax-intelligence boundary:** The goal is lawful tax efficiency, accurate books, complete evidence, correct use of available rights/reliefs/credits and early detection of avoidable errors—not concealment, fabricated expenses, backdating, artificial transactions, false invoices, unsupported deductions, profit shifting or evasion. Recommendations must distinguish legal tax planning from non-compliant avoidance/evasion and refuse assistance with falsification or concealment.
+
+**Minimum acceptance gates**
+- A maintained source registry with canonical URL, issuing authority, publication/effective dates, amendments/revocation chain, checksum, retrieval timestamp, legal status, verification status and reviewer.
+- A documented proof standard for online tips/practices and cases; source freshness and periodic revalidation; no unverified material promoted into the authoritative/current retrieval lane.
+- Case library has explicit classes: official decision, verified professional/internal case, secondary commentary, synthetic test case and unverified AI hypothesis. Outcomes and limitations are recorded.
+- RAG answers cite exact primary authority and exact supporting passage; historical questions resolve the rule applicable at the requested transaction/tax date; unknown/conflicting law triggers abstention.
+- Recommendation engine has both on-demand and proactive modes, configurable schedules/triggers, entity-scoped data access, duplicate suppression, severity/confidence, explanation, supporting citations and audit trail.
+- Each recommendation has a deterministic impact calculation or explicitly says that the amount cannot yet be estimated; it identifies missing records and never invents facts or statutory values.
+- Human reviewer/Owner approval is required before any write or statutory action; recommendation acceptance/rejection and resulting outcome are auditable.
+- Separate golden test suites cover legal QA, case matching, bookkeeping advice, tax consequences, proactive signals, cross-entity denial, prompt injection, stale-law handling, citation validity, abstention, calculation exactness and model changes. Existing 100-case initial / 500-case broad-capability benchmark target must include recommendation-specific cases.
+- Live Gemini acceptance is separate from mocked tests and requires a reviewed data-processing decision, provider/model/quota checks and anonymized/synthetic benchmark data. No production taxpayer data is used for acceptance without explicit approval.
+- Overall production acceptance remains OPEN until source quality, historical retrieval, recommendation quality, live-provider review, security, real-account UAT and operational recovery gates are evidenced.
+
+**Initial official-source discovery seeds (not a claim that all are the current applicable rules):**
+- PP No. 50 Tahun 2022, official DJP publication: https://stats.pajak.go.id/id/peraturan/Nm3pJ7Mdj8-50-tahun-2022 — includes bookkeeping and 10-year document-retention provisions; verify subsequent amendments and applicability before using a rule in production.
+- PMK No. 54/PMK.03/2021, JDIH BPK: https://peraturan.bpk.go.id/Details/168825/pmk-no-54pmk032021 — bookkeeping/recording procedures; check current status and amendments.
+- DJP, deductible business expenses (Pasal 6 PPh): https://stats.pajak.go.id/index.php/en/node/34283 — discovery guidance only; resolve the current consolidated law and exceptions before advising a transaction.
+- DJP Coretaxpedia, input VAT follow-up (updated 17 September 2025): https://www.pajak.go.id/id/coretaxpedia/tindak-lanjut-pajak-masukan — operational guidance on invoice status, crediting/non-crediting and corrections; refresh before current use.
+
+**Current implementation status:** the existing RAG specification already defines source hierarchy, source metadata, versioning, case classes, citation contract, entity isolation, deterministic calculations and Gemini 3.8 Flash controlled acceptance. However, this Owner requirement expands the product scope to a proven-practice library and proactive/on-demand recommendation engine. Those capabilities are **REQUIRED / NOT YET ACCEPTED**; do not mark them implemented based on the existing retrieval or read-only Gemini adapter alone.
+
+**No production action authorized:** this section does not authorize production migrations, data ingestion, external transmission of taxpayer data, paid model/API usage, tax-rule approval, journal posting, tax filing, Coretax automation or deployment. All work stays on the existing main branch; do not create a branch.
