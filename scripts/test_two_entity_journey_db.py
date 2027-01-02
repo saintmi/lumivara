@@ -1218,6 +1218,78 @@ class TwoEntityJourneyTests(unittest.TestCase):
         )
         self.assertEqual(report["items"][0]["count"], 1)
 
+        # Learning progress is recorded against the same active enrollment and class session.
+        progress_body = {
+            "progress_key": "fractions/unit-01",
+            "title": "Mengenal pecahan",
+            "status": "in_progress",
+            "progress_percent": 60,
+            "session_id": session["id"],
+            "evidence_reference": "ci/evidence/cadas/fractions-unit-01",
+            "notes": "Synthetic CI progress evidence",
+        }
+        progress_key = self.key("learning-progress")
+        progress = self.ok(
+            self.client.put(
+                f"{base}/enrollments/{enrollment['id']}/progress",
+                json=progress_body,
+                headers=progress_key,
+            ),
+            200,
+            "learning progress",
+        )
+        replay_progress = self.ok(
+            self.client.put(
+                f"{base}/enrollments/{enrollment['id']}/progress",
+                json=progress_body,
+                headers=progress_key,
+            ),
+            200,
+            "learning progress replay",
+        )
+        self.assertEqual(replay_progress["id"], progress["id"])
+        changed_replay = self.client.put(
+            f"{base}/enrollments/{enrollment['id']}/progress",
+            json={**progress_body, "progress_percent": 70},
+            headers=progress_key,
+        )
+        self.assertEqual(changed_replay.status_code, 409, changed_replay.text)
+        updated_progress = self.ok(
+            self.client.put(
+                f"{base}/enrollments/{enrollment['id']}/progress",
+                json={**progress_body, "progress_percent": 100, "status": "completed"},
+                headers=self.key("learning-progress-complete"),
+            ),
+            200,
+            "learning progress completion",
+        )
+        self.assertEqual(updated_progress["progress_percent"], 100)
+        self.assertEqual(updated_progress["status"], "completed")
+        progress_report = self.ok(
+            self.client.get(
+                f"{base}/reports/learning-progress",
+                params={"enrollment_id": enrollment["id"]},
+            ),
+            200,
+            "learning progress report",
+        )
+        self.assertEqual(len(progress_report["items"]), 1)
+        self.assertEqual(progress_report["items"][0]["progress_key"], "fractions/unit-01")
+        self.assertEqual(progress_report["items"][0]["student_id"], self.ids["student"])
+        self.assertEqual(progress_report["items"][0]["progress_percent"], 100)
+        invalid_progress = self.client.put(
+            f"{base}/enrollments/{enrollment['id']}/progress",
+            json={**progress_body, "status": "completed", "progress_percent": 80},
+            headers=self.key("learning-progress-invalid"),
+        )
+        self.assertEqual(invalid_progress.status_code, 409, invalid_progress.text)
+        missing_enrollment = self.client.put(
+            f"{base}/enrollments/{uuid4()}/progress",
+            json=progress_body,
+            headers=self.key("learning-progress-missing"),
+        )
+        self.assertEqual(missing_enrollment.status_code, 404, missing_enrollment.text)
+
         # Billing: tuition invoice against the enrollment at or below the agreed price.
         fin, bank = self._configure_finance(CADAS, "C")
         over_price = self.client.post(
