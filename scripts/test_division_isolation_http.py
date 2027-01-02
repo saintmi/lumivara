@@ -24,9 +24,7 @@ class DivisionIsolationHttpTests(unittest.TestCase):
         cls.dsn = get_test_dsn()
         validate_test_env(cls.dsn)
         if cls.dsn is None:
-            raise unittest.SkipTest(
-                "BLOCKED_ENV: LUMIVARA_TEST_DATABASE_URL is not configured."
-            )
+            raise unittest.SkipTest("BLOCKED_ENV: LUMIVARA_TEST_DATABASE_URL is not configured.")
 
         os.environ["DATABASE_URL_ALKES"] = cls.dsn
         os.environ["DATABASE_URL_CADAS"] = cls.dsn
@@ -47,7 +45,12 @@ class DivisionIsolationHttpTests(unittest.TestCase):
             for subject, email, division, active in (
                 (cls.alkes_subject, f"{cls.alkes_subject}@example.invalid", "supplier_alkes", True),
                 (cls.cadas_subject, f"{cls.cadas_subject}@example.invalid", "cadas", True),
-                (cls.inactive_subject, f"{cls.inactive_subject}@example.invalid", "supplier_alkes", False),
+                (
+                    cls.inactive_subject,
+                    f"{cls.inactive_subject}@example.invalid",
+                    "supplier_alkes",
+                    False,
+                ),
             ):
                 user = conn.execute(
                     """
