@@ -2005,7 +2005,9 @@ def upsert_learning_progress(
     except HTTPException:
         raise
     except psycopg.Error as exc:
-        raise HTTPException(status_code=409, detail="Learning progress rejected by enrollment/session constraints") from exc
+        raise HTTPException(
+            status_code=409, detail="Learning progress rejected by enrollment/session constraints"
+        ) from exc
 
 
 @router.get("/reports/learning-progress")
@@ -2051,7 +2053,9 @@ def report_cadas_learning_progress(
                 params,
             ).fetchall()
     except psycopg.Error as exc:
-        raise HTTPException(status_code=503, detail="Learning progress report query failed") from exc
+        raise HTTPException(
+            status_code=503, detail="Learning progress report query failed"
+        ) from exc
     return {
         "division": division,
         "report": "learning-progress",
