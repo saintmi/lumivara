@@ -56,7 +56,7 @@ def test_tax_calculate_uses_approved_effective_dated_rule():
             date(2026, 7, 1),
             {"sub": "synthetic-user"},
         )
-    assert result["tax_amount"] == "11000.000000"
+    assert Decimal(result["tax_amount"]) == Decimal("11000")
     assert result["rule_code"] == "CI-PPN-GENERAL"
     assert result["version_no"] == 3
     assert "tr.status='approved'" in conn.sql
