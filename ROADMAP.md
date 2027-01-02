@@ -7714,3 +7714,14 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - **No passwords were generated or set by the Neon Auth create-user operation.** No password is available to report. Do not claim either account can log in yet. Complete the supported password-reset/verification flow using each mailbox, then verify successful login and negative cross-division access in browser UAT.
 - Do not place passwords, OTPs, reset tokens or session tokens in this roadmap or chat. User must set and retain each unique password in a password manager.
 - Production simulation identities exist, but end-to-end authentication, email delivery, password setup, and browser acceptance remain **PENDING**. This does not close any of the five overall operational acceptance gates in §11.
+
+
+### 15. OTP verification incident and UX correction — 2027-01-02
+
+- Production Neon Auth logs show a successful OTP send at 2027-01-02T00:50:00.485Z followed by a failed email verification at 00:50:14.820Z with `INVALID_OTP` / HTTP 400. The verification request occurred while the stored OTP record was still within its expiry window.
+- The OTP verification record identifier was `email-verification-otp-lumivaraberkatamaaurea@gmail.com`; therefore the send request targeted the Supplier Alkes simulation mailbox, not the canonical Owner mailbox. The email subject's “Lumivara Owner” wording is the application sender/name and does not identify the recipient.
+- Source audit confirmed the verification panel hard-coded “email Owner” for every identity. This was misleading when verifying a division simulation identity.
+- Fixed `public/index.html` on existing `main`: verification panel now displays the exact destination email; entering the verification step clears any previously typed code; resend updates the displayed destination, clears the old code and explicitly tells the user to use the newly sent code.
+- Source commit: `874a549e506153e2f14a5dbeda37841277cb6ef5`.
+- **Important:** this is a confirmed UI clarity/stale-code prevention correction, not proof that the underlying `INVALID_OTP` has been eliminated. The production log confirms the backend rejected the submitted OTP. A fresh send-and-verify attempt using the latest code for the displayed exact email is still required. Do not reuse or share OTPs in chat.
+- Deployment, browser acceptance, successful email verification and successful login remain **PENDING** until verified against the deployed exact commit. No auth policy, OTP expiry, or production identity data was changed.
