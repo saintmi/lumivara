@@ -7,6 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import psycopg
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -4682,7 +4683,7 @@ def tax_calculate(
     current_user(division, claims)
     if dpp < 0:
         raise HTTPException(status_code=422, detail="dpp must be non-negative")
-    applicable_date = as_of or date.today()
+    applicable_date = as_of or datetime.now(ZoneInfo("Asia/Jakarta")).date()
     dsn, role, _ = _division_connection(division)
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
