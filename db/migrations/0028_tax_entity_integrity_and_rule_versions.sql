@@ -127,7 +127,10 @@ BEGIN
   IF OLD.status = 'approved' THEN
     RAISE EXCEPTION 'Approved tax rule versions are immutable; create a new version';
   END IF;
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
 END;
 $$;
 
