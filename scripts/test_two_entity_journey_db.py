@@ -436,6 +436,103 @@ class TwoEntityJourneyTests(unittest.TestCase):
         )
         self.assertTrue(any(str(row.get("batch_id")) == batch["id"] for row in fefo["items"]), fefo)
 
+        # Quarantine can only be released after a fresh accepted QC, and an open
+        # recall must block release until its containment target is resolved.
+        quarantine = self.ok(
+            self.client.post(
+                f"{base}/inventory/quarantine-events",
+                json={
+                    "batch_id": batch["id"],
+                    "reason_code": "CI_RECHECK",
+                    "reason_detail": "Synthetic post-receipt quality recheck",
+                },
+                headers=self.key("quarantine-open"),
+            ),
+            201,
+            "quarantine open",
+        )
+        recheck_qc = self.ok(
+            self.client.post(
+                f"{base}/inventory/qc-inspections",
+                json={
+                    "grn_line_id": grn_line,
+                    "batch_id": batch["id"],
+                    "inspection_number": f"JO-QCR-{uuid4().hex[:6]}",
+                    "result": "accepted",
+                    "notes": "Synthetic reinspection accepted",
+                },
+                headers=self.key("quarantine-recheck-qc"),
+            ),
+            201,
+            "quarantine recheck QC",
+        )
+        self.assertEqual(recheck_qc["result"], "accepted")
+        recall = self.ok(
+            self.client.post(
+                f"{base}/recalls",
+                json={
+                    "recall_number": f"JO-RCL-{uuid4().hex[:8]}",
+                    "source_type": "internal",
+                    "source_reference": "CI-QUALITY-REVIEW",
+                    "reason": "Synthetic traceability and containment exercise",
+                },
+                headers=self.key("recall-create"),
+            ),
+            201,
+            "recall create",
+        )
+        recall_target = self.ok(
+            self.client.post(
+                f"{base}/recalls/{recall['id']}/targets",
+                json={
+                    "batch_id": batch["id"],
+                    "customer_name": "CI Journey Customer",
+                    "affected_quantity": "1",
+                    "notes": "Synthetic batch containment target",
+                },
+                headers=self.key("recall-target"),
+            ),
+            201,
+            "recall target",
+        )
+        blocked_release = self.client.post(
+            f"{base}/inventory/quarantine-events/{quarantine['id']}/release",
+            json={"release_notes": "Attempted while recall is active"},
+            headers=self.key("quarantine-blocked-release"),
+        )
+        self.assertEqual(blocked_release.status_code, 409, blocked_release.text)
+        contained = self.ok(
+            self.client.patch(
+                f"{base}/recalls/{recall['id']}/targets/{recall_target['id']}",
+                json={"containment_state": "blocked", "notes": "Batch isolated"},
+                headers=self.key("recall-contain"),
+            ),
+            200,
+            "recall containment",
+        )
+        self.assertEqual(contained["containment_state"], "blocked")
+        closed_recall = self.ok(
+            self.client.post(
+                f"{base}/recalls/{recall['id']}/close",
+                json={"closure_notes": "Synthetic containment completed"},
+                headers=self.key("recall-close"),
+            ),
+            200,
+            "recall close",
+        )
+        self.assertEqual(closed_recall["status"], "closed")
+        released_quarantine = self.ok(
+            self.client.post(
+                f"{base}/inventory/quarantine-events/{quarantine['id']}/release",
+                json={"release_notes": "Fresh accepted QC; recall closed"},
+                headers=self.key("quarantine-release"),
+            ),
+            200,
+            "quarantine release",
+        )
+        self.assertEqual(released_quarantine["status"], "released")
+        self.assertEqual(released_quarantine["restored_state"], "released")
+
         # 4. Sales order, confirmation, allocation, pick, dispatch, delivery.
         so = self.ok(
             self.client.post(
