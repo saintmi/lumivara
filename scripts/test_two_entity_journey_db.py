@@ -1686,6 +1686,7 @@ class TwoEntityJourneyTests(unittest.TestCase):
         # Synthetic rates only: no statutory tax law is encoded or claimed.
         self.as_user(self.owner)
         code = f"JO-SYN-{uuid4().hex[:6]}"
+        rule_code = f"JO-RULE-{uuid4().hex[:6]}"
         for division, rate in ((ALKES, "3.25"), (CADAS, "7.5")):
             created = self.client.post(
                 f"/v1/{division}/owner/tax-categories",
@@ -1698,10 +1699,77 @@ class TwoEntityJourneyTests(unittest.TestCase):
                 headers=self.key(),
             )
             self.assertIn(created.status_code, (200, 201), created.text)
+
+        # Tax calculation now consumes approved, source-versioned rules only.
+        # The source records below are explicitly synthetic CI fixtures.
+        with connect_test_db(self.dsn, row_factory=dict_row) as conn:
+            for division, rate in ((ALKES, "3.25"), (CADAS, "7.5")):
+                entity = conn.execute(
+                    """
+                    SELECT d.id AS division_id, le.id AS legal_entity_id, tc.id AS category_id
+                    FROM core.divisions d
+                    JOIN core.legal_entities le ON le.division_id=d.id AND le.is_active
+                    JOIN tax.tax_categories tc ON tc.division_id=d.id AND tc.code=%s
+                    WHERE d.code=%s
+                    """,
+                    (code, division),
+                ).fetchone()
+                self.assertIsNotNone(entity)
+                document_id = uuid4()
+                conn.execute(
+                    """
+                    INSERT INTO knowledge.documents
+                      (id,division_id,legal_entity_id,title,source,status,effective_date,
+                       content_hash,created_by_subject)
+                    VALUES (%s,%s,%s,%s,'regulasi','active',DATE '2026-01-01',%s,'ci-tester')
+                    """,
+                    (
+                        document_id,
+                        entity["division_id"],
+                        entity["legal_entity_id"],
+                        f"Synthetic tax source {division}",
+                        ("a" if division == ALKES else "c") * 64,
+                    ),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO knowledge.document_versions
+                      (division_id,document_id,version_no,content_text,content_hash,effective_from)
+                    VALUES (%s,%s,1,'Synthetic source only; not a real tax provision.',%s,DATE '2026-01-01')
+                    """,
+                    (
+                        entity["division_id"],
+                        document_id,
+                        ("b" if division == ALKES else "d") * 64,
+                    ),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO tax.tax_rule_versions
+                      (division_id,legal_entity_id,tax_category_id,rule_code,version_no,
+                       effective_from,rate,formula,source_document_id,source_version_no,
+                       source_locator,status,source_verified_at,source_verified_by,
+                       practitioner_reviewed_at,practitioner_reviewed_by,approved_at,
+                       approved_by,created_by_subject)
+                    VALUES (%s,%s,%s,%s,1,DATE '2026-01-01',%s,'{}'::jsonb,%s,1,
+                            'Synthetic CI fixture','approved',now(),'ci-source-reviewer',
+                            now(),'ci-practitioner-reviewer',now(),'ci-owner-approver','ci-tester')
+                    """,
+                    (
+                        entity["division_id"],
+                        entity["legal_entity_id"],
+                        entity["category_id"],
+                        rule_code,
+                        rate,
+                        document_id,
+                    ),
+                )
+
         self.as_user(self.alkes_admin)
         alkes = self.ok(
             self.client.get(
-                f"/v1/{ALKES}/tax/calculate", params={"tax_category_code": code, "dpp": "100000"}
+                f"/v1/{ALKES}/tax/calculate",
+                params={"tax_category_code": code, "rule_code": rule_code, "dpp": "100000"},
             ),
             200,
             "alkes tax",
@@ -1709,23 +1777,23 @@ class TwoEntityJourneyTests(unittest.TestCase):
         self.as_user(self.cadas_admin)
         cadas = self.ok(
             self.client.get(
-                f"/v1/{CADAS}/tax/calculate", params={"tax_category_code": code, "dpp": "100000"}
+                f"/v1/{CADAS}/tax/calculate",
+                params={"tax_category_code": code, "rule_code": rule_code, "dpp": "100000"},
             ),
             200,
             "cadas tax",
         )
-        self.assertEqual(
-            alkes["tax_amount"], "3250.0000000000000000000000000"[: len(alkes["tax_amount"])]
-        )
-        self.assertNotEqual(alkes["tax_amount"], cadas["tax_amount"])
         self.assertEqual(Decimal(alkes["tax_amount"]), Decimal("3250"))
+        self.assertNotEqual(alkes["tax_amount"], cadas["tax_amount"])
         self.assertEqual(Decimal(cadas["tax_amount"]), Decimal("7500"))
         unknown = self.client.get(
-            f"/v1/{CADAS}/tax/calculate", params={"tax_category_code": "missing", "dpp": "1"}
+            f"/v1/{CADAS}/tax/calculate",
+            params={"tax_category_code": "missing", "rule_code": "missing", "dpp": "1"},
         )
-        self.assertEqual(unknown.status_code, 404, unknown.text)
+        self.assertEqual(unknown.status_code, 422, unknown.text)
         negative = self.client.get(
-            f"/v1/{CADAS}/tax/calculate", params={"tax_category_code": code, "dpp": "-1"}
+            f"/v1/{CADAS}/tax/calculate",
+            params={"tax_category_code": code, "rule_code": rule_code, "dpp": "-1"},
         )
         self.assertEqual(negative.status_code, 422, negative.text)
         # An unconfigured rate abstains instead of guessing.
@@ -1738,10 +1806,11 @@ class TwoEntityJourneyTests(unittest.TestCase):
         )
         self.as_user(self.cadas_admin)
         abstain = self.client.get(
-            f"/v1/{CADAS}/tax/calculate", params={"tax_category_code": unconfigured, "dpp": "1000"}
+            f"/v1/{CADAS}/tax/calculate",
+            params={"tax_category_code": unconfigured, "rule_code": rule_code, "dpp": "1000"},
         )
         self.assertEqual(abstain.status_code, 422, abstain.text)
-        self.assertIn("owner must supply", abstain.json()["detail"])
+        self.assertIn("No approved source-backed tax rule", abstain.json()["detail"])
 
     def test_05_concurrent_same_key_submission(self):
         self.as_user(self.alkes_admin)
