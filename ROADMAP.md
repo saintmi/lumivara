@@ -8193,6 +8193,12 @@ The Owner supplied two deliverable email addresses and explicitly authorized the
 - CI workflow integration: \`9945bd65b80b001dcd3a94330e7a7b673cf110ba\`.
 - These are sequential commits on \`main\`; no branch was created.
 
+**First CI execution and test-environment correction**
+- Initial full App CI run on source SHA \`8f92c97e539c51c89087375fcff38d8484d1d452\`: PostgreSQL 18 job **SUCCESS**, including the new comprehensive RLS/isolation test (step 39). The package/static job reached the new HTTP test and failed before executing it because Starlette's current \`TestClient\` requires the optional \`httpx2\` package; the failure was a missing test dependency, not an application authorization failure.
+- Corrected the test environment by adding \`httpx2>=2,<3\` to \`requirements-dev.txt\` and replacing the PostgreSQL CI's legacy \`pip install httpx\` with \`pip install httpx2\`. This is a development/test dependency only; it does not add an HTTP client dependency to the production runtime.
+- Dependency correction commits: \`f434735c640df3dde0c5cb61c0597a4ed2e1bd01\`, \`753488d5fcdd395de67a8a0262896b0a7a5eb8d2\`, and version-range correction \`72e28274cca35730139331826c7c45a04b62c25f\`.
+- The exact final-main rerun must pass both the HTTP test and all existing static/format checks before Wave 3 can be accepted. Do not count the failed initial package/static job as a PASS.
+
 **Acceptance status**
 - [x] Baseline API and PostgreSQL role/RLS architecture inspected.
 - [x] Dynamic SQL-level RLS/FORCE RLS and opposite-division visibility test added.
