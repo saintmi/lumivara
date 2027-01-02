@@ -69,6 +69,7 @@ required = {
     ("GET", "/v1/{division}/owner/tax-configuration"),
     ("PUT", "/v1/{division}/owner/tax-profile"),
     ("POST", "/v1/{division}/owner/tax-categories"),
+    ("POST", "/v1/{division}/owner/tax-rules/drafts"),
     ("PATCH", "/v1/{division}/knowledge/{document_id}/status"),
     ("GET", "/v1/{division}/workflows/{resource}"),
     ("GET", "/v1/{division}/workflows/{resource}/{record_id}"),
